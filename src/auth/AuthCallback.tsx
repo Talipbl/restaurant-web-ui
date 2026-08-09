@@ -1,0 +1,77 @@
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { handleAuthCallback } from './authService';
+
+const AuthCallback: React.FC = () => {
+  const navigate = useNavigate();
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    handleAuthCallback()
+      .then(() => {
+        // Başarılı giriş: ana sayfaya yönlendir
+        navigate('/', { replace: true });
+      })
+      .catch((err) => {
+        console.error('Auth callback hatası:', err);
+        setError('Kimlik doğrulama sırasında bir hata oluştu. Lütfen tekrar giriş yapmayı deneyin.');
+      });
+  }, [navigate]);
+
+  if (error) {
+    return (
+      <div style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        height: '100vh',
+        gap: '1rem',
+        fontFamily: 'var(--font-sans, sans-serif)',
+        color: '#ef4444'
+      }}>
+        <p style={{ fontSize: '1.1rem' }}>{error}</p>
+        <button
+          onClick={() => window.location.href = '/'}
+          style={{
+            padding: '0.625rem 1.5rem',
+            background: '#10b981',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '8px',
+            cursor: 'pointer',
+            fontWeight: 600
+          }}
+        >
+          Ana Sayfaya Dön
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      height: '100vh',
+      gap: '1rem',
+      fontFamily: 'var(--font-sans, sans-serif)',
+      color: '#a1a1aa'
+    }}>
+      <div style={{
+        width: '40px',
+        height: '40px',
+        border: '3px solid #27272a',
+        borderTop: '3px solid #10b981',
+        borderRadius: '50%',
+        animation: 'spin 0.8s linear infinite'
+      }} />
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      <p>Giriş doğrulanıyor...</p>
+    </div>
+  );
+};
+
+export default AuthCallback;
