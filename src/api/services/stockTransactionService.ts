@@ -22,11 +22,10 @@ export interface StockTransactionDto {
   ingredientName?: string;
   type: StockTransactionType;
   quantity: number;
-  unitCode: string;
   unitCost: number;
-  totalCost: number;
   referenceNumber?: string;
-  transactionTime: string;
+  notes?: string;
+  creationTime: string;  // Backend: DateTime CreationTime
 }
 
 export interface GetStockTransactionListInput {

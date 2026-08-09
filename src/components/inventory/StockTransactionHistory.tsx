@@ -133,16 +133,16 @@ export const StockTransactionHistory: React.FC = () => {
               {filtered.map(t => {
                 const qty = t.quantity ?? 0;
                 const unitCost = t.unitCost ?? 0;
-                const totalCost = t.totalCost ?? 0;
+                const totalCost = qty * unitCost;
                 return (
                   <tr key={t.id}>
                     <td style={{ color: '#a1a1aa', fontSize: '0.85rem' }}>
-                      {t.transactionTime ? new Date(t.transactionTime).toLocaleString('tr-TR') : '-'}
+                      {t.creationTime ? new Date(t.creationTime).toLocaleString('tr-TR') : '-'}
                     </td>
                     <td style={{ fontWeight: 700 }}>{t.ingredientName || `Hammadde #${t.ingredientId}`}</td>
                     <td>{getTypeLabel(t.type)}</td>
                     <td style={{ fontWeight: 700, color: qty > 0 ? '#10b981' : '#ef4444' }}>
-                      {qty > 0 ? `+${qty}` : qty} {t.unitCode || ''}
+                      {qty > 0 ? `+${qty}` : qty}
                     </td>
                     <td>{unitCost.toFixed(2)} TL</td>
                     <td style={{ fontWeight: 700, color: totalCost > 0 ? '#10b981' : '#ef4444' }}>
