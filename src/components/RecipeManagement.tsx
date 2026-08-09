@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useRestaurant } from '../context/RestaurantContext';
 import { ChefHat, Search, Save, Plus, Trash2, HelpCircle, Loader2 } from 'lucide-react';
+import { useLocalization } from '../context/AbpContext';
+import PermissionGuard from './common/PermissionGuard';
 
 interface RecipeRowState {
   ingredientId: string;
@@ -16,6 +18,7 @@ export const RecipeManagement: React.FC = () => {
     saveRecipe,
     calculateProductCost
   } = useRestaurant();
+  const { l } = useLocalization();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProductId, setSelectedProductId] = useState<string>('');
@@ -84,7 +87,7 @@ export const RecipeManagement: React.FC = () => {
 
     const validRows = recipeItems.filter(r => r.ingredientId && r.quantity > 0);
     if (validRows.length === 0) {
-      alert('Lütfen en az bir geçerli hammadde ve miktar girin.');
+      alert(l('EnterValidIngredient', 'Lütfen en az bir geçerli hammadde ve miktar girin.', 'Recipe'));
       return;
     }
 
@@ -93,7 +96,7 @@ export const RecipeManagement: React.FC = () => {
       .filter((id, index, self) => self.indexOf(id) !== index);
 
     if (duplicateIds.length > 0) {
-      alert('Aynı malzemeyi reçeteye birden fazla kez ekleyemezsiniz.');
+      alert(l('DuplicateIngredientInRecipe', 'Aynı malzemeyi reçeteye birden fazla kez ekleyemezsiniz.', 'Recipe'));
       return;
     }
 
@@ -113,9 +116,9 @@ export const RecipeManagement: React.FC = () => {
         },
         existingRecipe?.id
       );
-      alert('Reçete başarıyla kaydedildi.');
+      alert(l('RecipeSavedSuccessfully', 'Reçete başarıyla kaydedildi.', 'Recipe'));
     } catch (err: any) {
-      alert(err?.message ?? 'Reçete kaydedilirken bir hata oluştu.');
+      alert(err?.message ?? l('UnexpectedErrorOccurred', 'Reçete kaydedilirken bir hata oluştu.', 'Shared'));
     } finally {
       setSubmitting(false);
     }
@@ -338,14 +341,16 @@ export const RecipeManagement: React.FC = () => {
                     </div>
                   )}
 
-                  <button
-                    className="btn btn-primary"
-                    onClick={handleSave}
-                    disabled={submitting}
-                    style={{ marginTop: '2rem', width: '100%', display: 'flex', justifyContent: 'center' }}
-                  >
-                    {submitting ? <><Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} /> Kaydediliyor...</> : <><Save size={18} /> Reçeteyi Kaydet</>}
-                  </button>
+                  <PermissionGuard permission={['Recipe.Recipes.Create', 'Recipe.Recipes.Update']}>
+                    <button
+                      className="btn btn-primary"
+                      onClick={handleSave}
+                      disabled={submitting}
+                      style={{ marginTop: '2rem', width: '100%', display: 'flex', justifyContent: 'center' }}
+                    >
+                      {submitting ? <><Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} /> {l('Saving', 'Kaydediliyor...', 'Shared')}</> : <><Save size={18} /> {l('SaveRecipe', 'Reçeteyi Kaydet', 'Recipe')}</>}
+                    </button>
+                  </PermissionGuard>
                 </div>
               )}
             </div>

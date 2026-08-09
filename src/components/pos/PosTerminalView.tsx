@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { useRestaurant } from '../../context/RestaurantContext';
 import TouchNumpad from '../common/TouchNumpad';
+import { useLocalization } from '../../context/AbpContext';
+import PermissionGuard from '../common/PermissionGuard';
 
 interface OrderItem {
   productId: string;
@@ -21,6 +23,7 @@ interface OrderItem {
 
 export const PosTerminalView: React.FC = () => {
   const { categories, products, productsLoading } = useRestaurant();
+  const { l } = useLocalization();
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [ticketItems, setTicketItems] = useState<OrderItem[]>([]);
@@ -331,21 +334,23 @@ export const PosTerminalView: React.FC = () => {
           {/* Adisyon Alt Toplam & Ödeme Butonu */}
           <div className="pos-ticket-footer">
             <div className="pos-total-row">
-              <span className="pos-total-label">Genel Toplam:</span>
+              <span className="pos-total-label">{l('TotalAmount', 'Genel Toplam', 'Order')}:</span>
               <span className="pos-total-amount">
                 ₺{totalAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}
               </span>
             </div>
 
-            <button
-              type="button"
-              className="btn btn-primary pos-checkout-btn"
-              disabled={ticketItems.length === 0}
-              onClick={handleCheckout}
-            >
-              <CheckCircle2 size={24} />
-              <span>Siparişi Onayla & Ödeme Al</span>
-            </button>
+            <PermissionGuard permission={['Order.Orders.Create', 'Order.Orders', 'Restaurant.Pos']}>
+              <button
+                type="button"
+                className="btn btn-primary pos-checkout-btn"
+                disabled={ticketItems.length === 0}
+                onClick={handleCheckout}
+              >
+                <CheckCircle2 size={24} />
+                <span>{l('Checkout', 'Siparişi Onayla & Ödeme Al', 'Order')}</span>
+              </button>
+            </PermissionGuard>
           </div>
         </div>
       </div>

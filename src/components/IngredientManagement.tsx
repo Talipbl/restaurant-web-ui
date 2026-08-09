@@ -2,9 +2,13 @@ import React, { useState } from 'react';
 import { useRestaurant } from '../context/RestaurantContext';
 import type { IngredientDto } from '../context/RestaurantContext';
 import { Plus, Edit, Trash2, Package, Search, X, AlertTriangle, Loader2, AlertCircle } from 'lucide-react';
+import { useLocalization, usePermission } from '../context/AbpContext';
+import PermissionGuard from './common/PermissionGuard';
 
 export const IngredientManagement: React.FC = () => {
   const { ingredients, ingredientsLoading, ingredientsError, addIngredient, updateIngredient, deleteIngredient } = useRestaurant();
+  const { l } = useLocalization();
+  const { isGranted } = usePermission();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -58,33 +62,34 @@ export const IngredientManagement: React.FC = () => {
           unitCost: Number(unitCost) || 0,
           currency: 'TRY',
           reorderPoint: Number(reorderPoint) || 0,
-          targetStockLevel: targetStockLevel ? Number(targetStockLevel) : undefined,
+          targetStockLevel: Number(targetStockLevel) || 0,
         });
       } else {
         await addIngredient({
           name,
           code: code || `ING-${Date.now().toString().slice(-4)}`,
-          baseUnitCode,
           unitCost: Number(unitCost) || 0,
           currency: 'TRY',
           reorderPoint: Number(reorderPoint) || 0,
-          targetStockLevel: targetStockLevel ? Number(targetStockLevel) : undefined,
+          targetStockLevel: Number(targetStockLevel) || 0,
+          baseUnitCode,
         });
       }
       handleCloseModal();
     } catch (err: any) {
-      alert(err?.message ?? 'İşlem sırasında hata oluştu.');
+      alert(err?.message ?? l('UnexpectedErrorOccurred', 'İşlem sırasında hata oluştu.', 'Shared'));
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Bu hammaddeyi silmek istediğinize emin misiniz?')) return;
-    try {
-      await deleteIngredient(id);
-    } catch (err: any) {
-      alert(err?.message ?? 'Silme işlemi sırasında hata oluştu.');
+    if (window.confirm(l('AreYouSureToDelete', 'Bu hammaddeyi silmek istediğinize emin misiniz?', 'Shared'))) {
+      try {
+        await deleteIngredient(id);
+      } catch (err: any) {
+        alert(err?.message ?? l('UnexpectedErrorOccurred', 'Silme işlemi sırasında hata oluştu.', 'Shared'));
+      }
     }
   };
 
@@ -102,7 +107,7 @@ export const IngredientManagement: React.FC = () => {
     return (
       <div className="empty-state" style={{ height: '60vh' }}>
         <Loader2 size={40} className="empty-state-icon" style={{ animation: 'spin 1s linear infinite' }} />
-        <p>Hammaddeler yükleniyor...</p>
+        <p>{l('LoadingIngredients', 'Hammaddeler yükleniyor...', 'Inventory')}</p>
         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>
     );
@@ -112,13 +117,15 @@ export const IngredientManagement: React.FC = () => {
     <div>
       <header className="page-header">
         <div>
-          <h1 className="page-title">Hammadde (Stok) Yönetimi</h1>
-          <p className="page-description">Ürün reçetelerinde kullanılan tüm hammaddelerin stok ve maliyet takibini yapın.</p>
+          <h1 className="page-title">{l('Ingredients', 'Hammadde (Stok) Yönetimi', 'Inventory')}</h1>
+          <p className="page-description">{l('IngredientsDescription', 'Ürün reçetelerinde kullanılan tüm hammaddelerin stok ve maliyet takibini yapın.', 'Inventory')}</p>
         </div>
-        <button className="btn btn-primary" onClick={handleOpenAddModal}>
-          <Plus size={18} />
-          <span>Yeni Hammadde Ekle</span>
-        </button>
+        <PermissionGuard permission="Inventory.Ingredients.Create">
+          <button className="btn btn-primary" onClick={handleOpenAddModal}>
+            <Plus size={18} />
+            <span>{l('NewIngredient', 'Yeni Hammadde Ekle', 'Inventory')}</span>
+          </button>
+        </PermissionGuard>
       </header>
 
       {ingredientsError && (
@@ -206,12 +213,16 @@ export const IngredientManagement: React.FC = () => {
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
-                        <button className="btn btn-secondary btn-icon" onClick={() => handleOpenEditModal(ing)}>
-                          <Edit size={16} />
-                        </button>
-                        <button className="btn btn-danger btn-icon" onClick={() => handleDelete(ing.id)}>
-                          <Trash2 size={16} />
-                        </button>
+                        {isGranted('Inventory.Ingredients.Update') && (
+                          <button className="btn btn-secondary btn-icon" onClick={() => handleOpenEditModal(ing)}>
+                            <Edit size={16} />
+                          </button>
+                        )}
+                        {isGranted('Inventory.Ingredients.Delete') && (
+                          <button className="btn btn-danger btn-icon" onClick={() => handleDelete(ing.id)}>
+                            <Trash2 size={16} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

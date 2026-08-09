@@ -1,5 +1,5 @@
 import apiClient, { BASE_API_URL } from './apiClient';
-import type { AbpApplicationConfigurationResponse, LocalizationConfig, AuthConfig } from '../types/abp';
+import type { AbpApplicationConfigurationResponse, LocalizationConfig } from '../types/abp';
 
 const CULTURE_KEY = 'abp_culture';
 

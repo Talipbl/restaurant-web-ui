@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useRestaurant } from '../context/RestaurantContext';
 import type { ProductDto } from '../context/RestaurantContext';
 import { Plus, Edit, Trash2, Search, X, Utensils, AlertCircle, Loader2 } from 'lucide-react';
+import { useLocalization, usePermission } from '../context/AbpContext';
+import PermissionGuard from './common/PermissionGuard';
 
 export const ProductManagement: React.FC = () => {
   const {
@@ -15,6 +17,8 @@ export const ProductManagement: React.FC = () => {
     calculateProductCost,
     getProductRecipe
   } = useRestaurant();
+  const { l } = useLocalization();
+  const { isGranted } = usePermission();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -85,18 +89,18 @@ export const ProductManagement: React.FC = () => {
       }
       handleCloseModal();
     } catch (err: any) {
-      alert(err?.message ?? 'İşlem sırasında bir hata oluştu.');
+      alert(err?.message ?? l('UnexpectedErrorOccurred', 'İşlem sırasında bir hata oluştu.', 'Shared'));
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('Bu ürünü silmek istediğinize emin misiniz? Bu işlem ürüne ait reçeteyi de silecektir.')) {
+    if (window.confirm(l('AreYouSureToDelete', 'Bu ürünü silmek istediğinize emin misiniz?', 'Shared'))) {
       try {
         await deleteProduct(id);
       } catch (err: any) {
-        alert(err?.message ?? 'Silme sırasında hata oluştu.');
+        alert(err?.message ?? l('UnexpectedErrorOccurred', 'Silme sırasında hata oluştu.', 'Shared'));
       }
     }
   };
@@ -117,14 +121,14 @@ export const ProductManagement: React.FC = () => {
 
   const getCategoryName = (catId: string) => {
     const cat = categories.find(c => c.id === catId);
-    return cat ? cat.name : 'Belirtilmemiş';
+    return cat ? cat.name : l('Unspecified', 'Belirtilmemiş', 'Shared');
   };
 
   if (productsLoading && products.length === 0) {
     return (
       <div className="empty-state" style={{ height: '60vh' }}>
         <Loader2 size={40} className="empty-state-icon" style={{ animation: 'spin 1s linear infinite' }} />
-        <p>Ürünler yükleniyor...</p>
+        <p>{l('LoadingProducts', 'Ürünler yükleniyor...', 'Product')}</p>
         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>
     );
@@ -134,18 +138,20 @@ export const ProductManagement: React.FC = () => {
     <div>
       <header className="page-header">
         <div>
-          <h1 className="page-title">Ürün Yönetimi</h1>
-          <p className="page-description">Satışta olan yemek, tatlı ve içecek kartlarını listeleyin, fiyat belirleyin.</p>
+          <h1 className="page-title">{l('Products', 'Ürün Yönetimi', 'Product')}</h1>
+          <p className="page-description">{l('ProductsDescription', 'Satışta olan yemek, tatlı ve içecek kartlarını listeleyin, fiyat belirleyin.', 'Product')}</p>
         </div>
-        <button
-          className="btn btn-primary"
-          onClick={handleOpenAddModal}
-          disabled={categories.length === 0}
-          title={categories.length === 0 ? 'Önce kategori oluşturmalısınız' : ''}
-        >
-          <Plus size={18} />
-          <span>Yeni Ürün Ekle</span>
-        </button>
+        <PermissionGuard permission="Product.Products.Create">
+          <button
+            className="btn btn-primary"
+            onClick={handleOpenAddModal}
+            disabled={categories.length === 0}
+            title={categories.length === 0 ? l('CreateCategoryFirst', 'Önce kategori oluşturmalısınız', 'Product') : ''}
+          >
+            <Plus size={18} />
+            <span>{l('NewProduct', 'Yeni Ürün Ekle', 'Product')}</span>
+          </button>
+        </PermissionGuard>
       </header>
 
       {productsError && (
@@ -269,12 +275,16 @@ export const ProductManagement: React.FC = () => {
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
-                        <button className="btn btn-secondary btn-icon" onClick={() => handleOpenEditModal(prod)}>
-                          <Edit size={16} />
-                        </button>
-                        <button className="btn btn-danger btn-icon" onClick={() => handleDelete(prod.id)}>
-                          <Trash2 size={16} />
-                        </button>
+                        {isGranted('Product.Products.Update') && (
+                          <button className="btn btn-secondary btn-icon" onClick={() => handleOpenEditModal(prod)}>
+                            <Edit size={16} />
+                          </button>
+                        )}
+                        {isGranted('Product.Products.Delete') && (
+                          <button className="btn btn-danger btn-icon" onClick={() => handleDelete(prod.id)}>
+                            <Trash2 size={16} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
