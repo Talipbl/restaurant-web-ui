@@ -368,6 +368,24 @@ const DEFAULT_FALLBACK_POLICIES: Record<string, boolean> = {
   "Inventory.Ingredients.Create": true,
   "Inventory.Ingredients.Update": true,
   "Inventory.Ingredients.Delete": true,
+  "Inventory.Suppliers": true,
+  "Inventory.Suppliers.Create": true,
+  "Inventory.Suppliers.Update": true,
+  "Inventory.Suppliers.Delete": true,
+  "Inventory.PurchaseOrders": true,
+  "Inventory.PurchaseOrders.Create": true,
+  "Inventory.PurchaseOrders.Update": true,
+  "Inventory.PurchaseOrders.Approve": true,
+  "Inventory.GoodsReceipts": true,
+  "Inventory.GoodsReceipts.Create": true,
+  "Inventory.OrderSuggestions": true,
+  "Inventory.StockCounts": true,
+  "Inventory.StockCounts.Create": true,
+  "Inventory.StockCounts.Approve": true,
+  "Inventory.StockTransactions": true,
+  "Inventory.StockTransactions.View": true,
+  "Inventory.ProductionOrders": true,
+  "Inventory.ProductionOrders.Create": true,
 
   // Recipe permissions
   "Recipe.Recipes": true,
@@ -380,6 +398,10 @@ const DEFAULT_FALLBACK_POLICIES: Record<string, boolean> = {
   "Order.Orders.Create": true,
   "Order.Orders.Update": true,
   "Order.Orders.Delete": true,
+  "Order.Tables": true,
+  "Order.Tables.Create": true,
+  "Order.Tables.Update": true,
+  "Order.Tables.Delete": true,
   "Restaurant.Pos": true
 };
 
