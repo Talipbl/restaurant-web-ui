@@ -138,17 +138,17 @@ export const IngredientManagement: React.FC = () => {
       {/* Stats Cards */}
       <div className="grid grid-cols-3" style={{ marginBottom: '2rem' }}>
         <div className="card">
-          <div className="card-title">Toplam Malzeme Türü</div>
+          <div className="card-title">{l('TotalIngredients', 'Toplam Malzeme Türü', 'Inventory')}</div>
           <div className="card-value">{totalItems}</div>
         </div>
         <div className="card" style={{ borderColor: lowStockItems > 0 ? 'rgba(239, 68, 68, 0.4)' : '' }}>
-          <div className="card-title">Kritik Stok Uyarısı</div>
+          <div className="card-title">{l('CriticalStockAlert', 'Kritik Stok Uyarısı', 'Inventory')}</div>
           <div className="card-value" style={{ color: lowStockItems > 0 ? '#ef4444' : 'inherit' }}>
             {lowStockItems} {lowStockItems > 0 && <AlertTriangle size={18} style={{ display: 'inline', marginLeft: '5px' }} />}
           </div>
         </div>
         <div className="card">
-          <div className="card-title">Toplam Envanter Değeri</div>
+          <div className="card-title">{l('TotalInventoryValue', 'Toplam Envanter Değeri', 'Inventory')}</div>
           <div className="card-value">{totalValue.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL</div>
         </div>
       </div>
@@ -161,7 +161,7 @@ export const IngredientManagement: React.FC = () => {
             <input
               type="text"
               className="form-input"
-              placeholder="Hammadde adı veya kodu ara..."
+              placeholder={l('SearchIngredients', 'Hammadde adı veya kodu ara...', 'Inventory')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{ width: '100%', paddingLeft: '2.5rem' }}
@@ -176,15 +176,15 @@ export const IngredientManagement: React.FC = () => {
           <table className="table">
             <thead>
               <tr>
-                <th>Kod</th>
-                <th>Hammadde Adı</th>
-                <th>Birim</th>
-                <th>Birim Maliyet</th>
-                <th>Mevcut Stok</th>
-                <th>Kritik Limit</th>
-                <th>Toplam Değer</th>
-                <th>Durum</th>
-                <th style={{ textAlign: 'right' }}>İşlemler</th>
+                <th>{l('Code', 'Kod', 'Shared')}</th>
+                <th>{l('Name', 'Hammadde Adı', 'Shared')}</th>
+                <th>{l('Unit', 'Birim', 'Shared')}</th>
+                <th>{l('CostPerUnit', 'Birim Maliyet', 'Inventory')}</th>
+                <th>{l('CurrentStock', 'Mevcut Stok', 'Inventory')}</th>
+                <th>{l('MinStockLevel', 'Kritik Limit', 'Inventory')}</th>
+                <th>{l('TotalValue', 'Toplam Değer', 'Inventory')}</th>
+                <th>{l('Status', 'Durum', 'Shared')}</th>
+                <th style={{ textAlign: 'right' }}>{l('Actions', 'İşlemler', 'Shared')}</th>
               </tr>
             </thead>
             <tbody>
@@ -206,9 +206,9 @@ export const IngredientManagement: React.FC = () => {
                     <td>{value.toFixed(2)} TL</td>
                     <td>
                       {isLowStock ? (
-                        <span className="badge badge-danger">Düşük Stok</span>
+                        <span className="badge badge-danger">{l('LowStock', 'Düşük Stok', 'Inventory')}</span>
                       ) : (
-                        <span className="badge badge-success">Stok Yeterli</span>
+                        <span className="badge badge-success">{l('StockSufficient', 'Stok Yeterli', 'Inventory')}</span>
                       )}
                     </td>
                     <td style={{ textAlign: 'right' }}>
@@ -234,8 +234,8 @@ export const IngredientManagement: React.FC = () => {
       ) : (
         <div className="card empty-state">
           <Package size={48} className="empty-state-icon" />
-          <h3>Hammadde Bulunamadı</h3>
-          <p>{ingredients.length === 0 ? 'Henüz hiç hammadde eklemediniz.' : 'Arama kriterlerinize uygun hammadde bulunamadı.'}</p>
+          <h3>{l('NoIngredientsFound', 'Hammadde Bulunamadı', 'Inventory')}</h3>
+          <p>{ingredients.length === 0 ? l('NoIngredientsAddedYet', 'Henüz hiç hammadde eklemediniz.', 'Inventory') : l('NoMatchingIngredients', 'Arama kriterlerinize uygun hammadde bulunamadı.', 'Inventory')}</p>
         </div>
       )}
 
@@ -245,7 +245,7 @@ export const IngredientManagement: React.FC = () => {
           <div className="modal-content">
             <div className="modal-header">
               <h3 className="modal-title">
-                {editingIngredient ? 'Hammaddeyi Düzenle' : 'Yeni Hammadde Ekle'}
+                {editingIngredient ? l('EditIngredient', 'Hammaddeyi Düzenle', 'Inventory') : l('NewIngredient', 'Yeni Hammadde Ekle', 'Inventory')}
               </h3>
               <button className="modal-close" onClick={handleCloseModal}>
                 <X size={20} />
@@ -254,7 +254,7 @@ export const IngredientManagement: React.FC = () => {
             <form onSubmit={handleSubmit}>
               <div className="form-row">
                 <div className="form-group">
-                  <label className="form-label">Hammadde Adı *</label>
+                  <label className="form-label">{l('Name', 'Hammadde Adı', 'Shared')} *</label>
                   <input
                     type="text"
                     className="form-input"
@@ -266,7 +266,7 @@ export const IngredientManagement: React.FC = () => {
                 </div>
                 {!editingIngredient && (
                   <div className="form-group">
-                    <label className="form-label">Malzeme Kodu *</label>
+                    <label className="form-label">{l('Code', 'Malzeme Kodu', 'Shared')} *</label>
                     <input
                       type="text"
                       className="form-input"
@@ -280,7 +280,7 @@ export const IngredientManagement: React.FC = () => {
 
               <div className="form-row">
                 <div className="form-group">
-                  <label className="form-label">Birim *</label>
+                  <label className="form-label">{l('Unit', 'Birim', 'Shared')} *</label>
                   <select
                     className="form-select"
                     value={baseUnitCode}
@@ -295,7 +295,7 @@ export const IngredientManagement: React.FC = () => {
                   </select>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Birim Maliyet (TL) *</label>
+                  <label className="form-label">{l('CostPerUnit', 'Birim Maliyet (TL)', 'Inventory')} *</label>
                   <input
                     type="number"
                     step="0.01"
@@ -310,7 +310,7 @@ export const IngredientManagement: React.FC = () => {
 
               <div className="form-row">
                 <div className="form-group">
-                  <label className="form-label">Kritik Stok Limiti (Reorder Point) *</label>
+                  <label className="form-label">{l('MinStockLevel', 'Kritik Stok Limiti (Reorder Point)', 'Inventory')} *</label>
                   <input
                     type="number"
                     step="0.001"
@@ -322,7 +322,7 @@ export const IngredientManagement: React.FC = () => {
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Hedef Stok Seviyesi</label>
+                  <label className="form-label">{l('TargetStockLevel', 'Hedef Stok Seviyesi', 'Inventory')}</label>
                   <input
                     type="number"
                     step="0.001"
@@ -336,10 +336,10 @@ export const IngredientManagement: React.FC = () => {
 
               <div style={{ display: 'flex', gap: '1rem', marginTop: '2rem', justifyContent: 'flex-end' }}>
                 <button type="button" className="btn btn-secondary" onClick={handleCloseModal}>
-                  Vazgeç
+                  {l('Cancel', 'Vazgeç', 'Shared')}
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={submitting}>
-                  {submitting ? <><Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> Kaydediliyor...</> : 'Kaydet'}
+                  {submitting ? <><Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> {l('Saving', 'Kaydediliyor...', 'Shared')}</> : l('Save', 'Kaydet', 'Shared')}
                 </button>
               </div>
             </form>

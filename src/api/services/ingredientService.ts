@@ -1,6 +1,6 @@
 /**
  * Hammadde (Ingredient) API Servis Katmanı
- * ABP endpoint: /api/app/ingredients
+ * Exact client-proxy endpoint: /api/inventory/ingredients
  */
 
 import apiClient from '../apiClient';
@@ -62,13 +62,13 @@ export interface PagedResultDto<T> {
 export interface GetIngredientListInput {
   filter?: string;
   isActive?: boolean;
-  belowReorderPoint?: boolean;
+  isBelowReorderPoint?: boolean;
   sorting?: string;
   skipCount?: number;
   maxResultCount?: number;
 }
 
-const ENDPOINT = '/ingredients';
+const ENDPOINT = '/inventory/ingredients';
 
 export const ingredientService = {
   /** Hammadde listesini getir */
@@ -77,7 +77,7 @@ export const ingredientService = {
       params: {
         filter: input?.filter,
         isActive: input?.isActive,
-        belowReorderPoint: input?.belowReorderPoint,
+        isBelowReorderPoint: input?.isBelowReorderPoint,
         sorting: input?.sorting ?? 'name',
         skipCount: input?.skipCount ?? 0,
         maxResultCount: input?.maxResultCount ?? 200,

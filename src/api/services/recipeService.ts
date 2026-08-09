@@ -1,6 +1,6 @@
 /**
  * Reçete (Recipe) API Servis Katmanı
- * ABP endpoint: /api/app/recipes
+ * Exact client-proxy endpoint: /api/recipes
  */
 
 import apiClient from '../apiClient';
@@ -54,16 +54,6 @@ export const recipeService = {
       params: { skipCount, maxResultCount },
     });
     return data;
-  },
-
-  /** Belirli bir ürüne ait reçeteyi getir */
-  async getByProductId(productId: string): Promise<RecipeDto | null> {
-    try {
-      const { data } = await apiClient.get<RecipeDto>(`${ENDPOINT}/by-product/${productId}`);
-      return data;
-    } catch {
-      return null;
-    }
   },
 
   /** Tek reçete getir (id ile) */

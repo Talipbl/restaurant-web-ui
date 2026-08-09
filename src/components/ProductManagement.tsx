@@ -165,8 +165,8 @@ export const ProductManagement: React.FC = () => {
         <div className="card" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', borderColor: 'rgba(245, 158, 11, 0.4)', background: 'rgba(245, 158, 11, 0.05)', marginBottom: '1.5rem' }}>
           <AlertCircle className="text-warning" size={24} />
           <div>
-            <h4 style={{ fontWeight: 600 }}>Henüz Kategori Oluşturmadınız</h4>
-            <p style={{ fontSize: '0.85rem', color: 'hsl(240 5% 65%)' }}>Ürün eklemeden önce en az bir adet kategori oluşturmanız gerekmektedir.</p>
+            <h4 style={{ fontWeight: 600 }}>{l('NoCategoryCreatedYetTitle', 'Henüz Kategori Oluşturmadınız', 'Product')}</h4>
+            <p style={{ fontSize: '0.85rem', color: 'hsl(240 5% 65%)' }}>{l('NoCategoryCreatedYetDesc', 'Ürün eklemeden önce en az bir adet kategori oluşturmanız gerekmektedir.', 'Product')}</p>
           </div>
         </div>
       )}
@@ -174,15 +174,15 @@ export const ProductManagement: React.FC = () => {
       {/* Stats Cards */}
       <div className="grid grid-cols-3" style={{ marginBottom: '2rem' }}>
         <div className="card">
-          <div className="card-title">Toplam Ürün Kartı</div>
+          <div className="card-title">{l('TotalProducts', 'Toplam Ürün Kartı', 'Product')}</div>
           <div className="card-value">{totalProducts}</div>
         </div>
         <div className="card">
-          <div className="card-title">Satışta Olan (Aktif)</div>
+          <div className="card-title">{l('ActiveProducts', 'Satışta Olan (Aktif)', 'Product')}</div>
           <div className="card-value text-success">{activeProducts}</div>
         </div>
         <div className="card">
-          <div className="card-title">Reçeteli Ürünler</div>
+          <div className="card-title">{l('ProductsWithRecipe', 'Reçeteli Ürünler', 'Recipe')}</div>
           <div className="card-value">{productsWithRecipe} <span style={{ fontSize: '1rem', fontWeight: 500, color: 'hsl(240 5% 45%)' }}>/ {totalProducts}</span></div>
         </div>
       </div>
@@ -195,7 +195,7 @@ export const ProductManagement: React.FC = () => {
             <input
               type="text"
               className="form-input"
-              placeholder="Ürün adı, kodu veya açıklama ara..."
+              placeholder={l('SearchByNameOrCode', 'Ürün adı, kodu veya açıklama ara...', 'Product')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{ width: '100%', paddingLeft: '2.5rem' }}
@@ -210,7 +210,7 @@ export const ProductManagement: React.FC = () => {
             onChange={(e) => setSelectedCategory(e.target.value)}
             style={{ height: '100%' }}
           >
-            <option value="all">Tüm Kategoriler</option>
+            <option value="all">{l('AllCategories', 'Tüm Kategoriler', 'Product')}</option>
             {categories.map(c => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
@@ -224,14 +224,14 @@ export const ProductManagement: React.FC = () => {
           <table className="table">
             <thead>
               <tr>
-                <th>Ürün Adı</th>
-                <th>Kategori</th>
-                <th>Satış Fiyatı</th>
-                <th>Hammadde Maliyeti</th>
-                <th>Brüt Kâr (TL)</th>
-                <th>Kâr Oranı</th>
-                <th>Durum</th>
-                <th style={{ textAlign: 'right' }}>İşlemler</th>
+                <th>{l('Name', 'Ürün Adı', 'Shared')}</th>
+                <th>{l('Category', 'Kategori', 'Product')}</th>
+                <th>{l('Price', 'Satış Fiyatı', 'Product')}</th>
+                <th>{l('IngredientCost', 'Hammadde Maliyeti', 'Recipe')}</th>
+                <th>{l('GrossProfit', 'Brüt Kâr (TL)', 'Recipe')}</th>
+                <th>{l('ProfitMargin', 'Kâr Oranı', 'Recipe')}</th>
+                <th>{l('Status', 'Durum', 'Shared')}</th>
+                <th style={{ textAlign: 'right' }}>{l('Actions', 'İşlemler', 'Shared')}</th>
               </tr>
             </thead>
             <tbody>
@@ -252,7 +252,7 @@ export const ProductManagement: React.FC = () => {
                     </td>
                     <td style={{ fontWeight: 600 }}>{prod.price.toFixed(2)} TL</td>
                     <td style={{ color: hasRecipe ? 'inherit' : 'hsl(240 5% 45%)' }}>
-                      {hasRecipe ? `${cost.toFixed(2)} TL` : 'Reçete Yok'}
+                      {hasRecipe ? `${cost.toFixed(2)} TL` : l('NoRecipe', 'Reçete Yok', 'Recipe')}
                     </td>
                     <td style={{ fontWeight: 500, color: !hasRecipe ? 'hsl(240 5% 45%)' : profit > 0 ? '#10b981' : '#ef4444' }}>
                       {hasRecipe ? `${profit.toFixed(2)} TL` : '-'}
@@ -268,9 +268,9 @@ export const ProductManagement: React.FC = () => {
                     </td>
                     <td>
                       {prod.isActive ? (
-                        <span className="badge badge-success">Satışta</span>
+                        <span className="badge badge-success">{l('Active', 'Satışta', 'Shared')}</span>
                       ) : (
-                        <span className="badge badge-danger">Pasif</span>
+                        <span className="badge badge-danger">{l('Passive', 'Pasif', 'Shared')}</span>
                       )}
                     </td>
                     <td style={{ textAlign: 'right' }}>
@@ -296,8 +296,8 @@ export const ProductManagement: React.FC = () => {
       ) : (
         <div className="card empty-state">
           <Utensils size={48} className="empty-state-icon" />
-          <h3>Ürün Bulunamadı</h3>
-          <p>{products.length === 0 ? 'Henüz hiç ürün eklemediniz.' : 'Arama veya kategori filtrenize uygun ürün bulunamadı.'}</p>
+          <h3>{l('NoProductsFound', 'Ürün Bulunamadı', 'Product')}</h3>
+          <p>{products.length === 0 ? l('NoProductsAddedYet', 'Henüz hiç ürün eklemediniz.', 'Product') : l('NoMatchingProducts', 'Arama veya kategori filtrenize uygun ürün bulunamadı.', 'Product')}</p>
         </div>
       )}
 
@@ -307,7 +307,7 @@ export const ProductManagement: React.FC = () => {
           <div className="modal-content">
             <div className="modal-header">
               <h3 className="modal-title">
-                {editingProduct ? 'Ürünü Düzenle' : 'Yeni Ürün Ekle'}
+                {editingProduct ? l('EditProduct', 'Ürünü Düzenle', 'Product') : l('NewProduct', 'Yeni Ürün Ekle', 'Product')}
               </h3>
               <button className="modal-close" onClick={handleCloseModal}>
                 <X size={20} />
@@ -315,7 +315,7 @@ export const ProductManagement: React.FC = () => {
             </div>
             <form onSubmit={handleSubmit}>
               <div className="form-group">
-                <label className="form-label">Ürün Adı *</label>
+                <label className="form-label">{l('Name', 'Ürün Adı', 'Shared')} *</label>
                 <input
                   type="text"
                   className="form-input"
@@ -328,7 +328,7 @@ export const ProductManagement: React.FC = () => {
 
               {!editingProduct && (
                 <div className="form-group">
-                  <label className="form-label">Ürün Kodu *</label>
+                  <label className="form-label">{l('Code', 'Ürün Kodu', 'Shared')} *</label>
                   <input
                     type="text"
                     className="form-input"
@@ -341,7 +341,7 @@ export const ProductManagement: React.FC = () => {
 
               <div className="form-row">
                 <div className="form-group">
-                  <label className="form-label">Kategori *</label>
+                  <label className="form-label">{l('Category', 'Kategori', 'Product')} *</label>
                   <select
                     className="form-select"
                     value={categoryId}
@@ -354,7 +354,7 @@ export const ProductManagement: React.FC = () => {
                   </select>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Satış Fiyatı (TL) *</label>
+                  <label className="form-label">{l('Price', 'Satış Fiyatı (TL)', 'Product')} *</label>
                   <input
                     type="number"
                     step="0.01"
@@ -368,7 +368,7 @@ export const ProductManagement: React.FC = () => {
               </div>
 
               <div className="form-group">
-                <label className="form-label">Açıklama</label>
+                <label className="form-label">{l('Description', 'Açıklama', 'Shared')}</label>
                 <textarea
                   className="form-textarea"
                   placeholder="Ürün içeriği, servis detayları vb. bilgileri yazın..."
@@ -385,15 +385,15 @@ export const ProductManagement: React.FC = () => {
                   onChange={(e) => setIsActive(e.target.checked)}
                   style={{ width: '18px', height: '18px', cursor: 'pointer' }}
                 />
-                <label htmlFor="isActive" style={{ fontWeight: 500, fontSize: '0.9rem', cursor: 'pointer' }}>Bu ürün aktif satıştadır.</label>
+                <label htmlFor="isActive" style={{ fontWeight: 500, fontSize: '0.9rem', cursor: 'pointer' }}>{l('IsActiveForSale', 'Bu ürün aktif satıştadır.', 'Product')}</label>
               </div>
 
               <div style={{ display: 'flex', gap: '1rem', marginTop: '2rem', justifyContent: 'flex-end' }}>
                 <button type="button" className="btn btn-secondary" onClick={handleCloseModal}>
-                  Vazgeç
+                  {l('Cancel', 'Vazgeç', 'Shared')}
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={submitting}>
-                  {submitting ? <><Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> Kaydediliyor...</> : 'Kaydet'}
+                  {submitting ? <><Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> {l('Saving', 'Kaydediliyor...', 'Shared')}</> : l('Save', 'Kaydet', 'Shared')}
                 </button>
               </div>
             </form>

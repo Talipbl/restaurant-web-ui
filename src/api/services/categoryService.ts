@@ -1,6 +1,6 @@
 /**
  * Kategori (ProductCategory) API Servis Katmanı
- * ABP endpoint: /api/app/product-categories
+ * Exact client-proxy endpoint: /api/products/categories
  */
 
 import apiClient from '../apiClient';
@@ -28,7 +28,7 @@ export interface GetCategoryListInput {
   maxResultCount?: number;
 }
 
-const ENDPOINT = '/product-categories';
+const ENDPOINT = '/products/categories';
 
 export const categoryService = {
   /** Kategori listesini getir */

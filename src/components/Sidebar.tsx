@@ -1,9 +1,27 @@
 import React from 'react';
-import { Grid, UtensilsCrossed, Package, ChefHat, Menu, X, LogOut, User as UserIcon, ShoppingBag } from 'lucide-react';
+import {
+  Grid,
+  UtensilsCrossed,
+  Package,
+  ChefHat,
+  Menu,
+  X,
+  LogOut,
+  User as UserIcon,
+  ShoppingBag,
+  Utensils,
+  Flame,
+  Truck,
+  ShoppingCart,
+  LayoutDashboard,
+  ClipboardList,
+  History
+} from 'lucide-react';
 import type { User } from 'oidc-client-ts';
 import { logout } from '../auth/authService';
 import { useLocalization, usePermission } from '../context/AbpContext';
 import LanguageSelector from './common/LanguageSelector';
+import OrganizationUnitSelector from './common/OrganizationUnitSelector';
 
 interface SidebarProps {
   activeTab: string;
@@ -24,9 +42,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { isGranted } = usePermission();
 
   const menuItems = [
+    { id: 'dashboard', name: l('Dashboard', 'Ana Sayfa (ERP Portal)', 'Shared'), icon: LayoutDashboard },
     { id: 'pos', name: l('PosTerminal', 'POS Hızlı Satış', 'Order'), icon: ShoppingBag, permission: 'Order.Orders' },
+    { id: 'kds', name: l('KitchenDisplay', 'Mutfak Ekranı (KDS)', 'Order'), icon: Flame, permission: 'Order.Orders' },
+    { id: 'tables', name: l('Tables', 'Masa Yönetimi', 'Order'), icon: Utensils, permission: 'Order.Tables' },
     { id: 'categories', name: l('ProductCategories', 'Kategori Yönetimi', 'Product'), icon: Grid, permission: 'Product.ProductCategories' },
     { id: 'ingredients', name: l('Ingredients', 'Hammadde Yönetimi', 'Inventory'), icon: Package, permission: 'Inventory.Ingredients' },
+    { id: 'suppliers', name: l('Suppliers', 'Tedarikçi Yönetimi', 'Inventory'), icon: Truck, permission: 'Inventory.Suppliers' },
+    { id: 'order-suggestions', name: l('OrderSuggestions', 'Sipariş Önerileri', 'Inventory'), icon: ShoppingCart, permission: 'Inventory.PurchaseOrders' },
+    { id: 'purchase-orders', name: l('PurchaseOrders', 'Satın Alma Siparişleri', 'Inventory'), icon: ShoppingBag, permission: 'Inventory.PurchaseOrders' },
+    { id: 'stock-counts', name: l('StockCounts', 'Stok Sayımı', 'Inventory'), icon: ClipboardList, permission: 'Inventory.StockCounts' },
+    { id: 'stock-transactions', name: l('StockTransactions', 'Stok Hareketleri', 'Inventory'), icon: History, permission: 'Inventory.StockTransactions' },
+    { id: 'production-orders', name: l('ProductionOrders', 'Üretim Emirleri', 'Inventory'), icon: Utensils, permission: 'Inventory.ProductionOrders' },
     { id: 'products', name: l('Products', 'Ürün Yönetimi', 'Product'), icon: UtensilsCrossed, permission: 'Product.Products' },
     { id: 'recipes', name: l('Recipes', 'Reçete Yönetimi', 'Recipe'), icon: ChefHat, permission: 'Recipe.Recipes' },
   ].filter(item => !item.permission || isGranted(item.permission));
@@ -42,13 +69,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Mobile Menu Toggle Button */}
+      {/* Mobile Header */}
       <div className="mobile-header">
         <div className="sidebar-logo">
           <ChefHat className="sidebar-logo-icon" size={24} />
           <span className="sidebar-logo-text">GustoERP</span>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <OrganizationUnitSelector />
           <LanguageSelector />
           <button className="btn btn-danger btn-icon" onClick={handleLogout} title={l('Logout', 'Çıkış Yap', 'Shared')} style={{ minWidth: '44px', minHeight: '44px' }}>
             <LogOut size={18} />
@@ -61,12 +89,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Sidebar Navigation */}
       <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
-        <div className="sidebar-logo" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <ChefHat className="sidebar-logo-icon" size={28} />
-            <span className="sidebar-logo-text">GustoERP</span>
+        <div className="sidebar-logo" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', alignItems: 'stretch' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <ChefHat className="sidebar-logo-icon" size={28} />
+              <span className="sidebar-logo-text">GustoERP</span>
+            </div>
+            <LanguageSelector />
           </div>
-          <LanguageSelector />
+
+          {/* Organizasyon Birimi / Şube Seçici */}
+          <div style={{ marginTop: '0.25rem' }}>
+            <OrganizationUnitSelector />
+          </div>
         </div>
 
         <nav style={{ flex: 1, overflowY: 'auto' }}>

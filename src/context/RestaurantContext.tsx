@@ -7,12 +7,18 @@ import { productService } from '../api/services/productService';
 import type { ProductDto, CreateProductDto, UpdateProductDto } from '../api/services/productService';
 import { recipeService } from '../api/services/recipeService';
 import type { RecipeDto, CreateUpdateRecipeDto } from '../api/services/recipeService';
+import { tableService } from '../api/services/tableService';
+import type { TableDto, CreateTableDto, UpdateTableDto } from '../api/services/tableService';
+import { orderService } from '../api/services/orderService';
+import type { OrderDto, CreateOrderDto, AddOrderLineDto, AddPaymentDto } from '../api/services/orderService';
 
 // ── Yeniden export et (bileşenler doğrudan import edebilir) ────────────────
 export type { CategoryDto, CreateUpdateCategoryDto };
 export type { IngredientDto, CreateIngredientDto, UpdateIngredientDto };
 export type { ProductDto, CreateProductDto, UpdateProductDto };
 export type { RecipeDto, CreateUpdateRecipeDto };
+export type { TableDto, CreateTableDto, UpdateTableDto };
+export type { OrderDto, CreateOrderDto, AddOrderLineDto, AddPaymentDto };
 
 // ── Context tipleri ───────────────────────────────────────────────────────
 interface RestaurantContextType {
@@ -52,6 +58,21 @@ interface RestaurantContextType {
   saveRecipe: (dto: CreateUpdateRecipeDto, existingId?: string) => Promise<void>;
   deleteRecipe: (id: string) => Promise<void>;
 
+  // ── Masalar ──────────────────────────────────────────────────────────────
+  tables: TableDto[];
+  tablesLoading: boolean;
+  tablesError: string | null;
+  fetchTables: () => Promise<void>;
+  addTable: (input: CreateTableDto) => Promise<TableDto>;
+  updateTable: (id: string, input: UpdateTableDto) => Promise<TableDto>;
+  deleteTable: (id: string) => Promise<void>;
+
+  // ── Siparişler ────────────────────────────────────────────────────────────
+  orders: OrderDto[];
+  ordersLoading: boolean;
+  ordersError: string | null;
+  fetchOrders: () => Promise<void>;
+
   // ── Hesaplamalar (client-side, ingredientler yüklendikten sonra) ─────────
   calculateProductCost: (productId: string) => number;
 }
@@ -75,6 +96,14 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [recipes, setRecipes] = useState<RecipeDto[]>([]);
   const [recipesLoading, setRecipesLoading] = useState(false);
   const [recipesError, setRecipesError] = useState<string | null>(null);
+
+  const [tables, setTables] = useState<TableDto[]>([]);
+  const [tablesLoading, setTablesLoading] = useState(false);
+  const [tablesError, setTablesError] = useState<string | null>(null);
+
+  const [orders, setOrders] = useState<OrderDto[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState<string | null>(null);
 
   // ── Kategori CRUD ─────────────────────────────────────────────────────────
   const fetchCategories = useCallback(async () => {
@@ -195,15 +224,58 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     await fetchRecipes();
   }, [fetchRecipes]);
 
+  // ── Masa CRUD ─────────────────────────────────────────────────────────────
+  const fetchTables = useCallback(async () => {
+    setTablesLoading(true);
+    setTablesError(null);
+    try {
+      const result = await tableService.getList({ maxResultCount: 200 });
+      setTables(result.items);
+    } catch (err: any) {
+      setTablesError(err?.message ?? 'Masalar yüklenirken hata oluştu.');
+    } finally {
+      setTablesLoading(false);
+    }
+  }, []);
+
+  const addTable = useCallback(async (input: CreateTableDto) => {
+    const res = await tableService.create(input);
+    await fetchTables();
+    return res;
+  }, [fetchTables]);
+
+  const updateTable = useCallback(async (id: string, input: UpdateTableDto) => {
+    const res = await tableService.update(id, input);
+    await fetchTables();
+    return res;
+  }, [fetchTables]);
+
+  const deleteTable = useCallback(async (id: string) => {
+    await tableService.delete(id);
+    await fetchTables();
+  }, [fetchTables]);
+
+  // ── Sipariş CRUD ──────────────────────────────────────────────────────────
+  const fetchOrders = useCallback(async () => {
+    setOrdersLoading(true);
+    setOrdersError(null);
+    try {
+      const result = await orderService.getList({ maxResultCount: 200 });
+      setOrders(result.items);
+    } catch (err: any) {
+      setOrdersError(err?.message ?? 'Siparişler yüklenirken hata oluştu.');
+    } finally {
+      setOrdersLoading(false);
+    }
+  }, []);
+
   // ── Client-side maliyet hesaplama ─────────────────────────────────────────
   const calculateProductCost = useCallback((productId: string): number => {
     const recipe = recipes.find(r => r.productId === productId);
     if (!recipe) return 0;
 
-    // API'den totalCost geliyorsa kullan
     if (recipe.totalCost != null) return recipe.totalCost;
 
-    // Yoksa client-side hesapla
     const itemsList = recipe.items || (recipe as any).ingredients || [];
     return itemsList.reduce((total: number, item: any) => {
       const ing = ingredients.find(i => i.id === item.ingredientId);
@@ -225,6 +297,12 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
       recipes, recipesLoading, recipesError,
       fetchRecipes, getProductRecipe, saveRecipe, deleteRecipe,
+
+      tables, tablesLoading, tablesError,
+      fetchTables, addTable, updateTable, deleteTable,
+
+      orders, ordersLoading, ordersError,
+      fetchOrders,
 
       calculateProductCost,
     }}>

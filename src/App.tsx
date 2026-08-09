@@ -9,19 +9,39 @@ import CategoryManagement from './components/CategoryManagement';
 import IngredientManagement from './components/IngredientManagement';
 import ProductManagement from './components/ProductManagement';
 import RecipeManagement from './components/RecipeManagement';
+import TableManagement from './components/TableManagement';
+import KitchenDisplayView from './components/kds/KitchenDisplayView';
+import SupplierManagement from './components/suppliers/SupplierManagement';
+import OrderSuggestionsView from './components/purchase/OrderSuggestionsView';
+import PurchaseOrderManagement from './components/purchase/PurchaseOrderManagement';
+import StockCountManagement from './components/inventory/StockCountManagement';
+import StockTransactionHistory from './components/inventory/StockTransactionHistory';
+import ProductionOrderManagement from './components/inventory/ProductionOrderManagement';
+import DashboardAnalytics from './components/dashboard/DashboardAnalytics';
 import { RestaurantProvider, useRestaurant } from './context/RestaurantContext';
 import { AbpProvider } from './context/AbpContext';
 import PosTerminalView from './components/pos/PosTerminalView';
 
 // ── Korunan alan (auth gerektiren) ────────────────────────────────────────
 const Dashboard: React.FC<{ user: User }> = ({ user }) => {
-  const [activeTab, setActiveTab] = useState<string>('pos');
+  // Sayfa yenilendiğinde kalınan aktif sekmeyi restore et
+  const [activeTabState, setActiveTabState] = useState<string>(() => {
+    return localStorage.getItem('active_tab') || 'dashboard';
+  });
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  const setActiveTab = (tab: string) => {
+    localStorage.setItem('active_tab', tab);
+    setActiveTabState(tab);
+  };
+
   const {
     fetchCategories,
     fetchIngredients,
     fetchProducts,
     fetchRecipes,
+    fetchTables,
+    fetchOrders,
   } = useRestaurant();
 
   // Uygulama ilk açıldığında tüm temel veriyi paralel olarak yükle
@@ -31,24 +51,35 @@ const Dashboard: React.FC<{ user: User }> = ({ user }) => {
       fetchIngredients(),
       fetchProducts(),
       fetchRecipes(),
+      fetchTables(),
+      fetchOrders(),
     ]);
-  }, [fetchCategories, fetchIngredients, fetchProducts, fetchRecipes]);
+  }, [fetchCategories, fetchIngredients, fetchProducts, fetchRecipes, fetchTables, fetchOrders]);
 
   const renderContent = () => {
-    switch (activeTab) {
-      case 'pos':         return <PosTerminalView />;
-      case 'categories':  return <CategoryManagement />;
-      case 'ingredients': return <IngredientManagement />;
-      case 'products':    return <ProductManagement />;
-      case 'recipes':     return <RecipeManagement />;
-      default:            return <PosTerminalView />;
+    switch (activeTabState) {
+      case 'dashboard':          return <DashboardAnalytics onNavigate={setActiveTab} />;
+      case 'pos':                return <PosTerminalView />;
+      case 'kds':                return <KitchenDisplayView />;
+      case 'tables':             return <TableManagement />;
+      case 'categories':         return <CategoryManagement />;
+      case 'ingredients':        return <IngredientManagement />;
+      case 'suppliers':          return <SupplierManagement />;
+      case 'order-suggestions':  return <OrderSuggestionsView />;
+      case 'purchase-orders':    return <PurchaseOrderManagement />;
+      case 'stock-counts':       return <StockCountManagement />;
+      case 'stock-transactions': return <StockTransactionHistory />;
+      case 'production-orders':  return <ProductionOrderManagement />;
+      case 'products':           return <ProductManagement />;
+      case 'recipes':            return <RecipeManagement />;
+      default:                   return <DashboardAnalytics onNavigate={setActiveTab} />;
     }
   };
 
   return (
     <div className="app-container">
       <Sidebar
-        activeTab={activeTab}
+        activeTab={activeTabState}
         setActiveTab={setActiveTab}
         isOpen={isSidebarOpen}
         setIsOpen={setIsSidebarOpen}

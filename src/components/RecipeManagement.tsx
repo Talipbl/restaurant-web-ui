@@ -144,25 +144,25 @@ export const RecipeManagement: React.FC = () => {
     <div>
       <header className="page-header">
         <div>
-          <h1 className="page-title">Reçete (Maliyet) Yönetimi</h1>
-          <p className="page-description">Ürünlerin porsiyon başına hammadde kullanımını planlayın ve kârlılıklarını hesaplayın.</p>
+          <h1 className="page-title">{l('Recipes', 'Reçete (Maliyet) Yönetimi', 'Recipe')}</h1>
+          <p className="page-description">{l('RecipesDescription', 'Ürünlerin porsiyon başına hammadde kullanımını planlayın ve kârlılıklarını hesaplayın.', 'Recipe')}</p>
         </div>
       </header>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-3" style={{ marginBottom: '2rem' }}>
         <div className="card">
-          <div className="card-title">Reçeteli Ürünler</div>
+          <div className="card-title">{l('ProductsWithRecipe', 'Reçeteli Ürünler', 'Recipe')}</div>
           <div className="card-value text-success">{recipeCount}</div>
         </div>
         <div className="card">
-          <div className="card-title">Reçetesi Eksik Ürünler</div>
+          <div className="card-title">{l('ProductsWithoutRecipe', 'Reçetesi Eksik Ürünler', 'Recipe')}</div>
           <div className="card-value" style={{ color: noRecipeCount > 0 ? '#f59e0b' : 'inherit' }}>
             {noRecipeCount}
           </div>
         </div>
         <div className="card">
-          <div className="card-title">Toplam Kayıtlı Ürün</div>
+          <div className="card-title">{l('TotalProducts', 'Toplam Kayıtlı Ürün', 'Product')}</div>
           <div className="card-value">{products.length}</div>
         </div>
       </div>
@@ -170,22 +170,22 @@ export const RecipeManagement: React.FC = () => {
       {products.length === 0 ? (
         <div className="card empty-state">
           <ChefHat size={48} className="empty-state-icon" />
-          <h3>Ürün Bulunmamaktadır</h3>
-          <p>Öncelikle Ürün Yönetimi sekmesinden ürün eklemeniz gerekmektedir.</p>
+          <h3>{l('NoProductsFound', 'Ürün Bulunmamaktadır', 'Product')}</h3>
+          <p>{l('AddProductFirstForRecipe', 'Öncelikle Ürün Yönetimi sekmesinden ürün eklemeniz gerekmektedir.', 'Recipe')}</p>
         </div>
       ) : (
         <div className="page-split">
 
           {/* Left Column: Product Selection List */}
           <div className="glass-card" style={{ padding: '1rem', maxHeight: '600px', display: 'flex', flexDirection: 'column' }}>
-            <h3 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '1rem' }}>Ürün Listesi</h3>
+            <h3 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '1rem' }}>{l('ProductList', 'Ürün Listesi', 'Product')}</h3>
             <div className="form-group" style={{ marginBottom: '1rem' }}>
               <div style={{ position: 'relative' }}>
                 <Search size={16} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'hsl(240 5% 45%)' }} />
                 <input
                   type="text"
                   className="form-input"
-                  placeholder="Ürün ara..."
+                  placeholder={l('SearchByNameOrCode', 'Ürün ara...', 'Product')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   style={{ width: '100%', paddingLeft: '2.2rem', fontSize: '0.85rem' }}
@@ -221,7 +221,7 @@ export const RecipeManagement: React.FC = () => {
                         {cost.toFixed(1)} TL
                       </span>
                     ) : (
-                      <span style={{ fontSize: '0.75rem', color: 'hsl(240 5% 45%)' }}>Reçetesiz</span>
+                      <span style={{ fontSize: '0.75rem', color: 'hsl(240 5% 45%)' }}>{l('NoRecipe', 'Reçetesiz', 'Recipe')}</span>
                     )}
                   </button>
                 );
@@ -235,11 +235,11 @@ export const RecipeManagement: React.FC = () => {
               <div style={{ borderBottom: '1px solid hsl(240 5.9% 15%)', paddingBottom: '1.25rem', marginBottom: '1.5rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <div>
-                    <h2 style={{ fontSize: '1.25rem', fontWeight: 700 }}>{selectedProduct.name} Reçetesi</h2>
-                    <p style={{ fontSize: '0.85rem', color: 'hsl(240 5% 45%)', marginTop: '0.25rem' }}>{selectedProduct.description || 'Açıklama bulunmuyor.'}</p>
+                    <h2 style={{ fontSize: '1.25rem', fontWeight: 700 }}>{selectedProduct.name} {l('RecipeTitleSuffix', 'Reçetesi', 'Recipe')}</h2>
+                    <p style={{ fontSize: '0.85rem', color: 'hsl(240 5% 45%)', marginTop: '0.25rem' }}>{selectedProduct.description || l('NoDescription', 'Açıklama bulunmuyor.', 'Shared')}</p>
                   </div>
                   <div style={{ background: 'rgba(16, 185, 129, 0.08)', padding: '0.5rem 0.875rem', borderRadius: '8px', border: '1px solid rgba(16, 185, 129, 0.15)' }}>
-                    <span style={{ fontSize: '0.75rem', color: 'hsl(240 5% 45%)', display: 'block' }}>Satış Fiyatı</span>
+                    <span style={{ fontSize: '0.75rem', color: 'hsl(240 5% 45%)', display: 'block' }}>{l('SellingPrice', 'Satış Fiyatı', 'Product')}</span>
                     <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#10b981' }}>{salesPrice.toFixed(2)} TL</span>
                   </div>
                 </div>
@@ -248,12 +248,12 @@ export const RecipeManagement: React.FC = () => {
               {ingredients.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '2rem 1rem', color: 'hsl(240 5% 45%)' }}>
                   <HelpCircle size={36} style={{ marginBottom: '0.5rem', opacity: 0.5 }} />
-                  <h4 style={{ fontWeight: 600 }}>Hiç Hammadde Bulunmuyor</h4>
-                  <p style={{ fontSize: '0.85rem' }}>Reçete hazırlamak için önce "Hammadde Yönetimi" sekmesinden stok malzemesi eklemelisiniz.</p>
+                  <h4 style={{ fontWeight: 600 }}>{l('NoIngredientsFound', 'Hiç Hammadde Bulunmuyor', 'Inventory')}</h4>
+                  <p style={{ fontSize: '0.85rem' }}>{l('AddIngredientsFirstForRecipe', 'Reçete hazırlamak için önce "Hammadde Yönetimi" sekmesinden stok malzemesi eklemelisiniz.', 'Recipe')}</p>
                 </div>
               ) : (
                 <div>
-                  <h3 style={{ fontSize: '0.9rem', fontWeight: 700, color: 'hsl(240 5% 65%)', marginBottom: '1rem' }}>Gerekli Malzemeler</h3>
+                  <h3 style={{ fontSize: '0.9rem', fontWeight: 700, color: 'hsl(240 5% 65%)', marginBottom: '1rem' }}>{l('IngredientsList', 'Gerekli Malzemeler', 'Recipe')}</h3>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                     {recipeItems.map((item, index) => {
@@ -267,9 +267,9 @@ export const RecipeManagement: React.FC = () => {
                             onChange={(e) => handleRowChange(index, 'ingredientId', e.target.value)}
                             style={{ padding: '0.5rem' }}
                           >
-                            <option value="">-- Hammadde Seçin --</option>
+                            <option value="">-- {l('SelectIngredient', 'Hammadde Seçin', 'Recipe')} --</option>
                             {ingredients.map(i => (
-                              <option key={i.id} value={i.id}>{i.name} ({i.baseUnitCode} maliyeti: {i.unitCost} TL)</option>
+                              <option key={i.id} value={i.id}>{i.name} ({i.baseUnitCode} {l('Cost', 'maliyeti', 'Recipe')}: {i.unitCost} TL)</option>
                             ))}
                           </select>
 
@@ -279,7 +279,7 @@ export const RecipeManagement: React.FC = () => {
                               step="0.001"
                               min="0"
                               className="form-input"
-                              placeholder="Miktar"
+                              placeholder={l('Quantity', 'Miktar', 'Recipe')}
                               value={item.quantity === 0 ? '' : item.quantity}
                               onChange={(e) => handleRowChange(index, 'quantity', e.target.value)}
                               style={{ padding: '0.5rem' }}
@@ -313,28 +313,28 @@ export const RecipeManagement: React.FC = () => {
                     style={{ marginTop: '1rem', width: '100%', padding: '0.5rem' }}
                   >
                     <Plus size={16} />
-                    <span>Malzeme Satırı Ekle</span>
+                    <span>{l('AddIngredientLine', 'Malzeme Satırı Ekle', 'Recipe')}</span>
                   </button>
 
                   <div className="recipe-summary">
-                    <div style={{ fontWeight: 600 }}>Toplam Reçete Maliyeti:</div>
+                    <div style={{ fontWeight: 600 }}>{l('TotalRecipeCost', 'Toplam Reçete Maliyeti', 'Recipe')}:</div>
                     <div style={{ fontSize: '1.25rem', fontWeight: 800 }}>{currentCost.toFixed(2)} TL</div>
                   </div>
 
                   {currentCost > 0 && (
                     <div style={{ marginTop: '1.5rem' }}>
-                      <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: 'hsl(240 5% 65%)', marginBottom: '0.75rem' }}>Finansal Analiz</h4>
+                      <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: 'hsl(240 5% 65%)', marginBottom: '0.75rem' }}>{l('FinancialAnalysis', 'Finansal Analiz', 'Recipe')}</h4>
                       <div className="recipe-cost-comparison">
                         <div className="cost-card" style={{ borderColor: grossProfit > 0 ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.2)' }}>
-                          <div className="cost-label">Brüt Kâr (TL)</div>
+                          <div className="cost-label">{l('GrossProfit', 'Brüt Kâr (TL)', 'Recipe')}</div>
                           <div className={`cost-value ${grossProfit > 0 ? 'text-success' : 'text-danger'}`}>{grossProfit.toFixed(2)} TL</div>
                         </div>
                         <div className="cost-card">
-                          <div className="cost-label">Gıda Maliyet Oranı</div>
+                          <div className="cost-label">{l('FoodCostRatio', 'Gıda Maliyet Oranı', 'Recipe')}</div>
                           <div className="cost-value" style={{ color: costPercentage > 35 ? '#ef4444' : '#0ea5e9' }}>%{costPercentage.toFixed(1)}</div>
                         </div>
                         <div className="cost-card">
-                          <div className="cost-label">Kâr Oranı (Margin)</div>
+                          <div className="cost-label">{l('ProfitMargin', 'Kâr Oranı (Margin)', 'Recipe')}</div>
                           <div className="cost-value" style={{ color: marginPercentage > 50 ? '#10b981' : marginPercentage > 25 ? '#f59e0b' : '#ef4444' }}>%{marginPercentage.toFixed(1)}</div>
                         </div>
                       </div>
@@ -357,8 +357,8 @@ export const RecipeManagement: React.FC = () => {
           ) : (
             <div className="glass-card empty-state" style={{ display: 'flex', flexWrap: 'wrap' }}>
               <ChefHat size={48} className="empty-state-icon" />
-              <h3>Seçili Ürün Yok</h3>
-              <p>Lütfen sol taraftaki menüden reçetesini tasarlamak istediğiniz bir ürünü seçin.</p>
+              <h3>{l('NoProductSelected', 'Seçili Ürün Yok', 'Recipe')}</h3>
+              <p>{l('SelectProductFromLeft', 'Lütfen sol taraftaki menüden reçetesini tasarlamak istediğiniz bir ürünü seçin.', 'Recipe')}</p>
             </div>
           )}
         </div>

@@ -1,6 +1,6 @@
 /**
  * Ürün (Product) API Servis Katmanı
- * ABP endpoint: /api/app/products
+ * Exact client-proxy endpoint: /api/products
  */
 
 import apiClient from '../apiClient';
@@ -50,7 +50,7 @@ export interface PagedResultDto<T> {
 
 export interface GetProductListInput {
   filter?: string;
-  categoryId?: string;
+  categoryIds?: string[];
   isActive?: boolean;
   sorting?: string;
   skipCount?: number;
@@ -65,7 +65,7 @@ export const productService = {
     const { data } = await apiClient.get<PagedResultDto<ProductDto>>(ENDPOINT, {
       params: {
         filter: input?.filter,
-        categoryId: input?.categoryId,
+        categoryIds: input?.categoryIds,
         isActive: input?.isActive,
         sorting: input?.sorting ?? 'name',
         skipCount: input?.skipCount ?? 0,

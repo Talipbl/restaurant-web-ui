@@ -5,7 +5,7 @@ import { getStoredCulture } from './abpConfigService';
 export const BASE_API_URL = import.meta.env.VITE_API_BASE_URL ?? 'https://localhost:44361';
 
 const apiClient = axios.create({
-  baseURL: `${BASE_API_URL}/api/app`,
+  baseURL: `${BASE_API_URL}/api`,
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
@@ -14,8 +14,14 @@ const apiClient = axios.create({
   // withCredentials: false (Bearer token kullandığımız için cookie gerekmez)
 });
 
+// GUID geçerlilik kontrolü
+function isValidGuid(val: string): boolean {
+  const guidRegex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+  return guidRegex.test(val);
+}
+
 // ── Request Interceptor ─────────────────────────────────────────────────────
-// Her isteğe önce access token'ı ve Accept-Language'i ekle
+// Her isteğe önce access token'ı, Kiracı (__tenant), Organizasyon Birimi (X-OrganizationUnitId) ve Accept-Language'i ekle
 apiClient.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
     const token = await getAccessToken();
@@ -25,6 +31,13 @@ apiClient.interceptors.request.use(
     const tenant = localStorage.getItem('__tenant');
     if (tenant) {
       config.headers['__tenant'] = tenant;
+    }
+    const ouId = localStorage.getItem('__ou_id');
+    if (ouId && isValidGuid(ouId)) {
+      // CurrentOrganizationUnitMiddleware tarafından okunan resmi header: X-OrganizationUnitId
+      config.headers['X-OrganizationUnitId'] = ouId;
+      config.headers['OrganizationUnitId'] = ouId;
+      config.headers['__ou_id'] = ouId;
     }
     const culture = getStoredCulture();
     if (culture) {

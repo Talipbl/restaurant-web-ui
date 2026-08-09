@@ -108,7 +108,7 @@ async function fetchToken(clientId: string, credentials: LoginCredentials, activ
  */
 export async function loginWithCredentials(credentials: LoginCredentials): Promise<User> {
   const activeTenant = credentials.tenant || getTenantFromSubdomain() || undefined;
-  
+
   if (activeTenant) {
     localStorage.setItem('__tenant', activeTenant);
   } else {
@@ -144,7 +144,7 @@ export async function loginWithCredentials(credentials: LoginCredentials): Promi
     const tokenData = await response.json();
     const now = Math.floor(Date.now() / 1000);
     const expiresAt = now + (tokenData.expires_in || 3600);
-    
+
     let profile: any = {
       iss: BASE_URL,
       aud: 'Restaurant_React',
