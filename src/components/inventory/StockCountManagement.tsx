@@ -144,7 +144,7 @@ export const StockCountManagement: React.FC = () => {
                 <tr key={cnt.id}>
                   <td style={{ fontWeight: 700 }}>#{cnt.countNumber}</td>
                   <td style={{ color: '#a1a1aa', fontSize: '0.85rem' }}>
-                    {new Date(cnt.countDate).toLocaleDateString('tr-TR')}
+                    {cnt.countDate ? new Date(cnt.countDate).toLocaleDateString('tr-TR') : '-'}
                   </td>
                   <td>{cnt.notes || '-'}</td>
                   <td>
@@ -202,9 +202,11 @@ export const StockCountManagement: React.FC = () => {
                 </thead>
                 <tbody>
                   {(selectedCount.lines || []).map(line => {
-                    const actual = editingActuals[line.ingredientId] ?? (line.actualQuantity ?? line.systemQuantity);
-                    const diff = actual - line.systemQuantity;
-                    const diffCost = diff * line.unitCost;
+                    const actual = editingActuals[line.ingredientId] ?? (line.actualQuantity ?? line.systemQuantity ?? 0);
+                    const sysQty = line.systemQuantity ?? 0;
+                    const unitCost = line.unitCost ?? 0;
+                    const diff = actual - sysQty;
+                    const diffCost = diff * unitCost;
 
                     return (
                       <tr key={line.ingredientId}>

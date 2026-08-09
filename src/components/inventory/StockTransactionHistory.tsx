@@ -130,23 +130,28 @@ export const StockTransactionHistory: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {filtered.map(t => (
-                <tr key={t.id}>
-                  <td style={{ color: '#a1a1aa', fontSize: '0.85rem' }}>
-                    {new Date(t.transactionTime).toLocaleString('tr-TR')}
-                  </td>
-                  <td style={{ fontWeight: 700 }}>{t.ingredientName || `Hammadde #${t.ingredientId}`}</td>
-                  <td>{getTypeLabel(t.type)}</td>
-                  <td style={{ fontWeight: 700, color: t.quantity > 0 ? '#10b981' : '#ef4444' }}>
-                    {t.quantity > 0 ? `+${t.quantity}` : t.quantity} {t.unitCode}
-                  </td>
-                  <td>{t.unitCost.toFixed(2)} TL</td>
-                  <td style={{ fontWeight: 700, color: t.totalCost > 0 ? '#10b981' : '#ef4444' }}>
-                    {t.totalCost > 0 ? `+${t.totalCost.toFixed(2)}` : t.totalCost.toFixed(2)} TL
-                  </td>
-                  <td style={{ fontSize: '0.85rem', color: '#a1a1aa' }}>{t.referenceNumber || '-'}</td>
-                </tr>
-              ))}
+              {filtered.map(t => {
+                const qty = t.quantity ?? 0;
+                const unitCost = t.unitCost ?? 0;
+                const totalCost = t.totalCost ?? 0;
+                return (
+                  <tr key={t.id}>
+                    <td style={{ color: '#a1a1aa', fontSize: '0.85rem' }}>
+                      {t.transactionTime ? new Date(t.transactionTime).toLocaleString('tr-TR') : '-'}
+                    </td>
+                    <td style={{ fontWeight: 700 }}>{t.ingredientName || `Hammadde #${t.ingredientId}`}</td>
+                    <td>{getTypeLabel(t.type)}</td>
+                    <td style={{ fontWeight: 700, color: qty > 0 ? '#10b981' : '#ef4444' }}>
+                      {qty > 0 ? `+${qty}` : qty} {t.unitCode || ''}
+                    </td>
+                    <td>{unitCost.toFixed(2)} TL</td>
+                    <td style={{ fontWeight: 700, color: totalCost > 0 ? '#10b981' : '#ef4444' }}>
+                      {totalCost > 0 ? `+${totalCost.toFixed(2)}` : totalCost.toFixed(2)} TL
+                    </td>
+                    <td style={{ fontSize: '0.85rem', color: '#a1a1aa' }}>{t.referenceNumber || '-'}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
