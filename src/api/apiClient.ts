@@ -1,5 +1,6 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { getAccessToken, login, userManager } from '../auth/authService';
+import { getStoredCulture } from './abpConfigService';
 
 export const BASE_API_URL = import.meta.env.VITE_API_BASE_URL ?? 'https://localhost:44361';
 
@@ -14,7 +15,7 @@ const apiClient = axios.create({
 });
 
 // ── Request Interceptor ─────────────────────────────────────────────────────
-// Her isteğe önce access token'ı ekle
+// Her isteğe önce access token'ı ve Accept-Language'i ekle
 apiClient.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
     const token = await getAccessToken();
@@ -24,6 +25,10 @@ apiClient.interceptors.request.use(
     const tenant = localStorage.getItem('__tenant');
     if (tenant) {
       config.headers['__tenant'] = tenant;
+    }
+    const culture = getStoredCulture();
+    if (culture) {
+      config.headers['Accept-Language'] = culture;
     }
     return config;
   },
