@@ -2,6 +2,8 @@ import React from 'react';
 import { Grid, UtensilsCrossed, Package, ChefHat, Menu, X, LogOut, User as UserIcon, ShoppingBag } from 'lucide-react';
 import type { User } from 'oidc-client-ts';
 import { logout } from '../auth/authService';
+import { useLocalization, usePermission } from '../context/AbpContext';
+import LanguageSelector from './common/LanguageSelector';
 
 interface SidebarProps {
   activeTab: string;
@@ -18,21 +20,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setIsOpen,
   user
 }) => {
+  const { l } = useLocalization();
+  const { isGranted } = usePermission();
+
   const menuItems = [
-    { id: 'pos', name: 'POS Hızlı Satış (Dokunmatik)', icon: ShoppingBag },
-    { id: 'categories', name: 'Kategori Yönetimi', icon: Grid },
-    { id: 'ingredients', name: 'Hammadde Yönetimi', icon: Package },
-    { id: 'products', name: 'Ürün Yönetimi', icon: UtensilsCrossed },
-    { id: 'recipes', name: 'Reçete Yönetimi', icon: ChefHat },
-  ];
+    { id: 'pos', name: l('PosTerminal', 'POS Hızlı Satış', 'Order'), icon: ShoppingBag, permission: 'Order.Orders' },
+    { id: 'categories', name: l('ProductCategories', 'Kategori Yönetimi', 'Product'), icon: Grid, permission: 'Product.ProductCategories' },
+    { id: 'ingredients', name: l('Ingredients', 'Hammadde Yönetimi', 'Inventory'), icon: Package, permission: 'Inventory.Ingredients' },
+    { id: 'products', name: l('Products', 'Ürün Yönetimi', 'Product'), icon: UtensilsCrossed, permission: 'Product.Products' },
+    { id: 'recipes', name: l('Recipes', 'Reçete Yönetimi', 'Recipe'), icon: ChefHat, permission: 'Recipe.Recipes' },
+  ].filter(item => !item.permission || isGranted(item.permission));
 
   const handleLogout = async () => {
-    if (window.confirm('Oturumu kapatmak istediğinize emin misiniz?')) {
+    if (window.confirm(l('AreYouSureToLogout', 'Oturumu kapatmak istediğinize emin misiniz?', 'Shared'))) {
       await logout();
     }
   };
 
-  const username = user?.profile?.name || user?.profile?.preferred_username || user?.profile?.email || 'Kullanıcı';
+  const username = user?.profile?.name || user?.profile?.preferred_username || user?.profile?.email || l('User', 'Kullanıcı', 'Shared');
   const tenantName = localStorage.getItem('__tenant');
 
   return (
@@ -44,7 +49,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span className="sidebar-logo-text">GustoERP</span>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <button className="btn btn-danger btn-icon" onClick={handleLogout} title="Çıkış Yap" style={{ minWidth: '44px', minHeight: '44px' }}>
+          <LanguageSelector />
+          <button className="btn btn-danger btn-icon" onClick={handleLogout} title={l('Logout', 'Çıkış Yap', 'Shared')} style={{ minWidth: '44px', minHeight: '44px' }}>
             <LogOut size={18} />
           </button>
           <button className="btn btn-secondary btn-icon" onClick={() => setIsOpen(!isOpen)} style={{ minWidth: '44px', minHeight: '44px' }}>
@@ -55,9 +61,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Sidebar Navigation */}
       <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
-        <div className="sidebar-logo">
-          <ChefHat className="sidebar-logo-icon" size={28} />
-          <span className="sidebar-logo-text">GustoERP</span>
+        <div className="sidebar-logo" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <ChefHat className="sidebar-logo-icon" size={28} />
+            <span className="sidebar-logo-text">GustoERP</span>
+          </div>
+          <LanguageSelector />
         </div>
 
         <nav style={{ flex: 1, overflowY: 'auto' }}>
@@ -119,7 +128,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {username}
               </div>
               <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                {tenantName ? `Kiracı: ${tenantName}` : 'Ana Kiracı (Host)'}
+                {tenantName ? `${l('Tenant', 'Kiracı', 'Shared')}: ${tenantName}` : l('HostTenant', 'Ana Kiracı (Host)', 'Shared')}
               </div>
             </div>
           </div>
@@ -139,7 +148,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }}
           >
             <LogOut size={18} />
-            <span>Çıkış Yap</span>
+            <span>{l('Logout', 'Çıkış Yap', 'Shared')}</span>
           </button>
         </div>
       </aside>

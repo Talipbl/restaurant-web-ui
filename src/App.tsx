@@ -10,6 +10,7 @@ import IngredientManagement from './components/IngredientManagement';
 import ProductManagement from './components/ProductManagement';
 import RecipeManagement from './components/RecipeManagement';
 import { RestaurantProvider, useRestaurant } from './context/RestaurantContext';
+import { AbpProvider } from './context/AbpContext';
 import PosTerminalView from './components/pos/PosTerminalView';
 
 // ── Korunan alan (auth gerektiren) ────────────────────────────────────────
@@ -119,30 +120,32 @@ const App: React.FC = () => {
   if (user === undefined) return <LoadingScreen />;
 
   return (
-    <BrowserRouter>
-      <Routes>
-        {/* Auth callback: ABP'den dönen authorization code'u işle */}
-        <Route path="/auth/callback" element={<AuthCallback />} />
+    <AbpProvider>
+      <BrowserRouter>
+        <Routes>
+          {/* Auth callback: ABP'den dönen authorization code'u işle */}
+          <Route path="/auth/callback" element={<AuthCallback />} />
 
-        {/* Giriş sayfası */}
-        <Route
-          path="/login"
-          element={user ? <Navigate to="/" replace /> : <LoginPage />}
-        />
+          {/* Giriş sayfası */}
+          <Route
+            path="/login"
+            element={user ? <Navigate to="/" replace /> : <LoginPage />}
+          />
 
-        {/* Korunan ana uygulama */}
-        <Route
-          path="/*"
-          element={
-            <ProtectedRoute user={user}>
-              <RestaurantProvider>
-                <Dashboard user={user!} />
-              </RestaurantProvider>
-            </ProtectedRoute>
-          }
-        />
-      </Routes>
-    </BrowserRouter>
+          {/* Korunan ana uygulama */}
+          <Route
+            path="/*"
+            element={
+              <ProtectedRoute user={user}>
+                <RestaurantProvider>
+                  <Dashboard user={user!} />
+                </RestaurantProvider>
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </BrowserRouter>
+    </AbpProvider>
   );
 };
 

@@ -14,8 +14,11 @@ import {
   Check
 } from 'lucide-react';
 import { getTenantFromSubdomain, loginWithCredentials, loginAsDemo } from '../auth/authService';
+import { useLocalization } from '../context/AbpContext';
+import LanguageSelector from './common/LanguageSelector';
 
 const LoginPage: React.FC = () => {
+  const { l } = useLocalization();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -50,12 +53,12 @@ const LoginPage: React.FC = () => {
     setDemoNotice(null);
 
     if (!username.trim()) {
-      setErrorMessage('Lütfen kullanıcı adınızı veya e-posta adresinizi girin.');
+      setErrorMessage(l('PleaseEnterUsername', 'Lütfen kullanıcı adınızı veya e-posta adresinizi girin.', 'Shared'));
       return;
     }
 
     if (!password) {
-      setErrorMessage('Lütfen şifrenizi girin.');
+      setErrorMessage(l('PleaseEnterPassword', 'Lütfen şifrenizi girin.', 'Shared'));
       return;
     }
 
@@ -72,7 +75,7 @@ const LoginPage: React.FC = () => {
       window.location.href = '/';
     } catch (err: any) {
       console.error('Login hatası:', err);
-      setErrorMessage(err.message || 'Giriş yapılamadı. Bilgilerinizi kontrol edin.');
+      setErrorMessage(err.message || l('UnexpectedErrorOccurred', 'Giriş yapılamadı. Bilgilerinizi kontrol edin.', 'Shared'));
     } finally {
       setIsLoading(false);
     }
@@ -83,12 +86,12 @@ const LoginPage: React.FC = () => {
     setErrorMessage(null);
     try {
       await loginAsDemo(role, activeTenantName || undefined);
-      setDemoNotice(`${role === 'admin' ? 'Yönetici' : 'Şef'} demo oturumu başlatıldı! Yönlendiriliyorsunuz...`);
+      setDemoNotice(l('DemoStarted', 'Demo oturumu başlatıldı! Yönlendiriliyorsunuz...', 'Shared'));
       setTimeout(() => {
         window.location.href = '/';
       }, 400);
     } catch {
-      setErrorMessage('Demo girişi yapılırken bir hata oluştu.');
+      setErrorMessage(l('DemoError', 'Demo girişi yapılırken bir hata oluştu.', 'Shared'));
     } finally {
       setIsLoading(false);
     }
@@ -115,21 +118,21 @@ const LoginPage: React.FC = () => {
 
             <h1 className="brand-title">GustoERP</h1>
             <p className="brand-subtitle">
-              Yeni Nesil Akıllı Restoran, Stok & Reçete Yönetim Ekosistemi
+              {l('BrandSubtitle', 'Yeni Nesil Akıllı Restoran, Stok & Reçete Yönetim Ekosistemi', 'Shared')}
             </p>
 
             <ul className="brand-features">
               <li>
                 <div className="feature-icon"><Check size={14} color="#10b981" /></div>
-                <span>Anlık Stok ve Reçete Maliyet Analizi</span>
+                <span>{l('Feature1', 'Anlık Stok ve Reçete Maliyet Analizi', 'Shared')}</span>
               </li>
               <li>
                 <div className="feature-icon"><Check size={14} color="#10b981" /></div>
-                <span>Çoklu Şube ve Subdomain Kiracı Mimarisi</span>
+                <span>{l('Feature2', 'Çoklu Şube ve Subdomain Kiracı Mimarisi', 'Shared')}</span>
               </li>
               <li>
                 <div className="feature-icon"><Check size={14} color="#10b981" /></div>
-                <span>Yüksek Güvenlikli OAuth2 / OpenID Authentication</span>
+                <span>{l('Feature3', 'Yüksek Güvenlikli OAuth2 / OpenID Authentication', 'Shared')}</span>
               </li>
             </ul>
           </div>
@@ -142,6 +145,10 @@ const LoginPage: React.FC = () => {
 
         {/* Sağ Panel: Giriş Formu Kartı */}
         <div className="login-card glass-card">
+          <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%', marginBottom: '1rem' }}>
+            <LanguageSelector />
+          </div>
+
           <div className="login-header">
             <h2>Giriş Yapın</h2>
             <p>Hesap bilgilerinizi girerek yönetim paneline erişin.</p>
