@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useLocalization } from '../../context/AbpContext';
+import { useTranslation } from 'react-i18next';
 import { Globe, ChevronDown, Check } from 'lucide-react';
 
 const FLAG_EMOJIS: Record<string, string> = {
@@ -8,10 +8,18 @@ const FLAG_EMOJIS: Record<string, string> = {
   ru: '🇷🇺',
 };
 
+const LANGUAGES = [
+  { cultureName: 'tr', displayName: 'Türkçe' },
+  { cultureName: 'en', displayName: 'English' },
+  { cultureName: 'ru', displayName: 'Русский' },
+];
+
 export const LanguageSelector: React.FC = () => {
-  const { currentLanguage, languages, changeLanguage } = useLocalization();
+  const { i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const currentLanguage = i18n.language || 'tr';
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -23,7 +31,13 @@ export const LanguageSelector: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const currentLangInfo = languages.find((lang) => lang.cultureName === currentLanguage) || {
+  const changeLanguage = (lang: string) => {
+    i18n.changeLanguage(lang);
+    localStorage.setItem('abp_culture', lang);
+    setIsOpen(false);
+  };
+
+  const currentLangInfo = LANGUAGES.find((l) => l.cultureName === currentLanguage) || {
     cultureName: currentLanguage,
     displayName: currentLanguage.toUpperCase(),
   };
@@ -71,16 +85,13 @@ export const LanguageSelector: React.FC = () => {
             backdropFilter: 'blur(12px)',
           }}
         >
-          {languages.map((lang) => {
+          {LANGUAGES.map((lang) => {
             const isSelected = lang.cultureName === currentLanguage;
             return (
               <button
                 key={lang.cultureName}
                 type="button"
-                onClick={() => {
-                  changeLanguage(lang.cultureName);
-                  setIsOpen(false);
-                }}
+                onClick={() => changeLanguage(lang.cultureName)}
                 style={{
                   width: '100%',
                   display: 'flex',

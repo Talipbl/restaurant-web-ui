@@ -1,6 +1,7 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { getAccessToken, login, userManager } from '../auth/authService';
 import { getStoredCulture } from './abpConfigService';
+import i18n from '../lib/i18n/i18n';
 
 export const BASE_API_URL = import.meta.env.VITE_API_BASE_URL ?? 'https://localhost:44361';
 
@@ -34,9 +35,9 @@ apiClient.interceptors.request.use(
     if (ouId && isValidGuid(ouId)) {
       config.headers['X-OrganizationUnitId'] = ouId;
     }
-    const culture = getStoredCulture();
-    if (culture) {
-      config.headers['Accept-Language'] = culture;
+    const lang = i18n?.language || getStoredCulture();
+    if (lang) {
+      config.headers['Accept-Language'] = lang;
     }
     return config;
   },

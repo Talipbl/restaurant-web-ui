@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type { AbpApplicationConfigurationResponse, LanguageInfo } from '../types/abp';
 import { fetchApplicationConfiguration, getStoredCulture, setStoredCulture } from '../api/abpConfigService';
+import i18n from '../lib/i18n/i18n';
 
 interface AbpContextType {
   config: AbpApplicationConfigurationResponse | null;
@@ -71,7 +72,7 @@ export const AbpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const isGranted = useCallback(
     (policyName: string): boolean => {
       if (!config || !config.auth || !config.auth.grantedPolicies) {
-        return true; // Fallback default to allow if not configured yet
+        return false;
       }
       return !!config.auth.grantedPolicies[policyName];
     },
@@ -79,43 +80,11 @@ export const AbpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const l = useCallback(
-    (key: string, defaultValue?: string, resourceName?: string, params?: Record<string, any> | Array<any>): string => {
-      if (!config || !config.localization || !config.localization.values) {
-        return defaultValue || key;
+    (key: string, defaultValue?: string, _resourceName?: string, params?: Record<string, any> | Array<any>): string => {
+      let result = i18n.t(key, { defaultValue: defaultValue || key });
+      if (result === key && defaultValue) {
+        result = defaultValue;
       }
-
-      const values = config.localization.values;
-      let foundValue: string | undefined;
-
-      // 1. Belirtilen kaynak adında ara (Örn: 'Product', 'Inventory', 'Recipe', 'Order', 'Shared')
-      if (resourceName && values[resourceName] && values[resourceName][key] !== undefined) {
-        foundValue = values[resourceName][key];
-      }
-
-      // 2. Belirtilen kaynakta bulunamadıysa sırayla tüm kaynaklarda ara
-      if (foundValue === undefined) {
-        const searchResources = ['Shared', 'Product', 'Inventory', 'Recipe', 'Order', 'Default'];
-        for (const res of searchResources) {
-          if (values[res] && values[res][key] !== undefined) {
-            foundValue = values[res][key];
-            break;
-          }
-        }
-      }
-
-      // 3. Genel nesne anahtarları içinde tara
-      if (foundValue === undefined) {
-        for (const resKey of Object.keys(values)) {
-          if (values[resKey] && values[resKey][key] !== undefined) {
-            foundValue = values[resKey][key];
-            break;
-          }
-        }
-      }
-
-      const result = foundValue !== undefined ? foundValue : defaultValue || key;
-
-      // Parametre replasmanı (ör. {0}, {1} veya {Code}, {Price})
       if (params) {
         if (Array.isArray(params)) {
           return params.reduce((acc, val, idx) => acc.replace(new RegExp(`\\{${idx}\\}`, 'g'), String(val)), result);
@@ -125,10 +94,9 @@ export const AbpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }, result);
         }
       }
-
       return result;
     },
-    [config]
+    []
   );
 
   const languages: LanguageInfo[] = config?.localization?.languages || [

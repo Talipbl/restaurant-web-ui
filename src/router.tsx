@@ -1,0 +1,270 @@
+import React, { useState } from 'react';
+import {
+  createRouter,
+  createRootRoute,
+  createRoute,
+  RouterProvider,
+  Outlet,
+  Navigate,
+  useNavigate,
+} from '@tanstack/react-router';
+import { useAuthSnapshot } from './auth/authService';
+import Sidebar from './components/Sidebar';
+import ErrorBoundary from './components/common/ErrorBoundary';
+import { RestaurantProvider } from './context/RestaurantContext';
+
+// Views
+import LoginView from './views/auth/LoginView';
+import AuthCallback from './auth/AuthCallback';
+import DashboardView from './views/dashboard/DashboardView';
+import PosTerminalView from './views/pos/PosTerminalView';
+import KitchenDisplayView from './views/kds/KitchenDisplayView';
+import TableManagementView from './views/order/TableManagementView';
+import CategoryManagementView from './views/product/CategoryManagementView';
+import ProductManagementView from './views/product/ProductManagementView';
+import RecipeManagementView from './views/product/RecipeManagementView';
+import IngredientManagementView from './views/inventory/IngredientManagementView';
+import StockCountView from './views/inventory/StockCountView';
+import StockTransactionView from './views/inventory/StockTransactionView';
+import ProductionOrderView from './views/inventory/ProductionOrderView';
+import StockTransferView from './views/inventory/StockTransferView';
+import SupplierManagementView from './views/supplier/SupplierManagementView';
+import SupplierIngredientPricingView from './views/supplier/SupplierIngredientPricingView';
+import OrderSuggestionsView from './views/purchase/OrderSuggestionsView';
+import PurchaseOrderView from './views/purchase/PurchaseOrderView';
+import SettingsView from './views/settings/SettingsView';
+import AdminView from './views/admin/AdminView';
+
+// ── Yükleniyor Ekranı ───────────────────────────────────────────────────────
+const LoadingScreen: React.FC = () => (
+  <div style={{
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '100vh',
+    gap: '1rem',
+    color: '#a1a1aa',
+    background: 'hsl(240 10% 3.9%)',
+  }}>
+    <div style={{
+      width: '40px',
+      height: '40px',
+      border: '3px solid #27272a',
+      borderTop: '3px solid #10b981',
+      borderRadius: '50%',
+      animation: 'spin 0.8s linear infinite',
+    }} />
+    <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+    <p style={{ fontSize: '0.9rem' }}>Yükleniyor...</p>
+  </div>
+);
+
+// ── Korumalı Alan Layout Bileşeni ──────────────────────────────────────────
+const ProtectedLayout: React.FC = () => {
+  const { user, isAuthenticated, initialized } = useAuthSnapshot();
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  if (!initialized) return <LoadingScreen />;
+
+  if (!isAuthenticated || !user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return (
+    <RestaurantProvider>
+      <div className="app-container">
+        <Sidebar
+          isOpen={isSidebarOpen}
+          setIsOpen={setIsSidebarOpen}
+          user={user}
+        />
+        <main className="main-content">
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
+        </main>
+      </div>
+    </RestaurantProvider>
+  );
+};
+
+// ── Rotalar ve TanStack Router Ağacı ────────────────────────────────────────
+const rootRoute = createRootRoute();
+
+const loginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/login',
+  component: () => {
+    const { isAuthenticated } = useAuthSnapshot();
+    if (isAuthenticated) return <Navigate to="/" replace />;
+    return <LoginView />;
+  },
+});
+
+const authCallbackRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/auth/callback',
+  component: AuthCallback,
+});
+
+const protectedLayoutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'protected',
+  component: ProtectedLayout,
+});
+
+const indexRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/',
+  component: () => <Navigate to="/dashboard" replace />,
+});
+
+const dashboardRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/dashboard',
+  component: () => {
+    const navigate = useNavigate();
+    return <DashboardView onNavigate={(tab) => navigate({ to: `/${tab}` })} />;
+  },
+});
+
+const posRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/pos',
+  component: PosTerminalView,
+});
+
+const kdsRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/kds',
+  component: KitchenDisplayView,
+});
+
+const tablesRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/tables',
+  component: TableManagementView,
+});
+
+const categoriesRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/categories',
+  component: CategoryManagementView,
+});
+
+const ingredientsRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/ingredients',
+  component: IngredientManagementView,
+});
+
+const suppliersRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/suppliers',
+  component: SupplierManagementView,
+});
+
+const supplierPricingRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/supplier-pricing',
+  component: SupplierIngredientPricingView,
+});
+
+const orderSuggestionsRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/order-suggestions',
+  component: OrderSuggestionsView,
+});
+
+const purchaseOrdersRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/purchase-orders',
+  component: PurchaseOrderView,
+});
+
+const stockTransfersRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/stock-transfers',
+  component: StockTransferView,
+});
+
+const stockCountsRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/stock-counts',
+  component: StockCountView,
+});
+
+const stockTransactionsRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/stock-transactions',
+  component: StockTransactionView,
+});
+
+const productionOrdersRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/production-orders',
+  component: ProductionOrderView,
+});
+
+const productsRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/products',
+  component: ProductManagementView,
+});
+
+const recipesRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/recipes',
+  component: RecipeManagementView,
+});
+
+const settingsRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/settings',
+  component: SettingsView,
+});
+
+const adminRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/admin',
+  component: AdminView,
+});
+
+const routeTree = rootRoute.addChildren([
+  loginRoute,
+  authCallbackRoute,
+  protectedLayoutRoute.addChildren([
+    indexRoute,
+    dashboardRoute,
+    posRoute,
+    kdsRoute,
+    tablesRoute,
+    categoriesRoute,
+    ingredientsRoute,
+    suppliersRoute,
+    supplierPricingRoute,
+    orderSuggestionsRoute,
+    purchaseOrdersRoute,
+    stockTransfersRoute,
+    stockCountsRoute,
+    stockTransactionsRoute,
+    productionOrdersRoute,
+    productsRoute,
+    recipesRoute,
+    settingsRoute,
+    adminRoute,
+  ]),
+]);
+
+export const router = createRouter({ routeTree });
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router;
+  }
+}
+
+export const AppRouter: React.FC = () => {
+  return <RouterProvider router={router} />;
+};

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link, useLocation } from '@tanstack/react-router';
 import {
   Grid,
   UtensilsCrossed,
@@ -28,42 +29,39 @@ import LanguageSelector from './common/LanguageSelector';
 import OrganizationUnitSelector from './common/OrganizationUnitSelector';
 
 interface SidebarProps {
-  activeTab: string;
-  setActiveTab: (tab: string) => void;
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
   user?: User | null;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
-  activeTab,
-  setActiveTab,
   isOpen,
   setIsOpen,
   user
 }) => {
   const { l } = useLocalization();
   const { isGranted } = usePermission();
+  const location = useLocation();
 
   const menuItems = [
-    { id: 'dashboard', name: l('Dashboard', 'Ana Sayfa (ERP Portal)', 'Shared'), icon: LayoutDashboard },
-    { id: 'pos', name: l('PosTerminal', 'POS Hızlı Satış', 'Order'), icon: ShoppingBag, permission: 'Order.Orders' },
-    { id: 'kds', name: l('KitchenDisplay', 'Mutfak Ekranı (KDS)', 'Order'), icon: Flame, permission: 'Order.Orders' },
-    { id: 'tables', name: l('Tables', 'Masa Yönetimi', 'Order'), icon: Utensils, permission: 'Order.Tables' },
-    { id: 'categories', name: l('ProductCategories', 'Kategori Yönetimi', 'Product'), icon: Grid, permission: 'Product.ProductCategories' },
-    { id: 'ingredients', name: l('Ingredients', 'Hammadde Yönetimi', 'Inventory'), icon: Package, permission: 'Inventory.Ingredients' },
-    { id: 'suppliers', name: l('Suppliers', 'Tedarikçi Yönetimi', 'Inventory'), icon: Truck, permission: 'Inventory.Suppliers' },
-    { id: 'supplier-pricing', name: l('SupplierPricing', 'Tedarikçi Fiyatlandırma', 'Inventory'), icon: DollarSign, permission: 'Inventory.Suppliers' },
-    { id: 'order-suggestions', name: l('OrderSuggestions', 'Sipariş Önerileri', 'Inventory'), icon: ShoppingCart, permission: 'Inventory.PurchaseOrders' },
-    { id: 'purchase-orders', name: l('PurchaseOrders', 'Satın Alma Siparişleri', 'Inventory'), icon: ShoppingBag, permission: 'Inventory.PurchaseOrders' },
-    { id: 'stock-transfers', name: l('StockTransfers', 'Şubeler Arası Transfer', 'Inventory'), icon: ArrowLeftRight, permission: 'Inventory.StockTransactions' },
-    { id: 'stock-counts', name: l('StockCounts', 'Stok Sayımı', 'Inventory'), icon: ClipboardList, permission: 'Inventory.StockCounts' },
-    { id: 'stock-transactions', name: l('StockTransactions', 'Stok Hareketleri', 'Inventory'), icon: History, permission: 'Inventory.StockTransactions' },
-    { id: 'production-orders', name: l('ProductionOrders', 'Üretim Emirleri', 'Inventory'), icon: Utensils, permission: 'Inventory.ProductionOrders' },
-    { id: 'products', name: l('Products', 'Ürün Yönetimi', 'Product'), icon: UtensilsCrossed, permission: 'Product.Products' },
-    { id: 'recipes', name: l('Recipes', 'Reçete Yönetimi', 'Recipe'), icon: ChefHat, permission: 'Recipe.Recipes' },
-    { id: 'settings', name: l('Settings', 'Sistem Ayarları', 'Shared'), icon: Settings },
-    { id: 'admin', name: l('AdminManagement', 'Kullanıcı & Rol Yönetimi', 'Shared'), icon: Shield },
+    { id: 'dashboard', path: '/dashboard', name: l('Dashboard', 'Ana Sayfa (ERP Portal)', 'Shared'), icon: LayoutDashboard },
+    { id: 'pos', path: '/pos', name: l('PosTerminal', 'POS Hızlı Satış', 'Order'), icon: ShoppingBag, permission: 'Order.Orders' },
+    { id: 'kds', path: '/kds', name: l('KitchenDisplay', 'Mutfak Ekranı (KDS)', 'Order'), icon: Flame, permission: 'Order.Orders' },
+    { id: 'tables', path: '/tables', name: l('Tables', 'Masa Yönetimi', 'Order'), icon: Utensils, permission: 'Order.Tables' },
+    { id: 'categories', path: '/categories', name: l('ProductCategories', 'Kategori Yönetimi', 'Product'), icon: Grid, permission: 'Product.ProductCategories' },
+    { id: 'ingredients', path: '/ingredients', name: l('Ingredients', 'Hammadde Yönetimi', 'Inventory'), icon: Package, permission: 'Inventory.Ingredients' },
+    { id: 'suppliers', path: '/suppliers', name: l('Suppliers', 'Tedarikçi Yönetimi', 'Inventory'), icon: Truck, permission: 'Inventory.Suppliers' },
+    { id: 'supplier-pricing', path: '/supplier-pricing', name: l('SupplierPricing', 'Tedarikçi Fiyatlandırma', 'Inventory'), icon: DollarSign, permission: 'Inventory.Suppliers' },
+    { id: 'order-suggestions', path: '/order-suggestions', name: l('OrderSuggestions', 'Sipariş Önerileri', 'Inventory'), icon: ShoppingCart, permission: 'Inventory.PurchaseOrders' },
+    { id: 'purchase-orders', path: '/purchase-orders', name: l('PurchaseOrders', 'Satın Alma Siparişleri', 'Inventory'), icon: ShoppingBag, permission: 'Inventory.PurchaseOrders' },
+    { id: 'stock-transfers', path: '/stock-transfers', name: l('StockTransfers', 'Şubeler Arası Transfer', 'Inventory'), icon: ArrowLeftRight, permission: 'Inventory.StockTransactions' },
+    { id: 'stock-counts', path: '/stock-counts', name: l('StockCounts', 'Stok Sayımı', 'Inventory'), icon: ClipboardList, permission: 'Inventory.StockCounts' },
+    { id: 'stock-transactions', path: '/stock-transactions', name: l('StockTransactions', 'Stok Hareketleri', 'Inventory'), icon: History, permission: 'Inventory.StockTransactions' },
+    { id: 'production-orders', path: '/production-orders', name: l('ProductionOrders', 'Üretim Emirleri', 'Inventory'), icon: Utensils, permission: 'Inventory.ProductionOrders' },
+    { id: 'products', path: '/products', name: l('Products', 'Ürün Yönetimi', 'Product'), icon: UtensilsCrossed, permission: 'Product.Products' },
+    { id: 'recipes', path: '/recipes', name: l('Recipes', 'Reçete Yönetimi', 'Recipe'), icon: ChefHat, permission: 'Recipe.Recipes' },
+    { id: 'settings', path: '/settings', name: l('Settings', 'Sistem Ayarları', 'Shared'), icon: Settings },
+    { id: 'admin', path: '/admin', name: l('AdminManagement', 'Kullanıcı & Rol Yönetimi', 'Shared'), icon: Shield },
   ].filter(item => !item.permission || isGranted(item.permission));
 
   const handleLogout = async () => {
@@ -116,25 +114,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <ul className="sidebar-menu">
             {menuItems.map(item => {
               const Icon = item.icon;
+              const isActive = location.pathname === item.path || (item.path === '/dashboard' && location.pathname === '/');
               return (
                 <li key={item.id}>
-                  <button
-                    className={`sidebar-item ${activeTab === item.id ? 'active' : ''}`}
-                    onClick={() => {
-                      setActiveTab(item.id);
-                      setIsOpen(false);
-                    }}
+                  <Link
+                    to={item.path}
+                    className={`sidebar-item ${isActive ? 'active' : ''}`}
+                    onClick={() => setIsOpen(false)}
                     style={{
+                      display: 'flex',
+                      alignItems: 'center',
                       width: '100%',
                       minHeight: '48px',
-                      border: 'none',
-                      background: 'none',
-                      textAlign: 'left'
+                      textDecoration: 'none'
                     }}
                   >
                     <Icon className="sidebar-item-icon" />
                     <span>{item.name}</span>
-                  </button>
+                  </Link>
                 </li>
               );
             })}

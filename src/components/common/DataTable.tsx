@@ -13,6 +13,17 @@ import {
   X,
 } from 'lucide-react';
 import { useLocalization } from '../../context/AbpContext';
+import { Input } from '../ui/input';
+import { Button } from '../ui/button';
+import { Card } from '../ui/card';
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '../ui/table';
 
 export interface Column<T> {
   key: string;
@@ -81,7 +92,6 @@ export function DataTable<T extends Record<string, any>>({
           return val !== null && val !== undefined && String(val).toLowerCase().includes(query);
         });
       }
-      // Fallback: search all primitive properties
       return Object.values(item).some(
         (val) => val !== null && val !== undefined && String(val).toLowerCase().includes(query)
       );
@@ -140,46 +150,36 @@ export function DataTable<T extends Record<string, any>>({
   const endRecordIndex = Math.min(safeCurrentPage * pageSize, totalItems);
 
   return (
-    <div>
+    <div className="space-y-4">
       {/* Search & Filter Bar */}
-      <div className="action-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
-        <div style={{ position: 'relative', flex: 1, minWidth: '220px', maxWidth: '400px' }}>
-          <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'hsl(240 5% 45%)' }} />
-          <input
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="relative flex-1 min-w-[220px] max-w-[400px]">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
+          <Input
             type="text"
-            className="form-input"
             placeholder={searchPlaceholder}
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
               setCurrentPage(1);
             }}
-            style={{ width: '100%', paddingLeft: '2.5rem', paddingRight: searchQuery ? '2.5rem' : '0.85rem' }}
+            className="pl-10 pr-9"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              style={{
-                position: 'absolute',
-                right: '10px',
-                top: '50%',
-                transform: 'translateY(-50%)',
-                background: 'none',
-                border: 'none',
-                color: 'hsl(240 5% 45%)',
-                cursor: 'pointer',
-              }}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
             >
-              <X size={16} />
+              <X className="size-4" />
             </button>
           )}
         </div>
 
         {/* Records Count Indicator */}
-        <div style={{ fontSize: '0.85rem', color: 'hsl(240 5% 45%)' }}>
+        <div className="text-sm text-zinc-400">
           {totalItems > 0 ? (
             <span>
-              Toplam <strong>{totalItems}</strong> kayıttan <strong>{startRecordIndex}-{endRecordIndex}</strong> arası gösteriliyor
+              Toplam <strong className="text-zinc-200">{totalItems}</strong> kayıttan <strong className="text-zinc-200">{startRecordIndex}-{endRecordIndex}</strong> arası gösteriliyor
             </span>
           ) : (
             <span>Kayıt bulunamadı</span>
@@ -189,99 +189,88 @@ export function DataTable<T extends Record<string, any>>({
 
       {/* Table Area */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '3rem', color: 'hsl(240 5% 45%)', background: 'hsl(240 5% 98%)', borderRadius: '12px' }}>
-          <Loader2 size={32} style={{ animation: 'spin 1s linear infinite', margin: '0 auto 1rem' }} />
+        <Card className="flex flex-col items-center justify-center p-12 text-zinc-400">
+          <Loader2 className="size-8 animate-spin text-emerald-500 mb-4" />
           <div>Veriler yükleniyor...</div>
-        </div>
+        </Card>
       ) : paginatedData.length === 0 ? (
-        <div className="card empty-state">
-          <PackageX size={48} className="empty-state-icon" />
-          <h3>{emptyText || l('NoDataFound', 'Kayıt Bulunamadı', 'Shared')}</h3>
-          <p>{emptySubtext || l('NoDataDescription', 'Arama kriterlerinize uygun sonuç bulunamadı.', 'Shared')}</p>
-        </div>
+        <Card className="flex flex-col items-center justify-center p-12 text-center">
+          <PackageX className="size-12 text-zinc-500 mb-4" />
+          <h3 className="text-lg font-bold text-white mb-1">
+            {emptyText || l('NoDataFound', 'Kayıt Bulunamadı', 'Shared')}
+          </h3>
+          <p className="text-sm text-zinc-400 max-w-sm">
+            {emptySubtext || l('NoDataDescription', 'Arama kriterlerinize uygun sonuç bulunamadı.', 'Shared')}
+          </p>
+        </Card>
       ) : (
-        <div className="table-container">
-          <table className="table">
-            <thead>
-              <tr>
-                {columns.map((col) => {
-                  const isSorted = sortColumn === col.key;
-                  return (
-                    <th
-                      key={col.key}
-                      onClick={() => handleSort(col.key, col.sortable)}
-                      style={{
-                        cursor: col.sortable ? 'pointer' : 'default',
-                        textAlign: col.align || 'left',
-                        width: col.width,
-                        userSelect: 'none',
-                      }}
-                    >
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                        <span>{col.title}</span>
-                        {col.sortable && (
-                          <span style={{ opacity: isSorted ? 1 : 0.4 }}>
-                            {isSorted ? (
-                              sortDirection === 'asc' ? <ArrowUp size={14} color="#10b981" /> : <ArrowDown size={14} color="#10b981" />
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {columns.map((col) => {
+                const isSorted = sortColumn === col.key;
+                return (
+                  <TableHead
+                    key={col.key}
+                    onClick={() => handleSort(col.key, col.sortable)}
+                    style={{ width: col.width }}
+                    className={col.sortable ? 'cursor-pointer select-none hover:text-white' : ''}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span>{col.title}</span>
+                      {col.sortable && (
+                        <span className={isSorted ? 'opacity-100' : 'opacity-40'}>
+                          {isSorted ? (
+                            sortDirection === 'asc' ? (
+                              <ArrowUp className="size-3.5 text-emerald-400" />
                             ) : (
-                              <ArrowUpDown size={14} />
-                            )}
-                          </span>
-                        )}
-                      </div>
-                    </th>
-                  );
-                })}
-                {actions && <th style={{ textAlign: 'right' }}>{actionsHeaderTitle}</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {paginatedData.map((item) => (
-                <tr key={keyExtractor(item)}>
-                  {columns.map((col) => (
-                    <td key={col.key} style={{ textAlign: col.align || 'left' }}>
-                      {col.render ? col.render(item) : item[col.key]}
-                    </td>
-                  ))}
-                  {actions && (
-                    <td style={{ textAlign: 'right' }}>
-                      <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
-                        {actions(item)}
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                              <ArrowDown className="size-3.5 text-emerald-400" />
+                            )
+                          ) : (
+                            <ArrowUpDown className="size-3.5" />
+                          )}
+                        </span>
+                      )}
+                    </div>
+                  </TableHead>
+                );
+              })}
+              {actions && <TableHead className="text-right">{actionsHeaderTitle}</TableHead>}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {paginatedData.map((item) => (
+              <TableRow key={keyExtractor(item)}>
+                {columns.map((col) => (
+                  <TableCell key={col.key}>
+                    {col.render ? col.render(item) : item[col.key]}
+                  </TableCell>
+                ))}
+                {actions && (
+                  <TableCell className="text-right">
+                    <div className="flex items-center justify-end gap-2">
+                      {actions(item)}
+                    </div>
+                  </TableCell>
+                )}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
 
       {/* Pagination Footer */}
       {totalPages > 1 && (
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginTop: '1.25rem',
-            paddingTop: '1rem',
-            borderTop: '1px solid #e2e8f0',
-            flexWrap: 'wrap',
-            gap: '1rem',
-          }}
-        >
-          {/* Page Size Selector */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem' }}>
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-2 text-sm text-zinc-400">
+          <div className="flex items-center gap-2">
             <span>Sayfa başına</span>
             <select
-              className="form-select"
               value={pageSize}
               onChange={(e) => {
                 setPageSize(Number(e.target.value));
                 setCurrentPage(1);
               }}
-              style={{ width: 'auto', padding: '0.25rem 0.5rem', fontSize: '0.85rem' }}
+              className="rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1 text-xs text-zinc-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
             >
               {pageSizeOptions.map((opt) => (
                 <option key={opt} value={opt}>
@@ -292,49 +281,48 @@ export function DataTable<T extends Record<string, any>>({
             <span>kayıt</span>
           </div>
 
-          {/* Navigation Controls */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-            <button
-              className="btn btn-secondary btn-icon"
+          <div className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="icon"
               disabled={safeCurrentPage === 1}
               onClick={() => setCurrentPage(1)}
               title="İlk Sayfa"
-              style={{ width: '34px', height: '34px' }}
             >
-              <ChevronsLeft size={16} />
-            </button>
-            <button
-              className="btn btn-secondary btn-icon"
+              <ChevronsLeft className="size-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
               disabled={safeCurrentPage === 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               title="Önceki Sayfa"
-              style={{ width: '34px', height: '34px' }}
             >
-              <ChevronLeft size={16} />
-            </button>
+              <ChevronLeft className="size-4" />
+            </Button>
 
-            <span style={{ padding: '0 0.5rem', fontSize: '0.875rem', fontWeight: 600 }}>
+            <span className="px-3 font-semibold text-zinc-200">
               {safeCurrentPage} / {totalPages}
             </span>
 
-            <button
-              className="btn btn-secondary btn-icon"
+            <Button
+              variant="outline"
+              size="icon"
               disabled={safeCurrentPage === totalPages}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               title="Sonraki Sayfa"
-              style={{ width: '34px', height: '34px' }}
             >
-              <ChevronRight size={16} />
-            </button>
-            <button
-              className="btn btn-secondary btn-icon"
+              <ChevronRight className="size-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
               disabled={safeCurrentPage === totalPages}
               onClick={() => setCurrentPage(totalPages)}
               title="Son Sayfa"
-              style={{ width: '34px', height: '34px' }}
             >
-              <ChevronsRight size={16} />
-            </button>
+              <ChevronsRight className="size-4" />
+            </Button>
           </div>
         </div>
       )}

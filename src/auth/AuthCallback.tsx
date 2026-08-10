@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { handleAuthCallback } from './authService';
 
 const AuthCallback: React.FC = () => {
@@ -9,7 +9,7 @@ const AuthCallback: React.FC = () => {
   useEffect(() => {
     handleAuthCallback()
       .then(() => {
-        navigate('/', { replace: true });
+        navigate({ to: '/', replace: true });
       })
       .catch((err) => {
         console.error('Auth callback hatası:', err);
