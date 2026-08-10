@@ -23,7 +23,7 @@ export const AbpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const loadConfig = useCallback(async (culture?: string) => {
     setLoading(true);
-    const targetCulture = culture || getStoredCulture();
+    const targetCulture = culture || currentLanguage || getStoredCulture();
     try {
       const data = await fetchApplicationConfiguration(targetCulture);
       setConfig(data);
@@ -35,11 +35,32 @@ export const AbpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [currentLanguage]);
 
   useEffect(() => {
-    loadConfig(currentLanguage);
-  }, [loadConfig]);
+    let isMounted = true;
+    setLoading(true);
+    const targetCulture = currentLanguage || getStoredCulture();
+    fetchApplicationConfiguration(targetCulture)
+      .then((data) => {
+        if (isMounted) {
+          setConfig(data);
+          if (data.localization?.currentCulture?.cultureName) {
+            setCurrentLanguage(data.localization.currentCulture.cultureName);
+          }
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to load ABP application configuration', err);
+      })
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const changeLanguage = async (cultureName: string) => {
     setStoredCulture(cultureName);

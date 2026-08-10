@@ -1,30 +1,39 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import type { User } from 'oidc-client-ts';
+import { QueryClientProvider } from '@tanstack/react-query';
+import queryClient from './api/queryClient';
 import { getUser, userManager } from './auth/authService';
 import AuthCallback from './auth/AuthCallback';
-import LoginPage from './components/LoginPage';
 import Sidebar from './components/Sidebar';
-import CategoryManagement from './components/CategoryManagement';
-import IngredientManagement from './components/IngredientManagement';
-import ProductManagement from './components/ProductManagement';
-import RecipeManagement from './components/RecipeManagement';
-import TableManagement from './components/TableManagement';
-import KitchenDisplayView from './components/kds/KitchenDisplayView';
-import SupplierManagement from './components/suppliers/SupplierManagement';
-import OrderSuggestionsView from './components/purchase/OrderSuggestionsView';
-import PurchaseOrderManagement from './components/purchase/PurchaseOrderManagement';
-import StockCountManagement from './components/inventory/StockCountManagement';
-import StockTransactionHistory from './components/inventory/StockTransactionHistory';
-import ProductionOrderManagement from './components/inventory/ProductionOrderManagement';
-import DashboardAnalytics from './components/dashboard/DashboardAnalytics';
-import { RestaurantProvider, useRestaurant } from './context/RestaurantContext';
 import { AbpProvider } from './context/AbpContext';
-import PosTerminalView from './components/pos/PosTerminalView';
+import { RestaurantProvider } from './context/RestaurantContext';
+
+// ── Application Views (Organized by Domain) ────────────────────────────────
+import LoginView from './views/auth/LoginView';
+import DashboardView from './views/dashboard/DashboardView';
+import PosTerminalView from './views/pos/PosTerminalView';
+import KitchenDisplayView from './views/kds/KitchenDisplayView';
+import TableManagementView from './views/order/TableManagementView';
+import CategoryManagementView from './views/product/CategoryManagementView';
+import ProductManagementView from './views/product/ProductManagementView';
+import RecipeManagementView from './views/product/RecipeManagementView';
+import IngredientManagementView from './views/inventory/IngredientManagementView';
+import StockCountView from './views/inventory/StockCountView';
+import StockTransactionView from './views/inventory/StockTransactionView';
+import ProductionOrderView from './views/inventory/ProductionOrderView';
+import StockTransferView from './views/inventory/StockTransferView';
+import SupplierManagementView from './views/supplier/SupplierManagementView';
+import SupplierIngredientPricingView from './views/supplier/SupplierIngredientPricingView';
+import OrderSuggestionsView from './views/purchase/OrderSuggestionsView';
+import PurchaseOrderView from './views/purchase/PurchaseOrderView';
+import SettingsView from './views/settings/SettingsView';
+import AdminView from './views/admin/AdminView';
+
+import ErrorBoundary from './components/common/ErrorBoundary';
 
 // ── Korunan alan (auth gerektiren) ────────────────────────────────────────
 const Dashboard: React.FC<{ user: User }> = ({ user }) => {
-  // Sayfa yenilendiğinde kalınan aktif sekmeyi restore et
   const [activeTabState, setActiveTabState] = useState<string>(() => {
     return localStorage.getItem('active_tab') || 'dashboard';
   });
@@ -35,44 +44,27 @@ const Dashboard: React.FC<{ user: User }> = ({ user }) => {
     setActiveTabState(tab);
   };
 
-  const {
-    fetchCategories,
-    fetchIngredients,
-    fetchProducts,
-    fetchRecipes,
-    fetchTables,
-    fetchOrders,
-  } = useRestaurant();
-
-  // Uygulama ilk açıldığında tüm temel veriyi paralel olarak yükle
-  useEffect(() => {
-    Promise.all([
-      fetchCategories(),
-      fetchIngredients(),
-      fetchProducts(),
-      fetchRecipes(),
-      fetchTables(),
-      fetchOrders(),
-    ]);
-  }, [fetchCategories, fetchIngredients, fetchProducts, fetchRecipes, fetchTables, fetchOrders]);
-
   const renderContent = () => {
     switch (activeTabState) {
-      case 'dashboard':          return <DashboardAnalytics onNavigate={setActiveTab} />;
+      case 'dashboard':          return <DashboardView onNavigate={setActiveTab} />;
       case 'pos':                return <PosTerminalView />;
       case 'kds':                return <KitchenDisplayView />;
-      case 'tables':             return <TableManagement />;
-      case 'categories':         return <CategoryManagement />;
-      case 'ingredients':        return <IngredientManagement />;
-      case 'suppliers':          return <SupplierManagement />;
+      case 'tables':             return <TableManagementView />;
+      case 'categories':         return <CategoryManagementView />;
+      case 'ingredients':        return <IngredientManagementView />;
+      case 'suppliers':          return <SupplierManagementView />;
+      case 'supplier-pricing':   return <SupplierIngredientPricingView />;
       case 'order-suggestions':  return <OrderSuggestionsView />;
-      case 'purchase-orders':    return <PurchaseOrderManagement />;
-      case 'stock-counts':       return <StockCountManagement />;
-      case 'stock-transactions': return <StockTransactionHistory />;
-      case 'production-orders':  return <ProductionOrderManagement />;
-      case 'products':           return <ProductManagement />;
-      case 'recipes':            return <RecipeManagement />;
-      default:                   return <DashboardAnalytics onNavigate={setActiveTab} />;
+      case 'purchase-orders':    return <PurchaseOrderView />;
+      case 'stock-transfers':    return <StockTransferView />;
+      case 'stock-counts':       return <StockCountView />;
+      case 'stock-transactions': return <StockTransactionView />;
+      case 'production-orders':  return <ProductionOrderView />;
+      case 'products':           return <ProductManagementView />;
+      case 'recipes':            return <RecipeManagementView />;
+      case 'settings':           return <SettingsView />;
+      case 'admin':              return <AdminView />;
+      default:                   return <DashboardView onNavigate={setActiveTab} />;
     }
   };
 
@@ -86,7 +78,9 @@ const Dashboard: React.FC<{ user: User }> = ({ user }) => {
         user={user}
       />
       <main className="main-content">
-        {renderContent()}
+        <ErrorBoundary key={activeTabState}>
+          {renderContent()}
+        </ErrorBoundary>
       </main>
     </div>
   );
@@ -125,13 +119,11 @@ const ProtectedRoute: React.FC<{ user: User | null; children: React.ReactNode }>
 
 // ── Kök uygulama bileşeni ────────────────────────────────────────────────
 const App: React.FC = () => {
-  const [user, setUser] = useState<User | null | undefined>(undefined); // undefined = yükleniyor
+  const [user, setUser] = useState<User | null | undefined>(undefined);
 
   useEffect(() => {
-    // Sayfa yenilendiğinde localStorage'dan kullanıcıyı yükle
     getUser().then(setUser);
 
-    // UserManager olayları: giriş/çıkış senkronizasyonu
     const handleUserLoaded = (u: User) => setUser(u);
     const handleUserUnloaded = () => setUser(null);
     const handleUserSignedOut = () => setUser(null);
@@ -147,36 +139,32 @@ const App: React.FC = () => {
     };
   }, []);
 
-  // Auth durumu henüz belirlenmedi
   if (user === undefined) return <LoadingScreen />;
 
   return (
-    <AbpProvider>
-      <BrowserRouter>
-        <Routes>
-          {/* Auth callback: ABP'den dönen authorization code'u işle */}
-          <Route path="/auth/callback" element={<AuthCallback />} />
-
-          {/* Giriş sayfası */}
-          <Route
-            path="/login"
-            element={user ? <Navigate to="/" replace /> : <LoginPage />}
-          />
-
-          {/* Korunan ana uygulama */}
-          <Route
-            path="/*"
-            element={
-              <ProtectedRoute user={user}>
-                <RestaurantProvider>
-                  <Dashboard user={user!} />
-                </RestaurantProvider>
-              </ProtectedRoute>
-            }
-          />
-        </Routes>
-      </BrowserRouter>
-    </AbpProvider>
+    <QueryClientProvider client={queryClient}>
+      <AbpProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/auth/callback" element={<AuthCallback />} />
+            <Route
+              path="/login"
+              element={user ? <Navigate to="/" replace /> : <LoginView />}
+            />
+            <Route
+              path="/*"
+              element={
+                <ProtectedRoute user={user}>
+                  <RestaurantProvider>
+                    <Dashboard user={user!} />
+                  </RestaurantProvider>
+                </ProtectedRoute>
+              }
+            />
+          </Routes>
+        </BrowserRouter>
+      </AbpProvider>
+    </QueryClientProvider>
   );
 };
 

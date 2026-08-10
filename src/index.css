@@ -720,11 +720,12 @@ body {
 
 .login-wrapper {
   min-height: 100vh;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 2rem 1.5rem;
-  background-color: hsl(var(--bg-base));
+  background: #f1f5f9;
   position: relative;
   overflow: hidden;
 }
@@ -869,11 +870,12 @@ body {
 
 /* Sağ Panel: Login Form Card */
 .login-card {
-  padding: 3.5rem 2.5rem;
+  padding: 2.5rem 2.25rem;
   display: flex;
   flex-direction: column;
   justify-content: center;
   background: #ffffff;
+  border-left: 1px solid #f1f5f9;
 }
 
 .login-header {

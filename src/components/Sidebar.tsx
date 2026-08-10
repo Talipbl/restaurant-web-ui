@@ -15,7 +15,11 @@ import {
   ShoppingCart,
   LayoutDashboard,
   ClipboardList,
-  History
+  History,
+  ArrowLeftRight,
+  DollarSign,
+  Settings,
+  Shield
 } from 'lucide-react';
 import type { User } from 'oidc-client-ts';
 import { logout } from '../auth/authService';
@@ -49,13 +53,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'categories', name: l('ProductCategories', 'Kategori Yönetimi', 'Product'), icon: Grid, permission: 'Product.ProductCategories' },
     { id: 'ingredients', name: l('Ingredients', 'Hammadde Yönetimi', 'Inventory'), icon: Package, permission: 'Inventory.Ingredients' },
     { id: 'suppliers', name: l('Suppliers', 'Tedarikçi Yönetimi', 'Inventory'), icon: Truck, permission: 'Inventory.Suppliers' },
+    { id: 'supplier-pricing', name: l('SupplierPricing', 'Tedarikçi Fiyatlandırma', 'Inventory'), icon: DollarSign, permission: 'Inventory.Suppliers' },
     { id: 'order-suggestions', name: l('OrderSuggestions', 'Sipariş Önerileri', 'Inventory'), icon: ShoppingCart, permission: 'Inventory.PurchaseOrders' },
     { id: 'purchase-orders', name: l('PurchaseOrders', 'Satın Alma Siparişleri', 'Inventory'), icon: ShoppingBag, permission: 'Inventory.PurchaseOrders' },
+    { id: 'stock-transfers', name: l('StockTransfers', 'Şubeler Arası Transfer', 'Inventory'), icon: ArrowLeftRight, permission: 'Inventory.StockTransactions' },
     { id: 'stock-counts', name: l('StockCounts', 'Stok Sayımı', 'Inventory'), icon: ClipboardList, permission: 'Inventory.StockCounts' },
     { id: 'stock-transactions', name: l('StockTransactions', 'Stok Hareketleri', 'Inventory'), icon: History, permission: 'Inventory.StockTransactions' },
     { id: 'production-orders', name: l('ProductionOrders', 'Üretim Emirleri', 'Inventory'), icon: Utensils, permission: 'Inventory.ProductionOrders' },
     { id: 'products', name: l('Products', 'Ürün Yönetimi', 'Product'), icon: UtensilsCrossed, permission: 'Product.Products' },
     { id: 'recipes', name: l('Recipes', 'Reçete Yönetimi', 'Recipe'), icon: ChefHat, permission: 'Recipe.Recipes' },
+    { id: 'settings', name: l('Settings', 'Sistem Ayarları', 'Shared'), icon: Settings },
+    { id: 'admin', name: l('AdminManagement', 'Kullanıcı & Rol Yönetimi', 'Shared'), icon: Shield },
   ].filter(item => !item.permission || isGranted(item.permission));
 
   const handleLogout = async () => {

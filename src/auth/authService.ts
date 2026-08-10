@@ -195,10 +195,7 @@ export async function loginWithCredentials(credentials: LoginCredentials): Promi
       err.message?.includes('Network request failed');
 
     if (isNetworkError) {
-      console.warn('ABP Auth Server sunucusuna erişilemedi. Demo oturumu başlatılıyor...', err);
-      const mockUser = createMockUser(credentials.username, activeTenant);
-      await userManager.storeUser(mockUser);
-      return mockUser;
+      throw new Error('Backend sunucusuna erişilemedi. Lütfen sunucunun çalıştığından emin olun veya "Hızlı Demo Girişi" butonunu kullanın.');
     }
 
     throw err;

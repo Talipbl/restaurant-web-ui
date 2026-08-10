@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Store, ChevronDown, Check, AlertTriangle } from 'lucide-react';
-import organizationUnitService, { type OrganizationUnitLookupDto, type OrganizationUnitContextDto } from '../../api/services/organizationUnitService';
+import { organizationUnitService, type OrganizationUnitLookupDto, type OrganizationUnitContextDto } from '../../api/services';
 import { useLocalization } from '../../context/AbpContext';
 
 export const OrganizationUnitSelector: React.FC = () => {

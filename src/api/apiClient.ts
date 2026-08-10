@@ -34,10 +34,7 @@ apiClient.interceptors.request.use(
     }
     const ouId = localStorage.getItem('__ou_id');
     if (ouId && isValidGuid(ouId)) {
-      // CurrentOrganizationUnitMiddleware tarafından okunan resmi header: X-OrganizationUnitId
       config.headers['X-OrganizationUnitId'] = ouId;
-      config.headers['OrganizationUnitId'] = ouId;
-      config.headers['__ou_id'] = ouId;
     }
     const culture = getStoredCulture();
     if (culture) {
