@@ -1,12 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { handleAuthCallback } from './authService';
 
 const AuthCallback: React.FC = () => {
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
+  // StrictMode bu component'i dev modda iki kez mount eder; authorization code
+  // tek kullanımlıktır, bu yüzden exchange isteğinin yalnızca bir kez atılmasını garanti ediyoruz.
+  const hasRunRef = useRef(false);
 
   useEffect(() => {
+    if (hasRunRef.current) {
+      return;
+    }
+    hasRunRef.current = true;
+
     handleAuthCallback()
       .then(() => {
         navigate({ to: '/', replace: true });

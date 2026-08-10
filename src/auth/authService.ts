@@ -2,22 +2,10 @@ import { createAbpReactOidcAuth } from '@volo/abp-react-oidc-auth';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'https://localhost:44361';
 const REDIRECT_URI = import.meta.env.VITE_REDIRECT_URI ?? 'http://localhost:5173/auth/callback';
-const POST_LOGOUT_REDIRECT_URI = import.meta.env.VITE_POST_LOGOUT_REDIRECT_URI ?? 'http://localhost:5173/';
+const POST_LOGOUT_REDIRECT_URI = import.meta.env.VITE_POST_LOGOUT_REDIRECT_URI ?? 'http://localhost:5173';
 
-export const abpAuth = createAbpReactOidcAuth({
-  authority: BASE_URL,
-  clientId: 'Restaurant_React',
-  redirectUri: REDIRECT_URI,
-  postLogoutRedirectUri: POST_LOGOUT_REDIRECT_URI,
-  scope: 'openid profile email roles Web offline_access',
-  automaticSilentRenew: true,
-  userStoreType: 'localStorage',
-});
-
-export const { AuthProvider, useAuth, useAuthSnapshot } = abpAuth;
-
-/** URL Hostname üzerinden (subdomain) veya localStorage'dan kiracı / tenant adını algılar */
-export function getTenantFromSubdomain(): string | null {
+/** Yalnızca window.location.hostname'in subdomain'ine bakar; localStorage'a düşmez. */
+function detectSubdomainTenant(): string | null {
   const hostname = window.location.hostname;
   if (!hostname) return null;
 
@@ -36,18 +24,71 @@ export function getTenantFromSubdomain(): string | null {
     }
   }
 
-  return localStorage.getItem('__tenant') || null;
+  return null;
+}
+
+/** Backend'in domain tabanlı tenant resolver'ıyla ({0}.localhost) eşleşecek authority üretir. */
+function buildAuthority(baseUrl: string, tenant: string | null): string {
+  if (!tenant) return baseUrl;
+  try {
+    const url = new URL(baseUrl);
+    url.hostname = `${tenant}.${url.hostname}`;
+    return url.origin;
+  } catch {
+    return baseUrl;
+  }
+}
+
+// Uygulama talip.localhost:5173 gibi bir subdomain üzerinden açıldıysa, OIDC authority'yi
+// de aynı subdomain'e taşıyoruz: backend'deki AddDomainTenantResolver("{0}.localhost")
+// Host header'dan tenant'ı otomatik çözer — __tenant parametresi göndermeye gerek kalmaz.
+const SUBDOMAIN_TENANT = detectSubdomainTenant();
+const AUTHORITY = buildAuthority(BASE_URL, SUBDOMAIN_TENANT);
+
+export const abpAuth = createAbpReactOidcAuth({
+  authority: AUTHORITY,
+  clientId: 'Restaurant_React',
+  redirectUri: REDIRECT_URI,
+  postLogoutRedirectUri: POST_LOGOUT_REDIRECT_URI,
+  scope: 'openid profile email roles Web offline_access',
+  automaticSilentRenew: true,
+  userStoreType: 'localStorage',
+});
+
+export const { AuthProvider, useAuth, useAuthSnapshot } = abpAuth;
+
+/** URL Hostname üzerinden (subdomain) veya localStorage'dan kiracı / tenant adını algılar */
+export function getTenantFromSubdomain(): string | null {
+  return detectSubdomainTenant() ?? localStorage.getItem('__tenant') ?? null;
+}
+
+/** Tenant adını ABP'nin beklediği tenant ID (Guid) değerine çevirir */
+async function resolveTenantId(tenantName: string): Promise<string> {
+  const response = await fetch(`${BASE_URL}/api/abp/multi-tenancy/tenants/by-name/${encodeURIComponent(tenantName)}`);
+  const data = await response.json();
+  if (!data?.success || !data?.tenantId) {
+    throw new Error(`Tenant bulunamadı: ${tenantName}`);
+  }
+  return data.tenantId as string;
 }
 
 /** PKCE Authorization Code akışı ile login başlatır */
 export async function loginRedirect(tenant?: string): Promise<void> {
-  const activeTenant = tenant || getTenantFromSubdomain();
-  if (activeTenant) {
-    localStorage.setItem('__tenant', activeTenant);
+  if (SUBDOMAIN_TENANT) {
+    // Authority zaten SUBDOMAIN_TENANT'a göre kuruldu (bkz. AUTHORITY); backend'in domain
+    // resolver'ı Host header'dan tenant'ı otomatik çözer, __tenant parametresi gerekmez.
+    localStorage.setItem('__tenant', SUBDOMAIN_TENANT);
+    await abpAuth.login();
+    return;
   }
+
+  const activeTenant = tenant || localStorage.getItem('__tenant');
   const extraQueryParams: Record<string, string> = {};
   if (activeTenant) {
-    extraQueryParams['__tenant'] = activeTenant;
+    localStorage.setItem('__tenant', activeTenant);
+    // OpenIddictSupportedLoginModel.OnGetAsync __tenant parametresini doğrudan
+    // Guid.Parse ile okuyor; tenant adı değil, tenant ID'si gönderilmeli.
+    extraQueryParams['__tenant'] = await resolveTenantId(activeTenant);
   }
   await abpAuth.login({
     extraQueryParams: Object.keys(extraQueryParams).length > 0 ? extraQueryParams : undefined,

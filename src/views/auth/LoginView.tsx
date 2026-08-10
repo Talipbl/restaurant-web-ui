@@ -2,13 +2,13 @@ import React, { useState, useEffect } from 'react';
 import {
   ChefHat,
   LogIn,
+  ArrowRight,
   Globe,
-  Sparkles,
-  ShieldCheck,
-  Check
+  ShieldCheck
 } from 'lucide-react';
 import { getTenantFromSubdomain, loginRedirect } from '../../auth/authService';
 import LanguageSelector from '../../components/common/LanguageSelector';
+import './LoginView.css';
 
 export const LoginView: React.FC = () => {
   const [detectedTenant, setDetectedTenant] = useState<string | null>(null);
@@ -29,157 +29,172 @@ export const LoginView: React.FC = () => {
 
   const activeTenantName = isEditingTenant ? manualTenant.trim() : (detectedTenant || manualTenant.trim());
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleLogin = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     setIsLoading(true);
     try {
       await loginRedirect(activeTenantName || undefined);
     } catch (err) {
-      console.error('OIDC Login hatası:', err);
+      console.error('OIDC PKCE Login hatası:', err);
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="login-wrapper">
-      <div className="login-ambient-glow primary-glow" />
-      <div className="login-ambient-glow secondary-glow" />
+    <div className="login-page-root">
+      {/* ── Top Bar: Language Selector ── */}
+      <div className="login-top-bar">
+        <LanguageSelector />
+      </div>
 
-      <div className="login-container">
-
-        {/* ── Sol Panel: Branding ────────────────────────────────────────── */}
-        <div className="login-branding-panel">
-          <div>
-            <div className="brand-logo-box">
-              <ChefHat size={40} color="#10b981" />
+      <div className="login-content-container">
+        {/* ── Header Group: Logo & Welcome Title ── */}
+        <div className="login-header-group">
+          <div className="login-logo-badge">
+            <div className="logo-icon-box">
+              <ChefHat size={26} color="#ffffff" />
             </div>
-
-            <div className="brand-tag">
-              <Sparkles size={14} />
-              <span>Restoran ERP 2.0</span>
+            <div className="logo-text-brand">
+              Gusto<span>ERP</span>
             </div>
-
-            <h1 className="brand-title">GustoERP</h1>
-            <p className="brand-subtitle">
-              Yeni Nesil Akıllı Restoran, Stok & Reçete Yönetim Ekosistemi
-            </p>
-
-            <ul className="brand-features">
-              <li>
-                <div className="feature-icon">
-                  <Check size={14} color="#059669" />
-                </div>
-                <span>Anlık Stok ve Reçete Maliyet Analizi</span>
-              </li>
-              <li>
-                <div className="feature-icon">
-                  <Check size={14} color="#059669" />
-                </div>
-                <span>Çoklu Şube ve Subdomain Kiracı Mimarisi</span>
-              </li>
-              <li>
-                <div className="feature-icon">
-                  <Check size={14} color="#059669" />
-                </div>
-                <span>Yüksek Güvenlikli OAuth2 / PKCE Authorization Code</span>
-              </li>
-            </ul>
           </div>
 
-          <div className="branding-footer">
-            <ShieldCheck size={18} color="#64748b" />
-            <span>256-bit SSL Uçtan Uca Şifreli Oturum</span>
-          </div>
+          <h1 className="login-welcome-title">Hoş Geldiniz</h1>
+          <p className="login-welcome-subtitle">
+            Restoran operasyonlarınızı tek bir noktadan yönetin.
+          </p>
         </div>
 
-        {/* ── Sağ Panel: OIDC Auth Panel ─────────────────────────────────── */}
-        <div className="login-card">
-
-          {/* Top Header: Language Selector */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '1.5rem' }}>
-            <LanguageSelector />
+        {/* ── Main Login Card ── */}
+        <div className="login-card-container">
+          <div className="login-card-header">
+            <h2 className="login-card-title">Sistem Girişi</h2>
+            <p className="login-card-desc">
+              ABP OpenID Connect (PKCE) sunucusu üzerinden güvenli giriş yapın.
+            </p>
           </div>
 
-          <div className="login-header" style={{ marginBottom: '1.5rem' }}>
-            <h2>Sistem Girişi</h2>
-            <p>ABP OpenID Connect sunucusu üzerinden güvenli giriş yapın.</p>
-          </div>
-
-          {/* Subdomain Kiracısı Kartı */}
-          <div className="tenant-badge-card" style={{ marginBottom: '2rem' }}>
-            <div className="tenant-badge-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                <Globe size={18} color="#10b981" />
-                <div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Kiracı (Tenant):</div>
-                  {isEditingTenant ? (
-                    <input
-                      type="text"
-                      className="form-input"
-                      value={manualTenant}
-                      onChange={(e) => setManualTenant(e.target.value)}
-                      placeholder="Host (Ana Sunucu)"
-                      style={{ padding: '0.2rem 0.5rem', fontSize: '0.85rem', width: '150px', height: '28px' }}
-                      autoFocus
-                    />
-                  ) : (
-                    <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#059669' }}>
-                      {activeTenantName || 'Host (Ana Sunucu)'}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsEditingTenant(!isEditingTenant)}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: '#0f172a',
-                  fontSize: '0.85rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  textDecoration: 'underline',
-                }}
-              >
-                {isEditingTenant ? 'Tamam' : 'Değiştir'}
-              </button>
+          {/* ── Kiracı (Tenant) Selector ── */}
+          <div className="tenant-bar" style={{ marginBottom: '1.5rem' }}>
+            <div className="tenant-info">
+              <Globe size={16} color="#0284c7" />
+              <span>Kiracı (Tenant):</span>
+              {isEditingTenant ? (
+                <input
+                  type="text"
+                  value={manualTenant}
+                  onChange={(e) => setManualTenant(e.target.value)}
+                  placeholder="Host"
+                  style={{
+                    padding: '0.15rem 0.4rem',
+                    fontSize: '0.8rem',
+                    borderRadius: '4px',
+                    border: '1px solid #cbd5e1',
+                    width: '120px'
+                  }}
+                  autoFocus
+                />
+              ) : (
+                <span className="tenant-name-tag">
+                  {activeTenantName || 'Host (Ana Sunucu)'}
+                </span>
+              )}
             </div>
+            <button
+              type="button"
+              className="tenant-toggle-btn"
+              onClick={() => setIsEditingTenant(!isEditingTenant)}
+            >
+              {isEditingTenant ? 'Kaydet' : 'Değiştir'}
+            </button>
           </div>
 
-          {/* OIDC PKCE Login Form */}
+          {/* ── Primary PKCE Login Button ── */}
           <form onSubmit={handleLogin}>
             <button
               type="submit"
-              className="btn btn-primary"
+              className="login-submit-btn"
               disabled={isLoading}
               style={{
-                width: '100%',
                 height: '52px',
-                justifyContent: 'center',
                 fontSize: '1rem',
-                fontWeight: 700,
-                background: '#10b981',
-                borderRadius: '12px',
-                border: 'none',
-                boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)',
-                cursor: 'pointer'
+                gap: '0.75rem'
               }}
             >
               {isLoading ? (
-                <span>Yönlendiriliyor...</span>
+                <span>ABP Kimlik Sunucusuna Yönlendiriliyor...</span>
               ) : (
                 <>
                   <LogIn size={20} />
-                  <span>ABP Kimlik Sunucusu ile Giriş Yap</span>
+                  <span>Giriş Yap</span>
+                  <ArrowRight size={18} />
                 </>
               )}
             </button>
           </form>
 
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '0.4rem',
+            marginTop: '1.25rem',
+            fontSize: '0.775rem',
+            color: '#64748b'
+          }}>
+            <ShieldCheck size={16} color="#0284c7" />
+            <span>256-bit OAuth2 / PKCE Güvenli Oturum</span>
+          </div>
+
+          {/* ── Help Divider ── */}
+          <div className="login-divider-container">
+            <div className="login-divider-line" />
+            <span className="login-divider-text">YARDIM GEREKLİ Mİ?</span>
+            <div className="login-divider-line" />
+          </div>
+
+          <div className="login-help-links">
+            <button
+              type="button"
+              className="help-link"
+              onClick={() => alert('Tüm sistemler aktif ve sorunsuz çalışıyor.')}
+            >
+              <span className="status-dot" />
+              <span>Sistem Durumu</span>
+            </button>
+            <button
+              type="button"
+              className="help-link"
+              onClick={() => alert('Destek Hattı: support@gustoerp.com')}
+            >
+              Destek Hattı
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* ── Footer ── */}
+      <footer className="login-footer-group">
+        <p className="copyright-text">
+          © 2026 GustoERP Pro. Tüm hakları saklıdır.
+        </p>
+        <div className="footer-nav-links">
+          <button
+            type="button"
+            className="footer-nav-link"
+            onClick={() => alert('Gizlilik Politikası belgesi.')}
+          >
+            Gizlilik Politikası
+          </button>
+          <button
+            type="button"
+            className="footer-nav-link"
+            onClick={() => alert('Kullanım Şartları belgesi.')}
+          >
+            Kullanım Şartları
+          </button>
+        </div>
+      </footer>
     </div>
   );
 };
