@@ -9,9 +9,7 @@ const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
-  },
-  // ABP, kültür bilgisini accept-language header'ından okur
-  // withCredentials: false (Bearer token kullandığımız için cookie gerekmez)
+  }
 });
 
 // GUID geçerlilik kontrolü

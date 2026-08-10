@@ -9,7 +9,6 @@ const AuthCallback: React.FC = () => {
   useEffect(() => {
     handleAuthCallback()
       .then(() => {
-        // Başarılı giriş: ana sayfaya yönlendir
         navigate('/', { replace: true });
       })
       .catch((err) => {
