@@ -1,5 +1,6 @@
 import apiClient from './apiClient';
 import type { AbpApplicationConfigurationResponse } from '../types/abp';
+import { FALLBACK_LOCALIZATION } from './fallbackLocalization';
 
 const CULTURE_KEY = 'abp_culture';
 
@@ -85,8 +86,11 @@ export async function fetchApplicationConfiguration(culture?: string): Promise<A
       return response.data;
     }
   } catch (error) {
-    console.warn('ABP application-configuration endpointine erişilemedi, varsayılan yapılandırma kullanılıyor:', error);
+    console.warn('ABP application-configuration endpointine erişilemedi, fallback yapılandırması kullanılıyor:', error);
   }
+
+  // Fallback / Offline Configuration
+  const fallbackValues = FALLBACK_LOCALIZATION[activeCulture] || FALLBACK_LOCALIZATION.tr;
 
   return {
     auth: {
@@ -108,7 +112,7 @@ export async function fetchApplicationConfiguration(culture?: string): Promise<A
         { cultureName: 'en', displayName: 'English', flagIcon: 'gb' },
         { cultureName: 'ru', displayName: 'Русский', flagIcon: 'ru' }
       ],
-      values: {}
+      values: fallbackValues
     },
     currentUser: {
       isAuthenticated: true,
