@@ -3,13 +3,13 @@ import {
   createRouter,
   createRootRoute,
   createRoute,
+  redirect,
   RouterProvider,
   Outlet,
-  Navigate,
   useNavigate,
   useLocation,
 } from '@tanstack/react-router';
-import { useAuthSnapshot } from './auth/authService';
+import { abpAuth, useAuthSnapshot } from './auth/authService';
 import Sidebar from './components/Sidebar';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import { RestaurantProvider } from './context/RestaurantContext';
@@ -66,16 +66,13 @@ import LanguageSelector from './components/common/LanguageSelector';
 import OrganizationUnitSelector from './components/common/OrganizationUnitSelector';
 
 // ── Korumalı Alan Layout Bileşeni ──────────────────────────────────────────
+// Kimlik doğrulama kontrolü artık render sırasında değil, protectedLayoutRoute'un
+// beforeLoad guard'ında (bkz. aşağı) yapılıyor; bu component'e ulaşıldığında
+// kullanıcının zaten oturum açmış olduğu garanti edilmiştir.
 const ProtectedLayout: React.FC = () => {
-  const { user, isAuthenticated, initialized } = useAuthSnapshot();
+  const { user } = useAuthSnapshot();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const location = useLocation();
-
-  if (!initialized) return <LoadingScreen />;
-
-  if (!isAuthenticated || !user) {
-    return <Navigate to="/login" replace />;
-  }
 
   const getPageTitle = (path: string) => {
     switch (path) {
@@ -152,17 +149,32 @@ const rootRoute = createRootRoute({
   component: Outlet,
 });
 
-const LoginRouteComponent: React.FC = () => {
-  const { isAuthenticated, user, initialized } = useAuthSnapshot();
-  if (!initialized) return <LoadingScreen />;
-  if (isAuthenticated && user) return <Navigate to="/" replace />;
-  return <LoginView />;
-};
+// Zaten oturum açmış bir kullanıcı /login'e giderse ana sayfaya yönlendir.
+// Render sırasında <Navigate> döndürmek yerine beforeLoad'da yapılır: böylece
+// karar, component hiç mount olmadan, tek ve tutarlı bir kaynaktan (abpAuth.init())
+// verilir — birden fazla bağımsız useAuthSnapshot() örneğinin aynı anda farklı
+// auth durumu görüp render döngüsüne girmesi ihtimali ortadan kalkar.
+async function guestOnlyGuard() {
+  const snapshot = await abpAuth.init();
+  if (snapshot.isAuthenticated) {
+    throw redirect({ to: '/' });
+  }
+}
+
+// Korunan alana giden her rota için: oturum yoksa login'e yönlendir.
+async function requireAuthGuard() {
+  const snapshot = await abpAuth.init();
+  if (!snapshot.isAuthenticated) {
+    throw redirect({ to: '/login' });
+  }
+}
 
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/login',
-  component: LoginRouteComponent,
+  beforeLoad: guestOnlyGuard,
+  pendingComponent: LoadingScreen,
+  component: LoginView,
 });
 
 const authCallbackRoute = createRoute({
@@ -174,15 +186,17 @@ const authCallbackRoute = createRoute({
 const protectedLayoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'protected',
+  beforeLoad: requireAuthGuard,
+  pendingComponent: LoadingScreen,
   component: ProtectedLayout,
 });
-
-const IndexRouteComponent: React.FC = () => <Navigate to="/dashboard" replace />;
 
 const indexRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: '/',
-  component: IndexRouteComponent,
+  beforeLoad: () => {
+    throw redirect({ to: '/dashboard' });
+  },
 });
 
 const DashboardRouteComponent: React.FC = () => {

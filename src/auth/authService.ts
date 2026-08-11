@@ -1,9 +1,15 @@
 import { createAbpReactOidcAuth } from '@volo/abp-react-oidc-auth';
 import { UserManager, WebStorageStateStore } from 'oidc-client-ts';
 
+const CLIENT_ID = 'Restaurant_React';
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'https://localhost:44361';
 const REDIRECT_URI = import.meta.env.VITE_REDIRECT_URI ?? 'http://localhost:5173/auth/callback';
 const POST_LOGOUT_REDIRECT_URI = import.meta.env.VITE_POST_LOGOUT_REDIRECT_URI ?? 'http://localhost:5173';
+// ABP React OIDC dokümantasyonundaki önerilen desen: sessiz yenileme ayrı, minimal bir
+// sayfa (silent-renew.html) üzerinden yapılır — tüm SPA'yı (router + config fetch) gizli
+// bir iframe içinde tekrar mount etmek istemeyiz.
+// https://abp.io/docs/latest/framework/ui/react/authorization
+const SILENT_REDIRECT_URI = `${window.location.origin}/silent-renew.html`;
 
 /** Yalnızca window.location.hostname'in subdomain'ine bakar; localStorage'a düşmez. */
 function detectSubdomainTenant(): string | null {
@@ -54,7 +60,7 @@ const AUTHORITY = buildAuthority(BASE_URL, SUBDOMAIN_TENANT);
 // burada elle oluşturup deneme sayısına ve iframe zaman aşımına sınır koyuyoruz.
 export const userManager = new UserManager({
   authority: AUTHORITY,
-  client_id: 'Restaurant_React',
+  client_id: CLIENT_ID,
   redirect_uri: REDIRECT_URI,
   post_logout_redirect_uri: POST_LOGOUT_REDIRECT_URI,
   response_type: 'code',
@@ -63,7 +69,8 @@ export const userManager = new UserManager({
   automaticSilentRenew: true,
   monitorSession: false,
   includeIdTokenInSilentRenew: true,
-  userStore: new WebStorageStateStore({ store: window.localStorage }),
+  userStore: new WebStorageStateStore({ store: window.localStorage, prefix: `oidc.${CLIENT_ID}` }),
+  silent_redirect_uri: SILENT_REDIRECT_URI,
   silentRequestTimeoutInSeconds: 10,
   maxSilentRenewTimeoutRetries: 3,
 });
@@ -78,12 +85,12 @@ userManager.events.addSilentRenewError((err) => {
 
 export const abpAuth = createAbpReactOidcAuth({
   authority: AUTHORITY,
-  clientId: 'Restaurant_React',
+  clientId: CLIENT_ID,
   redirectUri: REDIRECT_URI,
   userManager,
 });
 
-export const { AuthProvider, useAuth, useAuthSnapshot } = abpAuth;
+export const { AuthProvider, useAuthSnapshot } = abpAuth;
 
 /** URL Hostname üzerinden (subdomain) veya localStorage'dan kiracı / tenant adını algılar */
 export function getTenantFromSubdomain(): string | null {
@@ -141,5 +148,3 @@ export async function getAccessToken(): Promise<string> {
   const token = await abpAuth.getAccessToken();
   return token ?? '';
 }
-
-export const BASE_API_URL = BASE_URL;
