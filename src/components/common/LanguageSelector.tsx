@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Globe, ChevronDown, Check } from 'lucide-react';
+import { useLocalization } from '../../context/AbpContext';
 
 const FLAG_EMOJIS: Record<string, string> = {
   tr: '🇹🇷',
@@ -15,11 +15,9 @@ const LANGUAGES = [
 ];
 
 export const LanguageSelector: React.FC = () => {
-  const { i18n } = useTranslation();
+  const { currentLanguage, changeLanguage } = useLocalization();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-
-  const currentLanguage = i18n.language || 'tr';
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -31,9 +29,8 @@ export const LanguageSelector: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const changeLanguage = (lang: string) => {
-    i18n.changeLanguage(lang);
-    localStorage.setItem('abp_culture', lang);
+  const handleSelectLanguage = async (lang: string) => {
+    await changeLanguage(lang);
     setIsOpen(false);
   };
 
@@ -43,7 +40,7 @@ export const LanguageSelector: React.FC = () => {
   };
 
   return (
-    <div className="relative" ref={dropdownRef} style={{ position: 'relative' }}>
+    <div ref={dropdownRef} style={{ position: 'relative', display: 'inline-block' }}>
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
@@ -52,17 +49,17 @@ export const LanguageSelector: React.FC = () => {
           alignItems: 'center',
           gap: '0.5rem',
           padding: '0.4rem 0.75rem',
-          background: 'rgba(255, 255, 255, 0.05)',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
+          background: '#FFFFFF',
+          border: '1px solid #CBD5E1',
           borderRadius: '8px',
-          color: '#e4e4e7',
+          color: '#334155',
           fontSize: '0.85rem',
-          fontWeight: 500,
+          fontWeight: 600,
           cursor: 'pointer',
           transition: 'all 0.2s ease',
         }}
-        onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)')}
-        onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)')}
+        onMouseEnter={(e) => (e.currentTarget.style.background = '#F8FAFC')}
+        onMouseLeave={(e) => (e.currentTarget.style.background = '#FFFFFF')}
       >
         <span style={{ fontSize: '1.1rem' }}>{FLAG_EMOJIS[currentLanguage] || <Globe size={16} />}</span>
         <span>{currentLangInfo.displayName}</span>
@@ -77,12 +74,11 @@ export const LanguageSelector: React.FC = () => {
             right: 0,
             zIndex: 1000,
             minWidth: '150px',
-            background: '#18181b',
-            border: '1px solid rgba(255, 255, 255, 0.12)',
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
             borderRadius: '10px',
-            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)',
+            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)',
             padding: '4px',
-            backdropFilter: 'blur(12px)',
           }}
         >
           {LANGUAGES.map((lang) => {
@@ -91,7 +87,7 @@ export const LanguageSelector: React.FC = () => {
               <button
                 key={lang.cultureName}
                 type="button"
-                onClick={() => changeLanguage(lang.cultureName)}
+                onClick={() => handleSelectLanguage(lang.cultureName)}
                 style={{
                   width: '100%',
                   display: 'flex',
@@ -99,17 +95,18 @@ export const LanguageSelector: React.FC = () => {
                   justifyContent: 'space-between',
                   gap: '0.5rem',
                   padding: '0.5rem 0.75rem',
-                  background: isSelected ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-                  color: isSelected ? '#10b981' : '#d4d4d8',
+                  background: isSelected ? '#E0F2FE' : 'transparent',
+                  color: isSelected ? '#0284C7' : '#334155',
                   border: 'none',
                   borderRadius: '6px',
                   fontSize: '0.85rem',
+                  fontWeight: isSelected ? 700 : 500,
                   cursor: 'pointer',
                   textAlign: 'left',
                   transition: 'background 0.15s ease',
                 }}
                 onMouseEnter={(e) => {
-                  if (!isSelected) e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)';
+                  if (!isSelected) e.currentTarget.style.background = '#F8FAFC';
                 }}
                 onMouseLeave={(e) => {
                   if (!isSelected) e.currentTarget.style.background = 'transparent';
@@ -119,7 +116,7 @@ export const LanguageSelector: React.FC = () => {
                   <span style={{ fontSize: '1.1rem' }}>{FLAG_EMOJIS[lang.cultureName] || '🌐'}</span>
                   <span>{lang.displayName}</span>
                 </div>
-                {isSelected && <Check size={14} color="#10b981" />}
+                {isSelected && <Check size={14} color="#0284C7" />}
               </button>
             );
           })}

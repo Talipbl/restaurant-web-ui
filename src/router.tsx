@@ -60,6 +60,10 @@ const LoadingScreen: React.FC = () => (
   </div>
 );
 
+import { Bell } from 'lucide-react';
+import LanguageSelector from './components/common/LanguageSelector';
+import OrganizationUnitSelector from './components/common/OrganizationUnitSelector';
+
 // ── Korumalı Alan Layout Bileşeni ──────────────────────────────────────────
 const ProtectedLayout: React.FC = () => {
   const { user, isAuthenticated, initialized } = useAuthSnapshot();
@@ -67,9 +71,22 @@ const ProtectedLayout: React.FC = () => {
 
   if (!initialized) return <LoadingScreen />;
 
+  // Sayfa yenilemelerinde (F5) OIDC oturumu localStorage'dan yüklenirken erken /login yönlendirmesini engelle
+  const hasStoredUser = typeof window !== 'undefined' && Object.keys(localStorage).some(k => k.startsWith('oidc.user:'));
+  if (!isAuthenticated && hasStoredUser) {
+    return <LoadingScreen />;
+  }
+
   if (!isAuthenticated || !user) {
     return <Navigate to="/login" replace />;
   }
+
+  const currentDateStr = new Date().toLocaleDateString('tr-TR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    weekday: 'long',
+  });
 
   return (
     <RestaurantProvider>
@@ -79,11 +96,34 @@ const ProtectedLayout: React.FC = () => {
           setIsOpen={setIsSidebarOpen}
           user={user}
         />
-        <main className="main-content">
-          <ErrorBoundary>
-            <Outlet />
-          </ErrorBoundary>
-        </main>
+        <div className="app-main-wrapper">
+          {/* Top Header Bar matching mockup */}
+          <header className="top-header">
+            <div className="top-header-title">
+              <span>Genel Bakış</span>
+              <span style={{ color: '#CBD5E1' }}>|</span>
+              <span className="top-header-date">{currentDateStr}</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+              <OrganizationUnitSelector />
+              <LanguageSelector />
+              <button
+                type="button"
+                className="btn btn-outline btn-icon"
+                style={{ borderRadius: '8px', width: '36px', height: '36px', padding: 0 }}
+                title="Bildirimler"
+              >
+                <Bell size={16} color="#64748B" />
+              </button>
+            </div>
+          </header>
+
+          <main className="main-content">
+            <ErrorBoundary>
+              <Outlet />
+            </ErrorBoundary>
+          </main>
+        </div>
       </div>
     </RestaurantProvider>
   );

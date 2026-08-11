@@ -66,6 +66,7 @@ export const AbpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const changeLanguage = async (cultureName: string) => {
     setStoredCulture(cultureName);
     setCurrentLanguage(cultureName);
+    await i18n.changeLanguage(cultureName);
     await loadConfig(cultureName);
   };
 
@@ -96,7 +97,7 @@ export const AbpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       return result;
     },
-    []
+    [currentLanguage]
   );
 
   const languages: LanguageInfo[] = config?.localization?.languages || [

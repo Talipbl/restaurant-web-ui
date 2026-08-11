@@ -51,20 +51,20 @@ export const AdminView: React.FC = () => {
                 transition: 'border-color 0.2s',
               }}
               onMouseEnter={(e) => (e.currentTarget.style.borderColor = '#10b981')}
-              onMouseLeave={(e) => (e.currentTarget.style.borderColor = '#e2e8f0')}
+              onMouseLeave={(e) => (e.currentTarget.style.borderColor = '#27272a')}
             >
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                   <div style={{ padding: '0.75rem', borderRadius: '12px', background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444' }}>
                     <Icon size={24} />
                   </div>
-                  <ExternalLink size={16} color="hsl(240 5% 45%)" />
+                  <ExternalLink size={16} color="#a1a1aa" />
                 </div>
-                <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '0.35rem', color: '#0f172a' }}>{link.title}</h3>
-                <p style={{ fontSize: '0.85rem', color: 'hsl(240 5% 45%)', margin: 0 }}>{link.desc}</p>
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '0.35rem', color: '#f4f4f5' }}>{link.title}</h3>
+                <p style={{ fontSize: '0.85rem', color: '#a1a1aa', margin: 0 }}>{link.desc}</p>
               </div>
 
-              <div style={{ marginTop: '1.25rem', paddingTop: '0.75rem', borderTop: '1px solid #f1f5f9', fontSize: '0.8rem', fontWeight: 600, color: '#10b981', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+              <div style={{ marginTop: '1.25rem', paddingTop: '0.75rem', borderTop: '1px solid #27272a', fontSize: '0.8rem', fontWeight: 600, color: '#10b981', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                 <span>Swagger Portalı Üzerinden Yönet</span>
                 <ExternalLink size={12} />
               </div>

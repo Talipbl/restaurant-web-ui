@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Store, ChevronDown, Check, AlertTriangle } from 'lucide-react';
 import { organizationUnitService, type OrganizationUnitLookupDto, type OrganizationUnitContextDto } from '../../api/services';
-import { useLocalization } from '../../context/AbpContext';
+import { useLocalization, useAbp } from '../../context/AbpContext';
+import queryClient from '../../api/queryClient';
 
 export const OrganizationUnitSelector: React.FC = () => {
   const { l } = useLocalization();
+  const { refreshConfig } = useAbp();
 
   const [contextData, setContextData] = useState<OrganizationUnitContextDto | null>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -30,18 +32,16 @@ export const OrganizationUnitSelector: React.FC = () => {
   }, []);
 
   const handleSelectOu = async (ou: OrganizationUnitLookupDto) => {
-    // 1. LocalStorage güncelle
     localStorage.setItem('__ou_id', ou.id);
     setIsOpen(false);
 
-    // 2. Backend'e kaydet (set-current-ou)
     try {
       await organizationUnitService.setCurrentOrganizationUnit(ou.id);
     } catch (err) {
       console.warn('OU Değiştirme uyarısı:', err);
     }
 
-    // 3. Sayfayı yeniden yükle
+    // Mevcut rota korunarak sayfayı yeniden yükle
     window.location.reload();
   };
 
@@ -71,17 +71,17 @@ export const OrganizationUnitSelector: React.FC = () => {
           alignItems: 'center',
           gap: '0.5rem',
           padding: '0.4rem 0.75rem',
-          background: 'rgba(16, 185, 129, 0.08)',
-          border: '1px solid rgba(16, 185, 129, 0.25)',
+          background: '#E0F2FE',
+          border: '1px solid #BAE6FD',
           borderRadius: '8px',
-          color: '#10b981',
+          color: '#0369A1',
           fontSize: '0.85rem',
-          fontWeight: 600,
+          fontWeight: 700,
           cursor: 'pointer',
           transition: 'all 0.2s ease',
         }}
-        onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(16, 185, 129, 0.15)')}
-        onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(16, 185, 129, 0.08)')}
+        onMouseEnter={(e) => (e.currentTarget.style.background = '#BAE6FD')}
+        onMouseLeave={(e) => (e.currentTarget.style.background = '#E0F2FE')}
       >
         <Store size={16} />
         <span>{currentOuName}</span>
@@ -95,21 +95,20 @@ export const OrganizationUnitSelector: React.FC = () => {
             top: 'calc(100% + 6px)',
             left: 0,
             zIndex: 1000,
-            minWidth: '210px',
-            background: '#18181b',
-            border: '1px solid rgba(255, 255, 255, 0.12)',
+            minWidth: '220px',
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
             borderRadius: '10px',
-            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)',
+            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)',
             padding: '6px',
-            backdropFilter: 'blur(12px)',
           }}
         >
-          <div style={{ padding: '0.4rem 0.6rem', fontSize: '0.75rem', fontWeight: 700, color: '#a1a1aa', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          <div style={{ padding: '0.4rem 0.6rem', fontSize: '0.725rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             {l('OrganizationUnitTitle', 'Organizasyon Birimleri / Şubeler', 'Shared')}
           </div>
 
           {accessibleOus.map((ou) => {
-            const isSelected = ou.id === contextData.currentOrganizationUnitId || ou.id === storedOuId;
+            const isSelected = ou.id === (contextData.currentOrganizationUnitId || storedOuId);
             return (
               <button
                 key={ou.id}
@@ -122,18 +121,19 @@ export const OrganizationUnitSelector: React.FC = () => {
                   justifyContent: 'space-between',
                   gap: '0.5rem',
                   padding: '0.5rem 0.75rem',
-                  background: isSelected ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-                  color: isSelected ? '#10b981' : '#d4d4d8',
+                  background: isSelected ? '#E0F2FE' : 'transparent',
+                  color: isSelected ? '#0369A1' : '#334155',
                   border: 'none',
                   borderRadius: '6px',
                   fontSize: '0.85rem',
+                  fontWeight: isSelected ? 700 : 500,
                   cursor: 'pointer',
                   textAlign: 'left',
                   transition: 'background 0.15s ease',
                   marginBottom: '2px'
                 }}
                 onMouseEnter={(e) => {
-                  if (!isSelected) e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)';
+                  if (!isSelected) e.currentTarget.style.background = '#F8FAFC';
                 }}
                 onMouseLeave={(e) => {
                   if (!isSelected) e.currentTarget.style.background = 'transparent';
@@ -143,7 +143,7 @@ export const OrganizationUnitSelector: React.FC = () => {
                   <Store size={14} style={{ opacity: isSelected ? 1 : 0.6 }} />
                   <span>{ou.displayName}</span>
                 </div>
-                {isSelected && <Check size={14} color="#10b981" />}
+                {isSelected && <Check size={14} color="#0369A1" />}
               </button>
             );
           })}
