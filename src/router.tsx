@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import {
   createRouter,
   createRootRoute,
@@ -19,24 +19,24 @@ import { RestaurantProvider } from './context/RestaurantContext';
 import LoginView from './views/auth/LoginView';
 import AuthCallback from './auth/AuthCallback';
 import LogoutCallback from './auth/LogoutCallback';
-import DashboardView from './views/dashboard/DashboardView';
-import PosTerminalView from './views/pos/PosTerminalView';
-import KitchenDisplayView from './views/kds/KitchenDisplayView';
-import TableManagementView from './views/order/TableManagementView';
-import CategoryManagementView from './views/product/CategoryManagementView';
-import ProductManagementView from './views/product/ProductManagementView';
-import RecipeManagementView from './views/product/RecipeManagementView';
-import IngredientManagementView from './views/inventory/IngredientManagementView';
-import StockCountView from './views/inventory/StockCountView';
-import StockTransactionView from './views/inventory/StockTransactionView';
-import ProductionOrderView from './views/inventory/ProductionOrderView';
-import StockTransferView from './views/inventory/StockTransferView';
-import SupplierManagementView from './views/supplier/SupplierManagementView';
-import SupplierIngredientPricingView from './views/supplier/SupplierIngredientPricingView';
-import OrderSuggestionsView from './views/purchase/OrderSuggestionsView';
-import PurchaseOrderView from './views/purchase/PurchaseOrderView';
-import SettingsView from './views/settings/SettingsView';
-import AdminView from './views/admin/AdminView';
+const DashboardView = React.lazy(() => import('./views/dashboard/DashboardView'));
+const PosTerminalView = React.lazy(() => import('./views/pos/PosTerminalView'));
+const KitchenDisplayView = React.lazy(() => import('./views/kds/KitchenDisplayView'));
+const TableManagementView = React.lazy(() => import('./views/order/TableManagementView'));
+const CategoryManagementView = React.lazy(() => import('./views/product/CategoryManagementView'));
+const ProductManagementView = React.lazy(() => import('./views/product/ProductManagementView'));
+const RecipeManagementView = React.lazy(() => import('./views/product/RecipeManagementView'));
+const IngredientManagementView = React.lazy(() => import('./views/inventory/IngredientManagementView'));
+const StockCountView = React.lazy(() => import('./views/inventory/StockCountView'));
+const StockTransactionView = React.lazy(() => import('./views/inventory/StockTransactionView'));
+const ProductionOrderView = React.lazy(() => import('./views/inventory/ProductionOrderView'));
+const StockTransferView = React.lazy(() => import('./views/inventory/StockTransferView'));
+const SupplierManagementView = React.lazy(() => import('./views/supplier/SupplierManagementView'));
+const SupplierIngredientPricingView = React.lazy(() => import('./views/supplier/SupplierIngredientPricingView'));
+const OrderSuggestionsView = React.lazy(() => import('./views/purchase/OrderSuggestionsView'));
+const PurchaseOrderView = React.lazy(() => import('./views/purchase/PurchaseOrderView'));
+const SettingsView = React.lazy(() => import('./views/settings/SettingsView'));
+const AdminView = React.lazy(() => import('./views/admin/AdminView'));
 
 // ── Yükleniyor Ekranı ───────────────────────────────────────────────────────
 const LoadingScreen: React.FC = () => (
@@ -370,5 +370,9 @@ declare module '@tanstack/react-router' {
 }
 
 export const AppRouter: React.FC = () => {
-  return <RouterProvider router={router} />;
+  return (
+    <Suspense fallback={<LoadingScreen />}>
+      <RouterProvider router={router} />
+    </Suspense>
+  );
 };

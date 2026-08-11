@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ChefHat, Clock, CheckCircle2, RefreshCw, Send } from 'lucide-react';
 import { useLocalization } from '../../context/AbpContext';
-import { orderService, OrderLineStatus, type OrderDto } from '../../api/services';
+import { orderService, OrderLineStatus, OrderStatus, type OrderDto } from '../../api/services';
 
 export const KitchenDisplayView: React.FC = () => {
   const { l } = useLocalization();
@@ -12,7 +12,9 @@ export const KitchenDisplayView: React.FC = () => {
 
   const fetchOrders = async () => {
     try {
-      const res = await orderService.getList({ maxResultCount: 200 });
+      // KDS yalnızca açık siparişleri gösterir; kapanmış/iptal edilmiş siparişleri her
+      // 10 saniyede yeniden taşımamak için filtre sunucuya da uygulanır.
+      const res = await orderService.getList({ status: OrderStatus.Open, maxResultCount: 200 });
       setOrders(res.items || []);
     } catch {
       setOrders([]);

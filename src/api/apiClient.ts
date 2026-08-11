@@ -13,6 +13,21 @@ const apiClient = axios.create({
   }
 });
 
+// Token süresi dolduğunda aynı anda dönen birden fazla 401, her isteğin ayrı bir
+// silent-renew iframe'i başlatmasına neden olmamalı. Tek bir yenileme işlemi tüm
+// bekleyen istekler tarafından paylaşılır.
+let silentRenewPromise: ReturnType<typeof userManager.signinSilent> | null = null;
+
+function renewAccessToken() {
+  if (!silentRenewPromise) {
+    silentRenewPromise = userManager.signinSilent().finally(() => {
+      silentRenewPromise = null;
+    });
+  }
+
+  return silentRenewPromise;
+}
+
 // GUID geçerlilik kontrolü
 function isValidGuid(val: string): boolean {
   const guidRegex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
@@ -56,7 +71,7 @@ apiClient.interceptors.response.use(
 
       try {
         // Sessiz token yenileme dene
-        const user = await userManager.signinSilent();
+        const user = await renewAccessToken();
         if (user?.access_token) {
           originalRequest.headers['Authorization'] = `Bearer ${user.access_token}`;
           return apiClient(originalRequest);
