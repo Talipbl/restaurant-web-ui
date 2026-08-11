@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { DollarSign, Plus, Edit, Trash2, Star } from 'lucide-react';
+import { useLocalization } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { ingredientService, supplierIngredientService, supplierService, type SupplierIngredientDto, type SupplierDto, type IngredientDto } from '../../api/services';
 
 export const SupplierIngredientPricingView: React.FC = () => {
+  const { l } = useLocalization();
   const [ingredients, setIngredients] = useState<IngredientDto[]>([]);
 
   const [pricingList, setPricingList] = useState<SupplierIngredientDto[]>([]);

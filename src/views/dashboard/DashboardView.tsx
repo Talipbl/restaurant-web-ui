@@ -11,11 +11,14 @@ import {
   ClipboardList,
 } from 'lucide-react';
 
+import { useLocalization } from '../../context/AbpContext';
+
 interface DashboardViewProps {
   onNavigate: (tab: string) => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
+  const { l } = useLocalization();
   const [activeTab, setActiveTab] = useState<'daily' | 'weekly'>('daily');
   const [searchQuery, setSearchQuery] = useState('');
 

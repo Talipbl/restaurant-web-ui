@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeftRight, Plus, Truck, PackageCheck } from 'lucide-react';
+import { useLocalization } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { ingredientService, stockTransferService, organizationUnitService, StockTransferStatus, type StockTransferDto, type OrganizationUnitLookupDto, type IngredientDto } from '../../api/services';
 
 export const StockTransferView: React.FC = () => {
+  const { l } = useLocalization();
   const [ingredients, setIngredients] = useState<IngredientDto[]>([]);
 
   const [transfers, setTransfers] = useState<StockTransferDto[]>([]);

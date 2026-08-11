@@ -10,6 +10,7 @@ import {
   useLocation,
 } from '@tanstack/react-router';
 import { abpAuth, useAuthSnapshot } from './auth/authService';
+import { useLocalization } from './context/AbpContext';
 import Sidebar from './components/Sidebar';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import { RestaurantProvider } from './context/RestaurantContext';
@@ -17,6 +18,7 @@ import { RestaurantProvider } from './context/RestaurantContext';
 // Views
 import LoginView from './views/auth/LoginView';
 import AuthCallback from './auth/AuthCallback';
+import LogoutCallback from './auth/LogoutCallback';
 import DashboardView from './views/dashboard/DashboardView';
 import PosTerminalView from './views/pos/PosTerminalView';
 import KitchenDisplayView from './views/kds/KitchenDisplayView';
@@ -71,32 +73,36 @@ import OrganizationUnitSelector from './components/common/OrganizationUnitSelect
 // kullanıcının zaten oturum açmış olduğu garanti edilmiştir.
 const ProtectedLayout: React.FC = () => {
   const { user } = useAuthSnapshot();
+  const { l, currentLanguage } = useLocalization();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const location = useLocation();
 
   const getPageTitle = (path: string) => {
     switch (path) {
-      case '/dashboard': return 'Genel Bakış';
-      case '/products': return 'Ürün - Fiyat Yönetimi';
-      case '/categories': return 'Kategori Yönetimi';
-      case '/recipes': return 'Reçete Yönetimi';
-      case '/tables': return 'Masa Düzeni & Salon';
-      case '/pos': return 'POS Sipariş Ekranı';
-      case '/kds': return 'Mutfak Ekranı (KDS)';
-      case '/ingredients': return 'Stok & Envanter Takibi';
-      case '/stock-transactions': return 'Stok Hareketleri & Raporlar';
-      case '/stock-transfers': return 'Stok Transferleri';
-      case '/stock-counts': return 'Stok Sayımı';
-      case '/production-orders': return 'Üretim Emirleri';
-      case '/suppliers': return 'Mal Kabul & Tedarikçiler';
-      case '/supplier-pricing': return 'Tedarikçi Fiyat Listesi';
-      case '/purchase-orders': return 'Satın Alma Siparişleri';
-      case '/order-suggestions': return 'Otomatik Sipariş Önerileri';
-      default: return 'Genel Bakış';
+      case '/dashboard': return l('Dashboard', 'Genel Bakış');
+      case '/products': return l('Products', 'Ürün - Fiyat Yönetimi');
+      case '/categories': return l('ProductCategories', 'Kategori Yönetimi');
+      case '/recipes': return l('Recipes', 'Reçete Yönetimi');
+      case '/tables': return l('Tables', 'Masa Düzeni & Salon');
+      case '/pos': return l('PosTerminal', 'POS Sipariş Ekranı');
+      case '/kds': return l('KitchenDisplay', 'Mutfak Ekranı (KDS)');
+      case '/ingredients': return l('Ingredients', 'Stok & Envanter Takibi');
+      case '/stock-transactions': return l('StockTransactions', 'Stok Hareketleri & Raporlar');
+      case '/stock-transfers': return l('StockTransfers', 'Stok Transferleri');
+      case '/stock-counts': return l('StockCounts', 'Stok Sayımı');
+      case '/production-orders': return l('ProductionOrders', 'Üretim Emirleri');
+      case '/suppliers': return l('Suppliers', 'Mal Kabul & Tedarikçiler');
+      case '/supplier-pricing': return l('SupplierPricing', 'Tedarikçi Fiyat Listesi');
+      case '/purchase-orders': return l('PurchaseOrders', 'Satın Alma Siparişleri');
+      case '/order-suggestions': return l('OrderSuggestions', 'Otomatik Sipariş Önerileri');
+      case '/settings': return l('Settings', 'Sistem Ayarları');
+      case '/admin': return l('AdminManagement', 'Kullanıcı & Rol Yönetimi');
+      default: return l('Dashboard', 'Genel Bakış');
     }
   };
 
-  const currentDateStr = new Date().toLocaleDateString('tr-TR', {
+  const localeCode = currentLanguage === 'en' ? 'en-US' : currentLanguage === 'ru' ? 'ru-RU' : 'tr-TR';
+  const currentDateStr = new Date().toLocaleDateString(localeCode, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -149,22 +155,32 @@ const rootRoute = createRootRoute({
   component: Outlet,
 });
 
+// abpAuth.init() normalde localStorage'dan hızlıca okuyup döner, ama beklenmedik bir
+// durumda (ör. bfcache'ten dönmüş yarım kalmış bir promise, tarayıcı tuhaflığı) hiç
+// çözülmezse route guard'ı sonsuza dek "pendingComponent" (LoadingScreen) ekranında
+// asılı kalır ve uygulama hiçbir yere gidemez. Bu güvenlik sınırı, N saniye içinde
+// yanıt gelmezse oturumu "yok" varsayıp akışın devam etmesini garanti eder.
+async function initAuthWithTimeout(timeoutMs = 6000) {
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs));
+  return Promise.race([abpAuth.init(), timeout]);
+}
+
 // Zaten oturum açmış bir kullanıcı /login'e giderse ana sayfaya yönlendir.
 // Render sırasında <Navigate> döndürmek yerine beforeLoad'da yapılır: böylece
 // karar, component hiç mount olmadan, tek ve tutarlı bir kaynaktan (abpAuth.init())
 // verilir — birden fazla bağımsız useAuthSnapshot() örneğinin aynı anda farklı
 // auth durumu görüp render döngüsüne girmesi ihtimali ortadan kalkar.
 async function guestOnlyGuard() {
-  const snapshot = await abpAuth.init();
-  if (snapshot.isAuthenticated) {
+  const snapshot = await initAuthWithTimeout();
+  if (snapshot?.isAuthenticated) {
     throw redirect({ to: '/' });
   }
 }
 
 // Korunan alana giden her rota için: oturum yoksa login'e yönlendir.
 async function requireAuthGuard() {
-  const snapshot = await abpAuth.init();
-  if (!snapshot.isAuthenticated) {
+  const snapshot = await initAuthWithTimeout();
+  if (!snapshot?.isAuthenticated) {
     throw redirect({ to: '/login' });
   }
 }
@@ -181,6 +197,12 @@ const authCallbackRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/auth/callback',
   component: AuthCallback,
+});
+
+const logoutCallbackRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/auth/logout-callback',
+  component: LogoutCallback,
 });
 
 const protectedLayoutRoute = createRoute({
@@ -315,6 +337,7 @@ const adminRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   loginRoute,
   authCallbackRoute,
+  logoutCallbackRoute,
   protectedLayoutRoute.addChildren([
     indexRoute,
     dashboardRoute,

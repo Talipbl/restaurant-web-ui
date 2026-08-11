@@ -4,7 +4,8 @@ import { UserManager, WebStorageStateStore } from 'oidc-client-ts';
 const CLIENT_ID = 'Restaurant_React';
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'https://localhost:44361';
 const REDIRECT_URI = import.meta.env.VITE_REDIRECT_URI ?? 'http://localhost:5173/auth/callback';
-const POST_LOGOUT_REDIRECT_URI = import.meta.env.VITE_POST_LOGOUT_REDIRECT_URI ?? 'http://localhost:5173';
+const POST_LOGOUT_REDIRECT_URI = import.meta.env.VITE_POST_LOGOUT_REDIRECT_URI
+  ?? `${window.location.origin}/auth/logout-callback`;
 // ABP React OIDC dokümantasyonundaki önerilen desen: sessiz yenileme ayrı, minimal bir
 // sayfa (silent-renew.html) üzerinden yapılır — tüm SPA'yı (router + config fetch) gizli
 // bir iframe içinde tekrar mount etmek istemeyiz.
@@ -132,7 +133,7 @@ export async function loginRedirect(tenant?: string): Promise<void> {
 
 export const login = loginRedirect;
 
-/** Çıkış yap ve oturumu sonlandır */
+/** Merkezi OIDC oturumunu kapatır ve logout callback rotasına yönlendirir. */
 export async function logout(): Promise<void> {
   localStorage.removeItem('__tenant');
   await abpAuth.logout();
@@ -141,6 +142,11 @@ export async function logout(): Promise<void> {
 /** /auth/callback sayfasında OIDC callback işlemleri */
 export async function handleAuthCallback() {
   return await abpAuth.handleSigninCallback();
+}
+
+/** /auth/logout-callback sayfasında OIDC logout callback işlemleri. */
+export async function handleLogoutCallback() {
+  return await abpAuth.handleSignoutCallback();
 }
 
 /** Bearer access token döner */

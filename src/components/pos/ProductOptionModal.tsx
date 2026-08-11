@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Plus, Check } from 'lucide-react';
+import { useLocalization } from '../../context/AbpContext';
 
 export interface ProductOption {
   portion: string;
@@ -44,6 +45,7 @@ export const ProductOptionModal: React.FC<ProductOptionModalProps> = ({
   onClose,
   onConfirm,
 }) => {
+  const { l } = useLocalization();
   const [selectedPortion, setSelectedPortion] = useState<string>(initialPortion);
   const [note, setNote] = useState<string>(initialNotes);
   const [selectedExtras, setSelectedExtras] = useState<string[]>(initialExtras);
@@ -74,7 +76,7 @@ export const ProductOptionModal: React.FC<ProductOptionModalProps> = ({
               {productName}
             </h3>
             <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.85rem', color: '#64748B' }}>
-              Porsiyon, malzeme ve mutfak notu tercihlerini seçin
+              {l('ProductOptionDesc', 'Porsiyon, malzeme ve mutfak notu tercihlerini seçin')}
             </p>
           </div>
           <button
@@ -91,7 +93,7 @@ export const ProductOptionModal: React.FC<ProductOptionModalProps> = ({
           {/* Porsiyon Seçimi */}
           <div>
             <label className="form-label" style={{ fontWeight: 700, marginBottom: '0.6rem', color: '#334155' }}>
-              Porsiyon / Boyut Seçimi
+              {l('Portion', 'Porsiyon')} / {l('SizeSelection', 'Boyut Seçimi')}
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.6rem' }}>
               {PORTIONS.map(p => {
@@ -127,7 +129,7 @@ export const ProductOptionModal: React.FC<ProductOptionModalProps> = ({
           {/* Ekstra İstekler & Seçenekler */}
           <div>
             <label className="form-label" style={{ fontWeight: 700, marginBottom: '0.6rem', color: '#334155' }}>
-              Hızlı Tercihler & Ekstralar
+              {l('Extras', 'Ekstralar & Malzemeler')}
             </label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
               {EXTRA_OPTIONS.map(extra => {
@@ -163,12 +165,12 @@ export const ProductOptionModal: React.FC<ProductOptionModalProps> = ({
           {/* Özel Mutfak Notu */}
           <div>
             <label className="form-label" style={{ fontWeight: 700, marginBottom: '0.4rem', color: '#334155' }}>
-              Özel Mutfak Notu
+              {l('Notes', 'Özel Mutfak Notu')}
             </label>
             <textarea
               className="form-control"
               rows={2}
-              placeholder="Örn: Müşteri sosu bol ve sıcak istiyor..."
+              placeholder={l('KitchenNotePlaceholder', 'Örn: Müşteri sosu bol ve sıcak istiyor...')}
               value={note}
               onChange={e => setNote(e.target.value)}
               style={{ borderRadius: '12px', fontSize: '0.9rem' }}
@@ -183,7 +185,7 @@ export const ProductOptionModal: React.FC<ProductOptionModalProps> = ({
             onClick={onClose}
             style={{ padding: '0.75rem 1.25rem' }}
           >
-            İptal
+            {l('Cancel', 'İptal')}
           </button>
           <button
             type="button"
@@ -191,7 +193,7 @@ export const ProductOptionModal: React.FC<ProductOptionModalProps> = ({
             onClick={handleSave}
             style={{ padding: '0.75rem 1.5rem', minWidth: '130px' }}
           >
-            Uygula & Kaydet
+            {l('Save', 'Uygula & Kaydet')}
           </button>
         </div>
       </div>

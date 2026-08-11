@@ -54,61 +54,73 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const modules: MenuItem[] = [
     {
       id: 'dashboard',
-      name: 'Genel Bakış',
+      name: l('Dashboard', 'Genel Bakış'),
       icon: LayoutDashboard,
       path: '/dashboard',
     },
     {
       id: 'pos-tables-module',
-      name: 'Hızlı Satış & Masa Düzeni',
+      name: l('PosTerminal', 'Hızlı Satış & Masa Düzeni'),
       icon: Monitor,
       path: '/pos',
       subItems: [
-        { id: 'pos', path: '/pos', name: 'POS Sipariş Ekranı' },
-        { id: 'tables', path: '/tables', name: 'Masa Düzeni & Salon' },
+        { id: 'pos', path: '/pos', name: l('PosTerminal', 'POS Sipariş Ekranı') },
+        { id: 'tables', path: '/tables', name: l('Tables', 'Masa Düzeni & Salon') },
       ],
     },
     {
       id: 'kds-module',
-      name: 'Mutfak Ekranı (KDS)',
+      name: l('KitchenDisplay', 'Mutfak Ekranı (KDS)'),
       icon: UtensilsCrossed,
       path: '/kds',
     },
     {
       id: 'product-module',
-      name: 'Ürün & Reçete Yönetimi',
+      name: l('Products', 'Ürün & Reçete Yönetimi'),
       icon: Package,
       path: '/products',
       subItems: [
-        { id: 'products', path: '/products', name: 'Ürün - Fiyat Kataloğu' },
-        { id: 'categories', path: '/categories', name: 'Kategori Yönetimi' },
-        { id: 'recipes', path: '/recipes', name: 'Reçete Yönetimi' },
+        { id: 'products', path: '/products', name: l('Products', 'Ürün - Fiyat Kataloğu') },
+        { id: 'categories', path: '/categories', name: l('ProductCategories', 'Kategori Yönetimi') },
+        { id: 'recipes', path: '/recipes', name: l('Recipes', 'Reçete Yönetimi') },
       ],
     },
     {
       id: 'inventory-module',
-      name: 'Stok & Envanter Takibi',
+      name: l('Ingredients', 'Stok & Envanter Takibi'),
       icon: Boxes,
       path: '/ingredients',
       subItems: [
-        { id: 'ingredients', path: '/ingredients', name: 'Stok Takibi' },
-        { id: 'stock-transactions', path: '/stock-transactions', name: 'Stok Hareketleri & Raporlar' },
-        { id: 'stock-transfers', path: '/stock-transfers', name: 'Stok Transferleri' },
-        { id: 'stock-counts', path: '/stock-counts', name: 'Stok Sayımı' },
-        { id: 'production-orders', path: '/production-orders', name: 'Üretim Emirleri' },
+        { id: 'ingredients', path: '/ingredients', name: l('Ingredients', 'Stok Takibi') },
+        { id: 'stock-transactions', path: '/stock-transactions', name: l('StockTransactions', 'Stok Hareketleri & Raporlar') },
+        { id: 'stock-transfers', path: '/stock-transfers', name: l('StockTransfers', 'Stok Transferleri') },
+        { id: 'stock-counts', path: '/stock-counts', name: l('StockCounts', 'Stok Sayımı') },
+        { id: 'production-orders', path: '/production-orders', name: l('ProductionOrders', 'Üretim Emirleri') },
       ],
     },
     {
-      id: 'supplier-module',
-      name: 'Mal Kabul & Tedarik',
+      id: 'purchase-module',
+      name: l('Suppliers', 'Mal Kabul & Satın Alma'),
       icon: Truck,
       path: '/suppliers',
       subItems: [
-        { id: 'suppliers', path: '/suppliers', name: 'Mal Kabul / Tedarikçiler' },
-        { id: 'supplier-pricing', path: '/supplier-pricing', name: 'Tedarikçi Fiyat Listesi' },
-        { id: 'purchase-orders', path: '/purchase-orders', name: 'Satın Alma Siparişleri' },
-        { id: 'order-suggestions', path: '/order-suggestions', name: 'Otomatik Sipariş Önerileri' },
+        { id: 'suppliers', path: '/suppliers', name: l('Suppliers', 'Mal Kabul & Tedarikçiler') },
+        { id: 'supplier-pricing', path: '/supplier-pricing', name: l('SupplierPricing', 'Tedarikçi Fiyat Listesi') },
+        { id: 'order-suggestions', path: '/order-suggestions', name: l('OrderSuggestions', 'Otomatik Sipariş Önerileri') },
+        { id: 'purchase-orders', path: '/purchase-orders', name: l('PurchaseOrders', 'Satın Alma Siparişleri') },
       ],
+    },
+    {
+      id: 'settings',
+      name: l('Settings', 'Sistem Ayarları'),
+      icon: Lock,
+      path: '/settings',
+    },
+    {
+      id: 'admin',
+      name: l('AdminManagement', 'Yönetim & Yetkiler'),
+      icon: Lock,
+      path: '/admin',
     },
   ];
 
@@ -137,7 +149,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const handleLogout = async () => {
-    if (window.confirm(l('AreYouSureToLogout', 'Oturumu kapatmak / kasayı kilitlemek istediğinize emin misiniz?', 'Shared'))) {
+    console.log('[handleLogout] click, before confirm');
+    const ok = window.confirm(l('AreYouSureToLogout', 'Oturumu kapatmak / kasayı kilitlemek istediğinize emin misiniz?', 'Shared'));
+    console.log('[handleLogout] confirm result:', ok);
+    if (ok) {
       await logout();
     }
   };

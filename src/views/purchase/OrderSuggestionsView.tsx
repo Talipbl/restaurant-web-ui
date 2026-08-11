@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { ShoppingCart, CheckCircle2 } from 'lucide-react';
+import { useLocalization } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { orderSuggestionService, type OrderSuggestionDto } from '../../api/services';
 
 export const OrderSuggestionsView: React.FC = () => {
-
+  const { l } = useLocalization();
   const [suggestions, setSuggestions] = useState<OrderSuggestionDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);

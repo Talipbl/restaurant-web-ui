@@ -50,7 +50,8 @@ export interface OrderLineDto {
   productName?: string;
   quantity: number;
   unitPrice: number;
-  totalPrice: number;
+  totalPrice?: number;
+  lineTotal?: number;
   status: OrderLineStatus;
   firedAt?: string;
   preparedAt?: string;

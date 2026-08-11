@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { ClipboardList, CheckCircle2 } from 'lucide-react';
+import { useLocalization } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { stockCountService, type StockCountDto } from '../../api/services';
 
 export const StockCountView: React.FC = () => {
+  const { l } = useLocalization();
   const [counts, setCounts] = useState<StockCountDto[]>([]);
   const [loading, setLoading] = useState(true);
 

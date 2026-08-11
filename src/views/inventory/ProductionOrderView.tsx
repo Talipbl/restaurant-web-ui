@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Utensils, CheckCircle2 } from 'lucide-react';
+import { useLocalization } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { productionOrderService, type ProductionOrderDto } from '../../api/services';
 
 export const ProductionOrderView: React.FC = () => {
+  const { l } = useLocalization();
   const [orders, setOrders] = useState<ProductionOrderDto[]>([]);
   const [loading, setLoading] = useState(true);
 

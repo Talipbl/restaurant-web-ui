@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { ShoppingBag, CheckCircle2, XCircle } from 'lucide-react';
+import { useLocalization } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { purchaseOrderService, type PurchaseOrderDto } from '../../api/services';
 
 export const PurchaseOrderView: React.FC = () => {
-
+  const { l } = useLocalization();
   const [orders, setOrders] = useState<PurchaseOrderDto[]>([]);
   const [loading, setLoading] = useState(true);
 
