@@ -7,6 +7,7 @@ import {
   Outlet,
   Navigate,
   useNavigate,
+  useLocation,
 } from '@tanstack/react-router';
 import { useAuthSnapshot } from './auth/authService';
 import Sidebar from './components/Sidebar';
@@ -68,18 +69,35 @@ import OrganizationUnitSelector from './components/common/OrganizationUnitSelect
 const ProtectedLayout: React.FC = () => {
   const { user, isAuthenticated, initialized } = useAuthSnapshot();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const location = useLocation();
 
   if (!initialized) return <LoadingScreen />;
-
-  // Sayfa yenilemelerinde (F5) OIDC oturumu localStorage'dan yüklenirken erken /login yönlendirmesini engelle
-  const hasStoredUser = typeof window !== 'undefined' && Object.keys(localStorage).some(k => k.startsWith('oidc.user:'));
-  if (!isAuthenticated && hasStoredUser) {
-    return <LoadingScreen />;
-  }
 
   if (!isAuthenticated || !user) {
     return <Navigate to="/login" replace />;
   }
+
+  const getPageTitle = (path: string) => {
+    switch (path) {
+      case '/dashboard': return 'Genel Bakış';
+      case '/products': return 'Ürün - Fiyat Yönetimi';
+      case '/categories': return 'Kategori Yönetimi';
+      case '/recipes': return 'Reçete Yönetimi';
+      case '/tables': return 'Masa Düzeni & Salon';
+      case '/pos': return 'POS Sipariş Ekranı';
+      case '/kds': return 'Mutfak Ekranı (KDS)';
+      case '/ingredients': return 'Stok & Envanter Takibi';
+      case '/stock-transactions': return 'Stok Hareketleri & Raporlar';
+      case '/stock-transfers': return 'Stok Transferleri';
+      case '/stock-counts': return 'Stok Sayımı';
+      case '/production-orders': return 'Üretim Emirleri';
+      case '/suppliers': return 'Mal Kabul & Tedarikçiler';
+      case '/supplier-pricing': return 'Tedarikçi Fiyat Listesi';
+      case '/purchase-orders': return 'Satın Alma Siparişleri';
+      case '/order-suggestions': return 'Otomatik Sipariş Önerileri';
+      default: return 'Genel Bakış';
+    }
+  };
 
   const currentDateStr = new Date().toLocaleDateString('tr-TR', {
     day: 'numeric',
@@ -100,12 +118,12 @@ const ProtectedLayout: React.FC = () => {
           {/* Top Header Bar matching mockup */}
           <header className="top-header">
             <div className="top-header-title">
-              <span>Genel Bakış</span>
-              <span style={{ color: '#CBD5E1' }}>|</span>
+              <span style={{ fontSize: '1.05rem', fontWeight: 800 }}>{getPageTitle(location.pathname)}</span>
+              <span style={{ color: '#CBD5E1', margin: '0 0.25rem' }}>|</span>
               <span className="top-header-date">{currentDateStr}</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-              <OrganizationUnitSelector />
+              <OrganizationUnitSelector variant="navbar" />
               <LanguageSelector />
               <button
                 type="button"
@@ -130,16 +148,21 @@ const ProtectedLayout: React.FC = () => {
 };
 
 // ── Rotalar ve TanStack Router Ağacı ────────────────────────────────────────
-const rootRoute = createRootRoute();
+const rootRoute = createRootRoute({
+  component: Outlet,
+});
+
+const LoginRouteComponent: React.FC = () => {
+  const { isAuthenticated, user, initialized } = useAuthSnapshot();
+  if (!initialized) return <LoadingScreen />;
+  if (isAuthenticated && user) return <Navigate to="/" replace />;
+  return <LoginView />;
+};
 
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/login',
-  component: () => {
-    const { isAuthenticated } = useAuthSnapshot();
-    if (isAuthenticated) return <Navigate to="/" replace />;
-    return <LoginView />;
-  },
+  component: LoginRouteComponent,
 });
 
 const authCallbackRoute = createRoute({
@@ -154,19 +177,23 @@ const protectedLayoutRoute = createRoute({
   component: ProtectedLayout,
 });
 
+const IndexRouteComponent: React.FC = () => <Navigate to="/dashboard" replace />;
+
 const indexRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: '/',
-  component: () => <Navigate to="/dashboard" replace />,
+  component: IndexRouteComponent,
 });
+
+const DashboardRouteComponent: React.FC = () => {
+  const navigate = useNavigate();
+  return <DashboardView onNavigate={(tab) => navigate({ to: `/${tab}` })} />;
+};
 
 const dashboardRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: '/dashboard',
-  component: () => {
-    const navigate = useNavigate();
-    return <DashboardView onNavigate={(tab) => navigate({ to: `/${tab}` })} />;
-  },
+  component: DashboardRouteComponent,
 });
 
 const posRoute = createRoute({

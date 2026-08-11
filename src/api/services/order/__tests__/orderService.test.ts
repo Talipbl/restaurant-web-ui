@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { orderService, getOrderPaidAmount, getOrderRemainingAmount, OrderStatus, ServiceType, PaymentType } from '../orderService';
+import { getOrderPaidAmount, getOrderRemainingAmount, PaymentType } from '../orderService';
 
 describe('orderService & helpers', () => {
   it('calculates paid amount from payments array when paidAmount is missing', () => {

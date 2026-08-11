@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { History, Search, Loader2 } from 'lucide-react';
-import { useLocalization } from '../../context/AbpContext';
+import { History } from 'lucide-react';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { stockTransactionService, getStockTransactionInfo, type StockTransactionDto } from '../../api/services';
 
 export const StockTransactionView: React.FC = () => {
-  const { l } = useLocalization();
 
   const [transactions, setTransactions] = useState<StockTransactionDto[]>([]);
   const [loading, setLoading] = useState(true);

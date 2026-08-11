@@ -1,9 +1,7 @@
 import React from 'react';
 import { Shield, ExternalLink, Users, KeyRound, Building, FileText, Code } from 'lucide-react';
-import { useLocalization } from '../../context/AbpContext';
 
 export const AdminView: React.FC = () => {
-  const { l } = useLocalization();
   const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'https://localhost:44361';
   const swaggerUrl = `${apiBaseUrl}/swagger`;
 

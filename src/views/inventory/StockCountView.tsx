@@ -1,27 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { ClipboardList, Plus, CheckCircle2, Search, Loader2 } from 'lucide-react';
-import { useLocalization } from '../../context/AbpContext';
+import { ClipboardList, CheckCircle2 } from 'lucide-react';
 import DataTable, { type Column } from '../../components/common/DataTable';
-import { ingredientService, stockCountService, type StockCountDto, type IngredientDto } from '../../api/services';
+import { stockCountService, type StockCountDto } from '../../api/services';
 
 export const StockCountView: React.FC = () => {
-  const { l } = useLocalization();
-  const [ingredients, setIngredients] = useState<IngredientDto[]>([]);
   const [counts, setCounts] = useState<StockCountDto[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchCounts = async () => {
     setLoading(true);
     try {
-      const [cntRes, ingRes] = await Promise.all([
-        stockCountService.getList(),
-        ingredientService.getList({ maxResultCount: 500 }),
-      ]);
+      const cntRes = await stockCountService.getList();
       setCounts(cntRes.items || []);
-      setIngredients(ingRes.items || []);
     } catch {
       setCounts([]);
-      setIngredients([]);
     } finally {
       setLoading(false);
     }

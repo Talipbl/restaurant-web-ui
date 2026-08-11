@@ -1,4 +1,5 @@
 import { createAbpReactOidcAuth } from '@volo/abp-react-oidc-auth';
+import { UserManager, WebStorageStateStore } from 'oidc-client-ts';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'https://localhost:44361';
 const REDIRECT_URI = import.meta.env.VITE_REDIRECT_URI ?? 'http://localhost:5173/auth/callback';
@@ -45,14 +46,41 @@ function buildAuthority(baseUrl: string, tenant: string | null): string {
 const SUBDOMAIN_TENANT = detectSubdomainTenant();
 const AUTHORITY = buildAuthority(BASE_URL, SUBDOMAIN_TENANT);
 
+// @volo/abp-oidc-auth'un dahili createSettings() fonksiyonu maxSilentRenewTimeoutRetries /
+// silentRequestTimeoutInSeconds değerlerini UserManager'a aktarmıyor. Authority erişilemez
+// olduğunda (yanlış/güvenilmeyen sertifika, backend kapalı vb.) signinSilent() süresiz olarak
+// her 5 saniyede bir yeniden denenip her seferinde yeni bir gizli iframe açıyor; bu da
+// tarayıcı belleğinin/CPU'sunun tükenip sekmenin çökmesine yol açıyor. Bu yüzden UserManager'ı
+// burada elle oluşturup deneme sayısına ve iframe zaman aşımına sınır koyuyoruz.
+export const userManager = new UserManager({
+  authority: AUTHORITY,
+  client_id: 'Restaurant_React',
+  redirect_uri: REDIRECT_URI,
+  post_logout_redirect_uri: POST_LOGOUT_REDIRECT_URI,
+  response_type: 'code',
+  scope: 'openid profile email roles Web offline_access',
+  loadUserInfo: true,
+  automaticSilentRenew: true,
+  monitorSession: false,
+  includeIdTokenInSilentRenew: true,
+  userStore: new WebStorageStateStore({ store: window.localStorage }),
+  silentRequestTimeoutInSeconds: 10,
+  maxSilentRenewTimeoutRetries: 3,
+});
+
+// Sınırlı deneme sayısı da tükenirse (silentRenewError), kullanıcıyı sonsuz döngüde
+// bekletmek yerine oturumu kapatıp login ekranına düşürüyoruz (devre kesici).
+userManager.events.addSilentRenewError((err) => {
+  console.error('Sessiz token yenileme başarısız, oturum kapatılıyor:', err);
+  localStorage.removeItem('__tenant');
+  void userManager.removeUser();
+});
+
 export const abpAuth = createAbpReactOidcAuth({
   authority: AUTHORITY,
   clientId: 'Restaurant_React',
   redirectUri: REDIRECT_URI,
-  postLogoutRedirectUri: POST_LOGOUT_REDIRECT_URI,
-  scope: 'openid profile email roles Web offline_access',
-  automaticSilentRenew: true,
-  userStoreType: 'localStorage',
+  userManager,
 });
 
 export const { AuthProvider, useAuth, useAuthSnapshot } = abpAuth;
@@ -114,5 +142,4 @@ export async function getAccessToken(): Promise<string> {
   return token ?? '';
 }
 
-export const userManager = abpAuth.getUserManager();
 export const BASE_API_URL = BASE_URL;

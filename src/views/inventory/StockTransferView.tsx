@@ -1,16 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeftRight, Plus, CheckCircle2, Truck, PackageCheck, XCircle, Search, Loader2, AlertCircle } from 'lucide-react';
-import { useLocalization } from '../../context/AbpContext';
+import { ArrowLeftRight, Plus, Truck, PackageCheck } from 'lucide-react';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { ingredientService, stockTransferService, organizationUnitService, StockTransferStatus, type StockTransferDto, type OrganizationUnitLookupDto, type IngredientDto } from '../../api/services';
 
 export const StockTransferView: React.FC = () => {
-  const { l } = useLocalization();
   const [ingredients, setIngredients] = useState<IngredientDto[]>([]);
 
   const [transfers, setTransfers] = useState<StockTransferDto[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [orgUnits, setOrgUnits] = useState<OrganizationUnitLookupDto[]>([]);
 
   // Create Modal state
@@ -25,7 +22,6 @@ export const StockTransferView: React.FC = () => {
 
   const fetchTransfers = async () => {
     setLoading(true);
-    setError(null);
     try {
       const [res, ingRes] = await Promise.all([
         stockTransferService.getList({}),
@@ -34,7 +30,7 @@ export const StockTransferView: React.FC = () => {
       setTransfers(res.items || []);
       setIngredients(ingRes.items || []);
     } catch (err: any) {
-      setError(err?.message || 'Stok transferleri yüklenirken hata oluştu.');
+      console.warn('Stok transferleri yüklenirken hata oluştu.', err);
     } finally {
       setLoading(false);
     }

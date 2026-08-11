@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Settings, Save, Loader2, Package, Utensils, CheckCircle2 } from 'lucide-react';
-import { useLocalization } from '../../context/AbpContext';
 import { settingsService, type ProductSettingsDto, type InventorySettingsDto } from '../../api/services';
 
 export const SettingsView: React.FC = () => {
-  const { l } = useLocalization();
 
   const [activeTab, setActiveTab] = useState<'product' | 'inventory'>('product');
   const [loading, setLoading] = useState(true);

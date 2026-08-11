@@ -1,27 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { Utensils, Plus, CheckCircle2 } from 'lucide-react';
-import { useLocalization } from '../../context/AbpContext';
+import { Utensils, CheckCircle2 } from 'lucide-react';
 import DataTable, { type Column } from '../../components/common/DataTable';
-import { productService, productionOrderService, type ProductionOrderDto, type ProductDto } from '../../api/services';
+import { productionOrderService, type ProductionOrderDto } from '../../api/services';
 
 export const ProductionOrderView: React.FC = () => {
-  const { l } = useLocalization();
-  const [products, setProducts] = useState<ProductDto[]>([]);
   const [orders, setOrders] = useState<ProductionOrderDto[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchOrders = async () => {
     setLoading(true);
     try {
-      const [ordRes, prodRes] = await Promise.all([
-        productionOrderService.getList(),
-        productService.getList({ maxResultCount: 500 }),
-      ]);
+      const ordRes = await productionOrderService.getList();
       setOrders(ordRes.items || []);
-      setProducts(prodRes.items || []);
     } catch {
       setOrders([]);
-      setProducts([]);
     } finally {
       setLoading(false);
     }

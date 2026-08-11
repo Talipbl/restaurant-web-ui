@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { ChefHat, Clock, CheckCircle2, AlertCircle, Utensils, RefreshCw, Send } from 'lucide-react';
+import { ChefHat, Clock, CheckCircle2, RefreshCw, Send } from 'lucide-react';
 import { useLocalization } from '../../context/AbpContext';
-import { orderService, OrderLineStatus, type OrderDto, type OrderLineDto } from '../../api/services';
+import { orderService, OrderLineStatus, type OrderDto } from '../../api/services';
 
 export const KitchenDisplayView: React.FC = () => {
   const { l } = useLocalization();

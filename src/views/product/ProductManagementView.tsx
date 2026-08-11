@@ -5,7 +5,6 @@ import DataTable, { type Column } from '../../components/common/DataTable';
 import {
   productService,
   categoryService,
-  recipeService,
   productAvailabilityService,
   organizationUnitService,
   type ProductDto,
