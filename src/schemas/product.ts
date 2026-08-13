@@ -9,7 +9,8 @@ export const productSchema = z
     code: z
       .string()
       .min(1, 'Ürün kodu boş olamaz.')
-      .max(50, 'Ürün kodu en fazla 50 karakter olabilir.'),
+      .max(50, 'Ürün kodu en fazla 50 karakter olabilir.')
+      .regex(/^[A-Z0-9_-]+$/, 'Ürün kodu yalnızca büyük harf, rakam, alt çizgi (_) ve tire (-) içerebilir.'),
     categoryId: z.string().min(1, 'Lütfen geçerli ve aktif bir kategori seçin.'),
     price: z
       .number({ invalid_type_error: 'Satış fiyatı geçerli bir sayı olmalıdır.' })

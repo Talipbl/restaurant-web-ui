@@ -30,6 +30,16 @@ export interface ProductCategoryDto {
   creationTime?: string;
 }
 
+export interface UpdateProductCategoryDto {
+  name: string;
+  description?: string | null;
+  parentCategoryId?: string | null;
+  iconUrl?: string | null;
+  colorCode?: string | null;
+  displayOrder: number;
+  isActive?: boolean;
+}
+
 // Backwards compatibility alias
 export type CategoryDto = ProductCategoryDto;
 export type CreateUpdateCategoryDto = Partial<CreateProductCategoryDto> & { isActive?: boolean };

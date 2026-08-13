@@ -1,6 +1,12 @@
 import apiClient from '../../apiClient';
 import type { PagedResultDto } from '../shared/pagedResultDto';
 
+export enum ProductStockMode {
+  Recipe = 0,
+  DirectStockLink = 1,
+  None = 2,
+}
+
 export interface ProductDto {
   id: string;
   name: string;
@@ -63,6 +69,7 @@ export interface UpdateProductDto {
 
 export interface GetProductListInput {
   filter?: string;
+  categoryId?: string;
   categoryIds?: string[];
   isActive?: boolean;
   sorting?: string;
@@ -74,16 +81,23 @@ const ENDPOINT = '/products';
 
 export const productService = {
   async getList(input?: GetProductListInput): Promise<PagedResultDto<ProductDto>> {
-    const { data } = await apiClient.get<PagedResultDto<ProductDto>>(ENDPOINT, {
-      params: {
-        filter: input?.filter,
-        categoryIds: input?.categoryIds,
-        isActive: input?.isActive,
-        sorting: input?.sorting ?? 'name',
-        skipCount: input?.skipCount ?? 0,
-        maxResultCount: input?.maxResultCount ?? 200,
-      },
-    });
+    const params: Record<string, any> = {
+      filter: input?.filter,
+      categoryId: input?.categoryId,
+      categoryIds: input?.categoryIds,
+      isActive: input?.isActive,
+      sorting: input?.sorting ?? 'name',
+      skipCount: input?.skipCount ?? 0,
+      maxResultCount: input?.maxResultCount ?? 200,
+    };
+
+    if (input?.categoryId && !input?.categoryIds) {
+      params.categoryIds = [input.categoryId];
+    } else if (input?.categoryIds && input.categoryIds.length === 1 && !input?.categoryId) {
+      params.categoryId = input.categoryIds[0];
+    }
+
+    const { data } = await apiClient.get<PagedResultDto<ProductDto>>(ENDPOINT, { params });
     return data;
   },
 
@@ -99,6 +113,10 @@ export const productService = {
   async create(input: CreateProductDto): Promise<ProductDto> {
     const { data } = await apiClient.post<ProductDto>(ENDPOINT, input);
     return data;
+  },
+
+  async createProduct(input: CreateProductDto): Promise<ProductDto> {
+    return this.create(input);
   },
 
   async addProduct(input: CreateProductDto): Promise<ProductDto> {

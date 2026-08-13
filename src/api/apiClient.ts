@@ -11,6 +11,9 @@ const apiClient = axios.create({
     'Content-Type': 'application/json',
     Accept: 'application/json',
   },
+  paramsSerializer: {
+    indexes: null,
+  },
 });
 
 // Token süresi dolduğunda aynı anda dönen birden fazla 401, her isteğin ayrı bir

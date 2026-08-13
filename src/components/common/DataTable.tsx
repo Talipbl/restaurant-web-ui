@@ -25,6 +25,10 @@ import {
   TableCell,
 } from '../ui/table';
 
+import { TableSkeleton } from './LoadingSkeleton';
+import EmptyState from './EmptyState';
+import ErrorState from './ErrorState';
+
 export interface Column<T> {
   key: string;
   title: string;
@@ -39,6 +43,8 @@ export interface DataTableProps<T> {
   columns: Column<T>[];
   keyExtractor: (item: T) => string | number;
   loading?: boolean;
+  error?: { title?: string; message?: string } | null;
+  onRetry?: () => void;
   searchPlaceholder?: string;
   searchFields?: (keyof T)[];
   initialPageSize?: number;
@@ -47,6 +53,7 @@ export interface DataTableProps<T> {
   actionsHeaderTitle?: string;
   emptyText?: string;
   emptySubtext?: string;
+  emptyAction?: React.ReactNode;
 }
 
 export function DataTable<T extends Record<string, any>>({
@@ -54,6 +61,8 @@ export function DataTable<T extends Record<string, any>>({
   columns,
   keyExtractor,
   loading = false,
+  error = null,
+  onRetry,
   searchPlaceholder = 'Ara...',
   searchFields,
   initialPageSize = 10,
@@ -62,6 +71,7 @@ export function DataTable<T extends Record<string, any>>({
   actionsHeaderTitle = 'İşlemler',
   emptyText,
   emptySubtext,
+  emptyAction,
 }: DataTableProps<T>) {
   const { l } = useLocalization();
 
@@ -189,74 +199,87 @@ export function DataTable<T extends Record<string, any>>({
 
       {/* Table Area */}
       {loading ? (
-        <Card className="flex flex-col items-center justify-center p-12 text-slate-500">
-          <Loader2 className="size-8 animate-spin text-emerald-600 mb-4" />
-          <div className="font-medium text-slate-600">Veriler yükleniyor...</div>
-        </Card>
-      ) : paginatedData.length === 0 ? (
-        <Card className="flex flex-col items-center justify-center p-12 text-center">
-          <PackageX className="size-12 text-slate-400 mb-4" />
-          <h3 className="text-lg font-bold text-slate-800 mb-1">
-            {emptyText || l('NoDataFound', 'Kayıt Bulunamadı', 'Shared')}
-          </h3>
-          <p className="text-sm text-slate-500 max-w-sm">
-            {emptySubtext || l('NoDataDescription', 'Arama kriterlerinize uygun sonuç bulunamadı.', 'Shared')}
-          </p>
-        </Card>
+        <TableSkeleton rows={pageSize > 5 ? 5 : pageSize} columns={columns.length + (actions ? 1 : 0)} />
+      ) : error ? (
+        <ErrorState title={error.title} message={error.message} onRetry={onRetry} />
+      ) : normalizedData.length === 0 ? (
+        <EmptyState
+          title={emptyText || l('NoDataFound', 'Henüz Kayıt Eklenmedi', 'Shared')}
+          description={emptySubtext || l('NoDataDescription', 'Sistemde henüz kayıtlı veri bulunmuyor.', 'Shared')}
+          action={emptyAction}
+        />
+      ) : filteredData.length === 0 ? (
+        <EmptyState
+          icon={Search}
+          title="Arama Sonucu Bulunamadı"
+          description={`"${searchQuery}" aramasıyla eşleşen herhangi bir kayıt bulunamadı.`}
+          action={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSearchQuery('')}
+              className="text-xs font-semibold cursor-pointer"
+            >
+              Aramayı Temizle
+            </Button>
+          }
+        />
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {columns.map((col) => {
-                const isSorted = sortColumn === col.key;
-                return (
-                  <TableHead
-                    key={col.key}
-                    onClick={() => handleSort(col.key, col.sortable)}
-                    style={{ width: col.width }}
-                    className={col.sortable ? 'cursor-pointer select-none hover:text-slate-900 transition-colors' : ''}
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <span>{col.title}</span>
-                      {col.sortable && (
-                        <span className={isSorted ? 'opacity-100' : 'opacity-40'}>
-                          {isSorted ? (
-                            sortDirection === 'asc' ? (
-                              <ArrowUp className="size-3.5 text-emerald-600" />
+        <div className="w-full overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-2xs">
+          <Table className="min-w-[650px]">
+            <TableHeader>
+              <TableRow>
+                {columns.map((col) => {
+                  const isSorted = sortColumn === col.key;
+                  return (
+                    <TableHead
+                      key={col.key}
+                      onClick={() => handleSort(col.key, col.sortable)}
+                      style={{ width: col.width }}
+                      className={col.sortable ? 'cursor-pointer select-none hover:text-slate-900 transition-colors' : ''}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span>{col.title}</span>
+                        {col.sortable && (
+                          <span className={isSorted ? 'opacity-100' : 'opacity-40'}>
+                            {isSorted ? (
+                              sortDirection === 'asc' ? (
+                                <ArrowUp className="size-3.5 text-emerald-600" />
+                              ) : (
+                                <ArrowDown className="size-3.5 text-emerald-600" />
+                              )
                             ) : (
-                              <ArrowDown className="size-3.5 text-emerald-600" />
-                            )
-                          ) : (
-                            <ArrowUpDown className="size-3.5 text-slate-400" />
-                          )}
-                        </span>
-                      )}
-                    </div>
-                  </TableHead>
-                );
-              })}
-              {actions && <TableHead className="text-right">{actionsHeaderTitle}</TableHead>}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {paginatedData.map((item) => (
-              <TableRow key={keyExtractor(item)}>
-                {columns.map((col) => (
-                  <TableCell key={col.key}>
-                    {col.render ? col.render(item) : item[col.key]}
-                  </TableCell>
-                ))}
-                {actions && (
-                  <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      {actions(item)}
-                    </div>
-                  </TableCell>
-                )}
+                              <ArrowUpDown className="size-3.5 text-slate-400" />
+                            )}
+                          </span>
+                        )}
+                      </div>
+                    </TableHead>
+                  );
+                })}
+                {actions && <TableHead className="text-right">{actionsHeaderTitle}</TableHead>}
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {paginatedData.map((item) => (
+                <TableRow key={keyExtractor(item)}>
+                  {columns.map((col) => (
+                    <TableCell key={col.key}>
+                      {col.render ? col.render(item) : item[col.key]}
+                    </TableCell>
+                  ))}
+                  {actions && (
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        {actions(item)}
+                      </div>
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       )}
 
       {/* Pagination Footer */}

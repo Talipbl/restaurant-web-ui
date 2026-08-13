@@ -1,13 +1,28 @@
 import React, { useState, useEffect } from 'react';
-import { Grid, Plus, Edit, Trash2, FolderTree, Tag, Layers, CheckCircle2 } from 'lucide-react';
+import {
+  Grid,
+  Plus,
+  Edit,
+  Trash2,
+  FolderTree,
+  Tag,
+  Layers,
+  CheckCircle2,
+  Package,
+  AlertTriangle,
+  Loader2,
+} from 'lucide-react';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { categoryService, type ProductCategoryDto } from '../../api/services';
-import CategoryFormModal from './components/CategoryFormModal';
+import { productService } from '../../api/services/product/productService';
+import CategoryFormDrawer from './components/CategoryFormDrawer';
 import Toast from '../../components/common/Toast';
 import PageHeader from '../../components/common/PageHeader';
 import { StatsGrid, StatCard } from '../../components/common/StatsCard';
 import StatusBadge from '../../components/common/StatusBadge';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
+import { parseApiError, type ParsedApiError } from '../../utils/apiErrorHandler';
 
 export const CategoryManagementView: React.FC = () => {
   const { l } = useLocalization();
@@ -15,24 +30,35 @@ export const CategoryManagementView: React.FC = () => {
 
   const [categories, setCategories] = useState<ProductCategoryDto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<ParsedApiError | null>(null);
 
-  // Form Modal State (Create & Edit)
+  // Form Drawer State (Create & Edit)
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
   const [editingCategory, setEditingCategory] = useState<ProductCategoryDto | null>(null);
+
+  // Delete Dialog & Dependency States
+  const [deletingCategory, setDeletingCategory] = useState<ProductCategoryDto | null>(null);
+  const [deleteSubcategoryCount, setDeleteSubcategoryCount] = useState<number>(0);
+  const [deleteProductCount, setDeleteProductCount] = useState<number>(0);
+  const [loadingDependencies, setLoadingDependencies] = useState<boolean>(false);
+  const [deletingLoading, setDeletingLoading] = useState<boolean>(false);
 
   // Toast Notification state
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   const fetchCategories = async () => {
     setLoading(true);
+    setError(null);
     try {
       const data = await categoryService.getList();
       setCategories(data || []);
     } catch (err: any) {
       setCategories([]);
+      const parsed = parseApiError(err, 'Kategori listesi sunucudan alınamadı.');
+      setError(parsed);
       setToast({
-        message: err?.message || 'Kategori listesi alınamadı. Lütfen tekrar deneyin.',
+        message: `${parsed.title}: ${parsed.message}`,
         type: 'error',
       });
     } finally {
@@ -65,15 +91,62 @@ export const CategoryManagementView: React.FC = () => {
     fetchCategories();
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm(l('AreYouSureToDelete', 'Bu kategoriyi silmek istediğinize emin misiniz?', 'Shared'))) {
-      try {
-        await categoryService.deleteCategory(id);
-        setToast({ message: 'Kategori başarıyla silindi.', type: 'success' });
-        await fetchCategories();
-      } catch (err: any) {
-        setToast({ message: err?.message || 'Silme işlemi başarısız.', type: 'error' });
+  // Calculate recursive descendant count for a given category ID
+  const countDescendants = (catId: string): number => {
+    const descendants = new Set<string>();
+    descendants.add(catId);
+    let added = true;
+    while (added) {
+      added = false;
+      for (const c of categories) {
+        if (c.parentCategoryId && descendants.has(c.parentCategoryId) && !descendants.has(c.id)) {
+          descendants.add(c.id);
+          added = true;
+        }
       }
+    }
+    descendants.delete(catId);
+    return descendants.size;
+  };
+
+  const handleRequestDelete = async (c: ProductCategoryDto) => {
+    setDeletingCategory(c);
+    setDeleteSubcategoryCount(countDescendants(c.id));
+    setDeleteProductCount(0);
+    setLoadingDependencies(true);
+
+    try {
+      const prodRes = await productService.getList({
+        categoryId: c.id,
+        categoryIds: [c.id],
+        maxResultCount: 1,
+      });
+      setDeleteProductCount(prodRes?.totalCount ?? (prodRes?.items?.length ?? 0));
+    } catch {
+      setDeleteProductCount(0);
+    } finally {
+      setLoadingDependencies(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deletingCategory) return;
+    setDeletingLoading(true);
+    try {
+      await categoryService.deleteCategory(deletingCategory.id);
+      setToast({
+        message: `"${deletingCategory.name}" kategorisi başarıyla silindi.`,
+        type: 'success',
+      });
+      setDeletingCategory(null);
+      await fetchCategories();
+    } catch (err: any) {
+      setToast({
+        message: err?.message || 'Silme işlemi gerçekleştirilemedi.',
+        type: 'error',
+      });
+    } finally {
+      setDeletingLoading(false);
     }
   };
 
@@ -187,6 +260,8 @@ export const CategoryManagementView: React.FC = () => {
     },
   ];
 
+  const hasDependencies = deleteSubcategoryCount > 0 || deleteProductCount > 0;
+
   return (
     <div className="space-y-6">
       {/* Toast Notification */}
@@ -248,7 +323,23 @@ export const CategoryManagementView: React.FC = () => {
         columns={columns}
         keyExtractor={(c) => c.id}
         loading={loading}
+        error={error}
+        onRetry={fetchCategories}
         searchPlaceholder="Kategori adı veya kodu ile ara..."
+        emptyText="Henüz Kategori Tanımlanmadı"
+        emptySubtext="Menünüzü oluşturmak için ilk kategorinizi ekleyerek başlayabilirsiniz."
+        emptyAction={
+          isGranted('Product.ProductCategories.Create') && (
+            <button
+              type="button"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-white bg-emerald-600 hover:bg-emerald-500 text-xs shadow-xs cursor-pointer transition-colors"
+              onClick={handleOpenAddModal}
+            >
+              <Plus className="w-4 h-4" />
+              <span>İlk Kategoriyi Ekle</span>
+            </button>
+          )
+        }
         actions={(c) => (
           <div className="flex items-center gap-1">
             {isGranted('Product.ProductCategories.Update') && (
@@ -265,7 +356,7 @@ export const CategoryManagementView: React.FC = () => {
               <button
                 type="button"
                 className="btn btn-danger btn-icon"
-                onClick={() => handleDelete(c.id)}
+                onClick={() => handleRequestDelete(c)}
                 title="Sil"
               >
                 <Trash2 className="w-4 h-4" />
@@ -275,15 +366,88 @@ export const CategoryManagementView: React.FC = () => {
         )}
       />
 
-      {/* Ortak Kategori Form Modalı */}
-      <CategoryFormModal
+      {/* Ortak Kategori Form Drawer'ı */}
+      <CategoryFormDrawer
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         mode={modalMode}
         category={editingCategory}
+        categoryId={editingCategory?.id}
         onSuccess={handleFormSuccess}
         onErrorToast={(msg) => setToast({ message: msg, type: 'error' })}
       />
+
+      {/* Gelişmiş Silme Onay / Uyarı Diyaloğu */}
+      {deletingCategory && (
+        <ConfirmDialog
+          isOpen={true}
+          onClose={() => setDeletingCategory(null)}
+          onConfirm={handleConfirmDelete}
+          loading={deletingLoading}
+          hideConfirm={hasDependencies || loadingDependencies}
+          variant={hasDependencies ? 'warning' : 'danger'}
+          title={
+            hasDependencies
+              ? `"${deletingCategory.name}" Kategorisi Silinemez`
+              : `"${deletingCategory.name}" Kategorisini Sil`
+          }
+          confirmText="Evet, Kategoriyi Sil"
+          cancelText={hasDependencies ? 'Kapat' : 'Vazgeç'}
+          message={
+            <div className="space-y-4 text-sm text-slate-700">
+              <p className="leading-relaxed">
+                <span className="font-bold text-slate-900">
+                  {deletingCategory.name}
+                </span>{' '}
+                ({deletingCategory.code || 'KODSUZ'}) kategorisi için silme kontrolü:
+              </p>
+
+              {loadingDependencies ? (
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2.5 text-slate-600 text-sm">
+                  <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
+                  <span>Bağlantılı kayıtlar taranıyor...</span>
+                </div>
+              ) : hasDependencies ? (
+                <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 space-y-3 shadow-xs">
+                  <div className="font-bold flex items-center gap-2 text-rose-800 text-sm sm:text-base">
+                    <AlertTriangle className="w-5 h-5 shrink-0 text-rose-600" />
+                    <span>Silme Engeli: Bağlantılı Kayıtlar Mevcut</span>
+                  </div>
+
+                  <ul className="list-disc list-inside space-y-1.5 pl-1 text-sm text-rose-900/90 leading-relaxed">
+                    {deleteSubcategoryCount > 0 && (
+                      <li>
+                        Bu kategoriye bağlı{' '}
+                        <strong className="text-rose-950 font-bold">
+                          {deleteSubcategoryCount} adet alt kategori
+                        </strong>{' '}
+                        bulunmaktadır.
+                      </li>
+                    )}
+                    {deleteProductCount > 0 && (
+                      <li>
+                        Bu kategoriye tanımlı{' '}
+                        <strong className="text-rose-950 font-bold">
+                          {deleteProductCount} adet ürün
+                        </strong>{' '}
+                        bulunmaktadır.
+                      </li>
+                    )}
+                  </ul>
+
+                  <p className="text-xs sm:text-sm text-rose-900 font-semibold pt-2 border-t border-rose-200 leading-relaxed">
+                    Bu kategoriye bağlı alt kategori veya ürünler bulunduğu için silinemez. Lütfen önce bağlı alt kategorileri veya ürünleri başka bir kategoriye taşıyın ya da silin.
+                  </p>
+                </div>
+              ) : (
+                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm leading-relaxed font-medium">
+                  Bu kategoriye bağlı herhangi bir ürün veya alt kategori bulunmamaktadır. Kategoriyi güvenle silebilirsiniz.
+                </div>
+              )}
+            </div>
+          }
+        />
+      )}
     </div>
   );
 };

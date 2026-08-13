@@ -62,7 +62,10 @@ export const organizationUnitService = {
     }
   },
 
-  async getContext(): Promise<OrganizationUnitContextDto> {
+  async getContext(forceRefresh = false): Promise<OrganizationUnitContextDto> {
+    if (forceRefresh) {
+      this.resetContextCache();
+    }
     if (contextRequest) return contextRequest;
 
     contextRequest = (async () => {

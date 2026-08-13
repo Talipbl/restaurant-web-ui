@@ -39,6 +39,15 @@ export interface IngredientLookupDto {
   unitCost: number;
 }
 
+export interface IngredientDefinitionLookupDto {
+  id: string;
+  name: string;
+  code: string;
+  baseUnitCode: string;
+  purchaseUnitCodes?: string[];
+  recipeUnitCodes?: string[];
+}
+
 export interface CreateIngredientDto {
   name: string;
   code?: string;
@@ -172,7 +181,13 @@ export const ingredientService = {
   async getIngredientDefinitions() : Promise<IngredientDto[]> {
     const { data } = await apiClient.get<IngredientDto[]>(`${ENDPOINT}/lookup`);
     return data;
-  }
+  },
+
+  async getIngredientDefinitionsLookup(): Promise<IngredientDefinitionLookupDto[]> {
+    const { data } = await apiClient.get<IngredientDefinitionLookupDto[]>('/inventory/ingredients/definitions/lookup');
+    if (Array.isArray(data)) return data;
+    return [];
+  },
 };
 
 export default ingredientService;
