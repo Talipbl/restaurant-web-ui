@@ -1,7 +1,7 @@
 import React from 'react';
 import { usePermission } from '../../context/AbpContext';
 
-interface PermissionGuardProps {
+export interface PermissionGuardProps {
   permission: string | string[];
   requireAll?: boolean;
   fallback?: React.ReactNode;
@@ -14,15 +14,11 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
   fallback = null,
   children,
 }) => {
-  const { isGranted } = usePermission();
+  const { can } = usePermission();
 
-  const permissions = Array.isArray(permission) ? permission : [permission];
+  const isAllowed = can(permission, { requireAll });
 
-  const hasPermission = requireAll
-    ? permissions.every((p) => isGranted(p))
-    : permissions.some((p) => isGranted(p));
-
-  if (!hasPermission) {
+  if (!isAllowed) {
     return <>{fallback}</>;
   }
 

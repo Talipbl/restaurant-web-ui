@@ -9,8 +9,8 @@ const apiClient = axios.create({
   baseURL: `${BASE_API_URL}/api`,
   headers: {
     'Content-Type': 'application/json',
-    'Accept': 'application/json',
-  }
+    Accept: 'application/json',
+  },
 });
 
 // Token süresi dolduğunda aynı anda dönen birden fazla 401, her isteğin ayrı bir
@@ -60,13 +60,13 @@ apiClient.interceptors.request.use(
 );
 
 // ── Response Interceptor ────────────────────────────────────────────────────
-// 401 → otomatik yenile veya login'e yönlendir
+// 401 → otomatik yenile veya login'e yönlendir; 403 → Yetkisiz erişim
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+    const originalRequest = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
       originalRequest._retry = true;
 
       try {
@@ -76,29 +76,27 @@ apiClient.interceptors.response.use(
           originalRequest.headers['Authorization'] = `Bearer ${user.access_token}`;
           return apiClient(originalRequest);
         }
-        if (user?.access_token) {
-          originalRequest.headers['Authorization'] = `Bearer ${user.access_token}`;
-          return apiClient(originalRequest);
-        }
       } catch {
         // Sessiz yenileme başarısız → login sayfasına yönlendir
         await login();
+        return Promise.reject(error);
       }
     }
 
     // ABP hata formatı: { error: { message, details, validationErrors, code } }
     const abpError = (error.response?.data as any)?.error;
-    if (abpError?.message) {
-      const customErr = new Error(abpError.message) as Error & {
+    if (abpError?.message || error.response?.status === 403) {
+      const message = abpError?.message || (error.response?.status === 403 ? 'Bu işlem için yetkiniz bulunmamaktadır (403 Forbidden).' : 'Bir hata oluştu.');
+      const customErr = new Error(message) as Error & {
         code?: string;
         details?: string;
         validationErrors?: any[];
         status?: number;
         response?: AxiosError['response'];
       };
-      customErr.code = abpError.code;
-      customErr.details = abpError.details;
-      customErr.validationErrors = abpError.validationErrors;
+      customErr.code = abpError?.code || (error.response?.status === 403 ? 'AUTH_FORBIDDEN' : undefined);
+      customErr.details = abpError?.details;
+      customErr.validationErrors = abpError?.validationErrors;
       customErr.status = error.response?.status;
       customErr.response = error.response;
       return Promise.reject(customErr);

@@ -10,12 +10,13 @@ import {
   useRouterState,
 } from '@tanstack/react-router';
 import { abpAuth, useAuthSnapshot } from './auth/authService';
-import { useLocalization } from './context/AbpContext';
+import { useLocalization, usePermission } from './context/AbpContext';
 import Sidebar from './components/Sidebar';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import { RestaurantProvider } from './context/RestaurantContext';
 import Breadcrumbs from './components/common/Breadcrumbs';
 import ComingSoonView from './views/common/ComingSoonView';
+import ForbiddenView from './views/common/ForbiddenView';
 import { ROUTE_REGISTRY } from './config/navigation';
 import { Bell } from 'lucide-react';
 import LanguageSelector from './components/common/LanguageSelector';
@@ -73,10 +74,12 @@ const LoadingScreen: React.FC = () => (
 const ProtectedLayout: React.FC = () => {
   const { user } = useAuthSnapshot();
   const { l, currentLanguage } = useLocalization();
+  const { can } = usePermission();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const meta = ROUTE_REGISTRY[pathname];
+  const isUnauthorized = meta?.requiredPermission ? !can(meta.requiredPermission) : false;
   const currentTitle = meta ? l(meta.titleKey, meta.defaultTitle) : l('Dashboard', 'Genel Bakış');
 
   useEffect(() => {
@@ -126,7 +129,11 @@ const ProtectedLayout: React.FC = () => {
 
           <main className="main-content">
             <ErrorBoundary>
-              <Outlet />
+              {isUnauthorized ? (
+                <ForbiddenView requiredPermission={meta?.requiredPermission} />
+              ) : (
+                <Outlet />
+              )}
             </ErrorBoundary>
           </main>
         </div>
@@ -302,6 +309,12 @@ const reportsRoute = createRoute({
   component: () => <ComingSoonView moduleName="Raporlar & Analizler" />,
 });
 
+const forbiddenRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/403',
+  component: ForbiddenView,
+});
+
 const settingsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: '/settings',
@@ -337,6 +350,7 @@ const routeTree = rootRoute.addChildren([
     productsRoute,
     recipesRoute,
     reportsRoute,
+    forbiddenRoute,
     settingsRoute,
     adminRoute,
   ]),

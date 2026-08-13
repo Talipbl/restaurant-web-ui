@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import type { AbpApplicationConfigurationResponse, LanguageInfo } from '../types/abp';
 import { fetchApplicationConfiguration, getStoredCulture, setStoredCulture } from '../api/abpConfigService';
 import i18n from '../lib/i18n/i18n';
+import { can as canHelper, hasPermission as hasPermissionHelper, type CanOptions } from '../lib/permissions';
 
 interface AbpContextType {
   config: AbpApplicationConfigurationResponse | null;
@@ -12,6 +13,8 @@ interface AbpContextType {
   changeLanguage: (cultureName: string) => Promise<void>;
   l: (key: string, defaultValue?: string, resourceName?: string, params?: Record<string, any> | Array<any>) => string;
   isGranted: (policyName: string) => boolean;
+  can: (permission: string | string[], options?: CanOptions) => boolean;
+  hasPermission: (permission: string | string[]) => boolean;
   refreshConfig: () => Promise<void>;
 }
 
@@ -70,14 +73,30 @@ export const AbpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await loadConfig(cultureName);
   };
 
+  const grantedPolicies: Record<string, boolean> = config?.auth?.grantedPolicies || {};
+
   const isGranted = useCallback(
     (policyName: string): boolean => {
-      if (!config || !config.auth || !config.auth.grantedPolicies) {
+      if (!grantedPolicies) {
         return false;
       }
-      return !!config.auth.grantedPolicies[policyName];
+      return !!grantedPolicies[policyName];
     },
-    [config]
+    [grantedPolicies]
+  );
+
+  const can = useCallback(
+    (permission: string | string[], options?: CanOptions): boolean => {
+      return canHelper(grantedPolicies, permission, options);
+    },
+    [grantedPolicies]
+  );
+
+  const hasPermission = useCallback(
+    (permission: string | string[]): boolean => {
+      return hasPermissionHelper(grantedPolicies, permission);
+    },
+    [grantedPolicies]
   );
 
   const l = useCallback(
@@ -106,8 +125,6 @@ export const AbpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     { cultureName: 'ru', displayName: 'Русский', flagIcon: 'ru' }
   ];
 
-  const grantedPolicies: Record<string, boolean> = config?.auth?.grantedPolicies || {};
-
   return (
     <AbpContext.Provider
       value={{
@@ -119,6 +136,8 @@ export const AbpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         changeLanguage,
         l,
         isGranted,
+        can,
+        hasPermission,
         refreshConfig: () => loadConfig(currentLanguage),
       }}
     >
@@ -141,6 +160,6 @@ export const useLocalization = () => {
 };
 
 export const usePermission = () => {
-  const { isGranted, grantedPolicies } = useAbp();
-  return { isGranted, grantedPolicies };
+  const { isGranted, can, hasPermission, grantedPolicies } = useAbp();
+  return { isGranted, can, hasPermission, grantedPolicies };
 };
