@@ -375,6 +375,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       >
         {/* Header Bar */}
         <div
+          className="product-form-header"
           style={{
             padding: '1.25rem 1.75rem',
             borderBottom: '1px solid #e2e8f0',
@@ -1027,6 +1028,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
         {/* Modal Footer Actions Bar */}
         <div
+          className="product-form-footer"
           style={{
             padding: '1rem 1.75rem',
             borderTop: '1px solid #e2e8f0',

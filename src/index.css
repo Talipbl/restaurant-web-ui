@@ -46,7 +46,6 @@ html, body {
   background-color: #F4F6F9;
   color: #0F172A;
   min-height: 100vh;
-  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -65,7 +64,7 @@ html, body {
   flex-direction: column;
   min-height: 100vh;
   transition: margin-left 0.3s ease;
-  width: 100%;
+  min-width: 0;
 }
 
 /* Top Header Bar */
@@ -99,6 +98,7 @@ html, body {
 
 .main-content {
   flex: 1;
+  min-width: 0;
   padding: 1.75rem;
   overflow-y: auto;
 }
@@ -353,6 +353,12 @@ html, body {
 
 /* ── RESPONSIVE MEDIA QUERIES ─────────────────────────────────────────── */
 @media (max-width: 1024px) {
+  /* Mobile header and page content are siblings. Keep them in document flow
+     instead of allowing the flex container to place them side by side. */
+  .app-container {
+    display: block;
+  }
+
   .top-header-branch-selector {
     display: none !important;
   }
@@ -367,6 +373,7 @@ html, body {
 
   .mobile-header {
     display: flex;
+    width: 100%;
   }
 
   .sidebar {
@@ -1202,6 +1209,8 @@ html, body {
   font-size: 0.775rem;
   color: #64748B;
   font-weight: 600;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
 }
 
 .pos-status-item {
@@ -1285,5 +1294,191 @@ html, body {
   font-size: 2rem;
   font-weight: 800;
   color: #0F172A;
+}
+
+/* ── SMALL-SCREEN COMPONENT ADAPTATIONS ─────────────────────────────── */
+.pos-header,
+.pos-header-primary,
+.pos-header-meta,
+.kds-toolbar,
+.kds-filter-actions,
+.product-form-header,
+.product-form-footer {
+  display: flex;
+}
+
+.pos-header,
+.kds-toolbar {
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.pos-header-primary,
+.pos-header-meta,
+.kds-filter-actions {
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pos-actions-grid,
+.service-type-grid,
+.payment-type-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.product-form-header,
+.product-form-footer {
+  align-items: center;
+  justify-content: space-between;
+}
+
+@media (max-width: 640px) {
+  .pos-layout-wrapper {
+    gap: 1rem;
+  }
+
+  .pos-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .pos-header-primary,
+  .pos-header-meta {
+    flex-wrap: wrap;
+  }
+
+  .pos-header-meta {
+    gap: 0.5rem;
+  }
+
+  .pos-header-meta > span:last-child {
+    display: none;
+  }
+
+  .pos-ticket-panel,
+  .pos-catalog {
+    min-height: 0;
+    border-radius: 16px;
+    padding: 1rem;
+  }
+
+  .pos-ticket-panel {
+    padding: 0;
+  }
+
+  .pos-products-grid {
+    grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+  }
+
+  .pos-actions-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pos-actions-grid .btn {
+    min-height: 44px;
+  }
+
+  .pos-status-bar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .kds-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .kds-filter-actions {
+    width: 100%;
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .kds-filter-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .kds-filter-tabs button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .kds-refresh-button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .kds-orders-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)) !important;
+  }
+
+  .service-type-grid,
+  .payment-type-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .service-type-grid > :last-child,
+  .payment-type-grid > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .modal-footer {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+
+  .modal-footer > .btn {
+    width: 100%;
+  }
+
+  .product-form-header,
+  .product-form-footer {
+    align-items: stretch !important;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .product-form-header > div:first-child {
+    min-width: 0;
+  }
+
+  .product-form-header h2,
+  .product-form-header p {
+    overflow-wrap: anywhere;
+  }
+
+  .product-form-footer > div:last-child {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+}
+
+@media (max-width: 390px) {
+  .main-content {
+    padding: 0.75rem;
+  }
+
+  .pos-products-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .service-type-grid,
+  .payment-type-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .service-type-grid > :last-child,
+  .payment-type-grid > :last-child {
+    grid-column: auto;
+  }
+
+  .product-form-footer > div:last-child {
+    grid-template-columns: 1fr;
+  }
 }
 

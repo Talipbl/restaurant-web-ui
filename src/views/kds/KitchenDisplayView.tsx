@@ -78,7 +78,7 @@ export const KitchenDisplayView: React.FC = () => {
 
   return (
     <div style={{ padding: '1.5rem', minHeight: '100vh', background: 'hsl(240 10% 3.9%)', color: '#f4f4f5' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+      <div className="kds-toolbar" style={{ marginBottom: '1.5rem', flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <div style={{ padding: '0.6rem', borderRadius: '12px', background: 'rgba(16, 185, 129, 0.15)', color: '#10b981' }}>
             <ChefHat size={28} />
@@ -93,8 +93,8 @@ export const KitchenDisplayView: React.FC = () => {
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <div style={{ display: 'flex', background: '#27272a', borderRadius: '8px', padding: '3px' }}>
+        <div className="kds-filter-actions">
+          <div className="kds-filter-tabs" style={{ display: 'flex', background: '#27272a', borderRadius: '8px', padding: '3px' }}>
             <button
               onClick={() => setFilter('fired')}
               style={{
@@ -144,7 +144,7 @@ export const KitchenDisplayView: React.FC = () => {
 
           <button
             onClick={() => fetchOrders()}
-            className="btn btn-secondary"
+            className="btn btn-secondary kds-refresh-button"
             style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 0.85rem', fontSize: '0.85rem' }}
             disabled={ordersLoading}
           >
@@ -165,7 +165,7 @@ export const KitchenDisplayView: React.FC = () => {
           </p>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.25rem' }}>
+        <div className="kds-orders-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.25rem' }}>
           {kitchenOrders.map((order) => {
             const ageInMins = getTicketAgeInMinutes(order.creationTime);
             const isUrgent = ageInMins >= 15;

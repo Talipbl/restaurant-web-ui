@@ -115,7 +115,7 @@ export const QuickPaymentModal: React.FC<QuickPaymentModalProps> = ({
                 <label className="form-label" style={{ fontWeight: 700, marginBottom: '0.6rem', color: '#334155' }}>
                   {l('PaymentMethod', 'Ödeme Yöntemi')}
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.6rem' }}>
+                <div className="payment-type-grid" style={{ gap: '0.6rem' }}>
                   <button
                     type="button"
                     onClick={() => setSelectedPaymentType(PaymentType.Cash)}

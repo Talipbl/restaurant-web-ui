@@ -674,8 +674,8 @@ export const PosTerminalView: React.FC = () => {
     <div className="pos-layout-wrapper">
       {/* ── ÜST BÖLÜM: Header & Aktif Siparişler ── */}
       <div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div className="pos-header" style={{ marginBottom: '0.65rem' }}>
+          <div className="pos-header-primary">
             <h1 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
               {l('PosTerminal', 'POS Hızlı Satış')}
             </h1>
@@ -684,7 +684,7 @@ export const PosTerminalView: React.FC = () => {
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <div className="pos-header-meta">
             {notification && (
               <span className="badge badge-primary" style={{ animation: 'fadeIn 0.2s ease-out', padding: '0.4rem 0.85rem' }}>
                 <CheckCircle2 size={14} style={{ marginRight: '0.35rem' }} />
@@ -1064,7 +1064,7 @@ export const PosTerminalView: React.FC = () => {
             </div>
 
             {/* 3 ANA AKSİYON BUTON GRID (Mutfağa Gönder, Yazdır, Ödeme Al) */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
+            <div className="pos-actions-grid" style={{ gap: '0.5rem' }}>
               {/* 1. Mutfağa Gönder */}
               <button
                 type="button"

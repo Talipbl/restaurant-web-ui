@@ -86,7 +86,7 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
             >
               {l('OrderType', 'SİPARİŞ TÜRÜ')}
             </label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem' }}>
+            <div className="service-type-grid" style={{ gap: '0.75rem' }}>
               {/* Salon */}
               <button
                 type="button"
