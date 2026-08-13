@@ -3,6 +3,8 @@ import apiClient from '../../apiClient';
 export interface OrganizationUnitLookupDto {
   id: string;
   displayName: string;
+  code?: string;
+  parentId?: string | null;
 }
 
 export type OrganizationUnitDto = OrganizationUnitLookupDto;
@@ -18,18 +20,46 @@ export interface SetCurrentOrganizationUnitDto {
   organizationUnitId: string;
 }
 
-const BASE_ENDPOINT = '/shared/organization-unit-contexts';
+const CONTEXT_ENDPOINT = '/shared/organization-unit-contexts';
+const UNITS_ENDPOINT = '/shared/organization-units';
 
-// Sidebar (mobil + masaüstü) ve üst header olmak üzere <OrganizationUnitSelector> aynı anda
-// 3 yerde mount oluyor; her biri kendi useEffect'inde bağımsız olarak getContext() çağırırsa
-// (React StrictMode'da 2x) tek sayfa yüklemesinde 6 eşzamanlı istek atılıyordu. Bu paylaşılan
-// promise, aynı anda gelen çağrıların tek bir isteği paylaşmasını sağlıyor.
 let contextRequest: Promise<OrganizationUnitContextDto> | null = null;
 
 export const organizationUnitService = {
+  resetContextCache(): void {
+    contextRequest = null;
+  },
+
   async getAll(): Promise<OrganizationUnitLookupDto[]> {
-    const ctx = await this.getContext();
-    return ctx.accessibleOrganizationUnits || [];
+    try {
+      const { data } = await apiClient.get<OrganizationUnitLookupDto[]>(UNITS_ENDPOINT);
+      return data;
+    } catch {
+      const ctx = await this.getContext();
+      return ctx.accessibleOrganizationUnits || [];
+    }
+  },
+
+  async getRoots(): Promise<OrganizationUnitLookupDto[]> {
+    try {
+      const { data } = await apiClient.get<OrganizationUnitLookupDto[]>(`${UNITS_ENDPOINT}/roots`);
+      return data;
+    } catch {
+      const all = await this.getAll();
+      return all.filter((u) => !u.parentId);
+    }
+  },
+
+  async getChildren(parentId: string): Promise<OrganizationUnitLookupDto[]> {
+    try {
+      const { data } = await apiClient.get<OrganizationUnitLookupDto[]>(`${UNITS_ENDPOINT}/children`, {
+        params: { parentId },
+      });
+      return data;
+    } catch {
+      const all = await this.getAll();
+      return all.filter((u) => u.parentId === parentId);
+    }
   },
 
   async getContext(): Promise<OrganizationUnitContextDto> {
@@ -37,7 +67,7 @@ export const organizationUnitService = {
 
     contextRequest = (async () => {
       try {
-        const { data } = await apiClient.get<OrganizationUnitContextDto>(`${BASE_ENDPOINT}/current-ou`);
+        const { data } = await apiClient.get<OrganizationUnitContextDto>(`${CONTEXT_ENDPOINT}/current-ou`);
         return data;
       } catch (error) {
         console.warn('OrganizationUnitContext current-ou API çağrısı başarısız, demo/fallback modunda çalışılıyor:', error);
@@ -50,11 +80,11 @@ export const organizationUnitService = {
         ];
 
         const storedOuId = localStorage.getItem('__ou_id');
-        const activeOu = fallbackOus.find(o => o.id === storedOuId) || fallbackOus[0];
+        const activeOu = fallbackOus.find(o => o.id === storedOuId);
 
         return {
-          currentOrganizationUnitId: activeOu.id,
-          currentOrganizationUnitDisplayName: activeOu.displayName,
+          currentOrganizationUnitId: activeOu ? activeOu.id : storedOuId || null,
+          currentOrganizationUnitDisplayName: activeOu ? activeOu.displayName : (storedOuId ? 'Seçili Şube' : null),
           accessibleOrganizationUnitIds: fallbackOus.map(o => o.id),
           accessibleOrganizationUnits: fallbackOus,
         };
@@ -66,8 +96,9 @@ export const organizationUnitService = {
 
   async setCurrentOrganizationUnit(ouId: string): Promise<void> {
     localStorage.setItem('__ou_id', ouId);
+    this.resetContextCache();
     try {
-      await apiClient.post(`${BASE_ENDPOINT}/set-current-ou`, {
+      await apiClient.post(`${CONTEXT_ENDPOINT}/set-current-ou`, {
         organizationUnitId: ouId,
       });
     } catch (error) {
@@ -77,8 +108,9 @@ export const organizationUnitService = {
 
   async clearCurrentOrganizationUnit(): Promise<void> {
     localStorage.removeItem('__ou_id');
+    this.resetContextCache();
     try {
-      await apiClient.delete(`${BASE_ENDPOINT}/clear-current-ou`);
+      await apiClient.delete(`${CONTEXT_ENDPOINT}/clear-current-ou`);
     } catch (error) {
       console.warn('ClearCurrentOrganizationUnit API çağrısı uyarısı:', error);
     }

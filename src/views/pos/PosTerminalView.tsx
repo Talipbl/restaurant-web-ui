@@ -24,7 +24,9 @@ import ProductOptionModal, { type ProductOption } from '../../components/pos/Pro
 import QuickPaymentModal from '../../components/pos/QuickPaymentModal';
 import NewOrderModal from '../../components/pos/NewOrderModal';
 import { useLocalization } from '../../context/AbpContext';
+import { useRestaurant } from '../../context/RestaurantContext';
 import PermissionGuard from '../../components/common/PermissionGuard';
+import BranchRequiredNotice from '../../components/common/BranchRequiredNotice';
 import {
   categoryService,
   productService,
@@ -71,6 +73,7 @@ interface ActiveOrder {
 
 export const PosTerminalView: React.FC = () => {
   const { l } = useLocalization();
+  const { isBranchSelected } = useRestaurant();
 
   // Pure API States
   const [categories, setCategories] = useState<CategoryDto[]>([]);
@@ -669,6 +672,10 @@ export const PosTerminalView: React.FC = () => {
 
   const subTotal = totalAmount * 0.909;
   const kdvAmount = totalAmount - subTotal;
+
+  if (!isBranchSelected) {
+    return <BranchRequiredNotice moduleName="POS Sipariş Ekranı" />;
+  }
 
   return (
     <div className="pos-layout-wrapper">

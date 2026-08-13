@@ -1,15 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { ClipboardList, CheckCircle2 } from 'lucide-react';
 import { useLocalization } from '../../context/AbpContext';
+import { useRestaurant } from '../../context/RestaurantContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { stockCountService, type StockCountDto } from '../../api/services';
+import BranchRequiredNotice from '../../components/common/BranchRequiredNotice';
 
 export const StockCountView: React.FC = () => {
   const { l } = useLocalization();
+  const { isBranchSelected } = useRestaurant();
   const [counts, setCounts] = useState<StockCountDto[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchCounts = async () => {
+    if (!isBranchSelected) return;
     setLoading(true);
     try {
       const cntRes = await stockCountService.getList();
@@ -22,8 +26,14 @@ export const StockCountView: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchCounts();
-  }, []);
+    if (isBranchSelected) {
+      fetchCounts();
+    }
+  }, [isBranchSelected]);
+
+  if (!isBranchSelected) {
+    return <BranchRequiredNotice moduleName="Stok Sayımı" />;
+  }
 
   const handleApprove = async (id: string) => {
     try {

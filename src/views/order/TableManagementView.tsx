@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { Utensils, Plus, Edit, Trash2 } from 'lucide-react';
 import { useLocalization, usePermission } from '../../context/AbpContext';
+import { useRestaurant } from '../../context/RestaurantContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { tableService, type TableDto } from '../../api/services';
+import BranchRequiredNotice from '../../components/common/BranchRequiredNotice';
 
 export const TableManagementView: React.FC = () => {
   const { l } = useLocalization();
   const { isGranted } = usePermission();
+  const { isBranchSelected } = useRestaurant();
 
   const [tables, setTables] = useState<TableDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -17,6 +20,7 @@ export const TableManagementView: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
 
   const fetchTables = async () => {
+    if (!isBranchSelected) return;
     setLoading(true);
     try {
       const data = await tableService.getList();
@@ -29,8 +33,14 @@ export const TableManagementView: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchTables();
-  }, []);
+    if (isBranchSelected) {
+      fetchTables();
+    }
+  }, [isBranchSelected]);
+
+  if (!isBranchSelected) {
+    return <BranchRequiredNotice moduleName="Masa Düzeni & Salon" />;
+  }
 
   const handleOpenAddModal = () => {
     setEditingTable(null);

@@ -1,15 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { Utensils, CheckCircle2 } from 'lucide-react';
 import { useLocalization } from '../../context/AbpContext';
+import { useRestaurant } from '../../context/RestaurantContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { productionOrderService, type ProductionOrderDto } from '../../api/services';
+import BranchRequiredNotice from '../../components/common/BranchRequiredNotice';
 
 export const ProductionOrderView: React.FC = () => {
   const { l } = useLocalization();
+  const { isBranchSelected } = useRestaurant();
   const [orders, setOrders] = useState<ProductionOrderDto[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchOrders = async () => {
+    if (!isBranchSelected) return;
     setLoading(true);
     try {
       const ordRes = await productionOrderService.getList();
@@ -22,8 +26,14 @@ export const ProductionOrderView: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchOrders();
-  }, []);
+    if (isBranchSelected) {
+      fetchOrders();
+    }
+  }, [isBranchSelected]);
+
+  if (!isBranchSelected) {
+    return <BranchRequiredNotice moduleName="Üretim Emirleri" />;
+  }
 
   const handleComplete = async (id: string) => {
     try {

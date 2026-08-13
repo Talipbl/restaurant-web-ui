@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeftRight, Plus, Truck, PackageCheck } from 'lucide-react';
 import { useLocalization } from '../../context/AbpContext';
+import { useRestaurant } from '../../context/RestaurantContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { ingredientService, stockTransferService, organizationUnitService, StockTransferStatus, type StockTransferDto, type OrganizationUnitLookupDto, type IngredientDto } from '../../api/services';
+import BranchRequiredNotice from '../../components/common/BranchRequiredNotice';
 
 export const StockTransferView: React.FC = () => {
   const { l } = useLocalization();
+  const { isBranchSelected } = useRestaurant();
   const [ingredients, setIngredients] = useState<IngredientDto[]>([]);
 
   const [transfers, setTransfers] = useState<StockTransferDto[]>([]);
@@ -23,6 +26,7 @@ export const StockTransferView: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
 
   const fetchTransfers = async () => {
+    if (!isBranchSelected) return;
     setLoading(true);
     try {
       const [res, ingRes] = await Promise.all([
@@ -39,9 +43,15 @@ export const StockTransferView: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchTransfers();
-    organizationUnitService.getAll().then((data) => setOrgUnits(data || [])).catch(() => {});
-  }, []);
+    if (isBranchSelected) {
+      fetchTransfers();
+      organizationUnitService.getAll().then((data) => setOrgUnits(data || [])).catch(() => {});
+    }
+  }, [isBranchSelected]);
+
+  if (!isBranchSelected) {
+    return <BranchRequiredNotice moduleName="Stok Transferleri" />;
+  }
 
   const handleAddItem = () => {
     if (!selectedIngredientId || requestedQty <= 0) return;
