@@ -1,0 +1,415 @@
+import React from 'react';
+import {
+  LayoutDashboard,
+  Monitor,
+  UtensilsCrossed,
+  Package,
+  Boxes,
+  Truck,
+  Lock,
+  Settings,
+  Grid,
+  ChefHat,
+  FileText,
+  TrendingUp,
+  ArrowLeftRight,
+  ClipboardCheck,
+  Factory,
+  Users,
+  DollarSign,
+  Lightbulb,
+  ShoppingBag,
+  type LucideIcon,
+} from 'lucide-react';
+
+export interface NavSubItem {
+  id: string;
+  path: string;
+  nameKey: string;
+  defaultName: string;
+  requiredPermission?: string;
+  isComingSoon?: boolean;
+}
+
+export interface NavModuleItem {
+  id: string;
+  nameKey: string;
+  defaultName: string;
+  icon: LucideIcon;
+  path?: string;
+  requiredPermission?: string;
+  isComingSoon?: boolean;
+  subItems?: NavSubItem[];
+}
+
+export interface RouteMeta {
+  path: string;
+  titleKey: string;
+  defaultTitle: string;
+  parentPath?: string;
+  parentTitleKey?: string;
+  parentDefaultTitle?: string;
+  icon?: LucideIcon;
+  requiredPermission?: string;
+  isComingSoon?: boolean;
+}
+
+export const NAVIGATION_MODULES: NavModuleItem[] = [
+  {
+    id: 'dashboard',
+    nameKey: 'Dashboard',
+    defaultName: 'Genel Bakış',
+    icon: LayoutDashboard,
+    path: '/dashboard',
+  },
+  {
+    id: 'pos-tables-module',
+    nameKey: 'PosTerminal',
+    defaultName: 'Hızlı Satış & Masa Düzeni',
+    icon: Monitor,
+    path: '/pos',
+    subItems: [
+      {
+        id: 'pos',
+        path: '/pos',
+        nameKey: 'PosTerminal',
+        defaultName: 'POS Sipariş Ekranı',
+      },
+      {
+        id: 'tables',
+        path: '/tables',
+        nameKey: 'Tables',
+        defaultName: 'Masa Düzeni & Salon',
+      },
+    ],
+  },
+  {
+    id: 'kds-module',
+    nameKey: 'KitchenDisplay',
+    defaultName: 'Mutfak Ekranı (KDS)',
+    icon: UtensilsCrossed,
+    path: '/kds',
+  },
+  {
+    id: 'product-module',
+    nameKey: 'Products',
+    defaultName: 'Ürün & Reçete Yönetimi',
+    icon: Package,
+    path: '/products',
+    subItems: [
+      {
+        id: 'products',
+        path: '/products',
+        nameKey: 'Products',
+        defaultName: 'Ürün - Fiyat Kataloğu',
+      },
+      {
+        id: 'categories',
+        path: '/categories',
+        nameKey: 'ProductCategories',
+        defaultName: 'Kategori Yönetimi',
+      },
+      {
+        id: 'recipes',
+        path: '/recipes',
+        nameKey: 'Recipes',
+        defaultName: 'Reçete Yönetimi',
+      },
+    ],
+  },
+  {
+    id: 'inventory-module',
+    nameKey: 'Ingredients',
+    defaultName: 'Stok & Envanter Takibi',
+    icon: Boxes,
+    path: '/ingredients',
+    subItems: [
+      {
+        id: 'ingredients',
+        path: '/ingredients',
+        nameKey: 'Ingredients',
+        defaultName: 'Stok Takibi',
+      },
+      {
+        id: 'stock-transactions',
+        path: '/stock-transactions',
+        nameKey: 'StockTransactions',
+        defaultName: 'Stok Hareketleri & Raporlar',
+      },
+      {
+        id: 'stock-transfers',
+        path: '/stock-transfers',
+        nameKey: 'StockTransfers',
+        defaultName: 'Stok Transferleri',
+      },
+      {
+        id: 'stock-counts',
+        path: '/stock-counts',
+        nameKey: 'StockCounts',
+        defaultName: 'Stok Sayımı',
+      },
+      {
+        id: 'production-orders',
+        path: '/production-orders',
+        nameKey: 'ProductionOrders',
+        defaultName: 'Üretim Emirleri',
+      },
+    ],
+  },
+  {
+    id: 'purchase-module',
+    nameKey: 'Suppliers',
+    defaultName: 'Mal Kabul & Satın Alma',
+    icon: Truck,
+    path: '/suppliers',
+    subItems: [
+      {
+        id: 'suppliers',
+        path: '/suppliers',
+        nameKey: 'Suppliers',
+        defaultName: 'Mal Kabul & Tedarikçiler',
+      },
+      {
+        id: 'supplier-pricing',
+        path: '/supplier-pricing',
+        nameKey: 'SupplierPricing',
+        defaultName: 'Tedarikçi Fiyat Listesi',
+      },
+      {
+        id: 'order-suggestions',
+        path: '/order-suggestions',
+        nameKey: 'OrderSuggestions',
+        defaultName: 'Otomatik Sipariş Önerileri',
+      },
+      {
+        id: 'purchase-orders',
+        path: '/purchase-orders',
+        nameKey: 'PurchaseOrders',
+        defaultName: 'Satın Alma Siparişleri',
+      },
+    ],
+  },
+  {
+    id: 'reports',
+    nameKey: 'Reports',
+    defaultName: 'Raporlar & Analizler',
+    icon: TrendingUp,
+    path: '/reports',
+    isComingSoon: true,
+  },
+  {
+    id: 'settings',
+    nameKey: 'Settings',
+    defaultName: 'Sistem Ayarları',
+    icon: Settings,
+    path: '/settings',
+  },
+  {
+    id: 'admin',
+    nameKey: 'AdminManagement',
+    defaultName: 'Yönetim & Yetkiler',
+    icon: Lock,
+    path: '/admin',
+  },
+];
+
+export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
+  '/dashboard': {
+    path: '/dashboard',
+    titleKey: 'Dashboard',
+    defaultTitle: 'Genel Bakış',
+    icon: LayoutDashboard,
+  },
+  '/pos': {
+    path: '/pos',
+    titleKey: 'PosTerminal',
+    defaultTitle: 'POS Sipariş Ekranı',
+    parentPath: '/pos',
+    parentTitleKey: 'PosTerminal',
+    parentDefaultTitle: 'Hızlı Satış & Masa Düzeni',
+    icon: Monitor,
+  },
+  '/tables': {
+    path: '/tables',
+    titleKey: 'Tables',
+    defaultTitle: 'Masa Düzeni & Salon',
+    parentPath: '/pos',
+    parentTitleKey: 'PosTerminal',
+    parentDefaultTitle: 'Hızlı Satış & Masa Düzeni',
+    icon: Grid,
+  },
+  '/kds': {
+    path: '/kds',
+    titleKey: 'KitchenDisplay',
+    defaultTitle: 'Mutfak Ekranı (KDS)',
+    icon: UtensilsCrossed,
+  },
+  '/products': {
+    path: '/products',
+    titleKey: 'Products',
+    defaultTitle: 'Ürün - Fiyat Kataloğu',
+    parentPath: '/products',
+    parentTitleKey: 'Products',
+    parentDefaultTitle: 'Ürün & Reçete Yönetimi',
+    icon: Package,
+  },
+  '/categories': {
+    path: '/categories',
+    titleKey: 'ProductCategories',
+    defaultTitle: 'Kategori Yönetimi',
+    parentPath: '/products',
+    parentTitleKey: 'Products',
+    parentDefaultTitle: 'Ürün & Reçete Yönetimi',
+    icon: FileText,
+  },
+  '/recipes': {
+    path: '/recipes',
+    titleKey: 'Recipes',
+    defaultTitle: 'Reçete Yönetimi',
+    parentPath: '/products',
+    parentTitleKey: 'Products',
+    parentDefaultTitle: 'Ürün & Reçete Yönetimi',
+    icon: ChefHat,
+  },
+  '/ingredients': {
+    path: '/ingredients',
+    titleKey: 'Ingredients',
+    defaultTitle: 'Stok Takibi',
+    parentPath: '/ingredients',
+    parentTitleKey: 'Ingredients',
+    parentDefaultTitle: 'Stok & Envanter Takibi',
+    icon: Boxes,
+  },
+  '/stock-transactions': {
+    path: '/stock-transactions',
+    titleKey: 'StockTransactions',
+    defaultTitle: 'Stok Hareketleri & Raporlar',
+    parentPath: '/ingredients',
+    parentTitleKey: 'Ingredients',
+    parentDefaultTitle: 'Stok & Envanter Takibi',
+    icon: TrendingUp,
+  },
+  '/stock-transfers': {
+    path: '/stock-transfers',
+    titleKey: 'StockTransfers',
+    defaultTitle: 'Stok Transferleri',
+    parentPath: '/ingredients',
+    parentTitleKey: 'Ingredients',
+    parentDefaultTitle: 'Stok & Envanter Takibi',
+    icon: ArrowLeftRight,
+  },
+  '/stock-counts': {
+    path: '/stock-counts',
+    titleKey: 'StockCounts',
+    defaultTitle: 'Stok Sayımı',
+    parentPath: '/ingredients',
+    parentTitleKey: 'Ingredients',
+    parentDefaultTitle: 'Stok & Envanter Takibi',
+    icon: ClipboardCheck,
+  },
+  '/production-orders': {
+    path: '/production-orders',
+    titleKey: 'ProductionOrders',
+    defaultTitle: 'Üretim Emirleri',
+    parentPath: '/ingredients',
+    parentTitleKey: 'Ingredients',
+    parentDefaultTitle: 'Stok & Envanter Takibi',
+    icon: Factory,
+  },
+  '/suppliers': {
+    path: '/suppliers',
+    titleKey: 'Suppliers',
+    defaultTitle: 'Mal Kabul & Tedarikçiler',
+    parentPath: '/suppliers',
+    parentTitleKey: 'Suppliers',
+    parentDefaultTitle: 'Mal Kabul & Satın Alma',
+    icon: Truck,
+  },
+  '/supplier-pricing': {
+    path: '/supplier-pricing',
+    titleKey: 'SupplierPricing',
+    defaultTitle: 'Tedarikçi Fiyat Listesi',
+    parentPath: '/suppliers',
+    parentTitleKey: 'Suppliers',
+    parentDefaultTitle: 'Mal Kabul & Satın Alma',
+    icon: DollarSign,
+  },
+  '/order-suggestions': {
+    path: '/order-suggestions',
+    titleKey: 'OrderSuggestions',
+    defaultTitle: 'Otomatik Sipariş Önerileri',
+    parentPath: '/suppliers',
+    parentTitleKey: 'Suppliers',
+    parentDefaultTitle: 'Mal Kabul & Satın Alma',
+    icon: Lightbulb,
+  },
+  '/purchase-orders': {
+    path: '/purchase-orders',
+    titleKey: 'PurchaseOrders',
+    defaultTitle: 'Satın Alma Siparişleri',
+    parentPath: '/suppliers',
+    parentTitleKey: 'Suppliers',
+    parentDefaultTitle: 'Mal Kabul & Satın Alma',
+    icon: ShoppingBag,
+  },
+  '/reports': {
+    path: '/reports',
+    titleKey: 'Reports',
+    defaultTitle: 'Raporlar & Analizler',
+    icon: TrendingUp,
+    isComingSoon: true,
+  },
+  '/settings': {
+    path: '/settings',
+    titleKey: 'Settings',
+    defaultTitle: 'Sistem Ayarları',
+    icon: Settings,
+  },
+  '/admin': {
+    path: '/admin',
+    titleKey: 'AdminManagement',
+    defaultTitle: 'Yönetim & Yetkiler',
+    icon: Users,
+  },
+};
+
+export interface BreadcrumbSegment {
+  label: string;
+  path?: string;
+}
+
+export function getBreadcrumbItems(
+  pathname: string,
+  localize?: (key: string, defaultValue?: string) => string
+): BreadcrumbSegment[] {
+  const l = localize || ((_key: string, def?: string) => def || _key);
+  const meta = ROUTE_REGISTRY[pathname];
+
+  const rootSegment: BreadcrumbSegment = {
+    label: l('Home', 'Ana Sayfa'),
+    path: '/dashboard',
+  };
+
+  if (!meta) {
+    return [
+      rootSegment,
+      { label: l('Page', 'Sayfa'), path: pathname },
+    ];
+  }
+
+  const items: BreadcrumbSegment[] = [rootSegment];
+
+  if (meta.parentPath && meta.parentDefaultTitle) {
+    items.push({
+      label: l(meta.parentTitleKey || '', meta.parentDefaultTitle),
+      path: meta.parentPath,
+    });
+  }
+
+  items.push({
+    label: l(meta.titleKey, meta.defaultTitle),
+    path: meta.path,
+  });
+
+  return items;
+}

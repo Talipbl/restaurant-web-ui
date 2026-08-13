@@ -314,7 +314,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
                 maxLength={50}
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
-                disabled={submitting}
+                disabled={submitting || !isCreate}
                 placeholder="Örn: BEV-HOT"
                 className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-mono uppercase bg-white text-slate-900 transition-all focus:outline-none ${
                   fieldErrors.code

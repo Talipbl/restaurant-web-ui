@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useLocation } from '@tanstack/react-router';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Link, useRouterState } from '@tanstack/react-router';
 import {
   ChefHat,
   Menu,
@@ -7,10 +7,6 @@ import {
   LogOut,
   Monitor,
   UtensilsCrossed,
-  LayoutDashboard,
-  Package,
-  Boxes,
-  Truck,
   ChevronDown,
   ChevronRight,
   Circle,
@@ -18,9 +14,10 @@ import {
 } from 'lucide-react';
 import type { User } from 'oidc-client-ts';
 import { logout } from '../auth/authService';
-import { useLocalization } from '../context/AbpContext';
+import { useLocalization, usePermission } from '../context/AbpContext';
 import LanguageSelector from './common/LanguageSelector';
 import OrganizationUnitSelector from './common/OrganizationUnitSelector';
+import { NAVIGATION_MODULES, type NavModuleItem } from '../config/navigation';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -28,108 +25,53 @@ interface SidebarProps {
   user?: User | null;
 }
 
-interface SubMenuItem {
-  id: string;
-  path: string;
-  name: string;
-}
-
-interface MenuItem {
-  id: string;
-  name: string;
-  icon: React.ComponentType<{ className?: string; size?: number; color?: string }>;
-  path?: string;
-  subItems?: SubMenuItem[];
-}
-
 export const Sidebar: React.FC<SidebarProps> = ({
   isOpen,
   setIsOpen,
-  user
+  user,
 }) => {
   const { l } = useLocalization();
-  const location = useLocation();
+  const { isGranted } = usePermission();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
 
-  // ── 3-TIER SIDEBAR ARCHITECTURE ──────────────────────────────────────────
-  const modules: MenuItem[] = [
-    {
-      id: 'dashboard',
-      name: l('Dashboard', 'Genel Bakış'),
-      icon: LayoutDashboard,
-      path: '/dashboard',
-    },
-    {
-      id: 'pos-tables-module',
-      name: l('PosTerminal', 'Hızlı Satış & Masa Düzeni'),
-      icon: Monitor,
-      path: '/pos',
-      subItems: [
-        { id: 'pos', path: '/pos', name: l('PosTerminal', 'POS Sipariş Ekranı') },
-        { id: 'tables', path: '/tables', name: l('Tables', 'Masa Düzeni & Salon') },
-      ],
-    },
-    {
-      id: 'kds-module',
-      name: l('KitchenDisplay', 'Mutfak Ekranı (KDS)'),
-      icon: UtensilsCrossed,
-      path: '/kds',
-    },
-    {
-      id: 'product-module',
-      name: l('Products', 'Ürün & Reçete Yönetimi'),
-      icon: Package,
-      path: '/products',
-      subItems: [
-        { id: 'products', path: '/products', name: l('Products', 'Ürün - Fiyat Kataloğu') },
-        { id: 'categories', path: '/categories', name: l('ProductCategories', 'Kategori Yönetimi') },
-        { id: 'recipes', path: '/recipes', name: l('Recipes', 'Reçete Yönetimi') },
-      ],
-    },
-    {
-      id: 'inventory-module',
-      name: l('Ingredients', 'Stok & Envanter Takibi'),
-      icon: Boxes,
-      path: '/ingredients',
-      subItems: [
-        { id: 'ingredients', path: '/ingredients', name: l('Ingredients', 'Stok Takibi') },
-        { id: 'stock-transactions', path: '/stock-transactions', name: l('StockTransactions', 'Stok Hareketleri & Raporlar') },
-        { id: 'stock-transfers', path: '/stock-transfers', name: l('StockTransfers', 'Stok Transferleri') },
-        { id: 'stock-counts', path: '/stock-counts', name: l('StockCounts', 'Stok Sayımı') },
-        { id: 'production-orders', path: '/production-orders', name: l('ProductionOrders', 'Üretim Emirleri') },
-      ],
-    },
-    {
-      id: 'purchase-module',
-      name: l('Suppliers', 'Mal Kabul & Satın Alma'),
-      icon: Truck,
-      path: '/suppliers',
-      subItems: [
-        { id: 'suppliers', path: '/suppliers', name: l('Suppliers', 'Mal Kabul & Tedarikçiler') },
-        { id: 'supplier-pricing', path: '/supplier-pricing', name: l('SupplierPricing', 'Tedarikçi Fiyat Listesi') },
-        { id: 'order-suggestions', path: '/order-suggestions', name: l('OrderSuggestions', 'Otomatik Sipariş Önerileri') },
-        { id: 'purchase-orders', path: '/purchase-orders', name: l('PurchaseOrders', 'Satın Alma Siparişleri') },
-      ],
-    },
-    {
-      id: 'settings',
-      name: l('Settings', 'Sistem Ayarları'),
-      icon: Lock,
-      path: '/settings',
-    },
-    {
-      id: 'admin',
-      name: l('AdminManagement', 'Yönetim & Yetkiler'),
-      icon: Lock,
-      path: '/admin',
-    },
-  ];
+  // ── FILTER MODULES & SUB-ITEMS BY USER PERMISSIONS ───────────────────────
+  const modules = useMemo(() => {
+    return NAVIGATION_MODULES.filter((mod) => {
+      // Check top level permission
+      if (mod.requiredPermission && !isGranted(mod.requiredPermission)) {
+        return false;
+      }
+      return true;
+    }).map((mod) => {
+      if (!mod.subItems) return mod;
+
+      // Filter sub items by permission
+      const filteredSubItems = mod.subItems.filter((sub) => {
+        if (sub.requiredPermission && !isGranted(sub.requiredPermission)) {
+          return false;
+        }
+        return true;
+      });
+
+      return {
+        ...mod,
+        subItems: filteredSubItems,
+      };
+    }).filter((mod) => {
+      // If a module relies purely on subItems and all subItems were filtered out, hide parent
+      if (mod.subItems && mod.subItems.length === 0 && !mod.path) {
+        return false;
+      }
+      return true;
+    });
+  }, [isGranted]);
 
   // Accordion state for expandable sub-menus
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
 
   // Auto-expand module containing active route
   useEffect(() => {
-    const currentPath = location.pathname;
+    const currentPath = pathname;
     const initialExpanded: Record<string, boolean> = {};
 
     modules.forEach((mod) => {
@@ -139,7 +81,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     });
 
     setExpandedModules((prev) => ({ ...prev, ...initialExpanded }));
-  }, [location.pathname]);
+  }, [pathname, modules]);
 
   const toggleModule = (moduleId: string) => {
     setExpandedModules((prev) => ({
@@ -149,9 +91,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const handleLogout = async () => {
-    console.log('[handleLogout] click, before confirm');
     const ok = window.confirm(l('AreYouSureToLogout', 'Oturumu kapatmak / kasayı kilitlemek istediğinize emin misiniz?', 'Shared'));
-    console.log('[handleLogout] confirm result:', ok);
     if (ok) {
       await logout();
     }
@@ -179,10 +119,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
           <OrganizationUnitSelector variant="navbar" />
           <LanguageSelector />
-          <button className="btn btn-danger btn-icon" onClick={handleLogout} title={l('Logout', 'Çıkış Yap', 'Shared')} style={{ minWidth: '40px', minHeight: '40px' }}>
+          <button
+            className="btn btn-danger btn-icon"
+            onClick={handleLogout}
+            title={l('Logout', 'Çıkış Yap', 'Shared')}
+            style={{ minWidth: '40px', minHeight: '40px' }}
+          >
             <LogOut size={18} />
           </button>
-          <button className="btn btn-secondary btn-icon" onClick={() => setIsOpen(!isOpen)} style={{ minWidth: '40px', minHeight: '40px' }}>
+          <button
+            className="btn btn-secondary btn-icon"
+            onClick={() => setIsOpen(!isOpen)}
+            style={{ minWidth: '40px', minHeight: '40px' }}
+          >
             {isOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
@@ -212,7 +161,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="sidebar-quick-actions">
             <Link
               to="/pos"
-              className={`sidebar-quick-btn primary ${location.pathname === '/pos' ? 'active' : ''}`}
+              className={`sidebar-quick-btn primary ${pathname === '/pos' ? 'active' : ''}`}
               onClick={() => setIsOpen(false)}
               style={{
                 background: 'linear-gradient(135deg, #0284C7 0%, #0369A1 100%)',
@@ -226,7 +175,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </Link>
             <Link
               to="/kds"
-              className={`sidebar-quick-btn secondary ${location.pathname === '/kds' ? 'active' : ''}`}
+              className={`sidebar-quick-btn secondary ${pathname === '/kds' ? 'active' : ''}`}
               onClick={() => setIsOpen(false)}
               style={{
                 background: 'linear-gradient(135deg, #D97706 0%, #B45309 100%)',
@@ -245,13 +194,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           <nav>
             <ul className="sidebar-menu">
-              {modules.map((mod) => {
+              {modules.map((mod: NavModuleItem) => {
                 const Icon = mod.icon;
                 const hasSub = !!mod.subItems && mod.subItems.length > 0;
                 const isParentActive = hasSub
-                  ? mod.subItems?.some((sub) => sub.path === location.pathname)
-                  : location.pathname === mod.path;
+                  ? mod.subItems?.some((sub) => sub.path === pathname)
+                  : pathname === mod.path;
                 const isExpanded = !!expandedModules[mod.id];
+                const displayName = l(mod.nameKey, mod.defaultName);
 
                 return (
                   <li key={mod.id}>
@@ -264,7 +214,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                             <Icon className="sidebar-item-icon" />
-                            <span>{mod.name}</span>
+                            <span>{displayName}</span>
                           </div>
                           {isExpanded ? (
                             <ChevronDown size={14} color={isParentActive ? '#012130' : '#94A3B8'} />
@@ -276,7 +226,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         {isExpanded && (
                           <ul className="sidebar-submenu">
                             {mod.subItems?.map((sub) => {
-                              const isSubActive = location.pathname === sub.path;
+                              const isSubActive = pathname === sub.path;
+                              const subDisplayName = l(sub.nameKey, sub.defaultName);
                               return (
                                 <li key={sub.id}>
                                   <Link
@@ -285,7 +236,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                     onClick={() => setIsOpen(false)}
                                   >
                                     <Circle size={5} fill={isSubActive ? '#FFB800' : 'none'} color={isSubActive ? '#FFB800' : '#64748B'} />
-                                    <span>{sub.name}</span>
+                                    <span>{subDisplayName}</span>
                                   </Link>
                                 </li>
                               );
@@ -300,7 +251,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         onClick={() => setIsOpen(false)}
                       >
                         <Icon className="sidebar-item-icon" />
-                        <span>{mod.name}</span>
+                        <span>{displayName}</span>
                       </Link>
                     )}
                   </li>

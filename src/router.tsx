@@ -1,4 +1,4 @@
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import {
   createRouter,
   createRootRoute,
@@ -7,13 +7,19 @@ import {
   RouterProvider,
   Outlet,
   useNavigate,
-  useLocation,
+  useRouterState,
 } from '@tanstack/react-router';
 import { abpAuth, useAuthSnapshot } from './auth/authService';
 import { useLocalization } from './context/AbpContext';
 import Sidebar from './components/Sidebar';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import { RestaurantProvider } from './context/RestaurantContext';
+import Breadcrumbs from './components/common/Breadcrumbs';
+import ComingSoonView from './views/common/ComingSoonView';
+import { ROUTE_REGISTRY } from './config/navigation';
+import { Bell } from 'lucide-react';
+import LanguageSelector from './components/common/LanguageSelector';
+import OrganizationUnitSelector from './components/common/OrganizationUnitSelector';
 
 // Views
 import LoginView from './views/auth/LoginView';
@@ -63,43 +69,19 @@ const LoadingScreen: React.FC = () => (
   </div>
 );
 
-import { Bell } from 'lucide-react';
-import LanguageSelector from './components/common/LanguageSelector';
-import OrganizationUnitSelector from './components/common/OrganizationUnitSelector';
-
 // ── Korumalı Alan Layout Bileşeni ──────────────────────────────────────────
-// Kimlik doğrulama kontrolü artık render sırasında değil, protectedLayoutRoute'un
-// beforeLoad guard'ında (bkz. aşağı) yapılıyor; bu component'e ulaşıldığında
-// kullanıcının zaten oturum açmış olduğu garanti edilmiştir.
 const ProtectedLayout: React.FC = () => {
   const { user } = useAuthSnapshot();
   const { l, currentLanguage } = useLocalization();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const location = useLocation();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
 
-  const getPageTitle = (path: string) => {
-    switch (path) {
-      case '/dashboard': return l('Dashboard', 'Genel Bakış');
-      case '/products': return l('Products', 'Ürün - Fiyat Yönetimi');
-      case '/categories': return l('ProductCategories', 'Kategori Yönetimi');
-      case '/recipes': return l('Recipes', 'Reçete Yönetimi');
-      case '/tables': return l('Tables', 'Masa Düzeni & Salon');
-      case '/pos': return l('PosTerminal', 'POS Sipariş Ekranı');
-      case '/kds': return l('KitchenDisplay', 'Mutfak Ekranı (KDS)');
-      case '/ingredients': return l('Ingredients', 'Stok & Envanter Takibi');
-      case '/stock-transactions': return l('StockTransactions', 'Stok Hareketleri & Raporlar');
-      case '/stock-transfers': return l('StockTransfers', 'Stok Transferleri');
-      case '/stock-counts': return l('StockCounts', 'Stok Sayımı');
-      case '/production-orders': return l('ProductionOrders', 'Üretim Emirleri');
-      case '/suppliers': return l('Suppliers', 'Mal Kabul & Tedarikçiler');
-      case '/supplier-pricing': return l('SupplierPricing', 'Tedarikçi Fiyat Listesi');
-      case '/purchase-orders': return l('PurchaseOrders', 'Satın Alma Siparişleri');
-      case '/order-suggestions': return l('OrderSuggestions', 'Otomatik Sipariş Önerileri');
-      case '/settings': return l('Settings', 'Sistem Ayarları');
-      case '/admin': return l('AdminManagement', 'Kullanıcı & Rol Yönetimi');
-      default: return l('Dashboard', 'Genel Bakış');
-    }
-  };
+  const meta = ROUTE_REGISTRY[pathname];
+  const currentTitle = meta ? l(meta.titleKey, meta.defaultTitle) : l('Dashboard', 'Genel Bakış');
+
+  useEffect(() => {
+    document.title = `GustoERP | ${currentTitle}`;
+  }, [currentTitle]);
 
   const localeCode = currentLanguage === 'en' ? 'en-US' : currentLanguage === 'ru' ? 'ru-RU' : 'tr-TR';
   const currentDateStr = new Date().toLocaleDateString(localeCode, {
@@ -119,11 +101,14 @@ const ProtectedLayout: React.FC = () => {
         />
         <div className="app-main-wrapper">
           {/* Top Header Bar matching mockup */}
-          <header className="top-header">
-            <div className="top-header-title">
-              <span style={{ fontSize: '1.05rem', fontWeight: 800 }}>{getPageTitle(location.pathname)}</span>
-              <span style={{ color: '#CBD5E1', margin: '0 0.25rem' }}>|</span>
-              <span className="top-header-date">{currentDateStr}</span>
+          <header className="top-header" style={{ height: 'auto', minHeight: '64px', padding: '0.75rem 1.25rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+              <Breadcrumbs />
+              <div className="top-header-title">
+                <span style={{ fontSize: '1.05rem', fontWeight: 800 }}>{currentTitle}</span>
+                <span style={{ color: '#CBD5E1', margin: '0 0.25rem' }}>|</span>
+                <span className="top-header-date">{currentDateStr}</span>
+              </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
               <OrganizationUnitSelector variant="navbar" />
@@ -155,21 +140,11 @@ const rootRoute = createRootRoute({
   component: Outlet,
 });
 
-// abpAuth.init() normalde localStorage'dan hızlıca okuyup döner, ama beklenmedik bir
-// durumda (ör. bfcache'ten dönmüş yarım kalmış bir promise, tarayıcı tuhaflığı) hiç
-// çözülmezse route guard'ı sonsuza dek "pendingComponent" (LoadingScreen) ekranında
-// asılı kalır ve uygulama hiçbir yere gidemez. Bu güvenlik sınırı, N saniye içinde
-// yanıt gelmezse oturumu "yok" varsayıp akışın devam etmesini garanti eder.
 async function initAuthWithTimeout(timeoutMs = 6000) {
   const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs));
   return Promise.race([abpAuth.init(), timeout]);
 }
 
-// Zaten oturum açmış bir kullanıcı /login'e giderse ana sayfaya yönlendir.
-// Render sırasında <Navigate> döndürmek yerine beforeLoad'da yapılır: böylece
-// karar, component hiç mount olmadan, tek ve tutarlı bir kaynaktan (abpAuth.init())
-// verilir — birden fazla bağımsız useAuthSnapshot() örneğinin aynı anda farklı
-// auth durumu görüp render döngüsüne girmesi ihtimali ortadan kalkar.
 async function guestOnlyGuard() {
   const snapshot = await initAuthWithTimeout();
   if (snapshot?.isAuthenticated) {
@@ -177,7 +152,6 @@ async function guestOnlyGuard() {
   }
 }
 
-// Korunan alana giden her rota için: oturum yoksa login'e yönlendir.
 async function requireAuthGuard() {
   const snapshot = await initAuthWithTimeout();
   if (!snapshot?.isAuthenticated) {
@@ -322,6 +296,12 @@ const recipesRoute = createRoute({
   component: RecipeManagementView,
 });
 
+const reportsRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/reports',
+  component: () => <ComingSoonView moduleName="Raporlar & Analizler" />,
+});
+
 const settingsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: '/settings',
@@ -356,6 +336,7 @@ const routeTree = rootRoute.addChildren([
     productionOrdersRoute,
     productsRoute,
     recipesRoute,
+    reportsRoute,
     settingsRoute,
     adminRoute,
   ]),
