@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Package, Plus, Edit, Trash2, Scale, Power } from 'lucide-react';
+import { Package, Plus, Edit, Trash2, Scale, Power, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { ingredientService, type IngredientDto, type IngredientUnitConversionDto } from '../../api/services';
+import PageHeader from '../../components/common/PageHeader';
+import { StatsGrid, StatCard } from '../../components/common/StatsCard';
+import StatusBadge from '../../components/common/StatusBadge';
+import Modal, { ModalHeader, ModalBody, ModalFooter } from '../../components/common/Modal';
 
 export const IngredientManagementView: React.FC = () => {
   const { l } = useLocalization();
@@ -132,9 +136,23 @@ export const IngredientManagementView: React.FC = () => {
     setSubmitting(true);
     try {
       if (editingIngredient) {
-        await ingredientService.updateIngredient(editingIngredient.id, { name, unitCost, currency: 'TRY', reorderPoint, targetStockLevel });
+        await ingredientService.updateIngredient(editingIngredient.id, {
+          name,
+          unitCost,
+          currency: 'TRY',
+          reorderPoint,
+          targetStockLevel,
+        });
       } else {
-        await ingredientService.addIngredient({ name, code, baseUnitCode, unitCost, currency: 'TRY', reorderPoint, targetStockLevel });
+        await ingredientService.addIngredient({
+          name,
+          code,
+          baseUnitCode,
+          unitCost,
+          currency: 'TRY',
+          reorderPoint,
+          targetStockLevel,
+        });
       }
       setIsModalOpen(false);
       await fetchIngredients();
@@ -156,54 +174,127 @@ export const IngredientManagementView: React.FC = () => {
     }
   };
 
+  const totalCount = ingredients.length;
+  const lowStockCount = ingredients.filter((i) => i.isBelowReorderPoint || i.currentStock <= i.reorderPoint).length;
+  const sufficientStockCount = totalCount - lowStockCount;
+
   const columns: Column<IngredientDto>[] = [
-    { key: 'code', title: l('Code', 'Kod', 'Shared'), sortable: true, render: (i) => <code>{i.code || '-'}</code> },
-    { key: 'name', title: l('Name', 'Hammadde Adı', 'Shared'), sortable: true, render: (i) => <strong>{i.name}</strong> },
-    { key: 'baseUnitCode', title: l('Unit', 'Birim', 'Shared'), sortable: true },
-    { key: 'unitCost', title: l('CostPerUnit', 'Birim Maliyet', 'Inventory'), sortable: true, render: (i) => `${(i.unitCost ?? 0).toFixed(2)} TL` },
+    {
+      key: 'code',
+      title: l('Code', 'Kod', 'Shared'),
+      sortable: true,
+      render: (i) => (
+        <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+          {i.code || '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'name',
+      title: l('Name', 'Hammadde Adı', 'Shared'),
+      sortable: true,
+      render: (i) => <span className="font-bold text-slate-900">{i.name}</span>,
+    },
+    {
+      key: 'baseUnitCode',
+      title: l('Unit', 'Birim', 'Shared'),
+      sortable: true,
+      render: (i) => (
+        <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+          {i.baseUnitCode}
+        </span>
+      ),
+    },
+    {
+      key: 'unitCost',
+      title: l('CostPerUnit', 'Birim Maliyet', 'Inventory'),
+      sortable: true,
+      render: (i) => <span className="font-semibold text-slate-900">{(i.unitCost ?? 0).toFixed(2)} TL</span>,
+    },
     {
       key: 'currentStock',
       title: l('CurrentStock', 'Mevcut Stok', 'Inventory'),
       sortable: true,
       render: (i) => {
         const isLow = i.isBelowReorderPoint || i.currentStock <= i.reorderPoint;
-        return <strong style={{ color: isLow ? '#ef4444' : 'inherit' }}>{i.currentStock} {i.baseUnitCode}</strong>;
+        return (
+          <span className={`font-bold ${isLow ? 'text-rose-600' : 'text-slate-900'}`}>
+            {i.currentStock} {i.baseUnitCode}
+          </span>
+        );
       },
     },
-    { key: 'reorderPoint', title: l('MinStockLevel', 'Kritik Limit', 'Inventory'), render: (i) => `${i.reorderPoint} ${i.baseUnitCode}` },
+    {
+      key: 'reorderPoint',
+      title: l('MinStockLevel', 'Kritik Limit', 'Inventory'),
+      render: (i) => (
+        <span className="text-xs text-slate-500 font-medium">
+          {i.reorderPoint} {i.baseUnitCode}
+        </span>
+      ),
+    },
     {
       key: 'status',
       title: l('Status', 'Durum', 'Shared'),
-      render: (i) =>
-        i.isBelowReorderPoint || i.currentStock <= i.reorderPoint ? (
-          <span className="badge badge-danger">Düşük Stok</span>
-        ) : (
-          <span className="badge badge-success">Stok Yeterli</span>
-        ),
+      render: (i) => {
+        const isLow = i.isBelowReorderPoint || i.currentStock <= i.reorderPoint;
+        return (
+          <StatusBadge
+            status={isLow ? 'warning' : 'active'}
+            label={isLow ? 'Düşük Stok' : 'Stok Yeterli'}
+          />
+        );
+      },
     },
   ];
 
   return (
-    <div>
-      <div className="page-header">
-        <div>
-          <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <Package color="#10b981" size={28} />
-            <span>{l('Ingredients', 'Hammadde Yönetimi', 'Inventory')}</span>
-          </h1>
-          <p className="page-description">
-            Stok kalemleri, birim maliyetleri ve dönüşüm oranları.
-          </p>
-        </div>
+    <div className="space-y-6">
+      {/* Sayfa Üst Bilgisi */}
+      <PageHeader
+        title={l('Ingredients', 'Hammadde Yönetimi', 'Inventory')}
+        description="Stok kalemleri, birim maliyetleri ve dönüşüm oranları."
+        icon={Package}
+        actions={
+          isGranted('Inventory.Ingredients.Create') && (
+            <button
+              type="button"
+              className="flex items-center gap-2 px-4.5 py-2.5 rounded-xl font-semibold text-white bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 transition-all shadow-md shadow-emerald-600/20 cursor-pointer"
+              onClick={handleOpenAddModal}
+            >
+              <Plus size={18} />
+              <span>{l('AddIngredient', 'Yeni Hammadde Ekle', 'Inventory')}</span>
+            </button>
+          )
+        }
+      />
 
-        {isGranted('Inventory.Ingredients.Create') && (
-          <button className="btn btn-primary" onClick={handleOpenAddModal}>
-            <Plus size={18} />
-            <span>{l('AddIngredient', 'Yeni Hammadde Ekle', 'Inventory')}</span>
-          </button>
-        )}
-      </div>
+      {/* Özet İstatistik Kartları */}
+      <StatsGrid columns={3}>
+        <StatCard
+          title="Toplam Hammadde"
+          value={totalCount}
+          icon={Package}
+          iconColor="text-emerald-600"
+          iconBgClass="bg-emerald-50"
+        />
+        <StatCard
+          title="Stok Yeterli Kalemler"
+          value={sufficientStockCount}
+          icon={CheckCircle2}
+          iconColor="text-sky-600"
+          iconBgClass="bg-sky-50"
+        />
+        <StatCard
+          title="Kritik / Düşük Stok"
+          value={lowStockCount}
+          icon={AlertTriangle}
+          iconColor="text-amber-600"
+          iconBgClass="bg-amber-50"
+        />
+      </StatsGrid>
 
+      {/* Veri Tablosu */}
       <DataTable
         data={ingredients}
         columns={columns}
@@ -211,46 +302,86 @@ export const IngredientManagementView: React.FC = () => {
         loading={loading}
         searchPlaceholder="Hammadde adı veya kod ara..."
         actions={(i) => (
-          <>
-            <button className="btn btn-secondary btn-icon" onClick={() => handleOpenConversionsModal(i)} title="Birim Dönüşümleri">
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              className="btn btn-secondary btn-icon"
+              onClick={() => handleOpenConversionsModal(i)}
+              title="Birim Dönüşümleri"
+            >
               <Scale size={16} />
             </button>
             {isGranted('Inventory.Ingredients.Update') && (
-              <button className="btn btn-secondary btn-icon" onClick={() => handleOpenEditModal(i)}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-icon"
+                onClick={() => handleOpenEditModal(i)}
+                title="Düzenle"
+              >
                 <Edit size={16} />
               </button>
             )}
             {isGranted('Inventory.Ingredients.Delete') && (
-              <button className="btn btn-danger btn-icon" onClick={() => handleDelete(i.id)}>
+              <button
+                type="button"
+                className="btn btn-danger btn-icon"
+                onClick={() => handleDelete(i.id)}
+                title="Sil"
+              >
                 <Trash2 size={16} />
               </button>
             )}
-          </>
+          </div>
         )}
       />
 
+      {/* Hammadde Ekle / Düzenle Modalı - Modal */}
       {isModalOpen && (
-        <div className="modal-overlay" onClick={() => setIsModalOpen(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '540px' }}>
-            <div className="modal-header">
-              <h2 className="modal-title">{editingIngredient ? 'Hammadde Düzenle' : 'Yeni Hammadde Ekle'}</h2>
-              <button className="btn btn-secondary btn-icon" onClick={() => setIsModalOpen(false)}>×</button>
-            </div>
+        <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} maxWidthClass="max-w-[540px]">
+          <ModalHeader
+            title={editingIngredient ? 'Hammadde Düzenle' : 'Yeni Hammadde Ekle'}
+            subtitle="Stok takibi yapılacak hammadde kalem detaylarını girin."
+            icon={Package}
+            onClose={() => setIsModalOpen(false)}
+          />
 
-            <form onSubmit={handleSubmit}>
-              <div className="form-group">
-                <label className="form-label">Hammadde Adı *</label>
-                <input type="text" className="form-input" value={name} onChange={(e) => setName(e.target.value)} required />
+          <ModalBody>
+            <form onSubmit={handleSubmit} id="ingredient-form" className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Hammadde Adı <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Örn: Un (Baklavalık)"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500 transition-all"
+                  required
+                />
               </div>
 
-              <div className="form-row">
-                <div className="form-group">
-                  <label className="form-label">Stok Kodu</label>
-                  <input type="text" className="form-input" value={code} onChange={(e) => setCode(e.target.value)} disabled={!!editingIngredient} />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Stok Kodu</label>
+                  <input
+                    type="text"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    disabled={Boolean(editingIngredient)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 font-mono text-sm uppercase focus:outline-none"
+                  />
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Temel Birim *</label>
-                  <select className="form-select" value={baseUnitCode} onChange={(e) => setBaseUnitCode(e.target.value)} disabled={!!editingIngredient}>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Temel Birim <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={baseUnitCode}
+                    onChange={(e) => setBaseUnitCode(e.target.value)}
+                    disabled={Boolean(editingIngredient)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500 cursor-pointer"
+                  >
                     <option value="kg">kg (Kilogram)</option>
                     <option value="g">g (Gram)</option>
                     <option value="litre">litre (Litre)</option>
@@ -260,76 +391,157 @@ export const IngredientManagementView: React.FC = () => {
                 </div>
               </div>
 
-              <div className="form-row">
-                <div className="form-group">
-                  <label className="form-label">Birim Maliyet (TL) *</label>
-                  <input type="number" step="0.01" min="0" className="form-input" value={unitCost} onChange={(e) => setUnitCost(Number(e.target.value))} required />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Birim Maliyet (TL) <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={unitCost}
+                    onChange={(e) => setUnitCost(Number(e.target.value))}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500"
+                    required
+                  />
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Kritik Stok Limiti *</label>
-                  <input type="number" step="0.001" min="0" className="form-input" value={reorderPoint} onChange={(e) => setReorderPoint(Number(e.target.value))} required />
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Kritik Stok Limiti <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    step="0.001"
+                    min="0"
+                    value={reorderPoint}
+                    onChange={(e) => setReorderPoint(Number(e.target.value))}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500"
+                    required
+                  />
                 </div>
-              </div>
-
-              <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem', justifyContent: 'flex-end' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setIsModalOpen(false)}>Vazgeç</button>
-                <button type="submit" className="btn btn-primary" disabled={submitting}>
-                  {submitting ? 'Kaydediliyor...' : 'Kaydet'}
-                </button>
               </div>
             </form>
-          </div>
-        </div>
+          </ModalBody>
+
+          <ModalFooter
+            onCancel={() => setIsModalOpen(false)}
+            onSubmit={handleSubmit}
+            submitting={submitting}
+            submitText={editingIngredient ? 'Değişiklikleri Kaydet' : 'Hammaddeyi Kaydet'}
+          />
+        </Modal>
       )}
 
+      {/* Birim Dönüşümleri Modalı - Modal */}
       {conversionIngredient && (
-        <div className="modal-overlay" onClick={() => setConversionIngredient(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px' }}>
-            <div className="modal-header">
-              <h2 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Scale size={20} color="#10b981" />
-                <span>{conversionIngredient.name} - Birim Dönüşümleri</span>
-              </h2>
-              <button className="btn btn-secondary btn-icon" onClick={() => setConversionIngredient(null)}>×</button>
-            </div>
+        <Modal
+          isOpen={Boolean(conversionIngredient)}
+          onClose={() => setConversionIngredient(null)}
+          maxWidthClass="max-w-[600px]"
+        >
+          <ModalHeader
+            title={`${conversionIngredient.name} - Birim Dönüşümleri`}
+            subtitle="Farklı birimler arası çarpan oranlarını yapılandırın."
+            icon={Scale}
+            onClose={() => setConversionIngredient(null)}
+          />
 
-            <div style={{ padding: '0.5rem 0' }}>
-              <form onSubmit={handleAddConversion} style={{ background: 'hsl(240 5% 96%)', padding: '1rem', borderRadius: '8px', marginBottom: '1rem' }}>
-                <div style={{ fontWeight: 600, fontSize: '0.85rem', marginBottom: '0.5rem' }}>Yeni Dönüşüm Ekle</div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr auto', gap: '0.5rem', alignItems: 'end' }}>
-                  <input type="text" className="form-input" value={fromUnitCode} onChange={(e) => setFromUnitCode(e.target.value)} placeholder="Kaynak" required />
-                  <input type="text" className="form-input" value={toUnitCode} onChange={(e) => setToUnitCode(e.target.value)} placeholder="Hedef" required />
-                  <input type="number" step="0.0001" className="form-input" value={conversionFactor} onChange={(e) => setConversionFactor(Number(e.target.value))} required />
-                  <button type="submit" className="btn btn-primary" disabled={addingConversion}>Ekle</button>
+          <ModalBody>
+            <div className="space-y-4">
+              <form
+                onSubmit={handleAddConversion}
+                className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3"
+              >
+                <div className="text-xs font-bold text-slate-900">Yeni Dönüşüm Ekle</div>
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Kaynak Birim</label>
+                    <input
+                      type="text"
+                      value={fromUnitCode}
+                      onChange={(e) => setFromUnitCode(e.target.value)}
+                      placeholder="Örn: g"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:border-emerald-500"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Hedef Birim</label>
+                    <input
+                      type="text"
+                      value={toUnitCode}
+                      onChange={(e) => setToUnitCode(e.target.value)}
+                      placeholder="Örn: kg"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:border-emerald-500"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Çarpan</label>
+                    <input
+                      type="number"
+                      step="0.0001"
+                      value={conversionFactor}
+                      onChange={(e) => setConversionFactor(Number(e.target.value))}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:border-emerald-500"
+                      required
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={addingConversion}
+                    className="w-full px-3 py-2 rounded-lg bg-emerald-600 text-white font-semibold text-xs hover:bg-emerald-500 transition-colors shadow-xs"
+                  >
+                    Ekle
+                  </button>
                 </div>
               </form>
 
               {conversionsLoading ? (
-                <div>Dönüşümler yükleniyor...</div>
+                <div className="text-center py-6 text-slate-500 text-sm">Dönüşümler yükleniyor...</div>
               ) : conversions.length === 0 ? (
-                <div style={{ padding: '1rem', textAlign: 'center', color: 'hsl(240 5% 45%)' }}>Henüz birim dönüşümü eklenmemiş.</div>
+                <div className="text-center py-6 text-slate-500 text-sm">
+                  Henüz birim dönüşümü eklenmemiş.
+                </div>
               ) : (
-                <div className="table-container">
-                  <table className="table">
+                <div className="border border-slate-200 rounded-xl overflow-hidden">
+                  <table className="w-full text-left text-xs text-slate-900 border-collapse">
                     <thead>
-                      <tr>
-                        <th>Kaynak</th>
-                        <th>Çarpan</th>
-                        <th>Hedef</th>
-                        <th>Durum</th>
-                        <th style={{ textAlign: 'right' }}>İşlemler</th>
+                      <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider">
+                        <th className="p-3">Kaynak</th>
+                        <th className="p-3">Çarpan</th>
+                        <th className="p-3">Hedef</th>
+                        <th className="p-3">Durum</th>
+                        <th className="p-3 text-right">İşlemler</th>
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody className="divide-y divide-slate-200">
                       {conversions.map((conv, idx) => (
                         <tr key={conv.id || conv.unitCode || idx}>
-                          <td><strong>1 {conv.fromUnitCode || conv.unitCode}</strong></td>
-                          <td>= {conv.conversionFactor}</td>
-                          <td><strong>{conv.toUnitCode || 'Birim'}</strong></td>
-                          <td>{conv.isActive ? <span className="badge badge-success">Aktif</span> : <span className="badge badge-secondary">Pasif</span>}</td>
-                          <td style={{ textAlign: 'right' }}>
-                            <button className="btn btn-secondary btn-icon" onClick={() => handleToggleConversion(conv.id || '', !!conv.isActive)}><Power size={14} /></button>
-                            <button className="btn btn-danger btn-icon" onClick={() => handleDeleteConversion(conv.id || '')}><Trash2 size={14} /></button>
+                          <td className="p-3 font-semibold">1 {conv.fromUnitCode || conv.unitCode}</td>
+                          <td className="p-3">= {conv.conversionFactor}</td>
+                          <td className="p-3 font-semibold">{conv.toUnitCode || 'Birim'}</td>
+                          <td className="p-3">
+                            <StatusBadge status={conv.isActive ? 'active' : 'passive'} size="sm" />
+                          </td>
+                          <td className="p-3 text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-icon"
+                                onClick={() => handleToggleConversion(conv.id || '', Boolean(conv.isActive))}
+                              >
+                                <Power size={14} />
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-danger btn-icon"
+                                onClick={() => handleDeleteConversion(conv.id || '')}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -338,8 +550,14 @@ export const IngredientManagementView: React.FC = () => {
                 </div>
               )}
             </div>
-          </div>
-        </div>
+          </ModalBody>
+
+          <ModalFooter
+            onCancel={() => setConversionIngredient(null)}
+            cancelText="Kapat"
+            noteText="Birim dönüşümleri reçete maliyet hesaplamalarında otomatik kullanılır."
+          />
+        </Modal>
       )}
     </div>
   );

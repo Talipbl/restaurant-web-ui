@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Truck, Plus, Edit, Trash2 } from 'lucide-react';
+import { Truck, Plus, Edit, Trash2, CheckCircle2, PhoneCall } from 'lucide-react';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { supplierService, type SupplierDto } from '../../api/services';
+import PageHeader from '../../components/common/PageHeader';
+import { StatsGrid, StatCard } from '../../components/common/StatsCard';
+import StatusBadge from '../../components/common/StatusBadge';
+import Modal, { ModalHeader, ModalBody, ModalFooter } from '../../components/common/Modal';
 
 export const SupplierManagementView: React.FC = () => {
   const { l } = useLocalization();
@@ -87,34 +91,86 @@ export const SupplierManagementView: React.FC = () => {
     }
   };
 
+  const totalSuppliers = suppliers.length;
+  const activeSuppliers = suppliers.filter((s) => s.isActive !== false).length;
+
   const columns: Column<SupplierDto>[] = [
-    { key: 'code', title: 'Tedarikçi Kodu', sortable: true, render: (s) => <code>{s.code || '-'}</code> },
-    { key: 'title', title: 'Firma Unvanı', sortable: true, render: (s) => <strong>{s.title}</strong> },
-    { key: 'contactName', title: 'İletişim Kişisi', sortable: true, render: (s) => s.contactName || '-' },
-    { key: 'phone', title: 'Telefon', render: (s) => s.phone || '-' },
-    { key: 'email', title: 'E-posta', render: (s) => s.email || '-' },
-    { key: 'isActive', title: 'Durum', render: (s) => (s.isActive ? <span className="badge badge-success">Aktif</span> : <span className="badge badge-secondary">Pasif</span>) },
+    {
+      key: 'code',
+      title: 'Tedarikçi Kodu',
+      sortable: true,
+      render: (s) => (
+        <span className="font-mono text-xs px-2.5 py-1 rounded bg-slate-100 text-slate-700 border border-slate-200">
+          {s.code || '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'title',
+      title: 'Firma Unvanı',
+      sortable: true,
+      render: (s) => <span className="font-bold text-slate-900">{s.title}</span>,
+    },
+    {
+      key: 'contactName',
+      title: 'İletişim Kişisi',
+      sortable: true,
+      render: (s) => <span className="text-slate-700">{s.contactName || '-'}</span>,
+    },
+    { key: 'phone', title: 'Telefon', render: (s) => <span className="text-slate-600 font-mono text-xs">{s.phone || '-'}</span> },
+    { key: 'email', title: 'E-posta', render: (s) => <span className="text-slate-600 text-xs">{s.email || '-'}</span> },
+    {
+      key: 'isActive',
+      title: 'Durum',
+      render: (s) => (
+        <StatusBadge
+          status={s.isActive !== false ? 'active' : 'passive'}
+          label={s.isActive !== false ? 'Aktif' : 'Pasif'}
+        />
+      ),
+    },
   ];
 
   return (
-    <div>
-      <div className="page-header">
-        <div>
-          <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <Truck color="#10b981" size={28} />
-            <span>Tedarikçi Yönetimi</span>
-          </h1>
-          <p className="page-description">Anlaşmalı tedarikçi firmalar ve iletişim bilgileri.</p>
-        </div>
+    <div className="space-y-6">
+      {/* Sayfa Üst Bilgisi */}
+      <PageHeader
+        title="Tedarikçi Yönetimi"
+        description="Anlaşmalı tedarikçi firmalar ve iletişim bilgileri."
+        icon={Truck}
+        actions={
+          isGranted('Inventory.Suppliers.Create') && (
+            <button
+              type="button"
+              className="flex items-center gap-2 px-4.5 py-2.5 rounded-xl font-semibold text-white bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 transition-all shadow-md shadow-emerald-600/20 cursor-pointer"
+              onClick={handleOpenAddModal}
+            >
+              <Plus size={18} />
+              <span>Yeni Tedarikçi Ekle</span>
+            </button>
+          )
+        }
+      />
 
-        {isGranted('Inventory.Suppliers.Create') && (
-          <button className="btn btn-primary" onClick={handleOpenAddModal}>
-            <Plus size={18} />
-            <span>Yeni Tedarikçi Ekle</span>
-          </button>
-        )}
-      </div>
+      {/* Özet İstatistik Kartları */}
+      <StatsGrid columns={2}>
+        <StatCard
+          title="Toplam Tedarikçi"
+          value={totalSuppliers}
+          icon={Truck}
+          iconColor="text-emerald-600"
+          iconBgClass="bg-emerald-50"
+        />
+        <StatCard
+          title="Aktif Anlaşmalı Firmalar"
+          value={activeSuppliers}
+          icon={CheckCircle2}
+          iconColor="text-sky-600"
+          iconBgClass="bg-sky-50"
+        />
+      </StatsGrid>
 
+      {/* Veri Tablosu */}
       <DataTable
         data={suppliers}
         columns={columns}
@@ -122,64 +178,112 @@ export const SupplierManagementView: React.FC = () => {
         loading={loading}
         searchPlaceholder="Tedarikçi adı veya kod ara..."
         actions={(s) => (
-          <>
+          <div className="flex items-center gap-1">
             {isGranted('Inventory.Suppliers.Update') && (
-              <button className="btn btn-secondary btn-icon" onClick={() => handleOpenEditModal(s)}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-icon"
+                onClick={() => handleOpenEditModal(s)}
+                title="Düzenle"
+              >
                 <Edit size={16} />
               </button>
             )}
             {isGranted('Inventory.Suppliers.Delete') && (
-              <button className="btn btn-danger btn-icon" onClick={() => handleDelete(s.id)}>
+              <button
+                type="button"
+                className="btn btn-danger btn-icon"
+                onClick={() => handleDelete(s.id)}
+                title="Sil"
+              >
                 <Trash2 size={16} />
               </button>
             )}
-          </>
+          </div>
         )}
       />
 
+      {/* Tedarikçi Ekle/Düzenle Modalı - Common Modal */}
       {isModalOpen && (
-        <div className="modal-overlay" onClick={() => setIsModalOpen(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '520px' }}>
-            <div className="modal-header">
-              <h2 className="modal-title">{editingSupplier ? 'Tedarikçi Düzenle' : 'Yeni Tedarikçi Ekle'}</h2>
-              <button className="btn btn-secondary btn-icon" onClick={() => setIsModalOpen(false)}>×</button>
-            </div>
+        <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} maxWidthClass="max-w-[520px]">
+          <ModalHeader
+            title={editingSupplier ? 'Tedarikçi Düzenle' : 'Yeni Tedarikçi Ekle'}
+            subtitle="Tedarikçi firma ünvanı ve iletişim detaylarını girin."
+            icon={Truck}
+            onClose={() => setIsModalOpen(false)}
+          />
 
-            <form onSubmit={handleSubmit}>
-              <div className="form-group">
-                <label className="form-label">Firma Unvanı *</label>
-                <input type="text" className="form-input" value={title} onChange={(e) => setTitle(e.target.value)} required />
-              </div>
-              <div className="form-row">
-                <div className="form-group">
-                  <label className="form-label">Tedarikçi Kodu</label>
-                  <input type="text" className="form-input" value={code} onChange={(e) => setCode(e.target.value)} disabled={!!editingSupplier} />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Yetkili Kişi</label>
-                  <input type="text" className="form-input" value={contactName} onChange={(e) => setContactName(e.target.value)} />
-                </div>
-              </div>
-              <div className="form-row">
-                <div className="form-group">
-                  <label className="form-label">Telefon</label>
-                  <input type="text" className="form-input" value={phone} onChange={(e) => setPhone(e.target.value)} />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">E-posta</label>
-                  <input type="email" className="form-input" value={email} onChange={(e) => setEmail(e.target.value)} />
-                </div>
+          <ModalBody>
+            <form onSubmit={handleSubmit} id="supplier-form" className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Firma Unvanı <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Örn: Özgür Gıda A.Ş."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500 transition-all"
+                  required
+                />
               </div>
 
-              <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem', justifyContent: 'flex-end' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setIsModalOpen(false)}>Vazgeç</button>
-                <button type="submit" className="btn btn-primary" disabled={submitting}>
-                  {submitting ? 'Kaydediliyor...' : 'Kaydet'}
-                </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Tedarikçi Kodu</label>
+                  <input
+                    type="text"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    disabled={Boolean(editingSupplier)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 font-mono text-sm uppercase focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Yetkili Kişi</label>
+                  <input
+                    type="text"
+                    value={contactName}
+                    onChange={(e) => setContactName(e.target.value)}
+                    placeholder="Ad Soyad"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Telefon</label>
+                  <input
+                    type="text"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="0532..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">E-posta</label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="ornek@firma.com"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
               </div>
             </form>
-          </div>
-        </div>
+          </ModalBody>
+
+          <ModalFooter
+            onCancel={() => setIsModalOpen(false)}
+            onSubmit={handleSubmit}
+            submitting={submitting}
+            submitText={editingSupplier ? 'Değişiklikleri Kaydet' : 'Tedarikçiyi Kaydet'}
+          />
+        </Modal>
       )}
     </div>
   );

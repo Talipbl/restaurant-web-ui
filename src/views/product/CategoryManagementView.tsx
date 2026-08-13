@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Grid, Plus, Edit, Trash2, FolderTree, Tag, CheckCircle2, XCircle, Layers } from 'lucide-react';
+import { Grid, Plus, Edit, Trash2, FolderTree, Tag, Layers, CheckCircle2 } from 'lucide-react';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { categoryService, type ProductCategoryDto } from '../../api/services';
 import CategoryFormModal from './components/CategoryFormModal';
 import Toast from '../../components/common/Toast';
+import PageHeader from '../../components/common/PageHeader';
+import { StatsGrid, StatCard } from '../../components/common/StatsCard';
+import StatusBadge from '../../components/common/StatusBadge';
 
 export const CategoryManagementView: React.FC = () => {
   const { l } = useLocalization();
@@ -74,7 +77,6 @@ export const CategoryManagementView: React.FC = () => {
     }
   };
 
-  // Helper to dynamically derive parent category name if parentCategoryName is missing from backend response
   const getParentCategoryName = (c: ProductCategoryDto): string | null => {
     if (c.parentCategoryName) return c.parentCategoryName;
     if (!c.parentCategoryId) return null;
@@ -176,18 +178,12 @@ export const CategoryManagementView: React.FC = () => {
     {
       key: 'isActive',
       title: 'Durum',
-      render: (c) =>
-        c.isActive !== false ? (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            Aktif
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-            <XCircle className="w-3.5 h-3.5" />
-            Pasif
-          </span>
-        ),
+      render: (c) => (
+        <StatusBadge
+          status={c.isActive !== false ? 'active' : 'passive'}
+          label={c.isActive !== false ? 'Aktif' : 'Pasif'}
+        />
+      ),
     },
   ];
 
@@ -202,78 +198,51 @@ export const CategoryManagementView: React.FC = () => {
         />
       )}
 
-      {/* Header Section matching ProductManagementView - Light Theme */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-              <Grid className="w-6 h-6" />
-            </div>
-            <span>{l('ProductCategories', 'Kategori Listesi', 'Product')}</span>
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Toplam {totalCategories} kategori tanımlı.
-          </p>
-        </div>
+      {/* Sayfa Üst Bilgisi - PageHeader */}
+      <PageHeader
+        title={l('ProductCategories', 'Kategori Listesi', 'Product')}
+        description={`Toplam ${totalCategories} kategori tanımlı.`}
+        icon={Grid}
+        actions={
+          isGranted('Product.ProductCategories.Create') && (
+            <button
+              type="button"
+              className="flex items-center gap-2 px-4.5 py-2.5 rounded-xl font-semibold text-white bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 transition-all shadow-md shadow-emerald-600/20 cursor-pointer"
+              onClick={handleOpenAddModal}
+            >
+              <Plus className="w-5 h-5" />
+              <span>{l('AddCategory', 'Yeni Kategori', 'Product')}</span>
+            </button>
+          )
+        }
+      />
 
-        {isGranted('Product.ProductCategories.Create') && (
-          <button
-            type="button"
-            className="flex items-center gap-2 px-4.5 py-2.5 rounded-xl font-semibold text-white bg-sky-600 hover:bg-sky-500 active:bg-sky-700 transition-all shadow-md shadow-sky-600/20"
-            onClick={handleOpenAddModal}
-          >
-            <Plus className="w-5 h-5" />
-            <span>{l('AddCategory', 'Yeni Kategori', 'Product')}</span>
-          </button>
-        )}
-      </div>
+      {/* Özet İstatistik Kartları - StatsGrid */}
+      <StatsGrid columns={3}>
+        <StatCard
+          title="Toplam Kategori"
+          value={totalCategories}
+          icon={FolderTree}
+          iconColor="text-sky-600"
+          iconBgClass="bg-sky-50"
+        />
+        <StatCard
+          title="Aktif Kategoriler"
+          value={activeCategories}
+          icon={CheckCircle2}
+          iconColor="text-emerald-600"
+          iconBgClass="bg-emerald-50"
+        />
+        <StatCard
+          title="Ana Kategoriler"
+          value={mainCategories}
+          icon={Layers}
+          iconColor="text-indigo-600"
+          iconBgClass="bg-indigo-50"
+        />
+      </StatsGrid>
 
-      {/* Summary Statistics Info Cards - Light Theme */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Toplam Kategori
-            </p>
-            <p className="text-2xl font-bold text-slate-900 mt-1">
-              {totalCategories}
-            </p>
-          </div>
-          <div className="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
-            <FolderTree className="w-6 h-6" />
-          </div>
-        </div>
-
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Aktif Kategoriler
-            </p>
-            <p className="text-2xl font-bold text-slate-900 mt-1">
-              {activeCategories}
-            </p>
-          </div>
-          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-            <CheckCircle2 className="w-6 h-6" />
-          </div>
-        </div>
-
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Ana Kategoriler
-            </p>
-            <p className="text-2xl font-bold text-slate-900 mt-1">
-              {mainCategories}
-            </p>
-          </div>
-          <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-            <Layers className="w-6 h-6" />
-          </div>
-        </div>
-      </div>
-
-      {/* Data Table */}
+      {/* Veri Tablosu */}
       <DataTable
         data={categories}
         columns={columns}
@@ -306,7 +275,7 @@ export const CategoryManagementView: React.FC = () => {
         )}
       />
 
-      {/* Unified Category Form Modal (Create & Edit) - Light Theme */}
+      {/* Ortak Kategori Form Modalı */}
       <CategoryFormModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
