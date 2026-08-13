@@ -321,15 +321,15 @@ export const IngredientManagementView: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {conversions.map((conv) => (
-                        <tr key={conv.id}>
-                          <td><strong>1 {conv.fromUnitCode}</strong></td>
+                      {conversions.map((conv, idx) => (
+                        <tr key={conv.id || conv.unitCode || idx}>
+                          <td><strong>1 {conv.fromUnitCode || conv.unitCode}</strong></td>
                           <td>= {conv.conversionFactor}</td>
-                          <td><strong>{conv.toUnitCode}</strong></td>
+                          <td><strong>{conv.toUnitCode || 'Birim'}</strong></td>
                           <td>{conv.isActive ? <span className="badge badge-success">Aktif</span> : <span className="badge badge-secondary">Pasif</span>}</td>
                           <td style={{ textAlign: 'right' }}>
-                            <button className="btn btn-secondary btn-icon" onClick={() => handleToggleConversion(conv.id, conv.isActive)}><Power size={14} /></button>
-                            <button className="btn btn-danger btn-icon" onClick={() => handleDeleteConversion(conv.id)}><Trash2 size={14} /></button>
+                            <button className="btn btn-secondary btn-icon" onClick={() => handleToggleConversion(conv.id || '', !!conv.isActive)}><Power size={14} /></button>
+                            <button className="btn btn-danger btn-icon" onClick={() => handleDeleteConversion(conv.id || '')}><Trash2 size={14} /></button>
                           </td>
                         </tr>
                       ))}

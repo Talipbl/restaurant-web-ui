@@ -76,16 +76,32 @@ apiClient.interceptors.response.use(
           originalRequest.headers['Authorization'] = `Bearer ${user.access_token}`;
           return apiClient(originalRequest);
         }
+        if (user?.access_token) {
+          originalRequest.headers['Authorization'] = `Bearer ${user.access_token}`;
+          return apiClient(originalRequest);
+        }
       } catch {
         // Sessiz yenileme başarısız → login sayfasına yönlendir
         await login();
       }
     }
 
-    // ABP hata formatı: { error: { message, details, validationErrors } }
+    // ABP hata formatı: { error: { message, details, validationErrors, code } }
     const abpError = (error.response?.data as any)?.error;
     if (abpError?.message) {
-      return Promise.reject(new Error(abpError.message));
+      const customErr = new Error(abpError.message) as Error & {
+        code?: string;
+        details?: string;
+        validationErrors?: any[];
+        status?: number;
+        response?: AxiosError['response'];
+      };
+      customErr.code = abpError.code;
+      customErr.details = abpError.details;
+      customErr.validationErrors = abpError.validationErrors;
+      customErr.status = error.response?.status;
+      customErr.response = error.response;
+      return Promise.reject(customErr);
     }
 
     return Promise.reject(error);

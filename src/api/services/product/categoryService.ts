@@ -1,56 +1,92 @@
 import apiClient from '../../apiClient';
 
-export interface CategoryDto {
+export interface CategoryLookupDto {
   id: string;
   name: string;
-  code?: string;
-  description?: string;
-  displayOrder: number;
-  isActive: boolean;
+  code: string;
 }
 
-export interface CreateUpdateCategoryDto {
+export interface CreateProductCategoryDto {
   name: string;
-  code?: string;
-  description?: string;
-  displayOrder?: number;
-  isActive?: boolean;
+  code: string;
+  description?: string | null;
+  parentCategoryId?: string | null;
+  iconUrl?: string | null;
+  colorCode?: string | null;
+  displayOrder: number;
 }
+
+export interface ProductCategoryDto {
+  id: string;
+  name: string;
+  code: string;
+  description?: string | null;
+  parentCategoryId?: string | null;
+  parentCategoryName?: string | null;
+  iconUrl?: string | null;
+  colorCode?: string | null;
+  isActive: boolean;
+  displayOrder: number;
+  creationTime?: string;
+}
+
+// Backwards compatibility alias
+export type CategoryDto = ProductCategoryDto;
+export type CreateUpdateCategoryDto = Partial<CreateProductCategoryDto> & { isActive?: boolean };
 
 const ENDPOINT = '/products/categories';
 
 export const categoryService = {
-  async getList(): Promise<CategoryDto[]> {
+  async getList(): Promise<ProductCategoryDto[]> {
     const { data } = await apiClient.get<any>(ENDPOINT);
     if (Array.isArray(data)) return data;
     if (data && Array.isArray(data.items)) return data.items;
     return [];
   },
 
-  async getCategories(): Promise<CategoryDto[]> {
+  async getCategories(): Promise<ProductCategoryDto[]> {
     return this.getList();
   },
 
-  async get(id: string): Promise<CategoryDto> {
-    const { data } = await apiClient.get<CategoryDto>(`${ENDPOINT}/${id}`);
+  async getLookup(): Promise<CategoryLookupDto[]> {
+    const { data } = await apiClient.get<CategoryLookupDto[]>(`${ENDPOINT}/lookup`);
+    if (Array.isArray(data)) return data;
+    return [];
+  },
+
+  async get(id: string): Promise<ProductCategoryDto> {
+    const { data } = await apiClient.get<ProductCategoryDto>(`${ENDPOINT}/${id}`);
     return data;
   },
 
-  async create(input: CreateUpdateCategoryDto): Promise<CategoryDto> {
-    const { data } = await apiClient.post<CategoryDto>(ENDPOINT, input);
+  async createCategory(input: CreateProductCategoryDto): Promise<ProductCategoryDto> {
+    const { data } = await apiClient.post<ProductCategoryDto>(ENDPOINT, input);
     return data;
   },
 
-  async addCategory(input: CreateUpdateCategoryDto): Promise<CategoryDto> {
+  async create(input: CreateUpdateCategoryDto): Promise<ProductCategoryDto> {
+    const payload: CreateProductCategoryDto = {
+      name: input.name || '',
+      code: input.code || '',
+      description: input.description ?? null,
+      parentCategoryId: input.parentCategoryId ?? null,
+      iconUrl: input.iconUrl ?? null,
+      colorCode: input.colorCode ?? null,
+      displayOrder: input.displayOrder ?? 0,
+    };
+    return this.createCategory(payload);
+  },
+
+  async addCategory(input: CreateUpdateCategoryDto): Promise<ProductCategoryDto> {
     return this.create(input);
   },
 
-  async update(id: string, input: CreateUpdateCategoryDto): Promise<CategoryDto> {
-    const { data } = await apiClient.put<CategoryDto>(`${ENDPOINT}/${id}`, input);
+  async update(id: string, input: CreateUpdateCategoryDto): Promise<ProductCategoryDto> {
+    const { data } = await apiClient.put<ProductCategoryDto>(`${ENDPOINT}/${id}`, input);
     return data;
   },
 
-  async updateCategory(id: string, input: CreateUpdateCategoryDto): Promise<CategoryDto> {
+  async updateCategory(id: string, input: CreateUpdateCategoryDto): Promise<ProductCategoryDto> {
     return this.update(id, input);
   },
 

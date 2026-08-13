@@ -152,9 +152,9 @@ export function DataTable<T extends Record<string, any>>({
   return (
     <div className="space-y-4">
       {/* Search & Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
         <div className="relative flex-1 min-w-[220px] max-w-[400px]">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
           <Input
             type="text"
             placeholder={searchPlaceholder}
@@ -168,7 +168,7 @@ export function DataTable<T extends Record<string, any>>({
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
             >
               <X className="size-4" />
             </button>
@@ -176,10 +176,10 @@ export function DataTable<T extends Record<string, any>>({
         </div>
 
         {/* Records Count Indicator */}
-        <div className="text-sm text-zinc-400">
+        <div className="text-xs sm:text-sm text-slate-500 font-medium px-1">
           {totalItems > 0 ? (
             <span>
-              Toplam <strong className="text-zinc-200">{totalItems}</strong> kayıttan <strong className="text-zinc-200">{startRecordIndex}-{endRecordIndex}</strong> arası gösteriliyor
+              Toplam <strong className="text-slate-800 font-bold">{totalItems}</strong> kayıttan <strong className="text-slate-800 font-bold">{startRecordIndex}-{endRecordIndex}</strong> arası gösteriliyor
             </span>
           ) : (
             <span>Kayıt bulunamadı</span>
@@ -189,17 +189,17 @@ export function DataTable<T extends Record<string, any>>({
 
       {/* Table Area */}
       {loading ? (
-        <Card className="flex flex-col items-center justify-center p-12 text-zinc-400">
-          <Loader2 className="size-8 animate-spin text-emerald-500 mb-4" />
-          <div>Veriler yükleniyor...</div>
+        <Card className="flex flex-col items-center justify-center p-12 text-slate-500">
+          <Loader2 className="size-8 animate-spin text-emerald-600 mb-4" />
+          <div className="font-medium text-slate-600">Veriler yükleniyor...</div>
         </Card>
       ) : paginatedData.length === 0 ? (
         <Card className="flex flex-col items-center justify-center p-12 text-center">
-          <PackageX className="size-12 text-zinc-500 mb-4" />
-          <h3 className="text-lg font-bold text-white mb-1">
+          <PackageX className="size-12 text-slate-400 mb-4" />
+          <h3 className="text-lg font-bold text-slate-800 mb-1">
             {emptyText || l('NoDataFound', 'Kayıt Bulunamadı', 'Shared')}
           </h3>
-          <p className="text-sm text-zinc-400 max-w-sm">
+          <p className="text-sm text-slate-500 max-w-sm">
             {emptySubtext || l('NoDataDescription', 'Arama kriterlerinize uygun sonuç bulunamadı.', 'Shared')}
           </p>
         </Card>
@@ -214,7 +214,7 @@ export function DataTable<T extends Record<string, any>>({
                     key={col.key}
                     onClick={() => handleSort(col.key, col.sortable)}
                     style={{ width: col.width }}
-                    className={col.sortable ? 'cursor-pointer select-none hover:text-white' : ''}
+                    className={col.sortable ? 'cursor-pointer select-none hover:text-slate-900 transition-colors' : ''}
                   >
                     <div className="flex items-center gap-1.5">
                       <span>{col.title}</span>
@@ -222,12 +222,12 @@ export function DataTable<T extends Record<string, any>>({
                         <span className={isSorted ? 'opacity-100' : 'opacity-40'}>
                           {isSorted ? (
                             sortDirection === 'asc' ? (
-                              <ArrowUp className="size-3.5 text-emerald-400" />
+                              <ArrowUp className="size-3.5 text-emerald-600" />
                             ) : (
-                              <ArrowDown className="size-3.5 text-emerald-400" />
+                              <ArrowDown className="size-3.5 text-emerald-600" />
                             )
                           ) : (
-                            <ArrowUpDown className="size-3.5" />
+                            <ArrowUpDown className="size-3.5 text-slate-400" />
                           )}
                         </span>
                       )}
@@ -261,7 +261,7 @@ export function DataTable<T extends Record<string, any>>({
 
       {/* Pagination Footer */}
       {totalPages > 1 && (
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-2 text-sm text-zinc-400">
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-2 text-sm text-slate-500 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
           <div className="flex items-center gap-2">
             <span>Sayfa başına</span>
             <select
@@ -270,7 +270,7 @@ export function DataTable<T extends Record<string, any>>({
                 setPageSize(Number(e.target.value));
                 setCurrentPage(1);
               }}
-              className="rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1 text-xs text-zinc-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
             >
               {pageSizeOptions.map((opt) => (
                 <option key={opt} value={opt}>
@@ -301,7 +301,7 @@ export function DataTable<T extends Record<string, any>>({
               <ChevronLeft className="size-4" />
             </Button>
 
-            <span className="px-3 font-semibold text-zinc-200">
+            <span className="px-3 font-semibold text-slate-700">
               {safeCurrentPage} / {totalPages}
             </span>
 

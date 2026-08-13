@@ -16,6 +16,13 @@ export interface ProductDto {
   categoryName?: string;
   isActive: boolean;
   imageUrl?: string;
+  isAvailableInMenu?: boolean;
+  displayOrder?: number;
+  stockMode?: number;
+  stockIngredientDefinitionId?: string | null;
+  stockQuantity?: number | null;
+  stockUnitCode?: string | null;
+  organizationUnitIds?: string[];
 }
 
 export interface CreateProductDto {
@@ -24,9 +31,17 @@ export interface CreateProductDto {
   description?: string;
   price: number;
   currency: string;
+  unit: string;
   categoryId: string;
   isActive?: boolean;
-  imageUrl?: string;
+  imageUrl?: string | null;
+  isAvailableInMenu?: boolean;
+  displayOrder?: number;
+  stockMode: number;
+  stockIngredientDefinitionId?: string | null;
+  stockQuantity?: number | null;
+  stockUnitCode?: string | null;
+  organizationUnitIds?: string[];
 }
 
 export interface UpdateProductDto {
@@ -34,9 +49,16 @@ export interface UpdateProductDto {
   description?: string;
   price: number;
   currency: string;
+  unit?: string;
   categoryId: string;
   isActive: boolean;
-  imageUrl?: string;
+  imageUrl?: string | null;
+  isAvailableInMenu?: boolean;
+  displayOrder?: number;
+  stockMode?: number;
+  stockIngredientDefinitionId?: string | null;
+  stockQuantity?: number | null;
+  stockUnitCode?: string | null;
 }
 
 export interface GetProductListInput {

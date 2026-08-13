@@ -6,7 +6,7 @@
 import apiClient from '../../apiClient';
 import type { PagedResultDto } from '../shared/pagedResultDto';
 
-export type UnitCode = 'kg' | 'g' | 'litre' | 'ml' | 'adet' | string;
+export type UnitCode = 'kg' | 'g' | 'lt' | 'ml' | 'pcs' | 'portion' | 'package' | 'can' | 'bottle' | string;
 
 export interface IngredientDto {
   id: string;
@@ -26,6 +26,17 @@ export interface IngredientDto {
   leadTimeDays?: number;
   wastePercentage: number;
   isActive: boolean;
+  ingredientDefinitionId?: string;
+  unitConversions?: IngredientUnitConversionDto[];
+}
+
+export interface IngredientLookupDto {
+  id: string;
+  ingredientDefinitionId: string;
+  name: string;
+  code?: string;
+  baseUnitCode: UnitCode;
+  unitCost: number;
 }
 
 export interface CreateIngredientDto {
@@ -55,12 +66,16 @@ export interface UpdateIngredientDto {
 }
 
 export interface IngredientUnitConversionDto {
-  id: string;
-  ingredientId: string;
-  fromUnitCode: UnitCode;
-  toUnitCode: UnitCode;
+  id?: string;
+  unitCode: string;
+  unitName?: string;
+  unitType?: number;
   conversionFactor: number;
-  isActive: boolean;
+  fromUnitCode?: string;
+  toUnitCode?: string;
+  isForPurchase?: boolean;
+  isForRecipe?: boolean;
+  isActive?: boolean;
 }
 
 export interface CreateIngredientUnitConversionDto {
@@ -153,6 +168,11 @@ export const ingredientService = {
     const { data } = await apiClient.post<IngredientUnitConversionDto>(`${ENDPOINT}/${ingredientId}/unit-conversions/${conversionId}/deactivate`);
     return data;
   },
+
+  async getIngredientDefinitions() : Promise<IngredientDto[]> {
+    const { data } = await apiClient.get<IngredientDto[]>(`${ENDPOINT}/lookup`);
+    return data;
+  }
 };
 
 export default ingredientService;

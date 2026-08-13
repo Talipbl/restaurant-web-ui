@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Utensils, Plus, Edit, Trash2, Building2 } from 'lucide-react';
+import { Utensils, Plus, Edit, Trash2, Building2, CheckCircle2 } from 'lucide-react';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import {
@@ -12,6 +12,7 @@ import {
   type ProductOrganizationUnitDto,
   type OrganizationUnitLookupDto,
 } from '../../api/services';
+import ProductFormModal from './components/ProductFormModal';
 
 export const ProductManagementView: React.FC = () => {
   const { l } = useLocalization();
@@ -21,15 +22,13 @@ export const ProductManagementView: React.FC = () => {
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  // Product Form Modal State (Create & Edit)
+  const [isFormModalOpen, setIsFormModalOpen] = useState(false);
+  const [formModalMode, setFormModalMode] = useState<'create' | 'edit'>('create');
   const [editingProduct, setEditingProduct] = useState<ProductDto | null>(null);
-  const [name, setName] = useState('');
-  const [code, setCode] = useState('');
-  const [price, setPrice] = useState(0);
-  const [categoryId, setCategoryId] = useState('');
-  const [description, setDescription] = useState('');
-  const [isActive, setIsActive] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+
+  // Toast Notification State
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Branch Availability Modal
   const [availabilityProduct, setAvailabilityProduct] = useState<ProductDto | null>(null);
@@ -59,25 +58,31 @@ export const ProductManagementView: React.FC = () => {
   }, []);
 
   const handleOpenAddModal = () => {
+    setFormModalMode('create');
     setEditingProduct(null);
-    setName('');
-    setCode(`PRD-${Math.floor(100 + Math.random() * 900)}`);
-    setPrice(0);
-    setCategoryId(categories.length > 0 ? categories[0].id : '');
-    setDescription('');
-    setIsActive(true);
-    setIsModalOpen(true);
+    setIsFormModalOpen(true);
   };
 
   const handleOpenEditModal = (p: ProductDto) => {
+    setFormModalMode('edit');
     setEditingProduct(p);
-    setName(p.name);
-    setCode(p.code || '');
-    setPrice(p.price);
-    setCategoryId(p.categoryId);
-    setDescription(p.description || '');
-    setIsActive(p.isActive);
-    setIsModalOpen(true);
+    setIsFormModalOpen(true);
+  };
+
+  const handleFormSuccess = (product: ProductDto, branchCount: number, mode: 'create' | 'edit') => {
+    if (mode === 'edit') {
+      setToastMessage(
+        `"${product.name}" (${product.code || 'PRD'}) ürünü ${branchCount} şubede satış bilgileriyle başarıyla güncellendi.`
+      );
+    } else {
+      setToastMessage(
+        `"${product.name}" (${product.code || 'PRD'}) ürünü ${branchCount} şubede satışa açık olarak başarıyla oluşturuldu.`
+      );
+    }
+    setTimeout(() => {
+      setToastMessage(null);
+    }, 5000);
+    fetchData();
   };
 
   const handleOpenAvailabilityModal = async (p: ProductDto) => {
@@ -116,26 +121,6 @@ export const ProductManagementView: React.FC = () => {
       });
     } catch (err: any) {
       alert(err?.message || 'Şube kullanılabilirliği değiştirilemedi.');
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || price < 0 || !categoryId) return;
-
-    setSubmitting(true);
-    try {
-      if (editingProduct) {
-        await productService.updateProduct(editingProduct.id, { name, description, price, currency: 'TRY', categoryId, isActive });
-      } else {
-        await productService.addProduct({ name, code, description, price, currency: 'TRY', categoryId, isActive });
-      }
-      setIsModalOpen(false);
-      await fetchData();
-    } catch (err: any) {
-      alert(err?.message || 'İşlem başarısız.');
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -182,6 +167,31 @@ export const ProductManagementView: React.FC = () => {
 
   return (
     <div>
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div
+          style={{
+            position: 'fixed',
+            bottom: '24px',
+            right: '24px',
+            backgroundColor: '#10b981',
+            color: '#ffffff',
+            padding: '1rem 1.5rem',
+            borderRadius: '12px',
+            boxShadow: '0 10px 25px -5px rgba(16, 185, 129, 0.4)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.75rem',
+            zIndex: 2000,
+            fontWeight: 600,
+            fontSize: '0.9rem',
+          }}
+        >
+          <CheckCircle2 size={22} />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
       <div className="page-header">
         <div>
           <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -194,7 +204,7 @@ export const ProductManagementView: React.FC = () => {
         </div>
 
         {isGranted('Product.Products.Create') && (
-          <button className="btn btn-primary" onClick={handleOpenAddModal}>
+          <button className="btn btn-primary" onClick={handleOpenAddModal} style={{ backgroundColor: '#10b981', borderColor: '#10b981' }}>
             <Plus size={18} />
             <span>{l('AddProduct', 'Yeni Ürün Ekle', 'Product')}</span>
           </button>
@@ -226,55 +236,14 @@ export const ProductManagementView: React.FC = () => {
         )}
       />
 
-      {isModalOpen && (
-        <div className="modal-overlay" onClick={() => setIsModalOpen(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '540px' }}>
-            <div className="modal-header">
-              <h2 className="modal-title">{editingProduct ? 'Ürün Düzenle' : 'Yeni Ürün Ekle'}</h2>
-              <button className="btn btn-secondary btn-icon" onClick={() => setIsModalOpen(false)}>×</button>
-            </div>
-
-            <form onSubmit={handleSubmit}>
-              <div className="form-group">
-                <label className="form-label">Ürün Adı *</label>
-                <input type="text" className="form-input" value={name} onChange={(e) => setName(e.target.value)} required />
-              </div>
-
-              <div className="form-row">
-                <div className="form-group">
-                  <label className="form-label">Ürün Kodu</label>
-                  <input type="text" className="form-input" value={code} onChange={(e) => setCode(e.target.value)} disabled={!!editingProduct} />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Kategori *</label>
-                  <select className="form-select" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
-                    {(Array.isArray(categories) ? categories : []).map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Satış Fiyatı (TL) *</label>
-                <input type="number" step="0.01" min="0" className="form-input" value={price} onChange={(e) => setPrice(Number(e.target.value))} required />
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Açıklama</label>
-                <input type="text" className="form-input" value={description} onChange={(e) => setDescription(e.target.value)} />
-              </div>
-
-              <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem', justifyContent: 'flex-end' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setIsModalOpen(false)}>Vazgeç</button>
-                <button type="submit" className="btn btn-primary" disabled={submitting}>
-                  {submitting ? 'Kaydediliyor...' : 'Kaydet'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* Unified Product Form Modal (Create & Edit) */}
+      <ProductFormModal
+        isOpen={isFormModalOpen}
+        onClose={() => setIsFormModalOpen(false)}
+        mode={formModalMode}
+        product={editingProduct}
+        onSuccess={handleFormSuccess}
+      />
 
       {availabilityProduct && (
         <div className="modal-overlay" onClick={() => setAvailabilityProduct(null)}>
