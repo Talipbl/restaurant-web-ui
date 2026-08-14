@@ -32,7 +32,7 @@ describe('DataTable resilience', () => {
         />
       </AbpProvider>
     );
-    expect(screen.getByText('Kayıt bulunamadı')).toBeInTheDocument();
+    expect(screen.getByText('Kayıt Bulunamadı')).toBeInTheDocument();
   });
 
   it('renders safely when data is a paged object { items: [...] }', () => {

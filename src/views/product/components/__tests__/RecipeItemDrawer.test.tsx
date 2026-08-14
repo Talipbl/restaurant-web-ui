@@ -1,0 +1,110 @@
+import React from 'react';
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import RecipeItemDrawer from '../RecipeItemDrawer';
+
+describe('RecipeItemDrawer Component', () => {
+  const mockIngredientDefs = [
+    { id: 'ingdef-1', name: 'Dana Antrikot', code: 'ET-01', baseUnitCode: 'kg' },
+    { id: 'ingdef-2', name: 'Zeytinyağı', code: 'YAG-01', baseUnitCode: 'lt' },
+  ];
+
+  const mockIngredients: any = [
+    { id: 'ing-1', ingredientDefinitionId: 'ingdef-1', name: 'Dana Antrikot', unitCost: 800, baseUnitCode: 'kg', wastePercentage: 5 },
+    { id: 'ing-2', ingredientDefinitionId: 'ingdef-2', name: 'Zeytinyağı', unitCost: 350, baseUnitCode: 'lt', wastePercentage: 0 },
+  ];
+
+  it('renders in create mode and calculates row cost including waste percentage', () => {
+    const handleSave = vi.fn();
+    const handleClose = vi.fn();
+
+    render(
+      <RecipeItemDrawer
+        isOpen={true}
+        onClose={handleClose}
+        mode="create"
+        ingredientDefs={mockIngredientDefs}
+        ingredients={mockIngredients}
+        onSave={handleSave}
+      />
+    );
+
+    expect(screen.getByText('Yeni Malzeme Ekle')).toBeInTheDocument();
+
+    // Select ingredient
+    const select = screen.getByDisplayValue('-- Malzeme Seçiniz --');
+    fireEvent.change(select, { target: { value: 'ingdef-1' } });
+
+    // Enter quantity 0.5 kg
+    const qtyInput = screen.getByPlaceholderText('Örn: 0.25');
+    fireEvent.change(qtyInput, { target: { value: '0.5' } });
+
+    // Enter waste 10%
+    const wasteInput = screen.getByPlaceholderText('0');
+    fireEvent.change(wasteInput, { target: { value: '10' } });
+
+    // Cost: 0.5 * 800 = 400 TL + 10% (40 TL) = 440.00 TL
+    expect(screen.getByText('₺440.00')).toBeInTheDocument();
+
+    // Submit
+    const submitBtn = screen.getByRole('button', { name: /Satırı Ekle/i });
+    fireEvent.click(submitBtn);
+
+    expect(handleSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ingredientDefinitionId: 'ingdef-1',
+        quantity: 0.5,
+        wastePercentage: 10,
+        unitCost: 800,
+      })
+    );
+  });
+
+  it('prevents adding duplicate ingredient if already exists', () => {
+    const handleSave = vi.fn();
+    const handleClose = vi.fn();
+
+    render(
+      <RecipeItemDrawer
+        isOpen={true}
+        onClose={handleClose}
+        mode="create"
+        ingredientDefs={mockIngredientDefs}
+        ingredients={mockIngredients}
+        existingIngredientIds={['ingdef-1']}
+        onSave={handleSave}
+      />
+    );
+
+    // Select existing ingredient
+    const select = screen.getByDisplayValue('-- Malzeme Seçiniz --');
+    fireEvent.change(select, { target: { value: 'ingdef-1' } });
+
+    const submitBtn = screen.getByRole('button', { name: /Satırı Ekle/i });
+    fireEvent.click(submitBtn);
+
+    expect(screen.getByText(/Bu malzeme reçetede zaten mevcut/i)).toBeInTheDocument();
+    expect(handleSave).not.toHaveBeenCalled();
+  });
+
+  it('validates required fields and invalid quantity', () => {
+    const handleSave = vi.fn();
+    const handleClose = vi.fn();
+
+    render(
+      <RecipeItemDrawer
+        isOpen={true}
+        onClose={handleClose}
+        mode="create"
+        ingredientDefs={mockIngredientDefs}
+        ingredients={mockIngredients}
+        onSave={handleSave}
+      />
+    );
+
+    const submitBtn = screen.getByRole('button', { name: /Satırı Ekle/i });
+    fireEvent.click(submitBtn);
+
+    expect(screen.getByText(/Lütfen bir hammadde malzemesi seçin/i)).toBeInTheDocument();
+  });
+});

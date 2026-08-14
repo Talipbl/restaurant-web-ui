@@ -1,49 +1,71 @@
-import React, { useState, useEffect } from 'react';
-import { ChefHat, Plus, Edit, Trash2, Layers, Calculator } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { ChefHat, Plus, Trash2, Power, Layers, PackageCheck, Building2, SquarePen } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
+import { recipeService, type RecipeDto } from '../../api/services/product/recipeService';
+import { productService, type ProductDto } from '../../api/services/product/productService';
 import {
-  recipeService,
-  productService,
-  ingredientService,
-  type RecipeDto,
-  type RecipeItemDto,
-  type ProductDto,
-  type IngredientDto,
-} from '../../api/services';
+  organizationUnitService,
+  type OrganizationUnitLookupDto,
+} from '../../api/services/shared/organizationUnitService';
 import PageHeader from '../../components/common/PageHeader';
 import { StatsGrid, StatCard } from '../../components/common/StatsCard';
-import Modal, { ModalHeader, ModalBody, ModalFooter } from '../../components/common/Modal';
+import StatusBadge from '../../components/common/StatusBadge';
+import FilterBar from '../../components/common/FilterBar';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
+import Toast from '../../components/common/Toast';
+import { parseApiError, type ParsedApiError } from '../../utils/apiErrorHandler';
 
 export const RecipeManagementView: React.FC = () => {
   const { l } = useLocalization();
   const { isGranted } = usePermission();
+  const navigate = useNavigate();
 
   const [recipes, setRecipes] = useState<RecipeDto[]>([]);
   const [products, setProducts] = useState<ProductDto[]>([]);
-  const [ingredients, setIngredients] = useState<IngredientDto[]>([]);
+  const [branches, setBranches] = useState<OrganizationUnitLookupDto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<ParsedApiError | null>(null);
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingRecipe, setEditingRecipe] = useState<RecipeDto | null>(null);
+  // Filters state
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedProductId, setSelectedProductId] = useState('');
-  const [notes, setNotes] = useState('');
-  const [items, setItems] = useState<RecipeItemDto[]>([]);
-  const [submitting, setSubmitting] = useState(false);
+  const [selectedStatus, setSelectedStatus] = useState<string>('');
+  const [selectedBranchId, setSelectedBranchId] = useState('');
+
+  // Toast Notification State
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  // Delete Confirm Dialog State
+  const [recipeToDelete, setRecipeToDelete] = useState<RecipeDto | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const fetchData = async () => {
     setLoading(true);
+    setError(null);
     try {
-      const [recRes, prodRes, ingRes] = await Promise.all([
-        recipeService.getList(),
+      const [recRes, prodRes, ouCtx] = await Promise.all([
+        recipeService.getList({ maxResultCount: 500 }),
         productService.getList({ maxResultCount: 500 }),
-        ingredientService.getList({ maxResultCount: 500 }),
+        organizationUnitService.getContext(true).catch(() => ({ accessibleOrganizationUnits: [] })),
       ]);
-      setRecipes(recRes || []);
-      setProducts(prodRes.items || []);
-      setIngredients(ingRes.items || []);
-    } catch {
+      setRecipes(recRes?.items || (Array.isArray(recRes) ? recRes : []));
+      setProducts(prodRes?.items || (Array.isArray(prodRes) ? prodRes : []));
+
+      let branchList = ouCtx?.accessibleOrganizationUnits || [];
+      if (!branchList.length) {
+        branchList = await organizationUnitService.getAll().catch(() => []);
+      }
+      setBranches(branchList);
+    } catch (err: any) {
       setRecipes([]);
+      const parsed = parseApiError(err, 'Reçete listesi sunucudan alınamadı.');
+      setError(parsed);
+      setToast({
+        message: `${parsed.title}: ${parsed.message}`,
+        type: 'error',
+      });
     } finally {
       setLoading(false);
     }
@@ -53,116 +75,212 @@ export const RecipeManagementView: React.FC = () => {
     fetchData();
   }, []);
 
-  const handleOpenAddModal = () => {
-    setEditingRecipe(null);
-    setSelectedProductId(products[0]?.id || '');
-    setNotes('');
-    setItems([]);
-    setIsModalOpen(true);
-  };
-
-  const handleOpenEditModal = (r: RecipeDto) => {
-    setEditingRecipe(r);
-    setSelectedProductId(r.productId);
-    setNotes(r.notes || '');
-    setItems(r.items || []);
-    setIsModalOpen(true);
-  };
-
-  const handleAddItem = () => {
-    if (ingredients.length === 0) return;
-    const ing = ingredients[0];
-    setItems((prev) => [
-      ...prev,
-      { ingredientId: ing.id, ingredientName: ing.name, quantity: 1, unitCode: ing.baseUnitCode || 'kg' },
-    ]);
-  };
-
-  const handleRemoveItem = (idx: number) => {
-    setItems((prev) => prev.filter((_, i) => i !== idx));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedProductId || items.length === 0) {
-      alert('Lütfen bir ürün seçin ve en az 1 hammadde ekleyin.');
-      return;
-    }
-
-    setSubmitting(true);
+  const handleToggleStatus = async (recipe: RecipeDto) => {
     try {
-      await recipeService.saveRecipe({ productId: selectedProductId, notes, items }, editingRecipe?.id);
-      setIsModalOpen(false);
+      if (recipe.isActive) {
+        await recipeService.deactivate(recipe.id);
+        setToast({
+          message: `"${recipe.outputProductName || recipe.name}" reçetesi pasife alındı.`,
+          type: 'success',
+        });
+      } else {
+        await recipeService.activate(recipe.id);
+        setToast({
+          message: `"${recipe.outputProductName || recipe.name}" reçetesi aktifleştirildi.`,
+          type: 'success',
+        });
+      }
       await fetchData();
     } catch (err: any) {
-      alert(err?.message || 'Reçete kaydedilemedi.');
-    } finally {
-      setSubmitting(false);
+      const parsed = parseApiError(err, 'Reçete durumu değiştirilemedi.');
+      setToast({
+        message: `${parsed.title}: ${parsed.message}`,
+        type: 'error',
+      });
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm(l('AreYouSureToDelete', 'Bu reçeteyi silmek istediğinize emin misiniz?', 'Shared'))) {
-      try {
-        await recipeService.deleteRecipe(id);
-        await fetchData();
-      } catch (err: any) {
-        alert(err?.message || 'Silme başarısız.');
-      }
+  const handleConfirmDelete = async () => {
+    if (!recipeToDelete) return;
+    setIsDeleting(true);
+    try {
+      await recipeService.delete(recipeToDelete.id);
+      setToast({
+        message: `"${recipeToDelete.outputProductName || recipeToDelete.name}" reçetesi başarıyla silindi.`,
+        type: 'success',
+      });
+      setRecipeToDelete(null);
+      await fetchData();
+    } catch (err: any) {
+      const parsed = parseApiError(err, 'Reçete silinirken bir hata oluştu.');
+      setToast({
+        message: `${parsed.title}: ${parsed.message}`,
+        type: 'error',
+      });
+    } finally {
+      setIsDeleting(false);
     }
   };
+
+  // Filtered recipes
+  const filteredRecipes = recipes.filter((r) => {
+    const q = searchQuery.toLowerCase().trim();
+    const matchesSearch =
+      !q ||
+      (r.name && r.name.toLowerCase().includes(q)) ||
+      (r.outputProductName && r.outputProductName.toLowerCase().includes(q)) ||
+      (r.description && r.description.toLowerCase().includes(q));
+
+    const matchesProduct = !selectedProductId || r.outputProductId === selectedProductId;
+
+    const matchesStatus =
+      !selectedStatus ||
+      (selectedStatus === 'active' && r.isActive) ||
+      (selectedStatus === 'passive' && !r.isActive);
+
+    const ouIds = r.organizationUnitIds || [];
+    const matchesBranch =
+      !selectedBranchId ||
+      (selectedBranchId === 'tenant-wide'
+        ? ouIds.length === 0
+        : ouIds.includes(selectedBranchId));
+
+    return matchesSearch && matchesProduct && matchesStatus && matchesBranch;
+  });
 
   const totalRecipes = recipes.length;
-  const totalItemsCount = recipes.reduce((sum, r) => sum + (r.items?.length || 0), 0);
+  const activeRecipes = recipes.filter((r) => r.isActive).length;
+  const branchScopedRecipes = recipes.filter((r) => (r.organizationUnitIds || []).length > 0).length;
 
   const columns: Column<RecipeDto>[] = [
     {
-      key: 'productId',
-      title: l('Product', 'Ürün Adı', 'Product'),
+      key: 'name',
+      title: l('RecipeOrProduct', 'Reçete / Çıktı Ürün', 'Recipe'),
       sortable: true,
-      render: (r) => {
-        const prod = products.find((p) => p.id === r.productId);
-        return <strong className="text-slate-900">{r.productName || prod?.name || r.productId}</strong>;
-      },
+      render: (r) => (
+        <div
+          className="cursor-pointer group"
+          onClick={() => navigate({ to: `/recipes/${r.id}/edit` })}
+        >
+          <div className="flex items-center gap-2">
+            <strong className="text-slate-900 font-semibold group-hover:text-emerald-600 transition-colors">
+              {r.outputProductName || r.name}
+            </strong>
+            <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+              v{r.currentVersionNumber || 1}
+            </span>
+          </div>
+          {r.description && (
+            <div className="text-xs text-slate-500 line-clamp-1 mt-0.5">{r.description}</div>
+          )}
+        </div>
+      ),
     },
     {
-      key: 'items',
-      title: l('IngredientsCount', 'Hammadde Kalem Sayısı', 'Recipe'),
+      key: 'currentVersionNumber',
+      title: l('Version', 'Son Sürüm', 'Recipe'),
+      sortable: true,
       render: (r) => (
-        <span className="text-xs font-semibold px-2.5 py-1 rounded bg-slate-100 text-slate-700 border border-slate-200">
-          {r.items?.length || 0} Malzeme
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+          v{r.currentVersionNumber || 1}
         </span>
       ),
     },
     {
-      key: 'totalCost',
-      title: l('TotalCost', 'Reçete Maliyeti', 'Recipe'),
+      key: 'organizationUnitNames',
+      title: l('BranchScope', 'Şube Kapsamı', 'Recipe'),
+      render: (r) => {
+        if (!r.organizationUnitNames || r.organizationUnitNames.length === 0) {
+          return (
+            <span className="text-xs font-medium px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200">
+              Tüm Şubeler
+            </span>
+          );
+        }
+        return (
+          <div className="flex flex-wrap gap-1">
+            {r.organizationUnitNames.map((name, idx) => (
+              <span
+                key={idx}
+                className="text-xs font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200"
+              >
+                {name}
+              </span>
+            ))}
+          </div>
+        );
+      },
+    },
+    {
+      key: 'portionSize',
+      title: l('Portion', 'Porsiyon', 'Recipe'),
+      sortable: true,
+      render: (r) => (
+        <span className="text-xs font-medium text-slate-700">
+          {r.portionSize} {r.portionUnit || 'Porsiyon'}
+        </span>
+      ),
+    },
+    {
+      key: 'costPerPortion',
+      title: l('CostPerPortion', 'Porsiyon Maliyeti', 'Recipe'),
       sortable: true,
       render: (r) => {
-        const cost =
-          r.totalCost ||
-          (r.items || []).reduce((sum, item) => {
-            const ing = ingredients.find((i) => i.id === item.ingredientId);
-            return sum + (ing ? ing.unitCost * item.quantity : 0);
-          }, 0);
-        return <strong className="text-emerald-600 font-bold">{(cost ?? 0).toFixed(2)} TL</strong>;
+        const cost = r.costPerPortion ?? 0;
+        return typeof cost === 'number' && cost > 0 ? (
+          <strong className="font-bold text-slate-900 font-mono text-sm">
+            {cost.toFixed(2)} {r.currency || 'TL'}
+          </strong>
+        ) : (
+          <span className="text-xs text-slate-400 font-medium">Hesaplanmadı</span>
+        );
       },
+    },
+    {
+      key: 'isActive',
+      title: l('Status', 'Durum', 'Shared'),
+      sortable: true,
+      render: (r) => (
+        <button
+          type="button"
+          disabled={!isGranted('Recipe.Recipes.Update')}
+          onClick={() => handleToggleStatus(r)}
+          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border transition-all cursor-pointer shadow-2xs ${
+            r.isActive
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 active:bg-emerald-200'
+              : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200 active:bg-slate-300'
+          }`}
+          title={r.isActive ? 'Pasife almak için tıklayın' : 'Aktifleştirmek için tıklayın'}
+        >
+          <span className={`w-2 h-2 rounded-full ${r.isActive ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
+          <span>{r.isActive ? 'Aktif' : 'Pasif'}</span>
+        </button>
+      ),
     },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Sayfa Üst Bilgisi */}
+      {/* Toast Bildirimi */}
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
+        />
+      )}
+
+      {/* Sayfa Üst Bilgisi - PageHeader */}
       <PageHeader
         title={l('Recipes', 'Reçete Yönetimi', 'Recipe')}
-        description="Ürün içerikleri, gramajlar ve reçete bazlı otomatik maliyetlendirme."
+        description="Ürün içerikleri, porsiyonlar, hammadde reçeteleri ve otomatik maliyetlendirme."
         icon={ChefHat}
         actions={
           isGranted('Recipe.Recipes.Create') && (
             <button
               type="button"
               className="flex items-center gap-2 px-4.5 py-2.5 rounded-xl font-semibold text-white bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 transition-all shadow-md shadow-emerald-600/20 cursor-pointer"
-              onClick={handleOpenAddModal}
+              onClick={() => navigate({ to: '/recipes/new' })}
             >
               <Plus size={18} />
               <span>{l('AddRecipe', 'Yeni Reçete Ekle', 'Recipe')}</span>
@@ -171,8 +289,8 @@ export const RecipeManagementView: React.FC = () => {
         }
       />
 
-      {/* Özet İstatistik Kartları */}
-      <StatsGrid columns={2}>
+      {/* İstatistik Özet Kartları - StatsGrid */}
+      <StatsGrid columns={3}>
         <StatCard
           title="Toplam Reçete"
           value={totalRecipes}
@@ -181,38 +299,116 @@ export const RecipeManagementView: React.FC = () => {
           iconBgClass="bg-emerald-50"
         />
         <StatCard
-          title="Tanımlı Malzeme Kalemi"
-          value={totalItemsCount}
-          icon={Layers}
+          title="Aktif Reçeteler"
+          value={activeRecipes}
+          icon={PackageCheck}
           iconColor="text-sky-600"
           iconBgClass="bg-sky-50"
         />
+        <StatCard
+          title="Şubeye Özel Reçete"
+          value={branchScopedRecipes}
+          icon={Building2}
+          iconColor="text-indigo-600"
+          iconBgClass="bg-indigo-50"
+        />
       </StatsGrid>
 
-      {/* Veri Tablosu */}
+      {/* Standart Filtre Barı - FilterBar */}
+      <FilterBar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Ürün veya reçete adı ara..."
+        filters={[
+          {
+            key: 'productId',
+            label: 'Tüm Ürünler',
+            value: selectedProductId,
+            options: products.map((p) => ({ label: p.name, value: p.id })),
+            onChange: setSelectedProductId,
+          },
+          {
+            key: 'branchId',
+            label: 'Tüm Şubeler',
+            value: selectedBranchId,
+            options: [
+              { label: 'Tüm Şubeler (Genel)', value: 'tenant-wide' },
+              ...branches.map((b) => ({ label: b.displayName, value: b.id })),
+            ],
+            onChange: setSelectedBranchId,
+          },
+          {
+            key: 'status',
+            label: 'Tüm Durumlar',
+            value: selectedStatus,
+            options: [
+              { label: 'Aktif / Satışta', value: 'active' },
+              { label: 'Pasif', value: 'passive' },
+            ],
+            onChange: setSelectedStatus,
+          },
+        ]}
+        onResetFilters={() => {
+          setSearchQuery('');
+          setSelectedProductId('');
+          setSelectedBranchId('');
+          setSelectedStatus('');
+        }}
+      />
+
+      {/* Veri Tablosu - DataTable */}
       <DataTable
-        data={recipes}
+        data={filteredRecipes}
         columns={columns}
         keyExtractor={(r) => r.id}
         loading={loading}
-        searchPlaceholder="Ürün adı veya reçete notu ara..."
+        error={error}
+        onRetry={fetchData}
+        emptyText="Henüz Reçete Eklenmedi"
+        emptySubtext="Menünüzdeki ürünler için hammadde reçeteleri tanımlayarak maliyet takibi yapabilirsiniz."
+        emptyAction={
+          isGranted('Recipe.Recipes.Create') && (
+            <button
+              type="button"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-white bg-emerald-600 hover:bg-emerald-500 text-xs shadow-xs cursor-pointer transition-colors"
+              onClick={() => navigate({ to: '/recipes/new' })}
+            >
+              <Plus className="w-4 h-4" />
+              <span>İlk Reçeteyi Ekle</span>
+            </button>
+          )
+        }
         actions={(r) => (
           <div className="flex items-center gap-1">
             {isGranted('Recipe.Recipes.Update') && (
               <button
                 type="button"
-                className="btn btn-secondary btn-icon"
-                onClick={() => handleOpenEditModal(r)}
+                className="btn btn-icon btn-secondary text-blue-600 hover:bg-blue-50"
+                onClick={() => navigate({ to: `/recipes/${r.id}/edit` })}
                 title="Düzenle"
               >
-                <Edit size={16} />
+                <SquarePen size={16} />
+              </button>
+            )}
+            {isGranted('Recipe.Recipes.Update') && (
+              <button
+                type="button"
+                className={`btn btn-icon ${
+                  r.isActive
+                    ? 'btn-secondary text-amber-600 hover:bg-amber-50'
+                    : 'btn-secondary text-emerald-600 hover:bg-emerald-50'
+                }`}
+                onClick={() => handleToggleStatus(r)}
+                title={r.isActive ? 'Pasife Al' : 'Aktifleştir'}
+              >
+                <Power size={16} />
               </button>
             )}
             {isGranted('Recipe.Recipes.Delete') && (
               <button
                 type="button"
                 className="btn btn-danger btn-icon"
-                onClick={() => handleDelete(r.id)}
+                onClick={() => setRecipeToDelete(r)}
                 title="Sil"
               >
                 <Trash2 size={16} />
@@ -222,124 +418,25 @@ export const RecipeManagementView: React.FC = () => {
         )}
       />
 
-      {/* Reçete Ekle/Düzenle Modalı */}
-      {isModalOpen && (
-        <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} maxWidthClass="max-w-[640px]">
-          <ModalHeader
-            title={editingRecipe ? 'Reçete Düzenle' : 'Yeni Reçete Ekle'}
-            subtitle="Ürüne bağlı hammadde kalemlerini ve miktar oranlarını tanımlayın."
-            icon={ChefHat}
-            onClose={() => setIsModalOpen(false)}
-          />
-
-          <ModalBody>
-            <form onSubmit={handleSubmit} id="recipe-form" className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Ürün Seçin <span className="text-rose-500">*</span>
-                </label>
-                <select
-                  value={selectedProductId}
-                  onChange={(e) => setSelectedProductId(e.target.value)}
-                  disabled={Boolean(editingRecipe)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500 cursor-pointer"
-                  required
-                >
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Reçete Notları</label>
-                <input
-                  type="text"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Örn: Hazırlık aşamaları, pişirme püf noktaları..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div className="border-t border-slate-200 pt-4 mt-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                    Reçete Malzemeleri
-                  </h4>
-                  <button
-                    type="button"
-                    onClick={handleAddItem}
-                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
-                  >
-                    + Malzeme Ekle
-                  </button>
-                </div>
-
-                {items.length === 0 ? (
-                  <div className="text-center py-6 text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
-                    Henüz reçete malzemesi eklenmedi.
-                  </div>
-                ) : (
-                  items.map((it, idx) => (
-                    <div key={idx} className="grid grid-cols-[2fr_1fr_auto] gap-2 items-center">
-                      <select
-                        value={it.ingredientId}
-                        onChange={(e) => {
-                          const ing = ingredients.find((i) => i.id === e.target.value);
-                          const newItems = [...items];
-                          newItems[idx] = {
-                            ...newItems[idx],
-                            ingredientId: e.target.value,
-                            ingredientName: ing?.name,
-                            unitCode: ing?.baseUnitCode,
-                          };
-                          setItems(newItems);
-                        }}
-                        className="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white text-slate-900 focus:outline-none focus:border-emerald-500"
-                      >
-                        {ingredients.map((ing) => (
-                          <option key={ing.id} value={ing.id}>
-                            {ing.name} ({ing.baseUnitCode})
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        type="number"
-                        step="0.001"
-                        min="0.001"
-                        value={it.quantity}
-                        onChange={(e) => {
-                          const newItems = [...items];
-                          newItems[idx].quantity = Number(e.target.value);
-                          setItems(newItems);
-                        }}
-                        className="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white text-slate-900 focus:outline-none focus:border-emerald-500"
-                      />
-                      <button
-                        type="button"
-                        className="btn btn-danger btn-icon"
-                        onClick={() => handleRemoveItem(idx)}
-                      >
-                        ×
-                      </button>
-                    </div>
-                  ))
-                )}
-              </div>
-            </form>
-          </ModalBody>
-
-          <ModalFooter
-            onCancel={() => setIsModalOpen(false)}
-            onSubmit={handleSubmit}
-            submitting={submitting}
-            submitText={editingRecipe ? 'Değişiklikleri Kaydet' : 'Reçeteyi Kaydet'}
-          />
-        </Modal>
-      )}
+      {/* Silme Onay Modalı - ConfirmDialog */}
+      <ConfirmDialog
+        isOpen={Boolean(recipeToDelete)}
+        onClose={() => setRecipeToDelete(null)}
+        onConfirm={handleConfirmDelete}
+        title="Reçeteyi Sil"
+        message={
+          recipeToDelete ? (
+            <span>
+              <strong>"{recipeToDelete.outputProductName || recipeToDelete.name}"</strong> reçetesini
+              silmek istediğinize emin misiniz? Bu işlem geri alınamaz.
+            </span>
+          ) : undefined
+        }
+        confirmText="Evet, Sil"
+        cancelText="Vazgeç"
+        variant="danger"
+        loading={isDeleting}
+      />
     </div>
   );
 };

@@ -47,13 +47,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
             className="top-header"
             style={{ height: 'auto', minHeight: '64px', padding: '0.75rem 1.25rem' }}
           >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center' }}>
               <Breadcrumbs />
-              <div className="top-header-title">
-                <span style={{ fontSize: '1.05rem', fontWeight: 800 }}>{currentTitle}</span>
-                <span style={{ color: '#CBD5E1', margin: '0 0.25rem' }}>|</span>
-                <span className="top-header-date">{currentDateStr}</span>
-              </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
               <OrganizationUnitSelector variant="navbar" />

@@ -124,6 +124,7 @@ describe('Catalog State Management & Error Handling', () => {
           columns={mockColumns}
           keyExtractor={(item: any) => item.id}
           loading={false}
+          showSearchHeader={true}
         />
       );
 

@@ -22,18 +22,24 @@ vi.mock('../../../context/AbpContext', () => ({
 import Breadcrumbs from '../Breadcrumbs';
 
 describe('Breadcrumbs & Navigation logic', () => {
-  it('correctly resolves breadcrumb items for /products', () => {
+  it('correctly resolves breadcrumb items for /products (no duplicate parent)', () => {
     const items = getBreadcrumbItems('/products');
+    expect(items).toHaveLength(2);
+    expect(items[0].label).toBe('Ana Sayfa');
+    expect(items[1].label).toBe('Ürün - Fiyat Kataloğu');
+  });
+
+  it('correctly resolves nested breadcrumb items for /categories', () => {
+    const items = getBreadcrumbItems('/categories');
     expect(items).toHaveLength(3);
     expect(items[0].label).toBe('Ana Sayfa');
-    expect(items[1].label).toBe('Ürün & Reçete Yönetimi');
-    expect(items[2].label).toBe('Ürün - Fiyat Kataloğu');
+    expect(items[1].label).toBe('Ürün - Fiyat Yönetimi');
+    expect(items[2].label).toBe('Kategori Yönetimi');
   });
 
   it('renders breadcrumbs HTML structure correctly', () => {
     render(<Breadcrumbs />);
     expect(screen.getByText('Ana Sayfa')).toBeInTheDocument();
-    expect(screen.getByText('Ürün & Reçete Yönetimi')).toBeInTheDocument();
     expect(screen.getByText('Ürün - Fiyat Kataloğu')).toBeInTheDocument();
   });
 });

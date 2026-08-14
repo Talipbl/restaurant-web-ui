@@ -8,14 +8,11 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
-  Loader2,
-  PackageX,
   X,
 } from 'lucide-react';
 import { useLocalization } from '../../context/AbpContext';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
-import { Card } from '../ui/card';
 import {
   Table,
   TableHeader,
@@ -45,6 +42,7 @@ export interface DataTableProps<T> {
   loading?: boolean;
   error?: { title?: string; message?: string } | null;
   onRetry?: () => void;
+  showSearchHeader?: boolean;
   searchPlaceholder?: string;
   searchFields?: (keyof T)[];
   initialPageSize?: number;
@@ -63,6 +61,7 @@ export function DataTable<T extends Record<string, any>>({
   loading = false,
   error = null,
   onRetry,
+  showSearchHeader = false,
   searchPlaceholder = 'Ara...',
   searchFields,
   initialPageSize = 10,
@@ -161,41 +160,32 @@ export function DataTable<T extends Record<string, any>>({
 
   return (
     <div className="space-y-4">
-      {/* Search & Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
-        <div className="relative flex-1 min-w-[220px] max-w-[400px]">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
-          <Input
-            type="text"
-            placeholder={searchPlaceholder}
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              setCurrentPage(1);
-            }}
-            className="pl-10 pr-9"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-            >
-              <X className="size-4" />
-            </button>
-          )}
+      {/* Optional Standalone Search & Filter Bar */}
+      {showSearchHeader && (
+        <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
+          <div className="relative flex-1 min-w-[220px] max-w-[400px]">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
+            <Input
+              type="text"
+              placeholder={searchPlaceholder}
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="pl-10 pr-9"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="size-4" />
+              </button>
+            )}
+          </div>
         </div>
-
-        {/* Records Count Indicator */}
-        <div className="text-xs sm:text-sm text-slate-500 font-medium px-1">
-          {totalItems > 0 ? (
-            <span>
-              Toplam <strong className="text-slate-800 font-bold">{totalItems}</strong> kayıttan <strong className="text-slate-800 font-bold">{startRecordIndex}-{endRecordIndex}</strong> arası gösteriliyor
-            </span>
-          ) : (
-            <span>Kayıt bulunamadı</span>
-          )}
-        </div>
-      </div>
+      )}
 
       {/* Table Area */}
       {loading ? (
@@ -282,71 +272,91 @@ export function DataTable<T extends Record<string, any>>({
         </div>
       )}
 
-      {/* Pagination Footer */}
-      {totalPages > 1 && (
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-2 text-sm text-slate-500 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
-          <div className="flex items-center gap-2">
-            <span>Sayfa başına</span>
-            <select
-              value={pageSize}
-              onChange={(e) => {
-                setPageSize(Number(e.target.value));
-                setCurrentPage(1);
-              }}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-            >
-              {pageSizeOptions.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-            <span>kayıt</span>
+      {/* Pagination & Records Info Footer (Altta yer alan bilgi ve sayfalama) */}
+      {!loading && !error && totalItems > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
+          {/* Records Count Indicator & Page Size Selector */}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="text-xs sm:text-sm text-slate-500 font-medium">
+              <span>
+                Toplam <strong className="text-slate-800 font-bold">{totalItems}</strong> kayıttan{' '}
+                <strong className="text-slate-800 font-bold">
+                  {startRecordIndex}-{endRecordIndex}
+                </strong>{' '}
+                arası gösteriliyor
+              </span>
+            </div>
+
+            <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-500 font-medium pl-2 border-l border-slate-200">
+              <span>Sayfa başına</span>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+              >
+                {pageSizeOptions.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+              <span>kayıt</span>
+            </div>
           </div>
 
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="icon"
-              disabled={safeCurrentPage === 1}
-              onClick={() => setCurrentPage(1)}
-              title="İlk Sayfa"
-            >
-              <ChevronsLeft className="size-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              disabled={safeCurrentPage === 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              title="Önceki Sayfa"
-            >
-              <ChevronLeft className="size-4" />
-            </Button>
+          {/* Pagination Navigation Buttons */}
+          {totalPages > 1 && (
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="icon"
+                disabled={safeCurrentPage === 1}
+                onClick={() => setCurrentPage(1)}
+                title="İlk Sayfa"
+                className="h-8 w-8"
+              >
+                <ChevronsLeft className="size-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                disabled={safeCurrentPage === 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                title="Önceki Sayfa"
+                className="h-8 w-8"
+              >
+                <ChevronLeft className="size-4" />
+              </Button>
 
-            <span className="px-3 font-semibold text-slate-700">
-              {safeCurrentPage} / {totalPages}
-            </span>
+              <span className="px-3 text-xs font-semibold text-slate-700">
+                {safeCurrentPage} / {totalPages}
+              </span>
 
-            <Button
-              variant="outline"
-              size="icon"
-              disabled={safeCurrentPage === totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              title="Sonraki Sayfa"
-            >
-              <ChevronRight className="size-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              disabled={safeCurrentPage === totalPages}
-              onClick={() => setCurrentPage(totalPages)}
-              title="Son Sayfa"
-            >
-              <ChevronsRight className="size-4" />
-            </Button>
-          </div>
+              <Button
+                variant="outline"
+                size="icon"
+                disabled={safeCurrentPage === totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                title="Sonraki Sayfa"
+                className="h-8 w-8"
+              >
+                <ChevronRight className="size-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                disabled={safeCurrentPage === totalPages}
+                onClick={() => setCurrentPage(totalPages)}
+                title="Son Sayfa"
+                className="h-8 w-8"
+              >
+                <ChevronsRight className="size-4" />
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>

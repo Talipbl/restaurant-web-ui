@@ -93,7 +93,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
   {
     id: 'product-module',
     nameKey: 'Products',
-    defaultName: 'Ürün & Reçete Yönetimi',
+    defaultName: 'Ürün - Fiyat Yönetimi',
     icon: Package,
     path: '/products',
     subItems: [
@@ -250,7 +250,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     defaultTitle: 'Ürün - Fiyat Kataloğu',
     parentPath: '/products',
     parentTitleKey: 'Products',
-    parentDefaultTitle: 'Ürün & Reçete Yönetimi',
+    parentDefaultTitle: 'Ürün - Fiyat Yönetimi',
     icon: Package,
   },
   '/categories': {
@@ -259,7 +259,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     defaultTitle: 'Kategori Yönetimi',
     parentPath: '/products',
     parentTitleKey: 'Products',
-    parentDefaultTitle: 'Ürün & Reçete Yönetimi',
+    parentDefaultTitle: 'Ürün - Fiyat Yönetimi',
     icon: FileText,
   },
   '/recipes': {
@@ -268,7 +268,25 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     defaultTitle: 'Reçete Yönetimi',
     parentPath: '/products',
     parentTitleKey: 'Products',
-    parentDefaultTitle: 'Ürün & Reçete Yönetimi',
+    parentDefaultTitle: 'Ürün - Fiyat Yönetimi',
+    icon: ChefHat,
+  },
+  '/recipes/new': {
+    path: '/recipes/new',
+    titleKey: 'CreateRecipe',
+    defaultTitle: 'Yeni Reçete Oluştur',
+    parentPath: '/recipes',
+    parentTitleKey: 'Recipes',
+    parentDefaultTitle: 'Reçete Yönetimi',
+    icon: ChefHat,
+  },
+  '/recipes/$recipeId/edit': {
+    path: '/recipes/$recipeId/edit',
+    titleKey: 'EditRecipe',
+    defaultTitle: 'Reçete Düzenle',
+    parentPath: '/recipes',
+    parentTitleKey: 'Recipes',
+    parentDefaultTitle: 'Reçete Yönetimi',
     icon: ChefHat,
   },
   '/ingredients': {
@@ -398,18 +416,29 @@ export function getBreadcrumbItems(
   }
 
   const items: BreadcrumbSegment[] = [rootSegment];
+  const currentLabel = l(meta.titleKey, meta.defaultTitle);
+  const parentLabel = meta.parentTitleKey || meta.parentDefaultTitle
+    ? l(meta.parentTitleKey || '', meta.parentDefaultTitle)
+    : undefined;
 
-  if (meta.parentPath && meta.parentDefaultTitle) {
+  // Only include parent breadcrumb if it exists and is distinct from the current page
+  if (
+    meta.parentPath &&
+    meta.parentDefaultTitle &&
+    meta.parentPath !== meta.path &&
+    parentLabel !== currentLabel
+  ) {
     items.push({
-      label: l(meta.parentTitleKey || '', meta.parentDefaultTitle),
+      label: parentLabel || meta.parentDefaultTitle,
       path: meta.parentPath,
     });
   }
 
   items.push({
-    label: l(meta.titleKey, meta.defaultTitle),
+    label: currentLabel,
     path: meta.path,
   });
 
   return items;
 }
+

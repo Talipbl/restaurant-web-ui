@@ -11,6 +11,8 @@ export { LoadingSkeleton, TableSkeleton, CardSkeleton } from './LoadingSkeleton'
 export { StatusBadge } from './StatusBadge';
 export type { StatusType } from './StatusBadge';
 export { Drawer } from './Drawer';
+export { AdvancedFilterDrawer } from './AdvancedFilterDrawer';
+export type { AdvancedFilterDrawerProps, FilterCategoryOption } from './AdvancedFilterDrawer';
 export { Modal, ModalHeader, ModalBody, ModalFooter } from './Modal';
 export { ConfirmDialog } from './ConfirmDialog';
 export { Toast } from './Toast';

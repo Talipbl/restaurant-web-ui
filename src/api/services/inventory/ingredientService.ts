@@ -5,8 +5,9 @@
 
 import apiClient from '../../apiClient';
 import type { PagedResultDto } from '../shared/pagedResultDto';
+import type { UnitCode } from '../../../constants/units';
 
-export type UnitCode = 'kg' | 'g' | 'lt' | 'ml' | 'pcs' | 'portion' | 'package' | 'can' | 'bottle' | string;
+export type { UnitCode };
 
 export interface IngredientDto {
   id: string;

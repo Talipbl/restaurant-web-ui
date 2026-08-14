@@ -33,6 +33,7 @@ const TableManagementView = React.lazy(() => import('./views/order/TableManageme
 const CategoryManagementView = React.lazy(() => import('./views/product/CategoryManagementView'));
 const ProductManagementView = React.lazy(() => import('./views/product/ProductManagementView'));
 const RecipeManagementView = React.lazy(() => import('./views/product/RecipeManagementView'));
+const RecipeFormView = React.lazy(() => import('./views/product/RecipeFormView'));
 const IngredientManagementView = React.lazy(() => import('./views/inventory/IngredientManagementView'));
 const StockCountView = React.lazy(() => import('./views/inventory/StockCountView'));
 const StockTransactionView = React.lazy(() => import('./views/inventory/StockTransactionView'));
@@ -105,13 +106,8 @@ const ProtectedLayout: React.FC = () => {
         <div className="app-main-wrapper">
           {/* Top Header Bar matching mockup */}
           <header className="top-header" style={{ height: 'auto', minHeight: '64px', padding: '0.75rem 1.25rem' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center' }}>
               <Breadcrumbs />
-              <div className="top-header-title">
-                <span style={{ fontSize: '1.05rem', fontWeight: 800 }}>{currentTitle}</span>
-                <span style={{ color: '#CBD5E1', margin: '0 0.25rem' }}>|</span>
-                <span className="top-header-date">{currentDateStr}</span>
-              </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
               <OrganizationUnitSelector variant="navbar" />
@@ -303,6 +299,21 @@ const recipesRoute = createRoute({
   component: RecipeManagementView,
 });
 
+const recipeNewRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/recipes/new',
+  component: () => <RecipeFormView mode="create" />,
+});
+
+const recipeEditRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/recipes/$recipeId/edit',
+  component: () => {
+    const params = recipeEditRoute.useParams();
+    return <RecipeFormView mode="edit" recipeId={params.recipeId} />;
+  },
+});
+
 const reportsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: '/reports',
@@ -349,6 +360,8 @@ const routeTree = rootRoute.addChildren([
     productionOrdersRoute,
     productsRoute,
     recipesRoute,
+    recipeNewRoute,
+    recipeEditRoute,
     reportsRoute,
     forbiddenRoute,
     settingsRoute,
