@@ -1,564 +1,523 @@
-import React, { useState, useEffect } from 'react';
-import { Package, Plus, Edit, Trash2, Scale, Power, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import {
+  Package,
+  Plus,
+  Edit,
+  Trash2,
+  Scale,
+  Power,
+  AlertTriangle,
+  CheckCircle2,
+  DollarSign,
+  Eye,
+  Building2,
+  Search,
+  RotateCcw,
+  Layers,
+  ArrowUpDown,
+  Filter,
+  ShoppingCart,
+  ChefHat,
+  TrendingDown,
+  RefreshCw,
+} from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
-import { ingredientService, type IngredientDto, type IngredientUnitConversionDto } from '../../api/services';
+import {
+  ingredientService,
+  supplierService,
+  type IngredientDto,
+  type SupplierDto,
+} from '../../api/services';
 import PageHeader from '../../components/common/PageHeader';
 import { StatsGrid, StatCard } from '../../components/common/StatsCard';
 import StatusBadge from '../../components/common/StatusBadge';
-import Modal, { ModalHeader, ModalBody, ModalFooter } from '../../components/common/Modal';
+import Toast from '../../components/common/Toast';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
+import EmptyState from '../../components/common/EmptyState';
+import IngredientDetailDrawer from './components/IngredientDetailDrawer';
+import IngredientRecipeDependencyModal from './components/IngredientRecipeDependencyModal';
+import { parseApiError } from '../../utils/apiErrorHandler';
 
 export const IngredientManagementView: React.FC = () => {
   const { l } = useLocalization();
   const { isGranted } = usePermission();
+  const navigate = useNavigate();
 
   const [ingredients, setIngredients] = useState<IngredientDto[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [suppliers, setSuppliers] = useState<SupplierDto[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingIngredient, setEditingIngredient] = useState<IngredientDto | null>(null);
-  const [name, setName] = useState('');
-  const [code, setCode] = useState('');
-  const [baseUnitCode, setBaseUnitCode] = useState('kg');
-  const [unitCost, setUnitCost] = useState(0);
-  const [reorderPoint, setReorderPoint] = useState(0);
-  const [targetStockLevel, setTargetStockLevel] = useState(0);
-  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<{ title: string; message: string } | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
-  // Unit Conversion Modal States
-  const [conversionIngredient, setConversionIngredient] = useState<IngredientDto | null>(null);
-  const [conversions, setConversions] = useState<IngredientUnitConversionDto[]>([]);
-  const [conversionsLoading, setConversionsLoading] = useState(false);
-  const [fromUnitCode, setFromUnitCode] = useState('g');
-  const [toUnitCode, setToUnitCode] = useState('kg');
-  const [conversionFactor, setConversionFactor] = useState(0.001);
-  const [addingConversion, setAddingConversion] = useState(false);
+  // Server-side filter states
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'passive'>('all');
+  const [stockLevelFilter, setStockLevelFilter] = useState<'all' | 'low'>('all');
+  const [selectedSupplierId, setSelectedSupplierId] = useState('');
+  const [sorting, setSorting] = useState<string>('name');
 
-  const fetchIngredients = async () => {
+  // Detail Drawer state
+  const [isDetailDrawerOpen, setIsDetailDrawerOpen] = useState(false);
+  const [selectedIngredientForDetail, setSelectedIngredientForDetail] = useState<IngredientDto | null>(null);
+
+  // Delete & Dependency Modals
+  const [deletingIngredient, setDeletingIngredient] = useState<IngredientDto | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [dependencyIngredient, setDependencyIngredient] = useState<IngredientDto | null>(null);
+
+  const fetchIngredients = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
-      const res = await ingredientService.getList({ maxResultCount: 500 });
+      const activeParam =
+        statusFilter === 'active' ? true : statusFilter === 'passive' ? false : undefined;
+      const lowStockParam = stockLevelFilter === 'low' ? true : undefined;
+
+      const [res, suppRes] = await Promise.all([
+        ingredientService.getList({
+          filter: searchQuery.trim() || undefined,
+          isActive: activeParam,
+          isBelowReorderPoint: lowStockParam,
+          supplierId: selectedSupplierId || undefined,
+          sorting: sorting || 'name',
+          skipCount: 0,
+          maxResultCount: 250,
+        }),
+        supplierService.getList({ maxResultCount: 200, isActive: true }).catch(() => ({ items: [] })),
+      ]);
+
       setIngredients(res.items || []);
-    } catch {
+      setTotalCount(res.totalCount ?? res.items?.length ?? 0);
+      setSuppliers(suppRes.items || []);
+    } catch (err: any) {
       setIngredients([]);
+      const parsed = parseApiError(err, 'Hammadde listesi sunucudan alınamadı.');
+      setError(parsed);
+      setToast({ message: `${parsed.title}: ${parsed.message}`, type: 'error' });
     } finally {
       setLoading(false);
     }
-  };
+  }, [searchQuery, statusFilter, stockLevelFilter, selectedSupplierId, sorting]);
 
   useEffect(() => {
     fetchIngredients();
-  }, []);
+  }, [fetchIngredients]);
 
-  const handleOpenAddModal = () => {
-    setEditingIngredient(null);
-    setName('');
-    setCode(`ING-${Math.floor(100 + Math.random() * 900)}`);
-    setBaseUnitCode('kg');
-    setUnitCost(0);
-    setReorderPoint(0);
-    setTargetStockLevel(0);
-    setIsModalOpen(true);
+  // Handlers
+  const handleOpenAdd = () => {
+    navigate({ to: '/ingredients/new' });
   };
 
-  const handleOpenEditModal = (ing: IngredientDto) => {
-    setEditingIngredient(ing);
-    setName(ing.name);
-    setCode(ing.code || '');
-    setBaseUnitCode(ing.baseUnitCode || 'kg');
-    setUnitCost(ing.unitCost || 0);
-    setReorderPoint(ing.reorderPoint || 0);
-    setTargetStockLevel(ing.targetStockLevel ?? 0);
-    setIsModalOpen(true);
+  const handleOpenEdit = (ing: IngredientDto) => {
+    navigate({
+      to: '/ingredients/$id/edit',
+      params: { id: ing.id },
+    });
   };
 
-  const handleOpenConversionsModal = async (ing: IngredientDto) => {
-    setConversionIngredient(ing);
-    setConversionsLoading(true);
-    setFromUnitCode('g');
-    setToUnitCode(ing.baseUnitCode || 'kg');
-    setConversionFactor(0.001);
+  const handleOpenDetail = (ing: IngredientDto) => {
+    setSelectedIngredientForDetail(ing);
+    setIsDetailDrawerOpen(true);
+  };
+
+  const handleToggleStatus = async (ing: IngredientDto) => {
     try {
-      const data = await ingredientService.getUnitConversions(ing.id);
-      setConversions(data || []);
-    } catch {
-      setConversions([]);
-    } finally {
-      setConversionsLoading(false);
-    }
-  };
-
-  const handleAddConversion = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!conversionIngredient || conversionFactor <= 0) return;
-    setAddingConversion(true);
-    try {
-      const newConv = await ingredientService.addUnitConversion(conversionIngredient.id, {
-        fromUnitCode,
-        toUnitCode,
-        conversionFactor,
-      });
-      setConversions((prev) => [...prev, newConv]);
-    } catch (err: any) {
-      alert(err?.message || 'Dönüşüm eklenemedi.');
-    } finally {
-      setAddingConversion(false);
-    }
-  };
-
-  const handleToggleConversion = async (convId: string, currentActive: boolean) => {
-    if (!conversionIngredient) return;
-    try {
-      const updated = currentActive
-        ? await ingredientService.deactivateUnitConversion(conversionIngredient.id, convId)
-        : await ingredientService.activateUnitConversion(conversionIngredient.id, convId);
-      setConversions((prev) => prev.map((c) => (c.id === convId ? updated : c)));
-    } catch (err: any) {
-      alert(err?.message || 'Durum değiştirilemedi.');
-    }
-  };
-
-  const handleDeleteConversion = async (convId: string) => {
-    if (!conversionIngredient) return;
-    if (window.confirm('Bu dönüşümü silmek istediğinize emin misiniz?')) {
-      try {
-        await ingredientService.deleteUnitConversion(conversionIngredient.id, convId);
-        setConversions((prev) => prev.filter((c) => c.id !== convId));
-      } catch (err: any) {
-        alert(err?.message || 'Silme başarısız.');
-      }
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || unitCost < 0) return;
-
-    setSubmitting(true);
-    try {
-      if (editingIngredient) {
-        await ingredientService.updateIngredient(editingIngredient.id, {
-          name,
-          unitCost,
-          currency: 'TRY',
-          reorderPoint,
-          targetStockLevel,
-        });
+      if (ing.isActive) {
+        await ingredientService.deactivate(ing.id);
+        setToast({ message: `"${ing.name}" pasif duruma alındı.`, type: 'success' });
       } else {
-        await ingredientService.addIngredient({
-          name,
-          code,
-          baseUnitCode,
-          unitCost,
-          currency: 'TRY',
-          reorderPoint,
-          targetStockLevel,
-        });
+        await ingredientService.activate(ing.id);
+        setToast({ message: `"${ing.name}" aktif duruma getirildi.`, type: 'success' });
       }
-      setIsModalOpen(false);
       await fetchIngredients();
     } catch (err: any) {
-      alert(err?.message || 'İşlem başarısız.');
-    } finally {
-      setSubmitting(false);
+      const parsed = parseApiError(err);
+      setToast({ message: parsed.message, type: 'error' });
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm(l('AreYouSureToDelete', 'Bu hammaddeyi silmek istediğinize emin misiniz?', 'Shared'))) {
-      try {
-        await ingredientService.deleteIngredient(id);
-        await fetchIngredients();
-      } catch (err: any) {
-        alert(err?.message || 'Silme işlemi başarısız.');
+  const handleDeleteRequest = (ing: IngredientDto) => {
+    setDeletingIngredient(ing);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deletingIngredient) return;
+    setIsDeleting(true);
+    try {
+      await ingredientService.deleteIngredient(deletingIngredient.id);
+      setToast({ message: `"${deletingIngredient.name}" başarıyla silindi.`, type: 'success' });
+      setDeletingIngredient(null);
+      await fetchIngredients();
+    } catch (err: any) {
+      const errCode = err?.code || err?.response?.data?.error?.code;
+      const status = err?.status || err?.response?.status;
+      const msg = err?.message || err?.response?.data?.error?.message || '';
+
+      if (
+        status === 400 ||
+        status === 409 ||
+        errCode === 'Ingredient:UsedInRecipe' ||
+        errCode === 'UsedInRecipe' ||
+        msg.toLowerCase().includes('recipe') ||
+        msg.toLowerCase().includes('reçete') ||
+        msg.toLowerCase().includes('constraint') ||
+        msg.toLowerCase().includes('kullanılmaktadır')
+      ) {
+        const itemToWarn = deletingIngredient;
+        setDeletingIngredient(null);
+        setDependencyIngredient(itemToWarn);
+      } else {
+        const parsed = parseApiError(err, 'Hammadde silinirken bir hata oluştu.');
+        setToast({ message: `${parsed.title}: ${parsed.message}`, type: 'error' });
+        setDeletingIngredient(null);
       }
+    } finally {
+      setIsDeleting(false);
     }
   };
 
-  const totalCount = ingredients.length;
-  const lowStockCount = ingredients.filter((i) => i.isBelowReorderPoint || i.currentStock <= i.reorderPoint).length;
-  const sufficientStockCount = totalCount - lowStockCount;
+  // Summary Metrics
+  const lowStockCount = useMemo(
+    () => ingredients.filter((i) => i.isBelowReorderPoint || i.currentStock <= i.reorderPoint).length,
+    [ingredients]
+  );
+  const sufficientStockCount = Math.max(0, totalCount - lowStockCount);
+  const totalInventoryValue = useMemo(
+    () => ingredients.reduce((acc, curr) => acc + (curr.currentStock || 0) * (curr.unitCost || 0), 0),
+    [ingredients]
+  );
 
   const columns: Column<IngredientDto>[] = [
     {
-      key: 'code',
-      title: l('Code', 'Kod', 'Shared'),
-      sortable: true,
-      render: (i) => (
-        <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
-          {i.code || '-'}
-        </span>
-      ),
-    },
-    {
       key: 'name',
-      title: l('Name', 'Hammadde Adı', 'Shared'),
-      sortable: true,
-      render: (i) => <span className="font-bold text-slate-900">{i.name}</span>,
-    },
-    {
-      key: 'baseUnitCode',
-      title: l('Unit', 'Birim', 'Shared'),
+      title: 'Malzeme & Kod',
       sortable: true,
       render: (i) => (
-        <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">
-          {i.baseUnitCode}
-        </span>
+        <div className="cursor-pointer" onClick={() => handleOpenDetail(i)}>
+          <span className="font-bold text-slate-900 hover:text-emerald-600 transition-colors block">
+            {i.name}
+          </span>
+          <div className="flex items-center gap-1.5 mt-0.5">
+            {i.code && (
+              <span className="font-mono text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200 font-semibold">
+                {i.code}
+              </span>
+            )}
+            {i.description && (
+              <span className="text-[11px] text-slate-400 truncate max-w-xs">{i.description}</span>
+            )}
+          </div>
+        </div>
       ),
-    },
-    {
-      key: 'unitCost',
-      title: l('CostPerUnit', 'Birim Maliyet', 'Inventory'),
-      sortable: true,
-      render: (i) => <span className="font-semibold text-slate-900">{(i.unitCost ?? 0).toFixed(2)} TL</span>,
     },
     {
       key: 'currentStock',
-      title: l('CurrentStock', 'Mevcut Stok', 'Inventory'),
+      title: 'Mevcut Stok',
       sortable: true,
       render: (i) => {
-        const isLow = i.isBelowReorderPoint || i.currentStock <= i.reorderPoint;
+        const isLow = Boolean(i.isBelowReorderPoint) || i.currentStock <= i.reorderPoint;
         return (
-          <span className={`font-bold ${isLow ? 'text-rose-600' : 'text-slate-900'}`}>
-            {i.currentStock} {i.baseUnitCode}
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className={`font-extrabold text-sm ${isLow ? 'text-rose-600' : 'text-slate-900'}`}>
+              {i.currentStock} {i.baseUnitCode}
+            </span>
+            {isLow && (
+              <span
+                className="w-2 h-2 rounded-full bg-rose-500 shrink-0 animate-pulse"
+                title="Kritik Limit Altında"
+              />
+            )}
+          </div>
         );
       },
     },
     {
       key: 'reorderPoint',
-      title: l('MinStockLevel', 'Kritik Limit', 'Inventory'),
+      title: 'Kritik / Hedef Stok',
+      sortable: true,
       render: (i) => (
-        <span className="text-xs text-slate-500 font-medium">
-          {i.reorderPoint} {i.baseUnitCode}
+        <div className="text-xs text-slate-600">
+          <span className="font-semibold text-slate-800">{i.reorderPoint}</span>
+          <span className="text-slate-400"> / </span>
+          <span>{i.targetStockLevel ?? '-'} {i.baseUnitCode}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'unitCost',
+      title: 'Birim Maliyet',
+      sortable: true,
+      render: (i) => (
+        <span className="font-bold text-slate-900 text-xs">
+          ₺{(i.unitCost ?? 0).toFixed(2)}
         </span>
       ),
     },
     {
-      key: 'status',
-      title: l('Status', 'Durum', 'Shared'),
+      key: 'totalValue',
+      title: 'Stok Değeri',
       render: (i) => {
-        const isLow = i.isBelowReorderPoint || i.currentStock <= i.reorderPoint;
+        const value = (i.currentStock || 0) * (i.unitCost || 0);
         return (
-          <StatusBadge
-            status={isLow ? 'warning' : 'active'}
-            label={isLow ? 'Düşük Stok' : 'Stok Yeterli'}
-          />
+          <span className="font-extrabold text-slate-900 text-xs">
+            ₺{value.toFixed(2)}
+          </span>
         );
       },
+    },
+    {
+      key: 'unitConversions',
+      title: 'Birimler',
+      render: (i) => {
+        const convCount = i.unitConversions?.length || 0;
+        return (
+          <div className="flex items-center gap-1.5" onClick={() => handleOpenDetail(i)}>
+            <span className="text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+              {i.baseUnitCode}
+            </span>
+            {convCount > 0 && (
+              <span
+                className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 cursor-pointer hover:bg-emerald-100 transition-colors"
+                title={`${convCount} alternatif birim tanımlı`}
+              >
+                +{convCount} dönüşüm
+              </span>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      key: 'isActive',
+      title: 'Durum',
+      sortable: true,
+      render: (i) => (
+        <StatusBadge
+          status={i.isActive ? 'active' : 'passive'}
+          label={i.isActive ? 'Aktif' : 'Pasif'}
+        />
+      ),
     },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Sayfa Üst Bilgisi */}
+      {/* Toast */}
+      {toast && (
+        <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />
+      )}
+
+      {/* Page Header */}
       <PageHeader
-        title={l('Ingredients', 'Hammadde Yönetimi', 'Inventory')}
-        description="Stok kalemleri, birim maliyetleri ve dönüşüm oranları."
+        title={l('Ingredients', 'Hammadde & Malzeme Yönetimi', 'Inventory')}
+        description="Şube envanteri, birim maliyetler, stok değerleri ve tenant-geneli birim dönüşümleri."
         icon={Package}
         actions={
-          isGranted('Inventory.Ingredients.Create') && (
-            <button
-              type="button"
-              className="flex items-center gap-2 px-4.5 py-2.5 rounded-xl font-semibold text-white bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 transition-all shadow-md shadow-emerald-600/20 cursor-pointer"
-              onClick={handleOpenAddModal}
-            >
-              <Plus size={18} />
-              <span>{l('AddIngredient', 'Yeni Hammadde Ekle', 'Inventory')}</span>
-            </button>
-          )
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={handleOpenAdd}
+          >
+            <Plus size={16} />
+            <span>Yeni Hammadde Ekle</span>
+          </button>
         }
       />
 
-      {/* Özet İstatistik Kartları */}
-      <StatsGrid columns={3}>
+      {/* Summary Stat Cards */}
+      <StatsGrid>
         <StatCard
           title="Toplam Hammadde"
           value={totalCount}
+          subtitle="Kayıtlı aktif hammadde"
           icon={Package}
-          iconColor="text-emerald-600"
-          iconBgClass="bg-emerald-50"
+          color="blue"
         />
         <StatCard
-          title="Stok Yeterli Kalemler"
-          value={sufficientStockCount}
-          icon={CheckCircle2}
-          iconColor="text-sky-600"
-          iconBgClass="bg-sky-50"
-        />
-        <StatCard
-          title="Kritik / Düşük Stok"
+          title="Kritik Stok Uyarısı"
           value={lowStockCount}
-          icon={AlertTriangle}
-          iconColor="text-amber-600"
-          iconBgClass="bg-amber-50"
+          subtitle="Yeniden sipariş altında"
+          icon={TrendingDown}
+          color="amber"
+        />
+        <StatCard
+          title="Yeterli Seviyede"
+          value={sufficientStockCount}
+          subtitle="Güvenli stok seviyesi"
+          icon={CheckCircle2}
+          color="green"
+        />
+        <StatCard
+          title="Toplam Envanter Değeri"
+          value={`₺${totalInventoryValue.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          subtitle="Mevcut stok x maliyet"
+          icon={DollarSign}
+          color="purple"
         />
       </StatsGrid>
 
-      {/* Veri Tablosu */}
+      {/* Filter Bar */}
+      <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+          {/* 1. Search */}
+          <div className="relative">
+            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Hammadde adı veya kodu ile ara..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+            />
+          </div>
+
+          {/* 2. Status Filter */}
+          <select
+            className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as any)}
+          >
+            <option value="all">Tüm Durumlar (Aktif & Pasif)</option>
+            <option value="active">Yalnızca Aktif Malzemeler</option>
+            <option value="passive">Yalnızca Pasif Malzemeler</option>
+          </select>
+
+          {/* 3. Stock Level Filter */}
+          <select
+            className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer"
+            value={stockLevelFilter}
+            onChange={(e) => setStockLevelFilter(e.target.value as any)}
+          >
+            <option value="all">Tüm Stok Seviyeleri</option>
+            <option value="low">Kritik Stok (Yeniden Sipariş Noktası Altı)</option>
+          </select>
+
+          {/* 4. Supplier Filter */}
+          <select
+            className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer"
+            value={selectedSupplierId}
+            onChange={(e) => setSelectedSupplierId(e.target.value)}
+          >
+            <option value="">Tüm Tedarikçiler</option>
+            {suppliers.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Error Retry Banner */}
+      {error && (
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between gap-4 shadow-2xs">
+          <div className="flex items-center gap-2.5">
+            <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
+            <div>
+              <span className="font-bold block">{error.title}</span>
+              <p className="text-rose-700 text-[11px] font-normal">{error.message}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-danger text-xs"
+            onClick={fetchIngredients}
+          >
+            <RefreshCw size={13} />
+            <span>Tekrar Dene</span>
+          </button>
+        </div>
+      )}
+
+      {/* Data Table */}
       <DataTable
         data={ingredients}
         columns={columns}
         keyExtractor={(i) => i.id}
         loading={loading}
-        searchPlaceholder="Hammadde adı veya kod ara..."
+        emptyText="Henüz hammadde kaydı bulunmuyor."
+        emptySubtext="Yeni bir hammadde tanımlayarak envanter ve reçete yönetimini başlatabilirsiniz."
         actions={(i) => (
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               className="btn btn-secondary btn-icon"
-              onClick={() => handleOpenConversionsModal(i)}
-              title="Birim Dönüşümleri"
+              title="Detay & Birim Dönüşümleri"
+              onClick={() => handleOpenDetail(i)}
             >
-              <Scale size={16} />
+              <Eye size={15} />
             </button>
-            {isGranted('Inventory.Ingredients.Update') && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-icon"
-                onClick={() => handleOpenEditModal(i)}
-                title="Düzenle"
-              >
-                <Edit size={16} />
-              </button>
-            )}
-            {isGranted('Inventory.Ingredients.Delete') && (
-              <button
-                type="button"
-                className="btn btn-danger btn-icon"
-                onClick={() => handleDelete(i.id)}
-                title="Sil"
-              >
-                <Trash2 size={16} />
-              </button>
-            )}
+
+            <button
+              type="button"
+              className="btn btn-secondary btn-icon"
+              title="Malzemeyi Düzenle"
+              onClick={() => handleOpenEdit(i)}
+            >
+              <Edit size={15} />
+            </button>
+
+            <button
+              type="button"
+              className={`btn btn-icon ${
+                i.isActive ? 'btn-secondary text-amber-600 hover:text-amber-700' : 'btn-secondary text-emerald-600 hover:text-emerald-700'
+              }`}
+              title={i.isActive ? 'Pasife Al' : 'Aktifleştir'}
+              onClick={() => handleToggleStatus(i)}
+            >
+              <Power size={15} />
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-danger btn-icon"
+              title="Hammaddeyi Sil"
+              onClick={() => handleDeleteRequest(i)}
+            >
+              <Trash2 size={15} />
+            </button>
           </div>
         )}
       />
 
-      {/* Hammadde Ekle / Düzenle Modalı - Modal */}
-      {isModalOpen && (
-        <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} maxWidthClass="max-w-[540px]">
-          <ModalHeader
-            title={editingIngredient ? 'Hammadde Düzenle' : 'Yeni Hammadde Ekle'}
-            subtitle="Stok takibi yapılacak hammadde kalem detaylarını girin."
-            icon={Package}
-            onClose={() => setIsModalOpen(false)}
-          />
+      {/* Salt-Okunur Detay & Birim Dönüşümleri Çekmecesi */}
+      <IngredientDetailDrawer
+        isOpen={isDetailDrawerOpen}
+        onClose={() => {
+          setIsDetailDrawerOpen(false);
+          setSelectedIngredientForDetail(null);
+        }}
+        ingredient={selectedIngredientForDetail}
+        onEdit={(ing) => {
+          setIsDetailDrawerOpen(false);
+          handleOpenEdit(ing);
+        }}
+        onToggleStatus={handleToggleStatus}
+        onRefreshList={fetchIngredients}
+      />
 
-          <ModalBody>
-            <form onSubmit={handleSubmit} id="ingredient-form" className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Hammadde Adı <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Örn: Un (Baklavalık)"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500 transition-all"
-                  required
-                />
-              </div>
+      {/* Silme Onay Diyaloğu */}
+      <ConfirmDialog
+        isOpen={Boolean(deletingIngredient)}
+        title="Hammaddeyi Sil"
+        message={`"${deletingIngredient?.name}" hammadde kaydını silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`}
+        confirmText="Hammaddeyi Sil"
+        cancelText="Vazgeç"
+        type="danger"
+        isLoading={isDeleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeletingIngredient(null)}
+      />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Stok Kodu</label>
-                  <input
-                    type="text"
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    disabled={Boolean(editingIngredient)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 font-mono text-sm uppercase focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Temel Birim <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    value={baseUnitCode}
-                    onChange={(e) => setBaseUnitCode(e.target.value)}
-                    disabled={Boolean(editingIngredient)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500 cursor-pointer"
-                  >
-                    <option value="kg">kg (Kilogram)</option>
-                    <option value="g">g (Gram)</option>
-                    <option value="litre">litre (Litre)</option>
-                    <option value="ml">ml (Mililitre)</option>
-                    <option value="adet">adet (Adet)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Birim Maliyet (TL) <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={unitCost}
-                    onChange={(e) => setUnitCost(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Kritik Stok Limiti <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    step="0.001"
-                    min="0"
-                    value={reorderPoint}
-                    onChange={(e) => setReorderPoint(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500"
-                    required
-                  />
-                </div>
-              </div>
-            </form>
-          </ModalBody>
-
-          <ModalFooter
-            onCancel={() => setIsModalOpen(false)}
-            onSubmit={handleSubmit}
-            submitting={submitting}
-            submitText={editingIngredient ? 'Değişiklikleri Kaydet' : 'Hammaddeyi Kaydet'}
-          />
-        </Modal>
-      )}
-
-      {/* Birim Dönüşümleri Modalı - Modal */}
-      {conversionIngredient && (
-        <Modal
-          isOpen={Boolean(conversionIngredient)}
-          onClose={() => setConversionIngredient(null)}
-          maxWidthClass="max-w-[600px]"
-        >
-          <ModalHeader
-            title={`${conversionIngredient.name} - Birim Dönüşümleri`}
-            subtitle="Farklı birimler arası çarpan oranlarını yapılandırın."
-            icon={Scale}
-            onClose={() => setConversionIngredient(null)}
-          />
-
-          <ModalBody>
-            <div className="space-y-4">
-              <form
-                onSubmit={handleAddConversion}
-                className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3"
-              >
-                <div className="text-xs font-bold text-slate-900">Yeni Dönüşüm Ekle</div>
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Kaynak Birim</label>
-                    <input
-                      type="text"
-                      value={fromUnitCode}
-                      onChange={(e) => setFromUnitCode(e.target.value)}
-                      placeholder="Örn: g"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:border-emerald-500"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Hedef Birim</label>
-                    <input
-                      type="text"
-                      value={toUnitCode}
-                      onChange={(e) => setToUnitCode(e.target.value)}
-                      placeholder="Örn: kg"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:border-emerald-500"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Çarpan</label>
-                    <input
-                      type="number"
-                      step="0.0001"
-                      value={conversionFactor}
-                      onChange={(e) => setConversionFactor(Number(e.target.value))}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:border-emerald-500"
-                      required
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={addingConversion}
-                    className="w-full px-3 py-2 rounded-lg bg-emerald-600 text-white font-semibold text-xs hover:bg-emerald-500 transition-colors shadow-xs"
-                  >
-                    Ekle
-                  </button>
-                </div>
-              </form>
-
-              {conversionsLoading ? (
-                <div className="text-center py-6 text-slate-500 text-sm">Dönüşümler yükleniyor...</div>
-              ) : conversions.length === 0 ? (
-                <div className="text-center py-6 text-slate-500 text-sm">
-                  Henüz birim dönüşümü eklenmemiş.
-                </div>
-              ) : (
-                <div className="border border-slate-200 rounded-xl overflow-hidden">
-                  <table className="w-full text-left text-xs text-slate-900 border-collapse">
-                    <thead>
-                      <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider">
-                        <th className="p-3">Kaynak</th>
-                        <th className="p-3">Çarpan</th>
-                        <th className="p-3">Hedef</th>
-                        <th className="p-3">Durum</th>
-                        <th className="p-3 text-right">İşlemler</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200">
-                      {conversions.map((conv, idx) => (
-                        <tr key={conv.id || conv.unitCode || idx}>
-                          <td className="p-3 font-semibold">1 {conv.fromUnitCode || conv.unitCode}</td>
-                          <td className="p-3">= {conv.conversionFactor}</td>
-                          <td className="p-3 font-semibold">{conv.toUnitCode || 'Birim'}</td>
-                          <td className="p-3">
-                            <StatusBadge status={conv.isActive ? 'active' : 'passive'} size="sm" />
-                          </td>
-                          <td className="p-3 text-right">
-                            <div className="flex items-center justify-end gap-1">
-                              <button
-                                type="button"
-                                className="btn btn-secondary btn-icon"
-                                onClick={() => handleToggleConversion(conv.id || '', Boolean(conv.isActive))}
-                              >
-                                <Power size={14} />
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-danger btn-icon"
-                                onClick={() => handleDeleteConversion(conv.id || '')}
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          </ModalBody>
-
-          <ModalFooter
-            onCancel={() => setConversionIngredient(null)}
-            cancelText="Kapat"
-            noteText="Birim dönüşümleri reçete maliyet hesaplamalarında otomatik kullanılır."
-          />
-        </Modal>
-      )}
+      {/* Reçete Bağımlılık Uyarısı */}
+      <IngredientRecipeDependencyModal
+        isOpen={Boolean(dependencyIngredient)}
+        onClose={() => setDependencyIngredient(null)}
+        ingredientName={dependencyIngredient?.name || ''}
+      />
     </div>
   );
 };

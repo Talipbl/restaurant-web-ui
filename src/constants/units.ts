@@ -35,6 +35,12 @@ export const UNIT_OPTIONS: UnitOption[] = [
   { value: 'Tabak', label: 'Tabak', category: 'custom' },
 ];
 
+export const UNITS = UNIT_OPTIONS.map((u) => ({
+  code: u.value,
+  name: u.label,
+  category: u.category,
+}));
+
 export function getUnitLabel(unitCode?: string): string {
   if (!unitCode) return '';
   const found = UNIT_OPTIONS.find((u) => u.value.toLowerCase() === unitCode.toLowerCase());

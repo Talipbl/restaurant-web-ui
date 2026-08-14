@@ -35,6 +35,9 @@ const ProductManagementView = React.lazy(() => import('./views/product/ProductMa
 const RecipeManagementView = React.lazy(() => import('./views/product/RecipeManagementView'));
 const RecipeFormView = React.lazy(() => import('./views/product/RecipeFormView'));
 const IngredientManagementView = React.lazy(() => import('./views/inventory/IngredientManagementView'));
+const IngredientFormView = React.lazy(() => import('./views/inventory/IngredientFormView'));
+const LowStockRiskView = React.lazy(() => import('./views/inventory/LowStockRiskView'));
+const ExpiringBatchesView = React.lazy(() => import('./views/inventory/ExpiringBatchesView'));
 const StockCountView = React.lazy(() => import('./views/inventory/StockCountView'));
 const StockTransactionView = React.lazy(() => import('./views/inventory/StockTransactionView'));
 const ProductionOrderView = React.lazy(() => import('./views/inventory/ProductionOrderView'));
@@ -239,6 +242,30 @@ const ingredientsRoute = createRoute({
   component: IngredientManagementView,
 });
 
+const ingredientNewRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/ingredients/new',
+  component: IngredientFormView,
+});
+
+const ingredientEditRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/ingredients/$id/edit',
+  component: IngredientFormView,
+});
+
+const lowStockRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/low-stock',
+  component: LowStockRiskView,
+});
+
+const expiringBatchesRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/expiring-batches',
+  component: ExpiringBatchesView,
+});
+
 const suppliersRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: '/suppliers',
@@ -350,6 +377,10 @@ const routeTree = rootRoute.addChildren([
     tablesRoute,
     categoriesRoute,
     ingredientsRoute,
+    ingredientNewRoute,
+    ingredientEditRoute,
+    lowStockRoute,
+    expiringBatchesRoute,
     suppliersRoute,
     supplierPricingRoute,
     orderSuggestionsRoute,

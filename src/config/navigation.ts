@@ -19,6 +19,8 @@ import {
   DollarSign,
   Lightbulb,
   ShoppingBag,
+  AlertTriangle,
+  CalendarDays,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -129,6 +131,18 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         path: '/ingredients',
         nameKey: 'Ingredients',
         defaultName: 'Stok Takibi',
+      },
+      {
+        id: 'low-stock',
+        path: '/low-stock',
+        nameKey: 'LowStock',
+        defaultName: 'Düşük Stok & Risk Yönetimi',
+      },
+      {
+        id: 'expiring-batches',
+        path: '/expiring-batches',
+        nameKey: 'ExpiringBatches',
+        defaultName: 'SKT & Parti Takibi',
       },
       {
         id: 'stock-transactions',
@@ -297,6 +311,24 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     parentTitleKey: 'Ingredients',
     parentDefaultTitle: 'Stok & Envanter Takibi',
     icon: Boxes,
+  },
+  '/low-stock': {
+    path: '/low-stock',
+    titleKey: 'LowStock',
+    defaultTitle: 'Düşük Stok & Risk Yönetimi',
+    parentPath: '/ingredients',
+    parentTitleKey: 'Ingredients',
+    parentDefaultTitle: 'Stok & Envanter Takibi',
+    icon: AlertTriangle,
+  },
+  '/expiring-batches': {
+    path: '/expiring-batches',
+    titleKey: 'ExpiringBatches',
+    defaultTitle: 'SKT & Parti Takibi',
+    parentPath: '/ingredients',
+    parentTitleKey: 'Ingredients',
+    parentDefaultTitle: 'Stok & Envanter Takibi',
+    icon: CalendarDays,
   },
   '/stock-transactions': {
     path: '/stock-transactions',

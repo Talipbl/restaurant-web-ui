@@ -14,21 +14,66 @@ export interface IngredientDto {
   name: string;
   code?: string;
   description?: string;
-  baseUnitCode: UnitCode;
+  baseUnitCode: UnitCode | string;
   unitCost: number;
   currency: string;
   currentStock: number;
   reorderPoint: number;
-  targetStockLevel: number;
+  targetStockLevel?: number;
   isBelowReorderPoint?: boolean;
   totalValue?: number;
   preferredSupplierId?: string;
   preferredSupplierName?: string;
   leadTimeDays?: number;
-  wastePercentage: number;
+  wastePercentage?: number;
   isActive: boolean;
   ingredientDefinitionId?: string;
   unitConversions?: IngredientUnitConversionDto[];
+  allergens?: string[];
+  calories?: number;
+  protein?: number;
+  carbohydrates?: number;
+  fat?: number;
+  organizationUnitIds?: string[];
+  organizationUnitNames?: string[];
+}
+
+export interface LowStockIngredientDto {
+  id: string;
+  ingredientId?: string;
+  name: string;
+  code?: string;
+  baseUnitCode: string;
+  currentStock: number;
+  reorderPoint: number;
+  targetStockLevel?: number;
+  suggestedOrderQuantity: number;
+  unitCost?: number;
+  currency?: string;
+  preferredSupplierId?: string;
+  preferredSupplierName?: string;
+  leadTimeDays?: number;
+  riskLevel?: 'critical' | 'high' | 'medium' | 'low' | string;
+  stockDeficit?: number;
+  deficitCost?: number;
+}
+
+export interface ExpiringBatchDto {
+  id: string;
+  batchNumber: string;
+  ingredientId: string;
+  ingredientName: string;
+  ingredientCode?: string;
+  baseUnitCode: string;
+  expirationDate: string;
+  daysRemaining: number;
+  quantity: number;
+  unitCost?: number;
+  totalCost?: number;
+  status?: 'expired' | 'critical' | 'warning' | 'normal' | string;
+  suggestedAction?: string;
+  supplierName?: string;
+  receivedDate?: string;
 }
 
 export interface IngredientLookupDto {
@@ -36,7 +81,7 @@ export interface IngredientLookupDto {
   ingredientDefinitionId: string;
   name: string;
   code?: string;
-  baseUnitCode: UnitCode;
+  baseUnitCode: UnitCode | string;
   unitCost: number;
 }
 
@@ -53,7 +98,7 @@ export interface CreateIngredientDto {
   name: string;
   code?: string;
   description?: string;
-  baseUnitCode: UnitCode;
+  baseUnitCode: UnitCode | string;
   unitCost: number;
   currency?: string;
   reorderPoint?: number;
@@ -61,6 +106,12 @@ export interface CreateIngredientDto {
   preferredSupplierId?: string;
   leadTimeDays?: number;
   wastePercentage?: number;
+  allergens?: string[];
+  calories?: number;
+  protein?: number;
+  carbohydrates?: number;
+  fat?: number;
+  organizationUnitIds?: string[];
 }
 
 export interface UpdateIngredientDto {
@@ -73,6 +124,12 @@ export interface UpdateIngredientDto {
   preferredSupplierId?: string;
   leadTimeDays?: number;
   wastePercentage?: number;
+  allergens?: string[];
+  calories?: number;
+  protein?: number;
+  carbohydrates?: number;
+  fat?: number;
+  organizationUnitIds?: string[];
 }
 
 export interface IngredientUnitConversionDto {
@@ -89,15 +146,34 @@ export interface IngredientUnitConversionDto {
 }
 
 export interface CreateIngredientUnitConversionDto {
-  fromUnitCode: UnitCode;
-  toUnitCode: UnitCode;
+  fromUnitCode: string;
+  toUnitCode: string;
   conversionFactor: number;
+  isForPurchase?: boolean;
+  isForRecipe?: boolean;
 }
 
 export interface GetIngredientListInput {
   filter?: string;
   isActive?: boolean;
   isBelowReorderPoint?: boolean;
+  supplierId?: string;
+  sorting?: string;
+  skipCount?: number;
+  maxResultCount?: number;
+}
+
+export interface GetLowStockInput {
+  filter?: string;
+  supplierId?: string;
+  sorting?: string;
+  skipCount?: number;
+  maxResultCount?: number;
+}
+
+export interface GetExpiringBatchesInput {
+  withinDays?: number;
+  filter?: string;
   sorting?: string;
   skipCount?: number;
   maxResultCount?: number;
@@ -112,6 +188,7 @@ export const ingredientService = {
         filter: input?.filter,
         isActive: input?.isActive,
         isBelowReorderPoint: input?.isBelowReorderPoint,
+        supplierId: input?.supplierId,
         sorting: input?.sorting ?? 'name',
         skipCount: input?.skipCount ?? 0,
         maxResultCount: input?.maxResultCount ?? 200,
@@ -122,6 +199,38 @@ export const ingredientService = {
 
   async getIngredients(input?: GetIngredientListInput): Promise<PagedResultDto<IngredientDto>> {
     return this.getList(input);
+  },
+
+  async getLowStock(input?: GetLowStockInput): Promise<PagedResultDto<LowStockIngredientDto>> {
+    const { data } = await apiClient.get<any>(`${ENDPOINT}/low-stock`, {
+      params: {
+        filter: input?.filter,
+        supplierId: input?.supplierId,
+        sorting: input?.sorting,
+        skipCount: input?.skipCount ?? 0,
+        maxResultCount: input?.maxResultCount ?? 200,
+      },
+    });
+    if (Array.isArray(data)) {
+      return { totalCount: data.length, items: data };
+    }
+    return data || { totalCount: 0, items: [] };
+  },
+
+  async getExpiringBatches(input?: GetExpiringBatchesInput): Promise<PagedResultDto<ExpiringBatchDto>> {
+    const { data } = await apiClient.get<any>(`${ENDPOINT}/expiring-batches`, {
+      params: {
+        withinDays: input?.withinDays ?? 30,
+        filter: input?.filter,
+        sorting: input?.sorting,
+        skipCount: input?.skipCount ?? 0,
+        maxResultCount: input?.maxResultCount ?? 200,
+      },
+    });
+    if (Array.isArray(data)) {
+      return { totalCount: data.length, items: data };
+    }
+    return data || { totalCount: 0, items: [] };
   },
 
   async get(id: string): Promise<IngredientDto> {
@@ -155,6 +264,16 @@ export const ingredientService = {
     return this.delete(id);
   },
 
+  async activate(id: string): Promise<IngredientDto> {
+    const { data } = await apiClient.post<IngredientDto>(`${ENDPOINT}/${id}/activate`);
+    return data;
+  },
+
+  async deactivate(id: string): Promise<IngredientDto> {
+    const { data } = await apiClient.post<IngredientDto>(`${ENDPOINT}/${id}/deactivate`);
+    return data;
+  },
+
   async getUnitConversions(ingredientId: string): Promise<IngredientUnitConversionDto[]> {
     const { data } = await apiClient.get<IngredientUnitConversionDto[]>(`${ENDPOINT}/${ingredientId}/unit-conversions`);
     return data;
@@ -165,8 +284,8 @@ export const ingredientService = {
     return data;
   },
 
-  async deleteUnitConversion(ingredientId: string, conversionId: string): Promise<void> {
-    await apiClient.delete(`${ENDPOINT}/${ingredientId}/unit-conversions/${conversionId}`);
+  async deleteUnitConversion(ingredientId: string, conversionIdOrUnitCode: string): Promise<void> {
+    await apiClient.delete(`${ENDPOINT}/${ingredientId}/unit-conversions/${conversionIdOrUnitCode}`);
   },
 
   async activateUnitConversion(ingredientId: string, conversionId: string): Promise<IngredientUnitConversionDto> {
@@ -179,7 +298,12 @@ export const ingredientService = {
     return data;
   },
 
-  async getIngredientDefinitions() : Promise<IngredientDto[]> {
+  async getLookup(): Promise<IngredientLookupDto[]> {
+    const { data } = await apiClient.get<IngredientLookupDto[]>(`${ENDPOINT}/lookup`);
+    return data;
+  },
+
+  async getIngredientDefinitions(): Promise<IngredientDto[]> {
     const { data } = await apiClient.get<IngredientDto[]>(`${ENDPOINT}/lookup`);
     return data;
   },
