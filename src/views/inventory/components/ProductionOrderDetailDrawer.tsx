@@ -15,6 +15,7 @@ import {
 import Drawer from '../../../components/common/Drawer';
 import {
   productionOrderService,
+  getProductionOrderNumber,
   type ProductionOrderDto,
 } from '../../../api/services';
 import { parseApiError } from '../../../utils/apiErrorHandler';
@@ -60,6 +61,18 @@ export const ProductionOrderDetailDrawer: React.FC<ProductionOrderDetailDrawerPr
 
   if (!isOpen || !productionOrderId) return null;
 
+  const orderNumberDisplay = getProductionOrderNumber(order);
+  const targetQuantity = Number(order?.targetQuantity) || 0;
+  const actualQuantity = Number(order?.actualQuantity) || 0;
+  const variance =
+    order?.yieldVariance !== undefined
+      ? Number(order.yieldVariance)
+      : targetQuantity - actualQuantity;
+  const totalCost = Number(order?.totalCost) || 0;
+  const unitCost = Number(order?.unitCost) || 0;
+  const dateStr =
+    order?.productionDate || order?.creationTime || (order as any)?.date;
+
   const footer = (
     <div className="flex items-center justify-end w-full">
       <button type="button" onClick={onClose} className="btn btn-secondary text-xs">
@@ -72,7 +85,7 @@ export const ProductionOrderDetailDrawer: React.FC<ProductionOrderDetailDrawerPr
     <Drawer
       isOpen={isOpen}
       onClose={onClose}
-      title={order?.orderNumber || 'Üretim Belgesi'}
+      title={orderNumberDisplay !== '-' ? orderNumberDisplay : 'Üretim Belgesi'}
       subtitle={`Reçete: ${order?.recipeName || '—'}`}
       icon={Utensils}
       placement="right"
@@ -98,21 +111,21 @@ export const ProductionOrderDetailDrawer: React.FC<ProductionOrderDetailDrawerPr
             <div>
               <span className="text-slate-400 block text-[11px]">Üretim No:</span>
               <strong className="text-slate-900 font-bold font-mono block mt-0.5">
-                {order.orderNumber}
+                {orderNumberDisplay}
               </strong>
             </div>
 
             <div>
               <span className="text-slate-400 block text-[11px]">Reçete:</span>
               <strong className="text-slate-900 font-bold block truncate mt-0.5">
-                {order.recipeName}
+                {order.recipeName || '-'}
               </strong>
             </div>
 
             <div>
               <span className="text-slate-400 block text-[11px]">Üretim Tarihi:</span>
               <strong className="text-slate-800 font-semibold block mt-0.5">
-                {new Date(order.productionDate || order.creationTime).toLocaleDateString('tr-TR')}
+                {dateStr ? new Date(dateStr).toLocaleDateString('tr-TR') : '-'}
               </strong>
             </div>
 
@@ -133,113 +146,116 @@ export const ProductionOrderDetailDrawer: React.FC<ProductionOrderDetailDrawerPr
           </div>
 
           {/* 2. Output & Yield Variance Summary Card */}
-          <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3.5">
-            <span className="text-xs font-bold text-slate-800 uppercase tracking-wider block">
-              Üretim Çıktısı ve Verim Özeti
-            </span>
+          <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-950 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-emerald-900 uppercase tracking-wider">
+                Üretilen Çıktı Mamulü
+              </span>
+              {variance === 0 ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-xs">
+                  <CheckCircle2 size={12} />
+                  <span>%100 Hedefe Uygun</span>
+                </span>
+              ) : variance < 0 ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-700 text-white shadow-xs">
+                  <TrendingUp size={12} />
+                  <span>+{-variance} {order.outputUnitCode} Hedef Üstü Üretim</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-600 text-white shadow-xs">
+                  <TrendingDown size={12} />
+                  <span>-{variance} {order.outputUnitCode} Fire / Eksik Üretim</span>
+                </span>
+              )}
+            </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <span className="text-[11px] text-slate-400 block">Üretilen Çıktı:</span>
-                <strong className="text-xs font-bold text-slate-900 block truncate mt-0.5">
-                  {order.outputIngredientName}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs pt-1">
+              <div>
+                <span className="text-emerald-700 block text-[11px]">Çıktı Malzemesi:</span>
+                <strong className="text-emerald-950 font-bold block text-sm mt-0.5 truncate">
+                  {order.outputIngredientName || '-'}
                 </strong>
-                <span className="text-[10px] text-slate-500 font-mono block">
-                  Birim: {order.outputUnitCode}
-                </span>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <span className="text-[11px] text-slate-400 block">Hedef / Fiili Miktar:</span>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className="text-slate-500 text-xs">{order.targetQuantity}</span>
-                  <span className="text-slate-300">→</span>
-                  <strong className="text-sm font-black text-emerald-700">
-                    {order.actualQuantity} {order.outputUnitCode}
-                  </strong>
-                </div>
-              </div>
-
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <span className="text-[11px] text-slate-400 block">Verim Farkı:</span>
-                <span
-                  className={`inline-block font-mono font-bold px-2 py-0.5 rounded-md text-xs mt-0.5 ${
-                    order.yieldVariance === 0
-                      ? 'bg-slate-200 text-slate-800'
-                      : order.yieldVariance < 0
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-amber-100 text-amber-800'
-                  }`}
-                >
-                  {order.yieldVariance > 0
-                    ? `+${order.yieldVariance.toFixed(2)} (Eksik)`
-                    : order.yieldVariance < 0
-                    ? `${order.yieldVariance.toFixed(2)} (Ekstra)`
-                    : '0.00 (Tam Verim)'}
-                </span>
-              </div>
-
-              <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200">
-                <span className="text-[11px] text-emerald-800 font-medium block">Birim Çıktı Maliyeti:</span>
-                <strong className="text-sm font-black text-emerald-950 block mt-0.5">
-                  ₺{order.unitCost.toFixed(2)} / {order.outputUnitCode}
+              <div>
+                <span className="text-emerald-700 block text-[11px]">Hedef Miktar:</span>
+                <strong className="text-emerald-950 font-semibold block text-sm mt-0.5">
+                  {targetQuantity} {order.outputUnitCode}
                 </strong>
-                <span className="text-[10px] text-emerald-700 block">
-                  Toplam: ₺{order.totalCost.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
+              </div>
+
+              <div>
+                <span className="text-emerald-700 block text-[11px]">Fiili Üretim:</span>
+                <strong className="text-emerald-950 font-bold block text-sm mt-0.5">
+                  {actualQuantity} {order.outputUnitCode}
+                </strong>
+              </div>
+
+              <div>
+                <span className="text-emerald-700 block text-[11px]">Gerçekleşen Birim Maliyet:</span>
+                <strong className="text-emerald-950 font-black block text-sm mt-0.5 font-mono">
+                  ₺{unitCost.toFixed(2)}
+                </strong>
               </div>
             </div>
           </div>
 
           {/* 3. Consumed Ingredients Table */}
-          <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3.5">
-            <span className="text-xs font-bold text-slate-800 uppercase tracking-wider block">
-              Tüketilen Bileşenler ({order.consumedIngredients?.length || 0} Kalem)
-            </span>
+          <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                Tüketilen Bileşenler
+              </span>
+              <span className="text-xs font-bold text-slate-700">
+                Toplam Maliyet: <span className="font-mono text-emerald-700">₺{totalCost.toFixed(2)}</span>
+              </span>
+            </div>
 
-            <div className="overflow-x-auto border border-slate-200 rounded-xl">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 border-b border-slate-200">
-                  <tr>
-                    <th className="px-3 py-2.5">Bileşen (Hammadde)</th>
-                    <th className="px-3 py-2.5 text-right">Tüketilen Miktar</th>
-                    <th className="px-3 py-2.5 text-right">Birim Maliyet</th>
-                    <th className="px-3 py-2.5 text-right font-bold text-slate-900">Toplam Tutar</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {order.consumedIngredients?.map((item, idx) => (
-                    <tr key={item.ingredientDefinitionId || idx} className="hover:bg-slate-50/50">
-                      <td className="px-3 py-2.5">
-                        <span className="font-bold text-slate-900 block">{item.ingredientName}</span>
-                        {item.ingredientCode && (
-                          <span className="font-mono text-[10px] text-slate-400 block">
-                            {item.ingredientCode}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-bold text-slate-800">
-                        {item.quantity.toFixed(3)} {item.unitCode}
-                      </td>
-                      <td className="px-3 py-2.5 text-right text-slate-600">
-                        ₺{item.unitCost.toFixed(2)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono font-semibold text-slate-900">
-                        ₺{item.totalCost.toFixed(2)}
-                      </td>
+            {order.consumedIngredients && order.consumedIngredients.length > 0 ? (
+              <div className="border border-slate-200 rounded-xl overflow-hidden">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 border-b border-slate-200">
+                    <tr>
+                      <th className="px-3 py-2.5">#</th>
+                      <th className="px-3 py-2.5">Bileşen (Hammadde)</th>
+                      <th className="px-3 py-2.5 text-right">Tüketilen Miktar</th>
+                      <th className="px-3 py-2.5 text-right">Birim Maliyet</th>
+                      <th className="px-3 py-2.5 text-right">Toplam Tutar</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Total Cost Summary */}
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-              <span className="text-slate-600 font-medium">Toplam Üretim Maliyeti:</span>
-              <strong className="text-sm font-black text-slate-900">
-                ₺{order.totalCost.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </strong>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {order.consumedIngredients.map((item, idx) => (
+                      <tr key={item.ingredientDefinitionId || idx} className="hover:bg-slate-50/50">
+                        <td className="px-3 py-2 text-slate-400 font-mono">{idx + 1}</td>
+                        <td className="px-3 py-2">
+                          <span className="font-bold text-slate-900 block">
+                            {item.ingredientName}
+                          </span>
+                          {item.ingredientCode && (
+                            <span className="text-[10px] text-slate-400 font-mono">
+                              {item.ingredientCode}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono font-bold text-slate-800">
+                          {item.quantity ?? item.grossQuantity ?? item.netQuantity} {item.unitCode}
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono text-slate-600">
+                          ₺{(item.unitCost ?? 0).toFixed(2)}
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono font-bold text-slate-900">
+                          ₺{(item.totalCost ?? 0).toFixed(2)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400 italic py-4 text-center">
+                Bileşen tüketim detayları bulunmamaktadır.
+              </p>
+            )}
           </div>
         </div>
       )}

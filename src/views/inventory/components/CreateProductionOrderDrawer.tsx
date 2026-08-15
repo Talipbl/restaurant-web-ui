@@ -69,7 +69,8 @@ export const CreateProductionOrderDrawer: React.FC<CreateProductionOrderDrawerPr
     productionOrderService
       .getProducibleRecipes()
       .then((data) => {
-        setRecipes(data || []);
+        const list = Array.isArray(data) ? data : (data as any)?.items || [];
+        setRecipes(list);
       })
       .catch((err) => {
         const parsed = parseApiError(err, 'Üretilebilir reçeteler yüklenemedi.');

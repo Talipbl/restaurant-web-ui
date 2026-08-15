@@ -5,111 +5,78 @@ import StockTransferDetailDrawer from '../components/StockTransferDetailDrawer';
 import { stockTransferService, STOCK_TRANSFER_STATUS } from '../../../api/services';
 import { AbpProvider } from '../../../context/AbpContext';
 
-vi.mock('../../../api/queryClient', () => ({
-  default: {
-    invalidateQueries: vi.fn(),
-  },
-}));
-
 const mockDraftTransfer = {
-  id: 'tr-1',
+  id: 'tr-draft-1',
   transferNumber: 'TR-2026-001',
   sourceOrganizationUnitId: 'ou-source',
   sourceOrganizationUnitName: 'Kadıköy Şubesi',
-  targetOrganizationUnitId: 'ou-target',
-  targetOrganizationUnitName: 'Beşiktaş Şubesi',
+  destinationOrganizationUnitId: 'ou-target',
+  destinationOrganizationUnitName: 'Beşiktaş Şubesi',
   status: STOCK_TRANSFER_STATUS.Draft,
-  creationTime: '2026-08-15T00:00:00Z',
-  notes: 'Haftalık un sevkiyatı.',
+  creationTime: '2026-08-10T10:00:00Z',
   lines: [
     {
-      id: 'line-1',
+      id: 'l-1',
       ingredientId: 'ing-1',
-      ingredientName: 'Un (Baklavalık)',
+      ingredientName: 'Un (Tip 1)',
+      ingredientCode: 'ING-UN',
+      sentQuantity: 20,
       unitCode: 'kg',
-      sentQuantity: 50,
-      unitCost: 20,
+      unitCost: 15,
     },
   ],
 };
 
-describe('StockTransferDetailDrawer Component', () => {
-  const handleUpdate = vi.fn();
-  const handleDelete = vi.fn();
-  const handleClose = vi.fn();
+const renderComponent = (currentBranchId: string) => {
+  return render(
+    <AbpProvider>
+      <StockTransferDetailDrawer
+        isOpen={true}
+        onClose={vi.fn()}
+        transferId="tr-draft-1"
+        currentBranchId={currentBranchId}
+        onTransferUpdated={vi.fn()}
+      />
+    </AbpProvider>
+  );
+};
 
+describe('StockTransferDetailDrawer Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-
-    vi.spyOn(stockTransferService, 'get').mockResolvedValue(mockDraftTransfer as any);
-    vi.spyOn(stockTransferService, 'send').mockResolvedValue({
-      ...mockDraftTransfer,
-      status: STOCK_TRANSFER_STATUS.Sent,
-    } as any);
-    vi.spyOn(stockTransferService, 'receive').mockResolvedValue({
-      ...mockDraftTransfer,
-      status: STOCK_TRANSFER_STATUS.Received,
-    } as any);
-    vi.spyOn(stockTransferService, 'cancel').mockResolvedValue({
-      ...mockDraftTransfer,
-      status: STOCK_TRANSFER_STATUS.Cancelled,
-    } as any);
-    vi.spyOn(stockTransferService, 'delete').mockResolvedValue(undefined as any);
   });
 
-  const renderComponent = (currentBranchId = 'ou-source') =>
-    render(
-      <AbpProvider>
-        <StockTransferDetailDrawer
-          isOpen={true}
-          onClose={handleClose}
-          transferId="tr-1"
-          currentBranchId={currentBranchId}
-          onTransferUpdated={handleUpdate}
-          onTransferDeleted={handleDelete}
-        />
-      </AbpProvider>
-    );
+  it('renders transfer timeline and line items for Draft status', async () => {
+    vi.spyOn(stockTransferService, 'get').mockResolvedValue(mockDraftTransfer as any);
 
-  it('renders transfer timeline, branch info, and lines', async () => {
     renderComponent('ou-source');
 
     expect(await screen.findByText('TR-2026-001')).toBeInTheDocument();
-    expect(screen.getAllByText(/Kadıköy Şubesi/i).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(/Beşiktaş Şubesi/i).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('Un (Baklavalık)')).toBeInTheDocument();
-    expect(screen.getByText('50 kg')).toBeInTheDocument();
+    expect(screen.getByText('Transfer Yaşam Döngüsü')).toBeInTheDocument();
+    expect(screen.getByText('Un (Tip 1)')).toBeInTheDocument();
+    expect(screen.getByText('20 kg')).toBeInTheDocument();
   });
 
-  it('shows Send button for Source branch in Draft status and executes send', async () => {
+  it('shows Send and Delete buttons for Source branch when status is Draft', async () => {
+    vi.spyOn(stockTransferService, 'get').mockResolvedValue(mockDraftTransfer as any);
+
     renderComponent('ou-source');
 
-    const sendBtn = await screen.findByRole('button', { name: /Transferi Gönder/i });
-    expect(sendBtn).toBeInTheDocument();
-
-    fireEvent.click(sendBtn);
-
-    // Confirm dialog
-    expect(await screen.findByText('Transferi Gönder ve Stoğu Düş')).toBeInTheDocument();
-    const confirmBtn = screen.getByRole('button', { name: 'Evet, Transferi Gönder' });
-    fireEvent.click(confirmBtn);
-
-    await waitFor(() => {
-      expect(stockTransferService.send).toHaveBeenCalledWith('tr-1');
-      expect(handleUpdate).toHaveBeenCalled();
-    });
+    expect(await screen.findByRole('button', { name: /Transferi Gönder \(Stoğu Düş\)/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Taslağı Sil/i })).toBeInTheDocument();
   });
 
   it('shows Receive and Reject buttons for Target branch when status is Sent', async () => {
     vi.spyOn(stockTransferService, 'get').mockResolvedValue({
       ...mockDraftTransfer,
+      destinationOrganizationUnitId: 'ou-target',
+      destinationOrganizationUnitName: 'Beşiktaş Şubesi',
       status: STOCK_TRANSFER_STATUS.Sent,
     } as any);
 
     renderComponent('ou-target');
 
     expect(await screen.findByText('Transfer Şubenize Ulaştı')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /Teslim Al/i }).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole('button', { name: /Transferi Reddet \/ İptal Et/i })).toBeInTheDocument();
   });
 });

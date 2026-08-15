@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   Building2,
-  FileText,
   AlertCircle,
   Loader2,
   TrendingDown,
@@ -82,40 +81,48 @@ export const ReceiveStockTransferDrawer: React.FC<ReceiveStockTransferDrawerProp
     setLines(initialLines);
   }, [isOpen, transfer]);
 
-  const handleReceivedQtyChange = (ingredientId: string, val: string | number) => {
+  // Update received quantity
+  const handleUpdateReceivedQty = (index: number, val: number | string) => {
     setLines((prev) =>
-      prev.map((l) =>
-        l.ingredientId === ingredientId
-          ? {
-              ...l,
-              receivedQuantity: val === '' ? '' : Math.max(0, parseFloat(val.toString()) || 0),
-            }
-          : l
-      )
+      prev.map((l, i) => (i === index ? { ...l, receivedQuantity: val } : l))
     );
   };
 
-  // Calculations for loss & summary
-  const summary = useMemo(() => {
+  // Quick Action: Fill all with sent quantity
+  const handleFillAllFull = () => {
+    setLines((prev) => prev.map((l) => ({ ...l, receivedQuantity: l.sentQuantity })));
+  };
+
+  // Quick Action: Zero all
+  const handleFillAllZero = () => {
+    setLines((prev) => prev.map((l) => ({ ...l, receivedQuantity: 0 })));
+  };
+
+  // Calculate live loss summary
+  const lossSummary = useMemo(() => {
     let totalSent = 0;
     let totalReceived = 0;
     let totalLostQty = 0;
-    let totalLossAmount = 0;
-    let lostLinesCount = 0;
+    let totalLostCost = 0;
+    let hasUnderReceipt = false;
 
-    lines.forEach((l) => {
-      const sent = l.sentQuantity;
-      const rec = typeof l.receivedQuantity === 'number' ? l.receivedQuantity : parseFloat(l.receivedQuantity) || 0;
-      const lost = Math.max(0, sent - rec);
-      const lossAmt = lost * (l.unitCost || 0);
+    lines.forEach((line) => {
+      const numReceived =
+        typeof line.receivedQuantity === 'number'
+          ? line.receivedQuantity
+          : parseFloat(line.receivedQuantity);
 
-      totalSent += sent;
-      totalReceived += rec;
+      const validReceived = isNaN(numReceived) || numReceived < 0 ? 0 : numReceived;
+      const lost = Math.max(0, line.sentQuantity - validReceived);
+      const lostCost = lost * line.unitCost;
+
+      totalSent += line.sentQuantity;
+      totalReceived += validReceived;
       totalLostQty += lost;
-      totalLossAmount += lossAmt;
+      totalLostCost += lostCost;
 
       if (lost > 0) {
-        lostLinesCount++;
+        hasUnderReceipt = true;
       }
     });
 
@@ -123,22 +130,25 @@ export const ReceiveStockTransferDrawer: React.FC<ReceiveStockTransferDrawerProp
       totalSent,
       totalReceived,
       totalLostQty,
-      totalLossAmount,
-      hasLoss: totalLostQty > 0,
-      lostLinesCount,
+      totalLostCost,
+      hasUnderReceipt,
     };
   }, [lines]);
 
-  // Validation
-  const validateForm = (): boolean => {
+  // Validate form
+  const validate = () => {
     const errs: Record<string, string> = {};
 
-    lines.forEach((l) => {
-      const rec = typeof l.receivedQuantity === 'number' ? l.receivedQuantity : parseFloat(l.receivedQuantity);
-      if (isNaN(rec) || rec < 0) {
-        errs[l.ingredientId] = `"${l.ingredientName}" için teslim miktarı 0 veya üzeri olmalıdır.`;
-      } else if (rec > l.sentQuantity) {
-        errs[l.ingredientId] = `"${l.ingredientName}" için teslim miktarı gönderilen miktardan (${l.sentQuantity} ${l.unitCode}) fazla olamaz.`;
+    lines.forEach((line, idx) => {
+      const numReceived =
+        typeof line.receivedQuantity === 'number'
+          ? line.receivedQuantity
+          : parseFloat(line.receivedQuantity);
+
+      if (isNaN(numReceived) || numReceived < 0) {
+        errs[`line_${idx}`] = 'Teslim alınan miktar negatif olamaz.';
+      } else if (numReceived > line.sentQuantity) {
+        errs[`line_${idx}`] = `Teslim alınan (${numReceived}) gönderilen miktardan (${line.sentQuantity}) fazla olamaz.`;
       }
     });
 
@@ -146,61 +156,90 @@ export const ReceiveStockTransferDrawer: React.FC<ReceiveStockTransferDrawerProp
     return Object.keys(errs).length === 0;
   };
 
-  // Submit Receipt
+  // Submit trigger (opens confirm modal)
+  const handleOpenConfirm = () => {
+    setGeneralError(null);
+    if (!validate()) return;
+    setIsConfirmOpen(true);
+  };
+
+  // Execute Receive API Call
   const handleExecuteReceive = async () => {
-    if (!transfer || !validateForm()) return;
+    if (!transfer) return;
 
     setSubmitting(true);
-    setGeneralError(null);
     try {
-      const payloadLines: ReceiveStockTransferLineDto[] = lines.map((l) => ({
-        lineId: l.lineId,
-        ingredientId: l.ingredientId,
-        receivedQuantity: Number(l.receivedQuantity),
-      }));
-
-      const updated = await stockTransferService.receive(transfer.id, {
-        notes: notes.trim() || undefined,
-        lines: payloadLines,
+      const payloadLines: ReceiveStockTransferLineDto[] = lines.map((l) => {
+        const numReceived =
+          typeof l.receivedQuantity === 'number'
+            ? l.receivedQuantity
+            : parseFloat(l.receivedQuantity);
+        return {
+          lineId: l.lineId,
+          ingredientId: l.ingredientId,
+          receivedQuantity: numReceived,
+        };
       });
 
+      const payload: ReceiveStockTransferDto = {
+        notes: notes.trim() || undefined,
+        lines: payloadLines,
+      };
+
+      const updated = await stockTransferService.receive(transfer.id, payload);
       setIsConfirmOpen(false);
       onSuccess(updated);
       onClose();
     } catch (err: any) {
-      const parsed = parseApiError(err, 'Stok teslim alma işlemi başarısız.');
-      setGeneralError(parsed.message);
+      const parsed = parseApiError(err, 'Stok transferi teslim alınamadı.');
+      setGeneralError(`${parsed.title}: ${parsed.message}`);
       setIsConfirmOpen(false);
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (!isOpen || !transfer) return null;
-
   const footer = (
-    <div className="flex items-center justify-end gap-3 w-full">
-      <button
-        type="button"
-        onClick={onClose}
-        disabled={submitting}
-        className="btn btn-secondary text-xs"
-      >
-        Vazgeç
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          if (validateForm()) {
-            setIsConfirmOpen(true);
-          }
-        }}
-        disabled={submitting}
-        className="btn btn-primary text-xs bg-emerald-600 hover:bg-emerald-500 shadow-sm"
-      >
-        <PackageCheck size={15} />
-        <span>Teslimatı Onayla ve Stoğa Al</span>
-      </button>
+    <div className="flex items-center justify-between gap-3 w-full flex-wrap">
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={handleFillAllFull}
+          disabled={submitting}
+          className="btn btn-secondary text-xs"
+        >
+          <CheckCircle2 size={13} className="text-emerald-600" />
+          <span>Tümünü Tam Alındı Say</span>
+        </button>
+        <button
+          type="button"
+          onClick={handleFillAllZero}
+          disabled={submitting}
+          className="btn btn-secondary text-xs text-slate-500"
+        >
+          <span>Sıfırla</span>
+        </button>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={submitting}
+          className="btn btn-secondary text-xs"
+        >
+          Vazgeç
+        </button>
+        <button
+          type="button"
+          onClick={handleOpenConfirm}
+          disabled={submitting}
+          className="btn btn-primary text-xs bg-emerald-600 hover:bg-emerald-500 shadow-sm"
+        >
+          <PackageCheck size={15} />
+          <span>Teslimatı Onayla ve Stoğa İşle</span>
+        </button>
+      </div>
     </div>
   );
 
@@ -209,149 +248,174 @@ export const ReceiveStockTransferDrawer: React.FC<ReceiveStockTransferDrawerProp
       <Drawer
         isOpen={isOpen}
         onClose={onClose}
-        title={`Transferi Teslim Al · ${transfer.transferNumber}`}
-        subtitle={`Varış Şubesi: ${transfer.targetOrganizationUnitName || 'Hedef Şube'}`}
+        title={`Transfer Teslim Alma: ${transfer?.transferNumber || ''}`}
+        subtitle="Fiili teslim alınan miktarları girerek transferi tamamlayın."
         icon={PackageCheck}
         placement="right"
         widthClass="max-w-3xl"
         footer={footer}
       >
         <div className="space-y-5">
-          {/* General Error Banner */}
+          {/* General Error Alert */}
           {generalError && (
-            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-start gap-2.5 text-xs">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
-              <span className="font-medium leading-relaxed">{generalError}</span>
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              <span>{generalError}</span>
             </div>
           )}
 
-          {/* Transfer Info Banner */}
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <div>
-              <span className="text-slate-400 block text-[11px]">Çıkış Şubesi:</span>
-              <strong className="text-slate-800 font-bold block mt-0.5">
-                {transfer.sourceOrganizationUnitName}
-              </strong>
+          {/* 1. Header Information */}
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div>
+                <span className="text-slate-400 block text-[11px]">Çıkış Şubesi (Kaynak):</span>
+                <strong className="text-slate-800 font-bold block truncate mt-0.5">
+                  {transfer?.sourceOrganizationUnitName}
+                </strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block text-[11px]">Varış Şubesi (Hedef - Siz):</span>
+                <strong className="text-emerald-700 font-bold block truncate mt-0.5">
+                  {transfer?.destinationOrganizationUnitName || (transfer as any)?.targetOrganizationUnitName}
+                </strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block text-[11px]">Gönderim Tarihi:</span>
+                <strong className="text-slate-800 font-semibold block mt-0.5">
+                  {transfer?.sentTime
+                    ? new Date(transfer.sentTime).toLocaleDateString('tr-TR')
+                    : transfer?.creationTime
+                      ? new Date(transfer.creationTime).toLocaleDateString('tr-TR')
+                      : '-'}
+                </strong>
+              </div>
             </div>
+
+            {/* Notes */}
             <div>
-              <span className="text-slate-400 block text-[11px]">Varış Şubesi:</span>
-              <strong className="text-emerald-700 font-bold block mt-0.5">
-                {transfer.targetOrganizationUnitName}
-              </strong>
-            </div>
-            <div>
-              <span className="text-slate-400 block text-[11px]">Gönderim Tarihi:</span>
-              <strong className="text-slate-800 font-semibold block mt-0.5">
-                {transfer.sentTime ? new Date(transfer.sentTime).toLocaleDateString('tr-TR') : '—'}
-              </strong>
+              <label
+                htmlFor="receive-notes"
+                className="block text-xs font-semibold text-slate-700 mb-1"
+              >
+                Teslim Alma Notu / Açıklama
+              </label>
+              <input
+                id="receive-notes"
+                type="text"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Örn: 2 koli sağlam teslim alındı, 1 adet hasarlı..."
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-emerald-500 bg-white"
+              />
             </div>
           </div>
 
-          {/* Loss Warning Banner */}
-          {summary.hasLoss && (
-            <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-3 shadow-xs">
-              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-              <div>
-                <span className="font-bold block">Eksik Teslimat / Transfer Kaybı Bildirimi</span>
-                <p className="text-amber-800 text-[11px] mt-0.5">
-                  {summary.lostLinesCount} malzeme için gönderilen miktardan daha az teslimat girilmiştir.
-                  Toplam <strong>{summary.totalLostQty.toFixed(2)} birim</strong> transfer zayiatı / kaybı olarak kayıtlara geçecektir.
-                </p>
+          {/* 2. Loss and Discrepancy Banner */}
+          {lossSummary.hasUnderReceipt ? (
+            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 space-y-2">
+              <div className="flex items-center gap-2 font-bold text-xs">
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>Eksik Teslimat / Transfer Kaybı Uyarısı</span>
               </div>
+              <p className="text-xs text-amber-800 leading-relaxed">
+                Gönderilen miktardan daha az teslimat girildi. Eksik kalan miktar ({lossSummary.totalLostQty.toFixed(2)} birim) transfer zayiatı olarak kaydedilecek ve maliyet kaybı (₺{lossSummary.totalLostCost.toFixed(2)}) deftere işlenecektir.
+              </p>
+            </div>
+          ) : (
+            <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-center gap-2.5 text-xs font-medium">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>Tüm malzemeler tam ve eksiksiz teslim alınmaktadır.</span>
             </div>
           )}
 
-          {/* 1. Receive Lines Table */}
-          <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3.5">
-            <span className="text-xs font-bold text-slate-800 uppercase tracking-wider block">
-              Fiili Teslimat Miktarlarını Giriniz ({lines.length} Kalem)
-            </span>
+          {/* 3. Lines Table */}
+          <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                Teslim Alınan Miktarlar
+              </span>
+              <span className="text-xs text-slate-500 font-medium">
+                {lines.length} Kalem Malzeme
+              </span>
+            </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 border-b border-slate-200">
+            <div className="border border-slate-200 rounded-xl overflow-hidden">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
                   <tr>
-                    <th className="px-3 py-2.5 min-w-[160px]">Malzeme</th>
-                    <th className="px-3 py-2.5 text-right min-w-[110px]">Gönderilen</th>
-                    <th className="px-3 py-2.5 min-w-[140px]">Fiili Teslim</th>
-                    <th className="px-3 py-2.5 text-right min-w-[120px]">Kayıp / Zayiat</th>
+                    <th className="px-3 py-2.5">Malzeme</th>
+                    <th className="px-3 py-2.5 text-center">Gönderilen</th>
+                    <th className="px-3 py-2.5 text-center">Fiili Teslim</th>
+                    <th className="px-3 py-2.5 text-center">Kayıp / Zayi</th>
+                    <th className="px-3 py-2.5 text-right">Birim Maliyet</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {lines.map((l) => {
-                    const rec = typeof l.receivedQuantity === 'number' ? l.receivedQuantity : parseFloat(l.receivedQuantity) || 0;
-                    const lost = Math.max(0, l.sentQuantity - rec);
-                    const lineError = errors[l.ingredientId];
+                  {lines.map((line, idx) => {
+                    const numReceived =
+                      typeof line.receivedQuantity === 'number'
+                        ? line.receivedQuantity
+                        : parseFloat(line.receivedQuantity);
+
+                    const validReceived = isNaN(numReceived) || numReceived < 0 ? 0 : numReceived;
+                    const lost = Math.max(0, line.sentQuantity - validReceived);
+                    const lineError = errors[`line_${idx}`];
 
                     return (
                       <tr
-                        key={l.ingredientId}
-                        className={`transition-colors ${lost > 0 ? 'bg-amber-50/30' : 'hover:bg-slate-50/50'}`}
+                        key={line.ingredientId || idx}
+                        className={lost > 0 ? 'bg-amber-50/40' : 'hover:bg-slate-50/50'}
                       >
-                        {/* Ingredient Info */}
-                        <td className="px-3 py-3 align-top">
-                          <span className="font-bold text-slate-900 block">{l.ingredientName}</span>
-                          {l.ingredientCode && (
-                            <span className="font-mono text-[10px] text-slate-400 block">
-                              {l.ingredientCode}
+                        <td className="px-3 py-2.5">
+                          <span className="font-bold text-slate-900 block">
+                            {line.ingredientName}
+                          </span>
+                          {line.ingredientCode && (
+                            <span className="text-[10px] text-slate-400 font-mono">
+                              {line.ingredientCode}
                             </span>
                           )}
-                          <span className="text-[10px] text-slate-500 block mt-0.5">
-                            Birim: <strong>{l.unitCode}</strong>
-                          </span>
                         </td>
-
-                        {/* Sent Quantity */}
-                        <td className="px-3 py-3 text-right align-top font-bold text-slate-800">
-                          {l.sentQuantity} {l.unitCode}
+                        <td className="px-3 py-2.5 text-center font-semibold text-slate-700">
+                          {line.sentQuantity} {line.unitCode}
                         </td>
-
-                        {/* Received Quantity Input */}
-                        <td className="px-3 py-3 align-top">
-                          <div className="space-y-1">
-                            <div className="relative max-w-[120px]">
-                              <input
-                                type="number"
-                                min="0"
-                                max={l.sentQuantity}
-                                step="any"
-                                value={l.receivedQuantity}
-                                onChange={(e) => handleReceivedQtyChange(l.ingredientId, e.target.value)}
-                                className={`w-full px-2.5 py-1.5 rounded-lg border text-xs font-bold text-slate-900 focus:outline-none ${
-                                  lineError
-                                    ? 'border-rose-400 focus:border-rose-500'
-                                    : lost > 0
-                                    ? 'border-amber-400 bg-amber-50/40'
-                                    : 'border-slate-300 focus:border-emerald-500'
-                                }`}
-                              />
-                            </div>
+                        <td className="px-3 py-2.5 text-center">
+                          <div className="inline-flex flex-col items-center">
+                            <input
+                              type="number"
+                              min="0"
+                              max={line.sentQuantity}
+                              step="any"
+                              value={line.receivedQuantity}
+                              onChange={(e) =>
+                                handleUpdateReceivedQty(
+                                  idx,
+                                  e.target.value === '' ? '' : parseFloat(e.target.value)
+                                )
+                              }
+                              className={`w-24 px-2 py-1 text-center border rounded-lg font-bold text-slate-900 focus:outline-none ${
+                                lineError
+                                  ? 'border-rose-400 focus:border-rose-500 bg-rose-50'
+                                  : 'border-slate-300 focus:border-emerald-500 bg-white'
+                              }`}
+                            />
                             {lineError && (
-                              <span className="text-[10px] text-rose-500 block leading-tight">
-                                {lineError}
-                              </span>
+                              <span className="text-[10px] text-rose-500 mt-0.5">{lineError}</span>
                             )}
                           </div>
                         </td>
-
-                        {/* Loss Info */}
-                        <td className="px-3 py-3 text-right align-top">
+                        <td className="px-3 py-2.5 text-center">
                           {lost > 0 ? (
-                            <div className="space-y-0.5">
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                                -{lost.toFixed(2)} {l.unitCode} Kayıp
-                              </span>
-                              {l.unitCost > 0 && (
-                                <span className="text-[10px] text-slate-400 block">
-                                  ~{(lost * l.unitCost).toFixed(2)} ₺
-                                </span>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-[11px] font-semibold text-emerald-700">
-                              Tam Teslimat
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                              <TrendingDown size={11} />
+                              -{lost} {line.unitCode}
                             </span>
+                          ) : (
+                            <span className="text-slate-400 font-medium">-</span>
                           )}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono text-slate-600">
+                          ₺{(line.unitCost ?? 0).toFixed(2)}
                         </td>
                       </tr>
                     );
@@ -360,86 +424,29 @@ export const ReceiveStockTransferDrawer: React.FC<ReceiveStockTransferDrawerProp
               </table>
             </div>
           </div>
-
-          {/* 2. Notes */}
-          <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
-            <label htmlFor="receive-notes" className="block text-xs font-semibold text-slate-700 mb-1">
-              Teslim Alma Notu / Açıklama
-            </label>
-            <input
-              id="receive-notes"
-              type="text"
-              placeholder="Örn: 1 koli hasarlı teslim alındı..."
-              value={notes}
-              disabled={submitting}
-              onChange={(e) => setNotes(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-emerald-500"
-            />
-          </div>
-
-          {/* 3. Summary Card */}
-          <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 text-xs space-y-3">
-            <div className="flex items-center gap-2">
-              <TrendingDown size={16} className="text-emerald-700" />
-              <span className="font-bold text-emerald-950 uppercase tracking-wider text-[11px]">
-                Teslimat ve Kayıp Özeti
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-slate-700">
-              <div className="p-3 rounded-xl bg-white border border-emerald-200">
-                <span className="text-[11px] text-slate-400 block">Stoğa Girecek Kalem:</span>
-                <strong className="text-sm font-bold text-slate-900">{lines.length} Malzeme</strong>
-              </div>
-
-              <div className="p-3 rounded-xl bg-white border border-emerald-200">
-                <span className="text-[11px] text-slate-400 block">Toplam Kayıp Miktarı:</span>
-                <strong
-                  className={`text-sm font-bold ${
-                    summary.totalLostQty > 0 ? 'text-amber-700' : 'text-emerald-700'
-                  }`}
-                >
-                  {summary.totalLostQty.toFixed(2)} Birim
-                </strong>
-              </div>
-
-              <div className="p-3 rounded-xl bg-white border border-emerald-200">
-                <span className="text-[11px] text-slate-400 block">Toplam Kayıp Tutarı:</span>
-                <strong
-                  className={`text-sm font-black ${
-                    summary.totalLossAmount > 0 ? 'text-rose-700' : 'text-slate-800'
-                  }`}
-                >
-                  ₺{summary.totalLossAmount.toFixed(2)}
-                </strong>
-              </div>
-            </div>
-          </div>
         </div>
       </Drawer>
 
-      {/* Confirm Dialog */}
+      {/* Confirmation Dialog */}
       <ConfirmDialog
         isOpen={isConfirmOpen}
         title="Transfer Teslimatını Onayla"
         message={
-          <div className="space-y-3 text-xs text-slate-600">
+          <div className="space-y-2 text-xs text-slate-600">
             <p>
-              <strong>{transfer.transferNumber}</strong> nolu transfer için fiili teslim alınan miktarlar hedef şube stoğuna eklenecektir.
+              Bu işlem hedef şube stoğuna giriş yapacak ve transferi tamamlayacaktır.
             </p>
-            {summary.hasLoss && (
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-medium">
-                ⚠️ Dikkat: Toplam {summary.totalLostQty.toFixed(2)} birim eksik teslimat zayiat/kayıp olarak işlenecektir.
-              </div>
+            {lossSummary.hasUnderReceipt && (
+              <p className="font-bold text-amber-700">
+                Dikkat: {lossSummary.totalLostQty.toFixed(2)} birim kayıp miktar kaydedilecektir.
+              </p>
             )}
-            <p className="font-bold text-slate-700">
-              Bu işlem resmi stok hareketini tamamlar ve geri alınamaz. Onaylıyor musunuz?
-            </p>
+            <p className="font-semibold text-slate-800">İşlemi onaylıyor musunuz?</p>
           </div>
         }
-        confirmText="Evet, Stoğa Ekle"
+        confirmText="Evet, Stoğa İşle"
         cancelText="Vazgeç"
-        variant={summary.hasLoss ? 'warning' : 'info'}
+        variant={lossSummary.hasUnderReceipt ? 'warning' : 'info'}
         loading={submitting}
         onConfirm={handleExecuteReceive}
         onClose={() => setIsConfirmOpen(false)}

@@ -7,6 +7,7 @@ export interface StatCardProps {
   iconColor?: string;
   iconBgClass?: string;
   subtext?: string;
+  subtitle?: string;
   trend?: {
     value: string;
     isPositive?: boolean;
@@ -20,8 +21,10 @@ export const StatCard: React.FC<StatCardProps> = ({
   iconColor = 'text-emerald-600',
   iconBgClass = 'bg-emerald-50',
   subtext,
+  subtitle,
   trend,
 }) => {
+  const displaySubtext = subtext ?? subtitle;
   return (
     <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center justify-between transition-all hover:shadow-md hover:border-slate-300">
       <div className="space-y-1">
@@ -31,7 +34,7 @@ export const StatCard: React.FC<StatCardProps> = ({
         <p className="text-2xl font-bold text-slate-900 tracking-tight">
           {value}
         </p>
-        {(subtext || trend) && (
+        {(displaySubtext || trend) && (
           <div className="flex items-center gap-1.5 text-xs mt-1">
             {trend && (
               <span
@@ -42,7 +45,7 @@ export const StatCard: React.FC<StatCardProps> = ({
                 {trend.isPositive ? '↑' : '↓'} {trend.value}
               </span>
             )}
-            {subtext && <span className="text-slate-500">{subtext}</span>}
+            {displaySubtext && <span className="text-slate-500">{displaySubtext}</span>}
           </div>
         )}
       </div>

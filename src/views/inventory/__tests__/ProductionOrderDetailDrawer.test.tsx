@@ -66,13 +66,13 @@ describe('ProductionOrderDetailDrawer Component', () => {
   it('renders official immutable production order details and consumed ingredients table', async () => {
     renderComponent();
 
-    expect(await screen.findAllByText('PRD-2026-001')).toBeTruthy();
+    expect((await screen.findAllByText('PRD-2026-001')).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/Pizza Hamuru Reçetesi/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Hazır Pizza Hamuru')).toBeInTheDocument();
     expect(screen.getByText('Stoğa İşlendi')).toBeInTheDocument();
     expect(screen.getByText('Un (Baklavalık)')).toBeInTheDocument();
-    expect(screen.getByText(/5\.000/i)).toBeInTheDocument();
+    expect(screen.getByText('5 kg')).toBeInTheDocument();
     expect(screen.getByText('Kuru Maya')).toBeInTheDocument();
-    expect(screen.getByText('0.00 (Tam Verim)')).toBeInTheDocument();
+    expect(screen.getByText('%100 Hedefe Uygun')).toBeInTheDocument();
   });
 });

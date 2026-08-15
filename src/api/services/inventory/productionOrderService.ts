@@ -6,16 +6,17 @@ export interface ProducibleRecipeDto {
   recipeId?: string;
   name: string;
   code?: string;
-  portionSize: number;
-  outputIngredientDefinitionId: string;
-  outputIngredientName: string;
+  portionSize?: number;
+  outputIngredientDefinitionId?: string;
+  outputIngredientName?: string;
   outputIngredientCode?: string;
-  outputUnitCode: string;
+  outputUnitCode?: string;
   costPerPortion?: number;
 }
 
 export interface ProductionRequirementDto {
-  ingredientDefinitionId: string;
+  ingredientDefinitionId?: string;
+  ingredientId?: string;
   ingredientName: string;
   ingredientCode?: string;
   unitCode: string;
@@ -33,9 +34,9 @@ export interface PreviewProductionOrderDto {
   recipeId: string;
   recipeName: string;
   targetQuantity: number;
-  outputIngredientDefinitionId: string;
-  outputIngredientName: string;
-  outputUnitCode: string;
+  outputIngredientDefinitionId?: string;
+  outputIngredientName?: string;
+  outputUnitCode?: string;
   requirements: ProductionRequirementDto[];
   isAllSufficient: boolean;
   totalEstimatedCost: number;
@@ -55,31 +56,39 @@ export interface CreateProductionOrderDto {
 }
 
 export interface ConsumedIngredientDto {
-  ingredientDefinitionId: string;
-  ingredientName: string;
+  ingredientDefinitionId?: string;
+  ingredientId?: string;
+  ingredientName?: string;
   ingredientCode?: string;
-  unitCode: string;
-  quantity: number;
-  unitCost: number;
-  totalCost: number;
+  unitCode?: string;
+  quantity?: number;
+  netQuantity?: number;
+  grossQuantity?: number;
+  unitCost?: number;
+  totalCost?: number;
 }
 
 export interface ProductionOrderDto {
   id: string;
-  orderNumber: string;
+  orderNumber?: string;
+  productionOrderNumber?: string;
+  productionNumber?: string;
+  number?: string;
+  code?: string;
+  documentNumber?: string;
   recipeId: string;
-  recipeName: string;
-  outputIngredientDefinitionId: string;
-  outputIngredientName: string;
+  recipeName?: string;
+  outputIngredientDefinitionId?: string;
+  outputIngredientName?: string;
   outputIngredientCode?: string;
-  outputUnitCode: string;
+  outputUnitCode?: string;
   targetQuantity: number;
   actualQuantity: number;
-  yieldVariance: number; // targetQuantity - actualQuantity
-  totalCost: number;
-  unitCost: number;
-  productionDate: string;
-  creationTime: string;
+  yieldVariance?: number; // targetQuantity - actualQuantity
+  totalCost?: number;
+  unitCost?: number;
+  productionDate?: string;
+  creationTime?: string;
   notes?: string;
   consumedIngredients?: ConsumedIngredientDto[];
 }
@@ -94,21 +103,46 @@ export interface GetProductionOrderListInput {
   maxResultCount?: number;
 }
 
+/**
+ * Robust helper to extract production order number across backend DTO naming variations
+ */
+export const getProductionOrderNumber = (
+  order: Partial<ProductionOrderDto> | null | undefined
+): string => {
+  if (!order) return '-';
+  return (
+    order.productionOrderNumber ||
+    order.orderNumber ||
+    order.productionNumber ||
+    order.number ||
+    order.code ||
+    order.documentNumber ||
+    (order.id ? `PRD-${order.id.substring(0, 8)}` : '-')
+  );
+};
+
 const ENDPOINT = '/inventory/production-orders';
 
 export const productionOrderService = {
   async getList(input?: GetProductionOrderListInput): Promise<PagedResultDto<ProductionOrderDto>> {
-    const { data } = await apiClient.get<PagedResultDto<ProductionOrderDto>>(ENDPOINT, {
-      params: {
-        recipeId: input?.recipeId,
-        fromDate: input?.fromDate,
-        toDate: input?.toDate,
-        filter: input?.filter,
-        sorting: input?.sorting ?? 'creationTime desc',
-        skipCount: input?.skipCount ?? 0,
-        maxResultCount: input?.maxResultCount ?? 200,
-      },
-    });
+    const { data } = await apiClient.get<PagedResultDto<ProductionOrderDto> | ProductionOrderDto[]>(
+      ENDPOINT,
+      {
+        params: {
+          recipeId: input?.recipeId,
+          fromDate: input?.fromDate,
+          toDate: input?.toDate,
+          filter: input?.filter,
+          sorting: input?.sorting ?? 'creationTime desc',
+          skipCount: input?.skipCount ?? 0,
+          maxResultCount: input?.maxResultCount ?? 200,
+        },
+      }
+    );
+
+    if (Array.isArray(data)) {
+      return { totalCount: data.length, items: data };
+    }
     return data;
   },
 

@@ -15,7 +15,7 @@ import {
   DollarSign,
 } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
-import { StatsGrid, StatCard } from '../../components/common/StatsCard';
+import StatsCard, { StatsGrid, StatCard } from '../../components/common/StatsCard';
 import Toast from '../../components/common/Toast';
 import BranchRequiredNotice from '../../components/common/BranchRequiredNotice';
 import { useRestaurant } from '../../context/RestaurantContext';
@@ -23,13 +23,16 @@ import CreateProductionOrderDrawer from './components/CreateProductionOrderDrawe
 import ProductionOrderDetailDrawer from './components/ProductionOrderDetailDrawer';
 import {
   productionOrderService,
+  getProductionOrderNumber,
   type ProductionOrderDto,
   type ProducibleRecipeDto,
 } from '../../api/services';
 import { parseApiError } from '../../utils/apiErrorHandler';
 
 export const ProductionOrderView: React.FC = () => {
-  const { currentOu, isBranchSelected } = useRestaurant();
+  const { currentOu, currentBranch, isBranchSelected } = useRestaurant();
+  const activeBranchName =
+    currentBranch?.displayName || currentBranch?.name || currentOu?.displayName || 'Seçili Şube';
 
   const [orders, setOrders] = useState<ProductionOrderDto[]>([]);
   const [producibleRecipes, setProducibleRecipes] = useState<ProducibleRecipeDto[]>([]);
@@ -62,8 +65,16 @@ export const ProductionOrderView: React.FC = () => {
         productionOrderService.getProducibleRecipes().catch(() => []),
       ]);
 
-      setOrders(ordRes.items || []);
-      setProducibleRecipes(recRes || []);
+      const ordItems = Array.isArray(ordRes)
+        ? ordRes
+        : (ordRes as any)?.items || [];
+
+      const recItems = Array.isArray(recRes)
+        ? recRes
+        : (recRes as any)?.items || [];
+
+      setOrders(ordItems);
+      setProducibleRecipes(recItems);
     } catch (err: any) {
       const parsed = parseApiError(err, 'Üretim emirleri yüklenemedi.');
       setToast({ message: `${parsed.title}: ${parsed.message}`, type: 'error' });
@@ -98,21 +109,26 @@ export const ProductionOrderView: React.FC = () => {
   const filteredOrders = useMemo(() => {
     if (!searchQuery.trim()) return orders;
     const q = searchQuery.toLowerCase();
-    return orders.filter(
-      (o) =>
-        (o.orderNumber || '').toLowerCase().includes(q) ||
-        (o.recipeName || '').toLowerCase().includes(q) ||
-        (o.outputIngredientName || '').toLowerCase().includes(q) ||
-        (o.notes || '').toLowerCase().includes(q)
-    );
+    return orders.filter((o) => {
+      const orderNo = getProductionOrderNumber(o).toLowerCase();
+      const recipeName = (o.recipeName || '').toLowerCase();
+      const outputName = (o.outputIngredientName || '').toLowerCase();
+      const notes = (o.notes || '').toLowerCase();
+      return (
+        orderNo.includes(q) ||
+        recipeName.includes(q) ||
+        outputName.includes(q) ||
+        notes.includes(q)
+      );
+    });
   }, [orders, searchQuery]);
 
   // Metrics
   const totalProductionCount = orders.length;
 
-  const totalOutputQuantity = orders.reduce((sum, o) => sum + (o.actualQuantity || 0), 0);
+  const totalOutputQuantity = orders.reduce((sum, o) => sum + (Number(o.actualQuantity) || 0), 0);
 
-  const totalProductionCost = orders.reduce((sum, o) => sum + (o.totalCost || 0), 0);
+  const totalProductionCost = orders.reduce((sum, o) => sum + (Number(o.totalCost) || 0), 0);
 
   const avgUnitCost =
     totalOutputQuantity > 0 ? totalProductionCost / totalOutputQuantity : 0;
@@ -127,7 +143,7 @@ export const ProductionOrderView: React.FC = () => {
       {/* Page Header */}
       <PageHeader
         title="Üretim Emirleri"
-        description={`${currentOu?.displayName || 'Seçili Şube'} için reçete bazlı üretim, bileşen sarfiyatı ve mamul stok girişleri.`}
+        description={`${activeBranchName} için reçete bazlı üretim, bileşen sarfiyatı ve mamul stok girişleri.`}
         icon={Utensils}
         actions={
           <div className="flex items-center gap-2">
@@ -154,58 +170,69 @@ export const ProductionOrderView: React.FC = () => {
         }
       />
 
-      {/* Stats Cards */}
-      <StatsGrid columns={4}>
-        <StatCard
+      {/* Metric Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <StatsCard
           title="Toplam Üretim"
           value={totalProductionCount}
-          icon={Utensils}
+          subtitle="Tamamlanan üretim emri"
+          icon={Layers}
+          iconColor="text-slate-700"
+          iconBgClass="bg-slate-100"
+        />
+        <StatsCard
+          title="Üretilen Çıktı"
+          value={totalOutputQuantity.toLocaleString('tr-TR', {
+            maximumFractionDigits: 2,
+          })}
+          subtitle="Toplam çıktı mamul miktarı"
+          icon={Package}
           iconColor="text-emerald-600"
           iconBgClass="bg-emerald-50"
-          subtext="Tamamlanan üretim emri sayısı"
         />
-        <StatCard
-          title="Üretilen Çıktı"
-          value={totalOutputQuantity.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}
-          icon={Package}
+        <StatsCard
+          title="Toplam Üretim Maliyeti"
+          value={`₺${totalProductionCost.toLocaleString('tr-TR', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}`}
+          subtitle="Bileşen sarfiyat tutarı"
+          icon={TrendingUp}
           iconColor="text-sky-600"
           iconBgClass="bg-sky-50"
-          subtext="Stoğa giren mamul/ara ürün"
         />
-        <StatCard
-          title="Toplam Üretim Maliyeti"
-          value={`₺${totalProductionCost.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-          icon={DollarSign}
-          iconColor="text-indigo-600"
-          iconBgClass="bg-indigo-50"
-          subtext="Tüketilen hammadde maliyeti"
-        />
-        <StatCard
+        <StatsCard
           title="Ort. Birim Maliyet"
-          value={`₺${avgUnitCost.toFixed(2)}`}
-          icon={TrendingUp}
+          value={`₺${avgUnitCost.toLocaleString('tr-TR', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}`}
+          subtitle="Ağırlıklı mamul birim maliyeti"
+          icon={DollarSign}
           iconColor="text-teal-600"
           iconBgClass="bg-teal-50"
-          subtext="Ağırlıklı birim çıktı maliyeti"
         />
-      </StatsGrid>
+      </div>
 
-      {/* Filter and Search Section */}
+      {/* Filters Bar */}
       <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-          {/* Search Box */}
+          {/* Search Query */}
           <div className="sm:col-span-4">
             <label className="block text-[11px] font-semibold text-slate-600 mb-1">
               Arama
             </label>
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
               <input
                 type="text"
-                placeholder="Emir no, reçete veya çıktı ara..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500"
+                placeholder="Üretim no, reçete veya çıktı ara..."
+                className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500"
               />
             </div>
           </div>
@@ -213,7 +240,7 @@ export const ProductionOrderView: React.FC = () => {
           {/* Recipe Filter */}
           <div className="sm:col-span-3">
             <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-              Reçete Filtresi
+              Reçete
             </label>
             <select
               value={selectedRecipeFilter}
@@ -221,11 +248,14 @@ export const ProductionOrderView: React.FC = () => {
               className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500"
             >
               <option value="">Tüm Reçeteler</option>
-              {producibleRecipes.map((r) => (
-                <option key={r.id || r.recipeId} value={r.id || r.recipeId}>
-                  {r.name}
-                </option>
-              ))}
+              {producibleRecipes.map((r) => {
+                const recipeId = r.recipeId || r.id;
+                return (
+                  <option key={recipeId} value={recipeId}>
+                    {r.name} {r.code ? `(${r.code})` : ''}
+                  </option>
+                );
+              })}
             </select>
           </div>
 
@@ -318,13 +348,17 @@ export const ProductionOrderView: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredOrders.map((order) => {
-                  const targetQuantity = order.targetQuantity ?? 0;
-                  const actualQuantity = order.actualQuantity ?? 0;
-                  const variance = order.yieldVariance ?? (targetQuantity - actualQuantity);
-                  // Older production-order records may not have cost values populated.
-                  // Treat missing costs as zero so a single legacy record cannot break the list.
-                  const totalCost = order.totalCost ?? 0;
-                  const unitCost = order.unitCost ?? 0;
+                  const orderNumberDisplay = getProductionOrderNumber(order);
+                  const targetQuantity = Number(order.targetQuantity) || 0;
+                  const actualQuantity = Number(order.actualQuantity) || 0;
+                  const variance =
+                    order.yieldVariance !== undefined
+                      ? Number(order.yieldVariance)
+                      : targetQuantity - actualQuantity;
+                  const totalCost = Number(order.totalCost) || 0;
+                  const unitCost = Number(order.unitCost) || 0;
+                  const dateStr =
+                    order.productionDate || order.creationTime || (order as any).date;
 
                   return (
                     <tr
@@ -336,88 +370,78 @@ export const ProductionOrderView: React.FC = () => {
                       <td className="px-4 py-3.5">
                         <button
                           type="button"
-                          className="font-bold text-slate-900 text-sm font-mono hover:text-emerald-600 hover:underline text-left block"
+                          className="font-bold text-slate-900 text-xs font-mono hover:text-emerald-600 hover:underline text-left block"
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedOrderId(order.id);
                           }}
                         >
-                          {order.orderNumber}
+                          {orderNumberDisplay}
                         </button>
                       </td>
 
                       {/* Date */}
                       <td className="px-4 py-3.5 text-slate-600">
-                        {new Date(order.productionDate || order.creationTime).toLocaleDateString('tr-TR')}
+                        {dateStr ? new Date(dateStr).toLocaleDateString('tr-TR') : '-'}
                       </td>
 
                       {/* Recipe Name */}
                       <td className="px-4 py-3.5 font-bold text-slate-900">
-                        {order.recipeName}
+                        {order.recipeName || '-'}
                       </td>
 
                       {/* Output Ingredient */}
-                      <td className="px-4 py-3.5 font-medium text-slate-800">
-                        <span>{order.outputIngredientName}</span>
-                        {order.outputIngredientCode && (
-                          <span className="font-mono text-[10px] text-slate-400 block">
-                            {order.outputIngredientCode}
-                          </span>
-                        )}
+                      <td className="px-4 py-3.5">
+                        <span className="font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200 inline-block">
+                          {order.outputIngredientName || '-'}
+                        </span>
                       </td>
 
                       {/* Target Quantity */}
-                      <td className="px-4 py-3.5 text-right text-slate-600">
+                      <td className="px-4 py-3.5 text-right font-mono text-slate-600">
                         {targetQuantity} {order.outputUnitCode}
                       </td>
 
                       {/* Actual Quantity */}
-                      <td className="px-4 py-3.5 text-right font-bold text-emerald-700">
+                      <td className="px-4 py-3.5 text-right font-mono font-bold text-slate-900">
                         {actualQuantity} {order.outputUnitCode}
                       </td>
 
                       {/* Yield Variance */}
                       <td className="px-4 py-3.5 text-center">
-                        <span
-                          className={`inline-block font-mono font-bold px-2 py-0.5 rounded-md text-[10px] ${
-                            variance === 0
-                              ? 'bg-slate-100 text-slate-700'
-                              : variance < 0
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
-                        >
-                          {variance > 0
-                            ? `+${variance.toFixed(2)} (Eksik)`
-                            : variance < 0
-                            ? `${variance.toFixed(2)} (Ekstra)`
-                            : '0.00 (Tam)'}
-                        </span>
+                        {variance === 0 ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                            <CheckCircle2 size={11} className="text-emerald-600" />
+                            <span>%100 Tam</span>
+                          </span>
+                        ) : variance < 0 ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            <TrendingUp size={11} />
+                            <span>+{-variance} (Verimli)</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                            <TrendingDown size={11} />
+                            <span>-{variance} Fire/Kayıp</span>
+                          </span>
+                        )}
                       </td>
 
                       {/* Total Cost */}
-                      <td className="px-4 py-3.5 text-right font-mono font-semibold text-slate-900">
-                        ₺{totalCost.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      <td className="px-4 py-3.5 text-right font-mono font-bold text-slate-900">
+                        ₺{totalCost.toFixed(2)}
                       </td>
 
                       {/* Unit Cost */}
-                      <td className="px-4 py-3.5 text-right font-mono text-slate-700">
-                        ₺{unitCost.toFixed(2)} / {order.outputUnitCode}
+                      <td className="px-4 py-3.5 text-right font-mono font-semibold text-slate-700">
+                        ₺{unitCost.toFixed(2)}
                       </td>
 
-                      {/* Action Chevron */}
+                      {/* Detail CTA */}
                       <td className="px-4 py-3.5 text-right">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedOrderId(order.id);
-                          }}
-                          className="p-1 rounded-lg text-slate-400 group-hover:text-slate-600 hover:bg-slate-100"
-                          title="Detay Görüntüle"
-                        >
+                        <span className="p-1 rounded-lg text-slate-400 group-hover:text-emerald-600 group-hover:bg-emerald-50 transition-colors inline-block">
                           <ChevronRight size={16} />
-                        </button>
+                        </span>
                       </td>
                     </tr>
                   );
@@ -435,8 +459,9 @@ export const ProductionOrderView: React.FC = () => {
         onSuccess={(created) => {
           setOrders((prev) => [created, ...prev]);
           setSelectedOrderId(created.id);
+          const orderNo = getProductionOrderNumber(created);
           setToast({
-            message: `Üretim emri "${created.orderNumber}" oluşturuldu ve stoğa işlendi.`,
+            message: `Üretim emri "${orderNo}" başarıyla kaydedildi ve stoğa işlendi.`,
             type: 'success',
           });
         }}

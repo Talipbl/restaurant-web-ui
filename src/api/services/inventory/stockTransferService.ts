@@ -64,6 +64,9 @@ export interface StockTransferDto {
   sourceOrganizationUnitName?: string;
   destinationOrganizationUnitId: string;
   destinationOrganizationUnitName?: string;
+  // Aliases for target branch
+  targetOrganizationUnitId?: string;
+  targetOrganizationUnitName?: string;
   status: number;
   notes?: string;
   creationTime: string;
@@ -75,14 +78,17 @@ export interface StockTransferDto {
 }
 
 export interface CreateStockTransferLineDto {
-  ingredientDefinitionId: string;
-  sentQuantity: number;
+  ingredientDefinitionId?: string;
+  ingredientId?: string;
+  sentQuantity?: number;
+  quantity?: number;
   unitCode: string;
 }
 
 export interface CreateStockTransferDto {
   sourceOrganizationUnitId: string;
-  destinationOrganizationUnitId: string;
+  destinationOrganizationUnitId?: string;
+  targetOrganizationUnitId?: string;
   notes?: string;
   lines: CreateStockTransferLineDto[];
 }
@@ -132,7 +138,11 @@ export const stockTransferService = {
   },
 
   async create(input: CreateStockTransferDto): Promise<StockTransferDto> {
-    const { data } = await apiClient.post<StockTransferDto>(ENDPOINT, input);
+    const payload = {
+      ...input,
+      destinationOrganizationUnitId: input.destinationOrganizationUnitId || input.targetOrganizationUnitId,
+    };
+    const { data } = await apiClient.post<StockTransferDto>(ENDPOINT, payload);
     return data;
   },
 

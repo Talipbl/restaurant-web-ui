@@ -1,19 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   ArrowLeftRight,
-  Truck,
   PackageCheck,
   XCircle,
-  Clock,
-  CheckCircle2,
-  Building2,
-  Calendar,
-  FileText,
   AlertCircle,
   Loader2,
   Trash2,
   Send,
-  AlertTriangle,
   TrendingDown,
   Check,
 } from 'lucide-react';
@@ -28,7 +21,6 @@ import {
   type StockTransferDto,
 } from '../../../api/services';
 import { parseApiError } from '../../../utils/apiErrorHandler';
-import queryClient from '../../../api/queryClient';
 
 interface StockTransferDetailDrawerProps {
   isOpen: boolean;
@@ -85,40 +77,25 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
       loadTransfer();
     } else {
       setTransfer(null);
+      setToast(null);
     }
   }, [isOpen, transferId, loadTransfer]);
 
-  if (!isOpen || !transferId) return null;
-
+  // Role Checks
   const isDraft = transfer?.status === STOCK_TRANSFER_STATUS.Draft;
   const isSent = transfer?.status === STOCK_TRANSFER_STATUS.Sent;
   const isReceived = transfer?.status === STOCK_TRANSFER_STATUS.Received;
   const isCancelled = transfer?.status === STOCK_TRANSFER_STATUS.Cancelled;
 
+  const targetOuId = transfer?.destinationOrganizationUnitId || transfer?.targetOrganizationUnitId;
+  const targetOuName = transfer?.destinationOrganizationUnitName || transfer?.targetOrganizationUnitName;
+
   const isSourceBranch = currentBranchId ? transfer?.sourceOrganizationUnitId === currentBranchId : true;
-  const isTargetBranch = currentBranchId
-    ? (transfer?.targetOrganizationUnitId === currentBranchId || (transfer as any)?.destinationOrganizationUnitId === currentBranchId)
-    : true;
+  const isTargetBranch = currentBranchId ? targetOuId === currentBranchId : true;
 
   const statusConfig = transfer ? STOCK_TRANSFER_STATUS_CONFIG[transfer.status] : null;
 
-  // Total loss calculations
-  const totalLossSummary = (transfer?.lines || []).reduce(
-    (acc, l) => {
-      const sent = Number(l.sentQuantity ?? l.quantity ?? 0);
-      const rec = l.receivedQuantity != null ? Number(l.receivedQuantity) : sent;
-      const lost = Math.max(0, sent - rec);
-      const lossAmt = lost * (l.unitCost || 0);
-
-      return {
-        lostQty: acc.lostQty + lost,
-        lossAmount: acc.lossAmount + lossAmt,
-      };
-    },
-    { lostQty: 0, lossAmount: 0 }
-  );
-
-  // Send Transfer Execution (Source Branch)
+  // Handle Send / Ship Action (Source Branch)
   const handleExecuteSend = async () => {
     if (!transfer) return;
 
@@ -128,18 +105,20 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
       setTransfer(updated);
       onTransferUpdated(updated);
       setIsSendConfirmOpen(false);
-      queryClient.invalidateQueries({ queryKey: ['stock-transfers'] });
-      queryClient.invalidateQueries({ queryKey: ['stock-transactions'] });
-      setToast({ message: 'Transfer başarıyla gönderildi ve yola çıktı.', type: 'success' });
+      setToast({
+        message: 'Transfer başarıyla gönderildi ve kaynak stoktan düşüldü.',
+        type: 'success',
+      });
     } catch (err: any) {
-      const parsed = parseApiError(err, 'Transfer gönderilemedi. Kaynak stok seviyesini kontrol ediniz.');
+      const parsed = parseApiError(err, 'Transfer gönderilemedi.');
       setToast({ message: `${parsed.title}: ${parsed.message}`, type: 'error' });
+      setIsSendConfirmOpen(false);
     } finally {
       setActionLoading(false);
     }
   };
 
-  // Cancel Transfer Execution (Target Branch or Source in Draft)
+  // Handle Cancel Action (Target Branch or Draft)
   const handleExecuteCancel = async () => {
     if (!transfer) return;
 
@@ -149,25 +128,27 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
       setTransfer(updated);
       onTransferUpdated(updated);
       setIsCancelConfirmOpen(false);
-      queryClient.invalidateQueries({ queryKey: ['stock-transfers'] });
       setToast({ message: 'Transfer iptal edildi.', type: 'success' });
     } catch (err: any) {
       const parsed = parseApiError(err, 'Transfer iptal edilemedi.');
       setToast({ message: `${parsed.title}: ${parsed.message}`, type: 'error' });
+      setIsCancelConfirmOpen(false);
     } finally {
       setActionLoading(false);
     }
   };
 
-  // Delete Draft Transfer Execution
+  // Handle Delete Draft (Source Branch)
   const handleExecuteDelete = async () => {
     if (!transfer) return;
 
     setActionLoading(true);
     try {
       await stockTransferService.delete(transfer.id);
-      onTransferDeleted?.(transfer.id);
       setIsDeleteConfirmOpen(false);
+      if (onTransferDeleted) {
+        onTransferDeleted(transfer.id);
+      }
       onClose();
     } catch (err: any) {
       const parsed = parseApiError(err, 'Taslak transfer silinemedi.');
@@ -250,7 +231,7 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
         isOpen={isOpen}
         onClose={onClose}
         title={transfer?.transferNumber || 'Stok Transfer Detayı'}
-        subtitle={`Kaynak: ${transfer?.sourceOrganizationUnitName} → Hedef: ${transfer?.targetOrganizationUnitName || (transfer as any)?.destinationOrganizationUnitName}`}
+        subtitle={`Kaynak: ${transfer?.sourceOrganizationUnitName} → Hedef: ${targetOuName}`}
         icon={ArrowLeftRight}
         placement="right"
         widthClass="max-w-3xl"
@@ -299,22 +280,24 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
                     return (
                       <div key={step.status} className="relative flex flex-col items-center text-center">
                         <div
-                          className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all ${isCurrent
+                          className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+                            isCurrent
                               ? 'bg-emerald-600 text-white ring-4 ring-emerald-100 shadow-xs'
                               : isPassed
                                 ? 'bg-emerald-100 text-emerald-800'
                                 : 'bg-slate-100 text-slate-400'
-                            }`}
+                          }`}
                         >
                           {isPassed ? <Check size={13} strokeWidth={3} /> : idx + 1}
                         </div>
                         <span
-                          className={`text-[11px] mt-1.5 font-semibold ${isCurrent
+                          className={`text-[11px] mt-1.5 font-semibold ${
+                            isCurrent
                               ? 'text-emerald-800 font-bold'
                               : isPassed
                                 ? 'text-slate-800'
                                 : 'text-slate-400'
-                            }`}
+                          }`}
                         >
                           {step.label}
                         </span>
@@ -368,7 +351,7 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
                 <div>
                   <span className="text-slate-400 block text-[11px]">Varış Şubesi (Hedef):</span>
                   <strong className="text-emerald-700 font-bold block truncate mt-0.5">
-                    {transfer.targetOrganizationUnitName || (transfer as any)?.destinationOrganizationUnitName}
+                    {targetOuName}
                   </strong>
                 </div>
 
@@ -400,62 +383,76 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
             </div>
 
             {/* 3. Transfer Lines Table */}
-            <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3.5">
-              <span className="text-xs font-bold text-slate-800 uppercase tracking-wider block">
-                Transfer Edilen Kalemler ({transfer.lines?.length || 0})
-              </span>
+            <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                  Transfer Kalemleri ({transfer.lines?.length || 0})
+                </span>
+                {isReceived && (transfer.totalLossAmount || 0) > 0 && (
+                  <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
+                    Toplam Kayıp: ₺{(transfer.totalLossAmount || 0).toFixed(2)}
+                  </span>
+                )}
+              </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 border-b border-slate-200">
+              <div className="border border-slate-200 rounded-xl overflow-hidden">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
                     <tr>
+                      <th className="px-3 py-2.5">#</th>
                       <th className="px-3 py-2.5">Malzeme</th>
-                      <th className="px-3 py-2.5 text-right">Gönderilen</th>
-                      {isReceived && (
-                        <>
-                          <th className="px-3 py-2.5 text-right">Teslim Alınan</th>
-                          <th className="px-3 py-2.5 text-right">Kayıp / Zayiat</th>
-                        </>
-                      )}
+                      <th className="px-3 py-2.5 text-center">Gönderilen</th>
+                      <th className="px-3 py-2.5 text-center">Teslim Alınan</th>
+                      <th className="px-3 py-2.5 text-center">Kayıp / Zayi</th>
+                      <th className="px-3 py-2.5 text-right">Birim Fiyat</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {transfer.lines?.map((l, idx) => {
-                      const sent = Number(l.sentQuantity ?? l.quantity ?? 0);
-                      const rec = l.receivedQuantity != null ? Number(l.receivedQuantity) : sent;
-                      const lost = Math.max(0, sent - rec);
+                    {(transfer.lines || []).map((line, idx) => {
+                      const sentQty = Number(line.sentQuantity ?? line.quantity ?? 0);
+                      const receivedQty = line.receivedQuantity !== undefined ? Number(line.receivedQuantity) : null;
+                      const lostQty = line.lostQuantity !== undefined ? Number(line.lostQuantity) : null;
 
                       return (
-                        <tr key={l.ingredientId || idx} className="hover:bg-slate-50/50">
-                          <td className="px-3 py-2.5">
-                            <span className="font-bold text-slate-900 block">{l.ingredientName}</span>
-                            {l.ingredientCode && (
-                              <span className="font-mono text-[10px] text-slate-400 block">
-                                {l.ingredientCode}
+                        <tr key={line.id || line.ingredientId || idx} className="hover:bg-slate-50/50">
+                          <td className="px-3 py-2 text-slate-400 font-mono">{idx + 1}</td>
+                          <td className="px-3 py-2">
+                            <span className="font-bold text-slate-900 block">
+                              {line.ingredientName || 'Malzeme'}
+                            </span>
+                            {line.ingredientCode && (
+                              <span className="text-[10px] text-slate-400 font-mono">
+                                {line.ingredientCode}
                               </span>
                             )}
                           </td>
-                          <td className="px-3 py-2.5 text-right font-bold text-slate-900">
-                            {sent} {l.unitCode}
+                          <td className="px-3 py-2 text-center font-bold text-slate-800">
+                            {sentQty} {line.unitCode}
                           </td>
-                          {isReceived && (
-                            <>
-                              <td className="px-3 py-2.5 text-right font-bold text-emerald-700">
-                                {rec} {l.unitCode}
-                              </td>
-                              <td className="px-3 py-2.5 text-right">
-                                {lost > 0 ? (
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                                    -{lost} {l.unitCode}
-                                  </span>
-                                ) : (
-                                  <span className="text-[11px] text-emerald-700 font-semibold">
-                                    Kayıp Yok
-                                  </span>
-                                )}
-                              </td>
-                            </>
-                          )}
+                          <td className="px-3 py-2 text-center">
+                            {receivedQty !== null ? (
+                              <span className="font-bold text-emerald-700">
+                                {receivedQty} {line.unitCode}
+                              </span>
+                            ) : (
+                              <span className="text-slate-400 italic">Henüz Alınmadı</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2 text-center">
+                            {lostQty !== null && lostQty > 0 ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                <TrendingDown size={11} />
+                                -{lostQty} {line.unitCode}
+                              </span>
+                            ) : isReceived ? (
+                              <span className="text-slate-400 font-medium">-</span>
+                            ) : (
+                              <span className="text-slate-400">-</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2 text-right font-mono text-slate-600">
+                            {line.unitCost ? `₺${line.unitCost.toFixed(2)}` : '-'}
+                          </td>
                         </tr>
                       );
                     })}
@@ -463,38 +460,12 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
                 </table>
               </div>
             </div>
-
-            {/* 4. Loss Summary Card (When Received with Loss) */}
-            {isReceived && totalLossSummary.lostQty > 0 && (
-              <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs space-y-2">
-                <div className="flex items-center gap-2 text-amber-900">
-                  <TrendingDown size={16} />
-                  <span className="font-bold uppercase tracking-wider text-[11px]">
-                    Transfer Zayiat / Kayıp Özeti
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-slate-700 pt-1">
-                  <span>Toplam Eksik / Kayıp Miktar:</span>
-                  <strong className="text-amber-800 font-bold">
-                    {totalLossSummary.lostQty.toFixed(2)} Birim
-                  </strong>
-                </div>
-                {totalLossSummary.lossAmount > 0 && (
-                  <div className="flex items-center justify-between text-slate-700">
-                    <span>Tahmini Kayıp Maliyeti:</span>
-                    <strong className="text-rose-700 font-black">
-                      ₺{totalLossSummary.lossAmount.toFixed(2)}
-                    </strong>
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         )}
       </Drawer>
 
       {/* Receive Modal Drawer */}
-      {transfer && (
+      {isReceiveDrawerOpen && (
         <ReceiveStockTransferDrawer
           isOpen={isReceiveDrawerOpen}
           onClose={() => setIsReceiveDrawerOpen(false)}
@@ -502,28 +473,28 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
           onSuccess={(updated) => {
             setTransfer(updated);
             onTransferUpdated(updated);
-            queryClient.invalidateQueries({ queryKey: ['stock-transfers'] });
-            setToast({ message: 'Transfer başarıyla teslim alındı ve stoğa eklendi.', type: 'success' });
+            setIsReceiveDrawerOpen(false);
+            setToast({ message: 'Transfer başarıyla teslim alındı.', type: 'success' });
           }}
         />
       )}
 
-      {/* Send Confirm Dialog (Source Branch) */}
+      {/* Send Confirmation */}
       <ConfirmDialog
         isOpen={isSendConfirmOpen}
-        title="Transferi Gönder ve Stoğu Düş"
+        title="Transferi Gönder (Stoğu Düş)"
         message={
-          <div className="space-y-3 text-xs text-slate-600">
+          <div className="space-y-2 text-xs text-slate-600">
             <p>
-              <strong>{transfer?.transferNumber}</strong> nolu transfer başlatılacaktır. Seçilen{' '}
-              <strong>{transfer?.lines?.length || 0}</strong> malzeme kaynak şube stoklarından anında düşülecektir.
+              <strong>{transfer?.transferNumber}</strong> nolu transfer başlatılacaktır.
             </p>
-            <p className="font-bold text-slate-700">
-              Kaynak şubede yeterli stok bulunduğunu teyit ettiniz mi?
+            <p>
+              Tüm transfer kalemleri kaynak şubenizin mevcut stok miktarından düşülecek ve durum <strong>Yolda (Gönderildi)</strong> olarak güncellenecektir.
             </p>
+            <p className="font-bold text-slate-700">İşlemi onaylıyor musunuz?</p>
           </div>
         }
-        confirmText="Evet, Transferi Gönder"
+        confirmText="Evet, Gönder"
         cancelText="Vazgeç"
         variant="info"
         loading={actionLoading}
@@ -531,11 +502,18 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
         onClose={() => setIsSendConfirmOpen(false)}
       />
 
-      {/* Cancel Confirm Dialog (Target Branch) */}
+      {/* Cancel Confirmation */}
       <ConfirmDialog
         isOpen={isCancelConfirmOpen}
-        title="Transferi İptal Et"
-        message="Bu stok transferi varış şubesi tarafından iptal edilecektir. Kaynak şubeye iade/telafi işlemi gerektirebilir. Emin misiniz?"
+        title="Transferi İptal Et / Reddet"
+        message={
+          <div className="space-y-2 text-xs text-slate-600">
+            <p>
+              <strong>{transfer?.transferNumber}</strong> nolu transfer reddedilecek ve iptal edilecektir.
+            </p>
+            <p className="font-bold text-rose-700">Bu işlem geri alınamaz. Emin misiniz?</p>
+          </div>
+        }
         confirmText="Evet, İptal Et"
         cancelText="Vazgeç"
         variant="danger"
@@ -544,11 +522,18 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
         onClose={() => setIsCancelConfirmOpen(false)}
       />
 
-      {/* Delete Draft Confirm Dialog */}
+      {/* Delete Confirmation */}
       <ConfirmDialog
         isOpen={isDeleteConfirmOpen}
-        title="Taslağı Sil"
-        message="Bu taslak transfer talebi silinecektir. Onaylıyor musunuz?"
+        title="Taslak Transferi Sil"
+        message={
+          <div className="space-y-2 text-xs text-slate-600">
+            <p>
+              <strong>{transfer?.transferNumber}</strong> nolu taslak transfer kaydı silinecektir.
+            </p>
+            <p className="font-bold text-rose-700">Onaylıyor musunuz?</p>
+          </div>
+        }
         confirmText="Evet, Sil"
         cancelText="Vazgeç"
         variant="danger"

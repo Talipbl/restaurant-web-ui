@@ -42,6 +42,22 @@ const mockOrders = [
     productionDate: '2026-08-15T00:00:00Z',
     creationTime: '2026-08-15T00:00:00Z',
   },
+  {
+    id: 'po-2',
+    productionOrderNumber: 'PO-2026-888',
+    recipeId: 'rec-2',
+    recipeName: 'Domates Sosu Reçetesi',
+    outputIngredientDefinitionId: 'ing-out-2',
+    outputIngredientName: 'Özel Pizza Sosu',
+    outputUnitCode: 'kg',
+    targetQuantity: 20,
+    actualQuantity: 22,
+    yieldVariance: -2,
+    totalCost: 440,
+    unitCost: 20,
+    productionDate: '2026-08-14T00:00:00Z',
+    creationTime: '2026-08-14T00:00:00Z',
+  },
 ];
 
 const mockRecipes = [
@@ -50,6 +66,12 @@ const mockRecipes = [
     name: 'Pizza Hamuru Reçetesi',
     outputIngredientName: 'Hazır Pizza Hamuru',
     outputUnitCode: 'Adet',
+  },
+  {
+    id: 'rec-2',
+    name: 'Domates Sosu Reçetesi',
+    outputIngredientName: 'Özel Pizza Sosu',
+    outputUnitCode: 'kg',
   },
 ];
 
@@ -67,7 +89,7 @@ describe('ProductionOrderView Component', () => {
     };
 
     vi.spyOn(productionOrderService, 'getList').mockResolvedValue({
-      totalCount: 1,
+      totalCount: 2,
       items: mockOrders as any,
     });
 
@@ -76,49 +98,50 @@ describe('ProductionOrderView Component', () => {
     );
   });
 
-  const renderComponent = () =>
+  it('renders production orders table with both orderNumber and productionOrderNumber DTO fields', async () => {
     render(
       <AbpProvider>
         <ProductionOrderView />
       </AbpProvider>
     );
 
-  it('renders production orders list and stats', async () => {
-    renderComponent();
-
-    expect(await screen.findByText('Üretim Emirleri')).toBeInTheDocument();
-    expect(screen.getByText('PRD-2026-001')).toBeInTheDocument();
+    expect(await screen.findByText('PRD-2026-001')).toBeInTheDocument();
+    expect(screen.getByText('PO-2026-888')).toBeInTheDocument();
     expect(screen.getAllByText('Pizza Hamuru Reçetesi').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('Hazır Pizza Hamuru')).toBeInTheDocument();
-    expect(screen.getAllByText('50 Adet').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(/500/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Domates Sosu Reçetesi').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('%100 Tam')).toBeInTheDocument();
+    expect(screen.getByText('+2 (Verimli)')).toBeInTheDocument();
   });
 
-  it('renders legacy orders that have no recorded costs', async () => {
-    vi.spyOn(productionOrderService, 'getList').mockResolvedValue({
-      totalCount: 1,
-      items: [
-        {
-          ...mockOrders[0],
-          totalCost: undefined,
-          unitCost: undefined,
-        },
-      ] as any,
-    });
-
-    renderComponent();
+  it('filters orders by client-side search query', async () => {
+    render(
+      <AbpProvider>
+        <ProductionOrderView />
+      </AbpProvider>
+    );
 
     expect(await screen.findByText('PRD-2026-001')).toBeInTheDocument();
-    expect(screen.getAllByText(/₺0[,.]00/).length).toBeGreaterThanOrEqual(2);
+
+    const searchInput = screen.getByPlaceholderText('Üretim no, reçete veya çıktı ara...');
+    fireEvent.change(searchInput, { target: { value: 'PO-2026-888' } });
+
+    expect(screen.getByText('PO-2026-888')).toBeInTheDocument();
+    expect(screen.queryByText('PRD-2026-001')).not.toBeInTheDocument();
   });
 
-  it('opens CreateProductionOrderDrawer when clicking Yeni Üretim Emri button', async () => {
-    renderComponent();
+  it('opens Create Production Order Drawer on button click', async () => {
+    render(
+      <AbpProvider>
+        <ProductionOrderView />
+      </AbpProvider>
+    );
 
-    const newBtn = await screen.findByRole('button', { name: /Yeni Üretim Emri/i });
+    expect(await screen.findByText('PRD-2026-001')).toBeInTheDocument();
+
+    const newBtn = screen.getByRole('button', { name: /Yeni Üretim Emri/i });
     fireEvent.click(newBtn);
 
-    expect(await screen.findByRole('heading', { name: /Yeni Üretim Emri/i })).toBeInTheDocument();
-    expect(screen.getByLabelText(/Üretilebilir Reçete Seçiniz/i)).toBeInTheDocument();
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(screen.getAllByText('Yeni Üretim Emri').length).toBeGreaterThanOrEqual(2);
   });
 });

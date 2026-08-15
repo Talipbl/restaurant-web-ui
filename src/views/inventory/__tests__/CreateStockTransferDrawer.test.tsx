@@ -5,76 +5,112 @@ import CreateStockTransferDrawer from '../components/CreateStockTransferDrawer';
 import { stockTransferService } from '../../../api/services';
 import { AbpProvider } from '../../../context/AbpContext';
 
-const mockOus = [
-  { id: 'ou-1', displayName: 'Kadıköy Şubesi' },
-  { id: 'ou-2', displayName: 'Beşiktaş Şubesi' },
-  { id: 'ou-3', displayName: 'Merkez Depo' },
+const mockIngredients = [
+  {
+    id: 'ing-1',
+    ingredientDefinitionId: 'ing-1',
+    name: 'Un (Baklavalık)',
+    code: 'ING-UN',
+    baseUnitCode: 'kg',
+  },
+  {
+    id: 'ing-2',
+    ingredientDefinitionId: 'ing-2',
+    name: 'Zeytinyağı',
+    code: 'ING-ZYT',
+    baseUnitCode: 'lt',
+  },
 ];
 
-const mockIngredients = [
-  { id: 'ing-1', name: 'Un (Baklavalık)', code: 'ING-UN', baseUnitCode: 'kg' },
-  { id: 'ing-2', name: 'Zeytinyağı', code: 'ING-ZYT', baseUnitCode: 'lt' },
+const mockAvailableOus = [
+  { id: 'ou-1', name: 'Kadıköy Şubesi', displayName: 'Kadıköy Şubesi' },
+  { id: 'ou-2', name: 'Beşiktaş Şubesi', displayName: 'Beşiktaş Şubesi' },
+  { id: 'ou-3', name: 'Merkez Depo', displayName: 'Merkez Depo' },
 ];
 
 describe('CreateStockTransferDrawer Component', () => {
-  const handleSuccess = vi.fn();
-  const handleClose = vi.fn();
-
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  const renderComponent = () =>
+  it('renders source branch locked and excludes source branch from target dropdown', () => {
     render(
       <AbpProvider>
         <CreateStockTransferDrawer
           isOpen={true}
-          onClose={handleClose}
+          onClose={vi.fn()}
           sourceOuId="ou-1"
           sourceOuName="Kadıköy Şubesi"
-          availableOus={mockOus}
+          availableOus={mockAvailableOus as any}
+          ingredients={mockIngredients as any}
+          onSuccess={vi.fn()}
+        />
+      </AbpProvider>
+    );
+
+    expect(screen.getByText('Yeni Stok Transferi')).toBeInTheDocument();
+    expect(screen.getByText('Kadıköy Şubesi')).toBeInTheDocument();
+    expect(screen.getByText('Kilitli')).toBeInTheDocument();
+
+    const targetSelect = screen.getByLabelText(/Varış Şubesi/i);
+    expect(targetSelect).toBeInTheDocument();
+
+    // Kadıköy Şubesi should NOT be an option in target select
+    const options = Array.from(targetSelect.querySelectorAll('option')).map((o) => o.textContent);
+    expect(options).not.toContain('Kadıköy Şubesi');
+    expect(options).toContain('Beşiktaş Şubesi');
+    expect(options).toContain('Merkez Depo');
+  });
+
+  it('handles non-array or undefined availableOus and ingredients safely without throwing', () => {
+    render(
+      <AbpProvider>
+        <CreateStockTransferDrawer
+          isOpen={true}
+          onClose={vi.fn()}
+          sourceOuId="ou-1"
+          sourceOuName="Kadıköy Şubesi"
+          availableOus={undefined as any}
+          ingredients={null as any}
+          onSuccess={vi.fn()}
+        />
+      </AbpProvider>
+    );
+
+    expect(screen.getByText('Yeni Stok Transferi')).toBeInTheDocument();
+    expect(screen.getByText('Kadıköy Şubesi')).toBeInTheDocument();
+  });
+
+  it('adds ingredient line items and creates transfer draft', async () => {
+    const handleSuccess = vi.fn();
+    vi.spyOn(stockTransferService, 'create').mockResolvedValue({
+      id: 'tr-new',
+      transferNumber: 'TR-2026-999',
+    } as any);
+
+    render(
+      <AbpProvider>
+        <CreateStockTransferDrawer
+          isOpen={true}
+          onClose={vi.fn()}
+          sourceOuId="ou-1"
+          sourceOuName="Kadıköy Şubesi"
+          availableOus={mockAvailableOus as any}
           ingredients={mockIngredients as any}
           onSuccess={handleSuccess}
         />
       </AbpProvider>
     );
 
-  it('renders source branch locked and excludes source branch from target dropdown', () => {
-    renderComponent();
-
-    expect(screen.getByText('Kadıköy Şubesi')).toBeInTheDocument();
-    expect(screen.getByText('Yeni Stok Transferi')).toBeInTheDocument();
-
-    const targetSelect = screen.getByLabelText(/Varış Şubesi \(Hedef\)/i);
-    // Should contain Beşiktaş and Merkez Depo, but NOT Kadıköy as an option
-    const options = Array.from(targetSelect.querySelectorAll('option')).map((o) => o.textContent);
-    expect(options).toContain('Beşiktaş Şubesi');
-    expect(options).toContain('Merkez Depo');
-    expect(options).not.toContain('Kadıköy Şubesi');
-  });
-
-  it('adds ingredient line items and creates transfer draft', async () => {
-    vi.spyOn(stockTransferService, 'create').mockResolvedValue({
-      id: 'tr-101',
-      transferNumber: 'TR-2026-001',
-      sourceOrganizationUnitId: 'ou-1',
-      targetOrganizationUnitId: 'ou-2',
-      status: 1,
-      creationTime: '2026-08-15',
-      lines: [],
-    } as any);
-
-    renderComponent();
-
-    // Select target branch
-    const targetSelect = screen.getByLabelText(/Varış Şubesi \(Hedef\)/i);
+    // Select Target Branch
+    const targetSelect = screen.getByLabelText(/Varış Şubesi/i);
     fireEvent.change(targetSelect, { target: { value: 'ou-2' } });
 
-    // Select ingredient
+    // Select Ingredient
     const ingSelect = screen.getByLabelText(/Malzeme Seçimi/i);
     fireEvent.change(ingSelect, { target: { value: 'ing-1' } });
 
-    // Add line button
+    // Click Add Line Button
     const addBtn = screen.getByTitle('Listeye Ekle');
     fireEvent.click(addBtn);
 

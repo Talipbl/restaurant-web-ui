@@ -6,24 +6,19 @@ import {
   stockTransferService,
   ingredientService,
   organizationUnitService,
+  STOCK_TRANSFER_STATUS,
 } from '../../../api/services';
 import { AbpProvider } from '../../../context/AbpContext';
 
-// Mock Query Client
-vi.mock('../../../api/queryClient', () => ({
-  default: {
-    invalidateQueries: vi.fn(),
-  },
+vi.mock('@tanstack/react-router', () => ({
+  useSearch: () => ({}),
+  useNavigate: () => vi.fn(),
 }));
 
-const mockRestaurantContextValue = {
+let mockRestaurantContextValue = {
   currentOuId: 'ou-kadikoy',
   currentOu: { id: 'ou-kadikoy', displayName: 'Kadıköy Şubesi' },
-  accessibleOus: [
-    { id: 'ou-kadikoy', displayName: 'Kadıköy Şubesi' },
-    { id: 'ou-besiktas', displayName: 'Beşiktaş Şubesi' },
-  ],
-  loading: false,
+  currentBranch: { id: 'ou-kadikoy', displayName: 'Kadıköy Şubesi', name: 'Kadıköy Şubesi' },
   isBranchSelected: true,
   selectBranch: vi.fn(),
   clearBranch: vi.fn(),
@@ -35,106 +30,126 @@ vi.mock('../../../context/RestaurantContext', () => ({
   RestaurantProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
-const testTransfers = [
+const mockTransfers = [
   {
     id: 'tr-1',
     transferNumber: 'TR-2026-001',
     sourceOrganizationUnitId: 'ou-kadikoy',
     sourceOrganizationUnitName: 'Kadıköy Şubesi',
-    targetOrganizationUnitId: 'ou-besiktas',
-    targetOrganizationUnitName: 'Beşiktaş Şubesi',
-    status: 1, // Draft
-    creationTime: '2026-08-15T00:00:00Z',
+    destinationOrganizationUnitId: 'ou-besiktas',
+    destinationOrganizationUnitName: 'Beşiktaş Şubesi',
+    status: STOCK_TRANSFER_STATUS.Draft,
+    creationTime: '2026-08-12T10:00:00Z',
     lines: [
       {
+        id: 'line-1',
         ingredientId: 'ing-1',
-        ingredientName: 'Un (Baklavalık)',
+        ingredientName: 'Un (Tip 1)',
+        sentQuantity: 20,
         unitCode: 'kg',
-        sentQuantity: 100,
       },
     ],
   },
   {
     id: 'tr-2',
     transferNumber: 'TR-2026-002',
-    sourceOrganizationUnitId: 'ou-besiktas',
-    sourceOrganizationUnitName: 'Beşiktaş Şubesi',
-    targetOrganizationUnitId: 'ou-kadikoy',
-    targetOrganizationUnitName: 'Kadıköy Şubesi',
-    status: 2, // Sent
-    creationTime: '2026-08-14T00:00:00Z',
-    sentTime: '2026-08-14T10:00:00Z',
+    sourceOrganizationUnitId: 'ou-merkez',
+    sourceOrganizationUnitName: 'Merkez Depo',
+    destinationOrganizationUnitId: 'ou-kadikoy',
+    destinationOrganizationUnitName: 'Kadıköy Şubesi',
+    status: STOCK_TRANSFER_STATUS.Sent,
+    creationTime: '2026-08-13T11:00:00Z',
+    sentTime: '2026-08-13T12:00:00Z',
     lines: [
       {
+        id: 'line-2',
         ingredientId: 'ing-2',
         ingredientName: 'Zeytinyağı',
-        unitCode: 'lt',
-        sentQuantity: 20,
+        sentQuantity: 10,
+        unitCode: 'litre',
       },
     ],
   },
 ];
 
+const renderView = () => {
+  return render(
+    <AbpProvider>
+      <StockTransferView />
+    </AbpProvider>
+  );
+};
+
 describe('StockTransferView Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
-    stockTransferService.getList = vi.fn().mockImplementation(async () => ({
+    mockRestaurantContextValue = {
+      currentOuId: 'ou-kadikoy',
+      currentOu: { id: 'ou-kadikoy', displayName: 'Kadıköy Şubesi' },
+      currentBranch: { id: 'ou-kadikoy', displayName: 'Kadıköy Şubesi', name: 'Kadıköy Şubesi' },
+      isBranchSelected: true,
+      selectBranch: vi.fn(),
+      clearBranch: vi.fn(),
+      refreshBranchContext: vi.fn(),
+    };
+
+    vi.spyOn(stockTransferService, 'getList').mockResolvedValue({
       totalCount: 2,
-      items: JSON.parse(JSON.stringify(testTransfers)),
-    }));
+      items: mockTransfers as any,
+    });
 
-    ingredientService.getList = vi.fn().mockImplementation(async () => ({
-      totalCount: 0,
-      items: [],
-    }));
+    vi.spyOn(ingredientService, 'getList').mockResolvedValue({
+      totalCount: 2,
+      items: [
+        { id: 'ing-1', name: 'Un (Tip 1)', baseUnitCode: 'kg' } as any,
+        { id: 'ing-2', name: 'Zeytinyağı', baseUnitCode: 'litre' } as any,
+      ],
+    });
 
-    organizationUnitService.getAll = vi.fn().mockImplementation(async () => [
-      { id: 'ou-kadikoy', displayName: 'Kadıköy Şubesi' },
-      { id: 'ou-besiktas', displayName: 'Beşiktaş Şubesi' },
-    ]);
+    vi.spyOn(organizationUnitService, 'getAll').mockResolvedValue([
+      { id: 'ou-kadikoy', displayName: 'Kadıköy Şubesi', name: 'Kadıköy Şubesi' },
+      { id: 'ou-besiktas', displayName: 'Beşiktaş Şubesi', name: 'Beşiktaş Şubesi' },
+      { id: 'ou-merkez', displayName: 'Merkez Depo', name: 'Merkez Depo' },
+    ] as any);
   });
 
-  const renderComponent = () =>
-    render(
-      <AbpProvider>
-        <StockTransferView />
-      </AbpProvider>
-    );
+  it('renders transfer summary cards, table, and direction badges', async () => {
+    renderView();
 
-  it('renders branch transfers list, stats, and direction badges', async () => {
-    renderComponent();
-
-    expect(await screen.findByText('Şubeler Arası Stok Transferi')).toBeInTheDocument();
     expect(await screen.findByText('TR-2026-001')).toBeInTheDocument();
-    expect(await screen.findByText('TR-2026-002')).toBeInTheDocument();
+    expect(screen.getByText('TR-2026-002')).toBeInTheDocument();
+
+    // Check direction badges (Giden and Gelen)
     expect(screen.getByText('Giden')).toBeInTheDocument();
     expect(screen.getByText('Gelen')).toBeInTheDocument();
+
+    // Check status badges
     expect(screen.getAllByText('Taslak').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('Yolda (Gönderildi)')).toBeInTheDocument();
+    expect(screen.getAllByText('Yolda (Gönderildi)').length).toBeGreaterThanOrEqual(1);
   });
 
-  it('filters transfers by direction (Gelen / Giden)', async () => {
-    renderComponent();
+  it('filters transfers by direction tab (Gelen / Giden)', async () => {
+    renderView();
 
     expect(await screen.findByText('TR-2026-001')).toBeInTheDocument();
-    expect(await screen.findByText('TR-2026-002')).toBeInTheDocument();
 
-    // Click 'Gelen Transferler' tab
+    // Switch to Gelen Transferler
     const incomingTab = screen.getByRole('button', { name: /Gelen Transferler/i });
     fireEvent.click(incomingTab);
 
-    // TR-2026-002 is incoming to Kadıköy, TR-2026-001 is outgoing from Kadıköy
-    expect(await screen.findByText('TR-2026-002')).toBeInTheDocument();
+    expect(screen.getByText('TR-2026-002')).toBeInTheDocument();
     expect(screen.queryByText('TR-2026-001')).not.toBeInTheDocument();
   });
 
-  it('opens CreateStockTransferDrawer when clicking Yeni Transfer Oluştur', async () => {
-    renderComponent();
+  it('opens Create Transfer Drawer when clicking "Yeni Transfer Oluştur"', async () => {
+    renderView();
 
-    const createBtn = await screen.findByRole('button', { name: /Yeni Transfer Oluştur/i });
-    fireEvent.click(createBtn);
+    expect(await screen.findByText('TR-2026-001')).toBeInTheDocument();
 
-    expect(await screen.findByRole('heading', { name: /Yeni Stok Transferi/i })).toBeInTheDocument();
+    const newBtn = screen.getByRole('button', { name: /Yeni Transfer Oluştur/i });
+    fireEvent.click(newBtn);
+
+    expect(await screen.findByText('Yeni Stok Transferi')).toBeInTheDocument();
   });
 });

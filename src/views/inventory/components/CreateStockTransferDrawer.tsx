@@ -60,10 +60,19 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
 
+  // Normalize lists safely
+  const safeOus: OrganizationUnitLookupDto[] = useMemo(() => {
+    return Array.isArray(availableOus) ? availableOus : (availableOus as any)?.items || [];
+  }, [availableOus]);
+
+  const safeIngredients: IngredientDto[] = useMemo(() => {
+    return Array.isArray(ingredients) ? ingredients : (ingredients as any)?.items || [];
+  }, [ingredients]);
+
   // Filter available target branches (exclude source)
   const targetBranchOptions = useMemo(() => {
-    return availableOus.filter((ou) => ou.id !== sourceOuId);
-  }, [availableOus, sourceOuId]);
+    return safeOus.filter((ou) => ou.id !== sourceOuId);
+  }, [safeOus, sourceOuId]);
 
   // Reset state on open
   useEffect(() => {
@@ -79,6 +88,19 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
     setGeneralError(null);
   }, [isOpen]);
 
+  // Handle ingredient selection change
+  const handleIngredientChange = (ingId: string) => {
+    setSelectedIngredientId(ingId);
+    setErrors((prev) => ({ ...prev, ingredient: '' }));
+
+    const ing = safeIngredients.find((i) => (i.ingredientDefinitionId || i.id) === ingId);
+    if (ing) {
+      setInputUnitCode(ing.baseUnitCode || '');
+    } else {
+      setInputUnitCode('');
+    }
+  };
+
   // Handle adding a line item
   const handleAddLine = () => {
     const errs: Record<string, string> = {};
@@ -92,7 +114,7 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
       errs.quantity = 'Miktar 0’dan büyük olmalıdır.';
     }
 
-    const ing = ingredients.find((i) => (i.ingredientDefinitionId || i.id) === selectedIngredientId);
+    const ing = safeIngredients.find((i) => (i.ingredientDefinitionId || i.id) === selectedIngredientId);
     if (!ing) return;
 
     const ingKey = ing.ingredientDefinitionId || ing.id;
@@ -113,65 +135,72 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
         ingredientName: ing.name,
         ingredientCode: ing.code,
         quantity: numQty,
-        unitCode: inputUnitCode || ing.baseUnitCode || 'kg',
+        unitCode: ing.baseUnitCode || inputUnitCode || 'Adet',
       },
     ]);
 
+    // Reset line inputs
     setSelectedIngredientId('');
     setInputQuantity(1);
     setInputUnitCode('');
     setErrors({});
   };
 
-  const handleRemoveLine = (ingredientId: string) => {
-    setLines((prev) => prev.filter((l) => l.ingredientId !== ingredientId));
+  // Remove line item
+  const handleRemoveLine = (index: number) => {
+    setLines((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // Selected ingredient change
-  const handleIngredientChange = (ingId: string) => {
-    setSelectedIngredientId(ingId);
-    setErrors({});
-    const ing = ingredients.find((i) => i.ingredientDefinitionId === ingId);
-    if (ing) {
-      setInputUnitCode(ing.baseUnitCode || 'kg');
-    }
+  // Update quantity in list
+  const handleUpdateLineQuantity = (index: number, newQty: number | string) => {
+    setLines((prev) =>
+      prev.map((line, i) => (i === index ? { ...line, quantity: newQty } : line))
+    );
   };
 
-  // Validate full form
-  const validateForm = (): boolean => {
-    const errs: Record<string, string> = {};
+  // Validate and submit
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGeneralError(null);
+    const formErrors: Record<string, string> = {};
 
     if (!targetOuId) {
-      errs.targetOuId = 'Lütfen bir varış (hedef) şubesi seçiniz.';
+      formErrors.targetOuId = 'Lütfen varış şubesini seçiniz.';
+    } else if (targetOuId === sourceOuId) {
+      formErrors.targetOuId = 'Kaynak ve varış şubesi aynı olamaz.';
     }
-    if (targetOuId === sourceOuId) {
-      errs.targetOuId = 'Kaynak ve hedef şube aynı olamaz.';
-    }
+
     if (lines.length === 0) {
-      errs.lines = 'Transfer için en az bir malzeme satırı eklemelisiniz.';
+      formErrors.lines = 'En az 1 adet transfer malzemesi eklemelisiniz.';
     }
 
-    setErrors(errs);
-    return Object.keys(errs).length === 0;
-  };
+    const hasInvalidQty = lines.some((l) => {
+      const q = typeof l.quantity === 'number' ? l.quantity : parseFloat(l.quantity);
+      return isNaN(q) || q <= 0;
+    });
 
-  // Submit transfer draft
-  const handleSubmit = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!validateForm()) return;
+    if (hasInvalidQty) {
+      formErrors.lines = 'Tüm transfer kalemlerinin miktarı 0’dan büyük olmalıdır.';
+    }
+
+    if (Object.keys(formErrors).length > 0) {
+      setErrors(formErrors);
+      return;
+    }
 
     setSubmitting(true);
-    setGeneralError(null);
     try {
+      const payloadLines: CreateStockTransferLineDto[] = lines.map((l) => ({
+        ingredientDefinitionId: l.ingredientId,
+        sentQuantity: typeof l.quantity === 'number' ? l.quantity : parseFloat(l.quantity),
+        unitCode: l.unitCode,
+      }));
+
       const payload: CreateStockTransferDto = {
         sourceOrganizationUnitId: sourceOuId,
         destinationOrganizationUnitId: targetOuId,
         notes: notes.trim() || undefined,
-        lines: lines.map((l) => ({
-          ingredientDefinitionId: l.ingredientId,
-          sentQuantity: Number(l.quantity),
-          unitCode: l.unitCode,
-        })),
+        lines: payloadLines,
       };
 
       const created = await stockTransferService.create(payload);
@@ -179,7 +208,7 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
       onClose();
     } catch (err: any) {
       const parsed = parseApiError(err, 'Stok transfer taslağı oluşturulamadı.');
-      setGeneralError(parsed.message);
+      setGeneralError(`${parsed.title}: ${parsed.message}`);
     } finally {
       setSubmitting(false);
     }
@@ -197,7 +226,7 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
       </button>
       <button
         type="button"
-        onClick={() => handleSubmit()}
+        onClick={handleSubmit}
         disabled={submitting || lines.length === 0}
         className="btn btn-primary text-xs bg-emerald-600 hover:bg-emerald-500 shadow-sm"
       >
@@ -225,42 +254,49 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
       footer={footer}
     >
       <form onSubmit={handleSubmit} className="space-y-5">
-        {/* General Error Banner */}
+        {/* Error Alert */}
         {generalError && (
-          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-start gap-2.5 text-xs">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
-            <span className="font-medium leading-relaxed">{generalError}</span>
+          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{generalError}</span>
           </div>
         )}
 
-        {/* 1. Source and Target Branches */}
+        {/* 1. Header Information (Source & Target Branch) */}
         <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Source Branch (Fixed) */}
+            {/* Source Branch (Locked to Active Branch) */}
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Çıkış Şubesi (Kaynak)
               </label>
               <div className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100/80 text-slate-800 text-xs font-bold flex items-center gap-2">
                 <Building2 size={14} className="text-slate-400" />
-                <span className="truncate">{sourceOuName}</span>
+                <span className="truncate">{sourceOuName || 'Seçili Şube'}</span>
+                <span className="ml-auto text-[10px] text-slate-400 font-normal">Kilitli</span>
               </div>
             </div>
 
-            {/* Target Branch (Selectable) */}
+            {/* Target Branch Selector */}
             <div>
-              <label htmlFor="target-ou-select" className="block text-xs font-semibold text-slate-700 mb-1">
+              <label
+                htmlFor="target-ou-select"
+                className="block text-xs font-semibold text-slate-700 mb-1"
+              >
                 Varış Şubesi (Hedef) <span className="text-rose-500">*</span>
               </label>
               <select
                 id="target-ou-select"
                 value={targetOuId}
-                disabled={submitting}
-                onChange={(e) => setTargetOuId(e.target.value)}
-                className={`w-full px-3.5 py-2.5 rounded-xl border text-xs bg-white text-slate-900 focus:outline-none ${errors.targetOuId
-                  ? 'border-rose-400 focus:border-rose-500'
-                  : 'border-slate-300 focus:border-emerald-500'
-                  }`}
+                onChange={(e) => {
+                  setTargetOuId(e.target.value);
+                  setErrors((prev) => ({ ...prev, targetOuId: '' }));
+                }}
+                className={`w-full px-3.5 py-2.5 rounded-xl border text-xs bg-white text-slate-900 focus:outline-none ${
+                  errors.targetOuId
+                    ? 'border-rose-400 focus:border-rose-500'
+                    : 'border-slate-300 focus:border-emerald-500'
+                }`}
               >
                 <option value="">-- Hedef Şube Seçiniz --</option>
                 {targetBranchOptions.map((ou) => (
@@ -270,29 +306,31 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
                 ))}
               </select>
               {errors.targetOuId && (
-                <p className="mt-1 text-xs text-rose-500 font-medium">{errors.targetOuId}</p>
+                <p className="text-xs text-rose-500 mt-1 font-medium">{errors.targetOuId}</p>
               )}
             </div>
           </div>
 
           {/* Notes */}
           <div>
-            <label htmlFor="transfer-notes" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label
+              htmlFor="transfer-notes"
+              className="block text-xs font-semibold text-slate-700 mb-1"
+            >
               Transfer Notu / Sevkiyat Açıklaması
             </label>
             <input
               id="transfer-notes"
               type="text"
-              placeholder="Örn: Haftalık şube desteği sevkiyatı..."
               value={notes}
-              disabled={submitting}
               onChange={(e) => setNotes(e.target.value)}
+              placeholder="Örn: Haftalık şube desteği sevkiyatı..."
               className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-emerald-500"
             />
           </div>
         </div>
 
-        {/* 2. Add Ingredient Line Section */}
+        {/* 2. Line Item Addition Form */}
         <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3.5">
           <span className="text-xs font-bold text-slate-800 uppercase tracking-wider block">
             Transfer Edilecek Malzemeleri Ekle
@@ -301,18 +339,24 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
             {/* Ingredient Select */}
             <div className="sm:col-span-6">
-              <label htmlFor="transfer-ingredient-select" className="block text-[11px] font-semibold text-slate-600 mb-1">
+              <label
+                htmlFor="transfer-ingredient-select"
+                className="block text-[11px] font-semibold text-slate-600 mb-1"
+              >
                 Malzeme Seçimi
               </label>
               <select
                 id="transfer-ingredient-select"
                 value={selectedIngredientId}
                 onChange={(e) => handleIngredientChange(e.target.value)}
-                className={`w-full px-3 py-2 rounded-xl border text-xs bg-white text-slate-900 focus:outline-none ${errors.ingredient ? 'border-rose-400' : 'border-slate-300 focus:border-emerald-500'
-                  }`}
+                className={`w-full px-3 py-2 rounded-xl border text-xs bg-white text-slate-900 focus:outline-none ${
+                  errors.ingredient
+                    ? 'border-rose-400'
+                    : 'border-slate-300 focus:border-emerald-500'
+                }`}
               >
                 <option value="">-- Malzeme Seçiniz --</option>
-                {ingredients.map((ing) => {
+                {safeIngredients.map((ing) => {
                   const ingKey = ing.ingredientDefinitionId || ing.id;
                   return (
                     <option
@@ -329,7 +373,10 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
 
             {/* Quantity */}
             <div className="sm:col-span-3">
-              <label htmlFor="transfer-quantity-input" className="block text-[11px] font-semibold text-slate-600 mb-1">
+              <label
+                htmlFor="transfer-quantity-input"
+                className="block text-[11px] font-semibold text-slate-600 mb-1"
+              >
                 Gönderim Miktarı
               </label>
               <input
@@ -338,9 +385,14 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
                 min="0.0001"
                 step="any"
                 value={inputQuantity}
-                onChange={(e) => setInputQuantity(e.target.value === '' ? '' : parseFloat(e.target.value))}
-                className={`w-full px-3 py-2 rounded-xl border text-xs font-bold text-slate-900 focus:outline-none ${errors.quantity ? 'border-rose-400' : 'border-slate-300 focus:border-emerald-500'
-                  }`}
+                onChange={(e) =>
+                  setInputQuantity(e.target.value === '' ? '' : parseFloat(e.target.value))
+                }
+                className={`w-full px-3 py-2 rounded-xl border text-xs font-bold text-slate-900 focus:outline-none ${
+                  errors.quantity
+                    ? 'border-rose-400'
+                    : 'border-slate-300 focus:border-emerald-500'
+                }`}
               />
             </div>
 
@@ -376,47 +428,59 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
             </p>
           )}
 
-          {/* Lines Table */}
-          {errors.lines && (
-            <p className="text-xs text-rose-500 font-bold">{errors.lines}</p>
-          )}
-
-          {lines.length === 0 ? (
-            <div className="py-8 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl">
-              Transfer listesinde henüz malzeme bulunmamaktadır.
-            </div>
-          ) : (
-            <div className="border border-slate-200 rounded-xl overflow-hidden">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 border-b border-slate-200">
+          {/* 3. Lines Table */}
+          {lines.length > 0 ? (
+            <div className="border border-slate-200 rounded-xl overflow-hidden mt-3">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
                   <tr>
+                    <th className="px-3 py-2.5">#</th>
                     <th className="px-3 py-2.5">Malzeme</th>
-                    <th className="px-3 py-2.5 text-right">Gönderilecek Miktar</th>
-                    <th className="px-3 py-2.5 text-right w-16">Sil</th>
+                    <th className="px-3 py-2.5">Gönderilen Miktar</th>
+                    <th className="px-3 py-2.5">Birim</th>
+                    <th className="px-3 py-2.5 text-right">İşlem</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {lines.map((l) => (
-                    <tr key={l.ingredientId} className="hover:bg-slate-50/50">
-                      <td className="px-3 py-2.5">
-                        <span className="font-bold text-slate-900 block">{l.ingredientName}</span>
-                        {l.ingredientCode && (
-                          <span className="font-mono text-[10px] text-slate-400 block">
-                            {l.ingredientCode}
+                  {lines.map((line, idx) => (
+                    <tr key={line.ingredientId} className="hover:bg-slate-50/50">
+                      <td className="px-3 py-2 text-slate-400 font-mono">{idx + 1}</td>
+                      <td className="px-3 py-2">
+                        <span className="font-bold text-slate-900 block">
+                          {line.ingredientName}
+                        </span>
+                        {line.ingredientCode && (
+                          <span className="text-[10px] text-slate-400 font-mono">
+                            {line.ingredientCode}
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-2.5 text-right font-bold text-slate-900">
-                        {l.quantity} {l.unitCode}
+                      <td className="px-3 py-2">
+                        <input
+                          type="number"
+                          min="0.0001"
+                          step="any"
+                          value={line.quantity}
+                          onChange={(e) =>
+                            handleUpdateLineQuantity(
+                              idx,
+                              e.target.value === '' ? '' : parseFloat(e.target.value)
+                            )
+                          }
+                          className="w-24 px-2 py-1 border border-slate-300 rounded-lg font-bold text-slate-900 focus:outline-none focus:border-emerald-500"
+                        />
                       </td>
-                      <td className="px-3 py-2.5 text-right">
+                      <td className="px-3 py-2 font-semibold text-slate-600">
+                        {line.unitCode}
+                      </td>
+                      <td className="px-3 py-2 text-right">
                         <button
                           type="button"
-                          onClick={() => handleRemoveLine(l.ingredientId)}
-                          className="p-1 rounded-md text-rose-400 hover:text-rose-600 hover:bg-rose-50"
+                          onClick={() => handleRemoveLine(idx)}
+                          className="p-1 rounded-lg text-rose-500 hover:bg-rose-50 hover:text-rose-600 transition-colors"
                           title="Sil"
                         >
-                          <Trash2 size={13} />
+                          <Trash2 size={14} />
                         </button>
                       </td>
                     </tr>
@@ -424,6 +488,14 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
                 </tbody>
               </table>
             </div>
+          ) : (
+            <div className="py-8 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl">
+              Transfer listesinde henüz malzeme bulunmamaktadır.
+            </div>
+          )}
+
+          {errors.lines && (
+            <p className="text-xs text-rose-500 font-medium">{errors.lines}</p>
           )}
         </div>
       </form>

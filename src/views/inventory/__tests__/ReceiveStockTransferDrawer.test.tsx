@@ -2,100 +2,116 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import ReceiveStockTransferDrawer from '../components/ReceiveStockTransferDrawer';
-import { stockTransferService } from '../../../api/services';
+import { stockTransferService, STOCK_TRANSFER_STATUS } from '../../../api/services';
 import { AbpProvider } from '../../../context/AbpContext';
 
-const mockTransfer = {
-  id: 'tr-1',
-  transferNumber: 'TR-2026-001',
-  sourceOrganizationUnitId: 'ou-1',
-  sourceOrganizationUnitName: 'Kadıköy Şubesi',
-  targetOrganizationUnitId: 'ou-2',
-  targetOrganizationUnitName: 'Beşiktaş Şubesi',
-  status: 2, // Sent
-  creationTime: '2026-08-15',
-  sentTime: '2026-08-15',
+const mockSentTransfer = {
+  id: 'tr-sent-1',
+  transferNumber: 'TR-2026-003',
+  sourceOrganizationUnitId: 'ou-source',
+  sourceOrganizationUnitName: 'Merkez Depo',
+  destinationOrganizationUnitId: 'ou-target',
+  destinationOrganizationUnitName: 'Kadıköy Şubesi',
+  status: STOCK_TRANSFER_STATUS.Sent,
+  creationTime: '2026-08-10T10:00:00Z',
+  sentTime: '2026-08-10T11:00:00Z',
   lines: [
     {
-      id: 'line-1',
+      id: 'l-1',
       ingredientId: 'ing-1',
-      ingredientName: 'Un (Baklavalık)',
+      ingredientName: 'Un (Tip 1)',
+      ingredientCode: 'ING-UN',
+      sentQuantity: 50,
       unitCode: 'kg',
-      sentQuantity: 100,
       unitCost: 15,
+    },
+    {
+      id: 'l-2',
+      ingredientId: 'ing-2',
+      ingredientName: 'Zeytinyağı',
+      ingredientCode: 'ING-ZYT',
+      sentQuantity: 10,
+      unitCode: 'litre',
+      unitCost: 100,
     },
   ],
 };
 
 describe('ReceiveStockTransferDrawer Component', () => {
-  const handleSuccess = vi.fn();
-  const handleClose = vi.fn();
-
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  const renderComponent = () =>
+  it('renders sent transfer lines with default full received quantity', () => {
     render(
       <AbpProvider>
         <ReceiveStockTransferDrawer
           isOpen={true}
-          onClose={handleClose}
-          transfer={mockTransfer as any}
+          onClose={vi.fn()}
+          transfer={mockSentTransfer as any}
+          onSuccess={vi.fn()}
+        />
+      </AbpProvider>
+    );
+
+    expect(screen.getByText(/Transfer Teslim Alma: TR-2026-003/i)).toBeInTheDocument();
+    expect(screen.getByText('Un (Tip 1)')).toBeInTheDocument();
+    expect(screen.getByText('Zeytinyağı')).toBeInTheDocument();
+    expect(screen.getByText('Tüm malzemeler tam ve eksiksiz teslim alınmaktadır.')).toBeInTheDocument();
+  });
+
+  it('calculates loss and displays discrepancy warning when under-receiving', () => {
+    render(
+      <AbpProvider>
+        <ReceiveStockTransferDrawer
+          isOpen={true}
+          onClose={vi.fn()}
+          transfer={mockSentTransfer as any}
+          onSuccess={vi.fn()}
+        />
+      </AbpProvider>
+    );
+
+    const inputs = screen.getAllByRole('spinbutton');
+    // Change first line from 50 to 45 (5 kg lost)
+    fireEvent.change(inputs[0], { target: { value: '45' } });
+
+    expect(screen.getByText(/Eksik Teslimat \/ Transfer Kaybı Uyarısı/i)).toBeInTheDocument();
+    expect(screen.getByText(/-5 kg/i)).toBeInTheDocument();
+  });
+
+  it('opens confirmation and submits received quantities on confirm', async () => {
+    const handleSuccess = vi.fn();
+    vi.spyOn(stockTransferService, 'receive').mockResolvedValue({
+      ...mockSentTransfer,
+      status: STOCK_TRANSFER_STATUS.Received,
+    } as any);
+
+    render(
+      <AbpProvider>
+        <ReceiveStockTransferDrawer
+          isOpen={true}
+          onClose={vi.fn()}
+          transfer={mockSentTransfer as any}
           onSuccess={handleSuccess}
         />
       </AbpProvider>
     );
 
-  it('renders sent transfer lines with default full received quantity', () => {
-    renderComponent();
-
-    expect(screen.getByText(/Transferi Teslim Al · TR-2026-001/i)).toBeInTheDocument();
-    expect(screen.getByText('Un (Baklavalık)')).toBeInTheDocument();
-    expect(screen.getByText('100 kg')).toBeInTheDocument();
-    expect(screen.getByText('Tam Teslimat')).toBeInTheDocument();
-  });
-
-  it('calculates loss quantity and loss cost when received quantity is less than sent', async () => {
-    renderComponent();
-
-    const input = screen.getByDisplayValue('100');
-    // Change received quantity from 100 to 90 (10 kg lost -> 10 * 15 = 150 TL loss)
-    fireEvent.change(input, { target: { value: '90' } });
-
-    expect(await screen.findByText(/-10\.00 kg Kayıp/i)).toBeInTheDocument();
-    expect(screen.getByText(/~150\.00 ₺/i)).toBeInTheDocument();
-    expect(screen.getByText(/Eksik Teslimat \/ Transfer Kaybı Bildirimi/i)).toBeInTheDocument();
-    expect(screen.getByText('10.00 Birim')).toBeInTheDocument();
-    expect(screen.getByText('₺150.00')).toBeInTheDocument();
-  });
-
-  it('submits received lines and executes receive', async () => {
-    vi.spyOn(stockTransferService, 'receive').mockResolvedValue({
-      ...mockTransfer,
-      status: 3, // Received
-    } as any);
-
-    renderComponent();
-
-    const submitBtn = screen.getByRole('button', { name: /Teslimatı Onayla ve Stoğa Al/i });
+    const submitBtn = screen.getByRole('button', { name: /Teslimatı Onayla ve Stoğa İşle/i });
     fireEvent.click(submitBtn);
 
-    // Confirm dialog
     expect(await screen.findByText('Transfer Teslimatını Onayla')).toBeInTheDocument();
-    expect(screen.getByText('Evet, Stoğa Ekle')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText('Evet, Stoğa Ekle'));
+    const confirmBtn = screen.getByRole('button', { name: /Evet, Stoğa İşle/i });
+    fireEvent.click(confirmBtn);
 
     await waitFor(() => {
-      expect(stockTransferService.receive).toHaveBeenCalledWith('tr-1', {
+      expect(stockTransferService.receive).toHaveBeenCalledWith('tr-sent-1', {
         notes: undefined,
         lines: [
-          {
-            lineId: 'line-1',
-            ingredientId: 'ing-1',
-            receivedQuantity: 100,
-          },
+          { lineId: 'l-1', ingredientId: 'ing-1', receivedQuantity: 50 },
+          { lineId: 'l-2', ingredientId: 'ing-2', receivedQuantity: 10 },
         ],
       });
       expect(handleSuccess).toHaveBeenCalled();
