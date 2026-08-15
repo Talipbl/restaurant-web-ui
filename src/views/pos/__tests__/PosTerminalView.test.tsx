@@ -1,0 +1,435 @@
+import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import PosTerminalView from '../PosTerminalView';
+import {
+  categoryService,
+  productService,
+  tableService,
+  orderService,
+  OrderStatus,
+  OrderLineStatus,
+  ServiceType,
+  WasteReason,
+} from '../../../api/services';
+
+const mockRestaurantContextValue = {
+  currentOuId: 'ou-1',
+  currentOu: { id: 'ou-1', displayName: 'Kadıköy Şubesi' },
+  isBranchSelected: true,
+  selectBranch: vi.fn(),
+  clearBranch: vi.fn(),
+  refreshBranchContext: vi.fn(),
+};
+
+vi.mock('../../../context/RestaurantContext', () => ({
+  useRestaurant: () => mockRestaurantContextValue,
+  RestaurantProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
+
+vi.mock('../../../context/AbpContext', () => ({
+  useLocalization: () => ({
+    l: (key: string, def?: string) => def || key,
+  }),
+  usePermission: () => ({
+    isGranted: () => true,
+    can: () => true,
+    hasPermission: () => true,
+  }),
+  AbpProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
+
+vi.mock('../../../api/services', async (importOriginal) => {
+  const actual = await importOriginal<any>();
+  return {
+    ...actual,
+    categoryService: {
+      getList: vi.fn(),
+    },
+    productService: {
+      getList: vi.fn(),
+      getAvailableProducts: vi.fn(),
+    },
+    tableService: {
+      getList: vi.fn(),
+    },
+    orderService: {
+      getList: vi.fn(),
+      get: vi.fn(),
+      create: vi.fn(),
+      addLine: vi.fn(),
+      removeLine: vi.fn(),
+      fireLines: vi.fn(),
+      markLinesDelivered: vi.fn(),
+      compLine: vi.fn(),
+      wasteLine: vi.fn(),
+      voidLine: vi.fn(),
+      updateServiceContext: vi.fn(),
+      cancel: vi.fn(),
+      addPayment: vi.fn(),
+      close: vi.fn(),
+    },
+  };
+});
+
+const mockCategories = [
+  { id: 'cat-1', name: 'Ana Yemekler' },
+  { id: 'cat-2', name: 'İçecekler' },
+];
+
+const mockProducts = [
+  {
+    id: 'prod-1',
+    name: 'Burger Menü',
+    price: 180,
+    currency: 'TRY',
+    categoryId: 'cat-1',
+    categoryName: 'Ana Yemekler',
+    isActive: true,
+    isAvailableInMenu: true,
+  },
+  {
+    id: 'prod-2',
+    name: 'Kola 330ml',
+    price: 45,
+    currency: 'TRY',
+    categoryId: 'cat-2',
+    categoryName: 'İçecekler',
+    isActive: true,
+    isAvailableInMenu: true,
+  },
+];
+
+const mockTables = [
+  { id: 'tbl-1', number: '1', isOccupied: false },
+  { id: 'tbl-2', number: '2', isOccupied: true },
+];
+
+describe('PosTerminalView Component', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRestaurantContextValue.isBranchSelected = true;
+    window.innerWidth = 1440; // Desktop mode default
+
+    vi.mocked(categoryService.getList).mockResolvedValue({ items: [...mockCategories] } as any);
+    vi.mocked(productService.getAvailableProducts).mockResolvedValue({
+      totalCount: mockProducts.length,
+      items: [...mockProducts] as any,
+    });
+    vi.mocked(productService.getList).mockResolvedValue({
+      totalCount: mockProducts.length,
+      items: [...mockProducts] as any,
+    });
+    vi.mocked(tableService.getList).mockResolvedValue([...mockTables] as any);
+    vi.mocked(orderService.getList).mockResolvedValue({
+      totalCount: 0,
+      items: [],
+    });
+  });
+
+  it('renders POS terminal layout with open orders ribbon, expanded cart panel, product grid, and category drawer on desktop', async () => {
+    render(<PosTerminalView />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Burger Menü')).toBeInTheDocument();
+      expect(screen.getByText('Kola 330ml')).toBeInTheDocument();
+    });
+
+    // Top ribbon
+    expect(screen.getByTestId('open-orders-ribbon')).toBeInTheDocument();
+    expect(screen.getByTestId('new-order-draft-btn')).toBeInTheDocument();
+
+    // Left expanded cart panel
+    expect(screen.getByTestId('expanded-cart-panel')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Salon/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Gel-Al/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Paket/i })).toBeInTheDocument();
+
+    // Center product grid & search
+    expect(screen.getByTestId('product-grid-panel')).toBeInTheDocument();
+    expect(screen.getByTestId('pos-product-search-input')).toBeInTheDocument();
+
+    // Right category drawer (desktop >= 1280 starts open)
+    expect(screen.getByTestId('category-drawer-panel')).toBeInTheDocument();
+    expect(screen.getByTestId('category-btn-all')).toBeInTheDocument();
+  });
+
+  it('controls right category drawer: starts closed on narrow screens (<1280px), opens via toggle, and closes on category click', async () => {
+    window.innerWidth = 1024; // Narrow screen < 1280px
+
+    render(<PosTerminalView />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Burger Menü')).toBeInTheDocument();
+    });
+
+    // Starts closed on narrow screens
+    expect(screen.queryByTestId('category-drawer-panel')).not.toBeInTheDocument();
+
+    // Click Kategoriler button to open drawer
+    fireEvent.click(screen.getByTestId('toggle-category-drawer-btn'));
+    expect(screen.getByTestId('category-drawer-panel')).toBeInTheDocument();
+
+    // Click category -> automatically closes on narrow screen
+    fireEvent.click(screen.getByTestId('category-btn-cat-1'));
+    expect(screen.queryByTestId('category-drawer-panel')).not.toBeInTheDocument();
+  });
+
+  it('enforces table selection rules when switching between service types in draft mode', async () => {
+    render(<PosTerminalView />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Burger Menü')).toBeInTheDocument();
+    });
+
+    // Default is Salon -> table select is present
+    expect(screen.getByTestId('pos-table-select')).toBeInTheDocument();
+
+    // Switch to Gel-Al (Takeout) -> table select is hidden
+    fireEvent.click(screen.getByRole('button', { name: /Gel-Al/i }));
+    expect(screen.queryByTestId('pos-table-select')).not.toBeInTheDocument();
+
+    // Switch to Paket (Delivery) -> table select is hidden
+    fireEvent.click(screen.getByRole('button', { name: /Paket/i }));
+    expect(screen.queryByTestId('pos-table-select')).not.toBeInTheDocument();
+
+    // Switch back to Salon -> table select reappears
+    fireEvent.click(screen.getByRole('button', { name: /Salon/i }));
+    expect(screen.getByTestId('pos-table-select')).toBeInTheDocument();
+  });
+
+  it('prompts confirmation dialog when changing service context on an active order', async () => {
+    vi.mocked(orderService.getList).mockResolvedValue({
+      totalCount: 1,
+      items: [
+        {
+          id: 'ord-active-1',
+          orderNumber: '#ORD-101',
+          organizationUnitId: 'ou-1',
+          tableId: 'tbl-1',
+          tableNumber: '1',
+          serviceType: ServiceType.Table,
+          status: OrderStatus.Open,
+          totalAmount: 180,
+          lines: [
+            {
+              id: 1,
+              productId: 'prod-1',
+              productName: 'Burger Menü',
+              quantity: 1,
+              unitPrice: 180,
+              status: OrderLineStatus.New,
+            },
+          ],
+          payments: [],
+          creationTime: '2026-08-15T12:00:00Z',
+        },
+      ],
+    });
+
+    vi.mocked(orderService.updateServiceContext).mockResolvedValue({
+      id: 'ord-active-1',
+      orderNumber: '#ORD-101',
+      organizationUnitId: 'ou-1',
+      serviceType: ServiceType.Takeout,
+      status: OrderStatus.Open,
+      totalAmount: 180,
+      lines: [],
+      payments: [],
+      creationTime: '2026-08-15T12:00:00Z',
+    });
+
+    render(<PosTerminalView />);
+
+    await waitFor(() => {
+      expect(screen.getByText('#ORD-101')).toBeInTheDocument();
+    });
+
+    // Request service type change to Gel-Al
+    fireEvent.click(screen.getByRole('button', { name: /Gel-Al/i }));
+
+    // Confirm dialog should open
+    await waitFor(() => {
+      expect(screen.getByText('Servis Bağlamı Değişikliği')).toBeInTheDocument();
+    });
+
+    // Confirm change
+    fireEvent.click(screen.getByRole('button', { name: /Onayla/i }));
+
+    await waitFor(() => {
+      expect(orderService.updateServiceContext).toHaveBeenCalledWith('ord-active-1', {
+        serviceType: ServiceType.Takeout,
+        tableId: undefined,
+      });
+    });
+  });
+
+  it('adds available product to cart and updates line total', async () => {
+    render(<PosTerminalView />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Burger Menü')).toBeInTheDocument();
+    });
+
+    // Click Burger Menü
+    fireEvent.click(screen.getByTestId('product-card-prod-1'));
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Burger Menü').length).toBeGreaterThanOrEqual(2);
+      expect(screen.getAllByText('180.00 ₺').length).toBeGreaterThanOrEqual(1);
+    });
+
+    // Click Kola 330ml
+    fireEvent.click(screen.getByTestId('product-card-prod-2'));
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Kola 330ml').length).toBeGreaterThanOrEqual(2);
+      expect(screen.getAllByText('225.00 ₺').length).toBeGreaterThanOrEqual(1);
+    });
+  });
+
+  it('allows marking ready lines as delivered', async () => {
+    vi.mocked(orderService.getList).mockResolvedValue({
+      totalCount: 1,
+      items: [
+        {
+          id: 'ord-active-2',
+          orderNumber: '#ORD-202',
+          organizationUnitId: 'ou-1',
+          tableId: 'tbl-1',
+          tableNumber: '1',
+          serviceType: ServiceType.Table,
+          status: OrderStatus.Open,
+          totalAmount: 180,
+          lines: [
+            {
+              id: 11,
+              productId: 'prod-1',
+              productName: 'Burger Menü',
+              quantity: 1,
+              unitPrice: 180,
+              status: OrderLineStatus.Ready,
+            },
+          ],
+          payments: [],
+          creationTime: '2026-08-15T12:00:00Z',
+        },
+      ],
+    });
+
+    vi.mocked(orderService.markLinesDelivered).mockResolvedValue({} as any);
+
+    render(<PosTerminalView />);
+
+    await waitFor(() => {
+      expect(screen.getByText('#ORD-202')).toBeInTheDocument();
+    });
+
+    const deliverBtn = screen.getByTestId('mark-delivered-11');
+    expect(deliverBtn).toBeInTheDocument();
+    fireEvent.click(deliverBtn);
+
+    await waitFor(() => {
+      expect(orderService.markLinesDelivered).toHaveBeenCalledWith('ord-active-2', { lineIds: [11] });
+    });
+  });
+
+  it('creates order when clicking "Siparişi Aç" on draft cart with valid table in Salon mode', async () => {
+    vi.mocked(orderService.create).mockResolvedValue({
+      id: 'ord-created-1',
+      orderNumber: '#ORD-NEW',
+      organizationUnitId: 'ou-1',
+      tableId: 'tbl-1',
+      serviceType: ServiceType.Table,
+      status: OrderStatus.Open,
+      totalAmount: 180,
+      lines: [],
+      payments: [],
+      creationTime: '2026-08-15T12:00:00Z',
+    });
+
+    vi.mocked(orderService.addLine).mockResolvedValue({} as any);
+
+    render(<PosTerminalView />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Burger Menü')).toBeInTheDocument();
+    });
+
+    // Select table
+    const tableSelect = screen.getByTestId('pos-table-select');
+    fireEvent.change(tableSelect, { target: { value: 'tbl-1' } });
+
+    // Add item
+    fireEvent.click(screen.getByTestId('product-card-prod-1'));
+
+    await waitFor(() => {
+      const openBtn = screen.getByTestId('create-order-from-draft-btn');
+      expect(openBtn).toBeEnabled();
+    });
+
+    // Click "Siparişi Aç"
+    fireEvent.click(screen.getByTestId('create-order-from-draft-btn'));
+
+    await waitFor(() => {
+      expect(orderService.create).toHaveBeenCalledWith({
+        serviceType: ServiceType.Table,
+        tableId: 'tbl-1',
+      });
+      expect(orderService.addLine).toHaveBeenCalledWith('ord-created-1', {
+        productId: 'prod-1',
+        quantity: 1,
+        unitPrice: 180,
+      });
+    });
+  });
+
+  it('fires only NEW lines to kitchen when clicking "Yeni Satırları Mutfağa Gönder"', async () => {
+    vi.mocked(orderService.getList).mockResolvedValue({
+      totalCount: 1,
+      items: [
+        {
+          id: 'ord-live-1',
+          orderNumber: '#ORD-LIVE',
+          organizationUnitId: 'ou-1',
+          tableId: 'tbl-1',
+          tableNumber: '1',
+          serviceType: ServiceType.Table,
+          status: OrderStatus.Open,
+          totalAmount: 180,
+          lines: [
+            {
+              id: 991,
+              productId: 'prod-1',
+              productName: 'Burger Menü',
+              quantity: 1,
+              unitPrice: 180,
+              status: OrderLineStatus.New, // Needs firing
+            },
+          ],
+          payments: [],
+          creationTime: '2026-08-15T12:00:00Z',
+        },
+      ],
+    });
+
+    vi.mocked(orderService.fireLines).mockResolvedValue({} as any);
+
+    render(<PosTerminalView />);
+
+    await waitFor(() => {
+      expect(screen.getByText('#ORD-LIVE')).toBeInTheDocument();
+    });
+
+    const fireBtn = screen.getByTestId('pos-fire-kitchen-btn');
+    expect(fireBtn).toBeEnabled();
+
+    fireEvent.click(fireBtn);
+
+    await waitFor(() => {
+      expect(orderService.fireLines).toHaveBeenCalledWith('ord-live-1', {
+        lineIds: [991],
+      });
+    });
+  });
+});
