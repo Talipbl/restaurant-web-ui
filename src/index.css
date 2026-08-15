@@ -39,7 +39,8 @@
   box-sizing: border-box;
 }
 
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -353,6 +354,7 @@ html, body {
 
 /* ── RESPONSIVE MEDIA QUERIES ─────────────────────────────────────────── */
 @media (max-width: 1024px) {
+
   /* Mobile header and page content are siblings. Keep them in document flow
      instead of allowing the flex container to place them side by side. */
   .app-container {
@@ -421,7 +423,8 @@ html, body {
     font-size: 1.25rem;
   }
 
-  .table th, .table td {
+  .table th,
+  .table td {
     padding: 0.65rem 0.75rem;
     font-size: 0.8rem;
     white-space: nowrap;
@@ -466,7 +469,8 @@ html, body {
     grid-template-columns: 1fr;
   }
 
-  .dashboard-col-left, .dashboard-col-right {
+  .dashboard-col-left,
+  .dashboard-col-right {
     grid-column: span 1 / span 1;
   }
 }
@@ -669,7 +673,9 @@ html, body {
   user-select: none;
 }
 
-.form-control, .form-select, .form-input {
+.form-control,
+.form-select,
+.form-input {
   width: 100%;
   min-height: 46px;
   padding: 0.7rem 0.95rem;
@@ -684,21 +690,31 @@ html, body {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 }
 
-.form-control:hover, .form-select:hover, .form-input:hover {
+.form-control:hover,
+.form-select:hover,
+.form-input:hover {
   border-color: #64748B;
 }
 
-.form-control:focus, .form-select:focus, .form-input:focus, textarea:focus {
+.form-control:focus,
+.form-select:focus,
+.form-input:focus,
+textarea:focus {
   border-color: #10B981;
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
 }
 
-.form-control:focus-visible, .form-select:focus-visible, .form-input:focus-visible, textarea:focus-visible {
+.form-control:focus-visible,
+.form-select:focus-visible,
+.form-input:focus-visible,
+textarea:focus-visible {
   outline: 2px solid #10B981;
   outline-offset: 1px;
 }
 
-.form-control:disabled, .form-select:disabled, .form-input:disabled {
+.form-control:disabled,
+.form-select:disabled,
+.form-input:disabled {
   background-color: #F1F5F9;
   border-color: #CBD5E1;
   color: #64748B;
@@ -706,7 +722,9 @@ html, body {
   opacity: 0.85;
 }
 
-.form-control.has-error, .form-select.has-error, .form-input.has-error {
+.form-control.has-error,
+.form-select.has-error,
+.form-input.has-error {
   border-color: #EF4444 !important;
   box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2) !important;
 }
@@ -853,7 +871,7 @@ html, body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
 }
 
 .pos-adisyon-card:hover {
@@ -933,6 +951,7 @@ html, body {
     height: auto;
     overflow: visible;
   }
+
   .pos-container {
     grid-template-columns: 1fr;
     height: auto;
@@ -1353,7 +1372,7 @@ html, body {
     gap: 0.5rem;
   }
 
-  .pos-header-meta > span:last-child {
+  .pos-header-meta>span:last-child {
     display: none;
   }
 
@@ -1421,8 +1440,8 @@ html, body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .service-type-grid > :last-child,
-  .payment-type-grid > :last-child {
+  .service-type-grid> :last-child,
+  .payment-type-grid> :last-child {
     grid-column: 1 / -1;
   }
 
@@ -1431,7 +1450,7 @@ html, body {
     flex-direction: column-reverse;
   }
 
-  .modal-footer > .btn {
+  .modal-footer>.btn {
     width: 100%;
   }
 
@@ -1442,7 +1461,7 @@ html, body {
     gap: 0.75rem;
   }
 
-  .product-form-header > div:first-child {
+  .product-form-header>div:first-child {
     min-width: 0;
   }
 
@@ -1451,7 +1470,7 @@ html, body {
     overflow-wrap: anywhere;
   }
 
-  .product-form-footer > div:last-child {
+  .product-form-footer>div:last-child {
     display: grid !important;
     grid-template-columns: 1fr 1fr;
     width: 100%;
@@ -1472,13 +1491,12 @@ html, body {
     grid-template-columns: 1fr;
   }
 
-  .service-type-grid > :last-child,
-  .payment-type-grid > :last-child {
+  .service-type-grid> :last-child,
+  .payment-type-grid> :last-child {
     grid-column: auto;
   }
 
-  .product-form-footer > div:last-child {
+  .product-form-footer>div:last-child {
     grid-template-columns: 1fr;
   }
 }
-

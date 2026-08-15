@@ -598,10 +598,10 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
         message="Bu stok sayımını iptal etmek istediğinize emin misiniz? Girilen sayım verileri geçersiz kılınacak ve stoklarda herhangi bir düzeltme yapılmayacaktır."
         confirmText="Sayımı İptal Et"
         cancelText="Vazgeç"
-        type="danger"
-        isLoading={cancelling}
+        variant="danger"
+        loading={cancelling}
         onConfirm={handleCancelSubmit}
-        onCancel={() => setIsCancelConfirmOpen(false)}
+        onClose={() => setIsCancelConfirmOpen(false)}
       />
     </>
   );

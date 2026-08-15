@@ -6,20 +6,27 @@ import OrganizationUnitSelector from './OrganizationUnitSelector';
 interface BranchRequiredNoticeProps {
   moduleName?: string;
   description?: string;
+  title?: string;
+  message?: string;
 }
 
 export const BranchRequiredNotice: React.FC<BranchRequiredNoticeProps> = ({
   moduleName,
   description,
+  title,
+  message,
 }) => {
   const { l } = useLocalization();
 
-  const titleText = l(
-    'BranchRequiredTitle',
-    'Operasyon Yapabilmek İçin Aktif Şube Seçilmelidir'
-  );
+  const titleText =
+    title ||
+    l(
+      'BranchRequiredTitle',
+      'Operasyon Yapabilmek İçin Aktif Şube Seçilmelidir'
+    );
   const descText =
     description ||
+    message ||
     l(
       'BranchRequiredDesc',
       'Bu ekran şube-bağlamlı veriler ve stok/sipariş operasyonları içerir. Lütfen yukarıdaki şube menüsünden işlem yapacağınız şubeyi seçiniz.'

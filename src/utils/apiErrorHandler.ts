@@ -64,6 +64,96 @@ export function parseApiError(
     };
   }
 
+  if (
+    abpCode === 'DuplicateSupplierCode' ||
+    abpCode === 'App:Supplier:DuplicateCode' ||
+    (typeof abpCode === 'string' && abpCode.toLowerCase().includes('supplier') && abpCode.toLowerCase().includes('code'))
+  ) {
+    return {
+      title: 'Mükerrer Tedarikçi Kodu',
+      message: 'Bu tedarikçi kodu zaten kullanılmaktadır. Lütfen farklı bir kod girin.',
+      statusCode,
+      code: abpCode,
+    };
+  }
+
+  if (
+    abpCode === 'DuplicateSupplierTaxNumber' ||
+    abpCode === 'App:Supplier:DuplicateTaxNumber' ||
+    (typeof abpCode === 'string' && abpCode.toLowerCase().includes('taxnumber'))
+  ) {
+    return {
+      title: 'Mükerrer VKN',
+      message: 'Bu VKN başka bir tedarikçi tarafından kullanılmaktadır.',
+      statusCode,
+      code: abpCode,
+    };
+  }
+
+  if (
+    abpCode === 'DuplicateSupplierIdentityNumber' ||
+    abpCode === 'App:Supplier:DuplicateIdentityNumber' ||
+    (typeof abpCode === 'string' && abpCode.toLowerCase().includes('identitynumber'))
+  ) {
+    return {
+      title: 'Mükerrer TCKN',
+      message: 'Bu TCKN başka bir tedarikçi tarafından kullanılmaktadır.',
+      statusCode,
+      code: abpCode,
+    };
+  }
+
+  if (
+    abpCode === 'Supplier:HasRelatedRecords' ||
+    abpCode === 'App:Supplier:CannotDelete' ||
+    (typeof abpCode === 'string' && abpCode.toLowerCase().includes('supplier') && abpCode.toLowerCase().includes('delete'))
+  ) {
+    return {
+      title: 'Tedarikçi Silinemez',
+      message: abpMessage || 'Bu tedarikçiye bağlı fiyat listesi veya sipariş kaydı bulunmaktadır. Silmeden önce ilgili kayıtları temizleyiniz.',
+      statusCode,
+      code: abpCode,
+    };
+  }
+
+  if (
+    abpCode === 'SupplierIngredient:OverlappingValidityPeriod' ||
+    abpCode === 'App:SupplierIngredient:OverlappingPeriod' ||
+    abpCode === 'App:SupplierIngredient:DateOverlap' ||
+    (typeof abpCode === 'string' && abpCode.toLowerCase().includes('overlap'))
+  ) {
+    return {
+      title: 'Geçerlilik Tarihi Çakışması',
+      message: abpMessage || 'Bu tedarikçi ve malzeme için girilen tarih aralığı mevcut başka bir fiyat tanımıyla çakışmaktadır.',
+      statusCode,
+      code: abpCode,
+    };
+  }
+
+  if (
+    abpCode === 'SupplierIngredient:InvalidPurchaseUnit' ||
+    abpCode === 'App:SupplierIngredient:UnitNotAllowed'
+  ) {
+    return {
+      title: 'Geçersiz Alış Birimi',
+      message: abpMessage || 'Seçilen alış birimi malzemenin ana birimi veya satın almada kullanılabilir birim dönüşümü olmalıdır.',
+      statusCode,
+      code: abpCode,
+    };
+  }
+
+  if (
+    abpCode === 'SupplierIngredient:CurrencyMismatch' ||
+    abpCode === 'App:SupplierIngredient:CurrencyMismatch'
+  ) {
+    return {
+      title: 'Para Birimi Uyumsuzluğu',
+      message: abpMessage || 'Farklı para birimleri arasında doğrudan karşılaştırma yapılamamaktadır.',
+      statusCode,
+      code: abpCode,
+    };
+  }
+
   // Map by HTTP status code
   switch (statusCode) {
     case 401:

@@ -1,24 +1,60 @@
 import apiClient from '../../apiClient';
 import type { PagedResultDto } from '../shared/pagedResultDto';
 
-export enum StockTransferStatus {
-  Draft = 1,
-  Approved = 2,
-  Shipped = 3,
-  Received = 4,
-  Cancelled = 5,
-}
+export const STOCK_TRANSFER_STATUS = {
+  Draft: 1,
+  Sent: 2,
+  Received: 3,
+  Cancelled: 4,
+} as const;
 
-export interface StockTransferItemDto {
-  id: string;
-  stockTransferId: string;
+export type StockTransferStatusType =
+  (typeof STOCK_TRANSFER_STATUS)[keyof typeof STOCK_TRANSFER_STATUS];
+
+export const STOCK_TRANSFER_STATUS_CONFIG: Record<
+  number,
+  { label: string; bgClass: string; textClass: string; borderClass: string }
+> = {
+  1: {
+    label: 'Taslak',
+    bgClass: 'bg-slate-100',
+    textClass: 'text-slate-800',
+    borderClass: 'border-slate-300',
+  },
+  2: {
+    label: 'Yolda (Gönderildi)',
+    bgClass: 'bg-sky-50',
+    textClass: 'text-sky-800',
+    borderClass: 'border-sky-300',
+  },
+  3: {
+    label: 'Teslim Alındı',
+    bgClass: 'bg-emerald-50',
+    textClass: 'text-emerald-800',
+    borderClass: 'border-emerald-300',
+  },
+  4: {
+    label: 'İptal Edildi',
+    bgClass: 'bg-rose-50',
+    textClass: 'text-rose-800',
+    borderClass: 'border-rose-300',
+  },
+};
+
+export interface StockTransferLineDto {
+  id?: string | number;
+  stockTransferId?: string;
   ingredientId: string;
   ingredientName?: string;
   ingredientCode?: string;
   unitCode: string;
-  requestedQuantity: number;
-  shippedQuantity?: number;
+  quantity?: number;
+  sentQuantity: number;
   receivedQuantity?: number;
+  lostQuantity?: number;
+  unitCost?: number;
+  totalLossAmount?: number;
+  currentSourceStock?: number;
 }
 
 export interface StockTransferDto {
@@ -26,32 +62,44 @@ export interface StockTransferDto {
   transferNumber: string;
   sourceOrganizationUnitId: string;
   sourceOrganizationUnitName?: string;
-  targetOrganizationUnitId: string;
-  targetOrganizationUnitName?: string;
-  status: StockTransferStatus;
+  destinationOrganizationUnitId: string;
+  destinationOrganizationUnitName?: string;
+  status: number;
   notes?: string;
   creationTime: string;
-  approvalTime?: string;
-  shipmentTime?: string;
-  receiptTime?: string;
-  items: StockTransferItemDto[];
+  sentTime?: string;
+  receivedTime?: string;
+  cancellationTime?: string;
+  totalLossAmount?: number;
+  lines: StockTransferLineDto[];
 }
 
-export interface CreateStockTransferItemDto {
-  ingredientId: string;
-  requestedQuantity: number;
+export interface CreateStockTransferLineDto {
+  ingredientDefinitionId: string;
+  sentQuantity: number;
   unitCode: string;
 }
 
 export interface CreateStockTransferDto {
   sourceOrganizationUnitId: string;
-  targetOrganizationUnitId: string;
+  destinationOrganizationUnitId: string;
   notes?: string;
-  items: CreateStockTransferItemDto[];
+  lines: CreateStockTransferLineDto[];
+}
+
+export interface ReceiveStockTransferLineDto {
+  lineId?: string | number;
+  ingredientId: string;
+  receivedQuantity: number;
+}
+
+export interface ReceiveStockTransferDto {
+  notes?: string;
+  lines: ReceiveStockTransferLineDto[];
 }
 
 export interface GetStockTransferListInput {
-  status?: StockTransferStatus;
+  status?: number;
   sourceOuId?: string;
   targetOuId?: string;
   filter?: string;
@@ -88,24 +136,28 @@ export const stockTransferService = {
     return data;
   },
 
-  async approve(id: string): Promise<StockTransferDto> {
-    const { data } = await apiClient.post<StockTransferDto>(`${ENDPOINT}/${id}/approve`);
+  async send(id: string): Promise<StockTransferDto> {
+    const { data } = await apiClient.post<StockTransferDto>(`${ENDPOINT}/${id}/send`);
     return data;
   },
 
+  // Backward compatibility alias for ship
   async ship(id: string): Promise<StockTransferDto> {
-    const { data } = await apiClient.post<StockTransferDto>(`${ENDPOINT}/${id}/ship`);
-    return data;
+    return this.send(id);
   },
 
-  async receive(id: string): Promise<StockTransferDto> {
-    const { data } = await apiClient.post<StockTransferDto>(`${ENDPOINT}/${id}/receive`);
+  async receive(id: string, input?: ReceiveStockTransferDto): Promise<StockTransferDto> {
+    const { data } = await apiClient.post<StockTransferDto>(`${ENDPOINT}/${id}/receive`, input || {});
     return data;
   },
 
   async cancel(id: string): Promise<StockTransferDto> {
     const { data } = await apiClient.post<StockTransferDto>(`${ENDPOINT}/${id}/cancel`);
     return data;
+  },
+
+  async delete(id: string): Promise<void> {
+    await apiClient.delete(`${ENDPOINT}/${id}`);
   },
 };
 

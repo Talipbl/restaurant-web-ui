@@ -20,6 +20,7 @@ export * from './supplier/supplierService';
 export * from './supplier/supplierIngredientService';
 export * from './supplier/purchaseOrderService';
 export * from './supplier/orderSuggestionService';
+export * from './supplier/goodsReceiptService';
 
 // Shared Services & DTOs
 export * from './shared/pagedResultDto';

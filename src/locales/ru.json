@@ -9,6 +9,8 @@
   "SupplierPricing": "Цены поставщиков",
   "OrderSuggestions": "Рекомендации заказов",
   "PurchaseOrders": "Заказы на закупку",
+  "GoodsReceipts": "Накладные приемки",
+  "NewGoodsReceipt": "Новая приемка",
   "StockTransfers": "Перемещение запасов",
   "StockCounts": "Инвентаризация",
   "StockTransactions": "Движение запасов",

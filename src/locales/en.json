@@ -9,6 +9,8 @@
   "SupplierPricing": "Supplier Price List",
   "OrderSuggestions": "Auto Order Suggestions",
   "PurchaseOrders": "Purchase Orders",
+  "GoodsReceipts": "Goods Receipts",
+  "NewGoodsReceipt": "New Goods Receipt",
   "StockTransfers": "Stock Transfers",
   "StockCounts": "Stock Count",
   "StockTransactions": "Stock Movement & Reports",

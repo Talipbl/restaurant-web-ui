@@ -4,44 +4,70 @@ import type { PagedResultDto } from '../shared/pagedResultDto';
 export interface SupplierIngredientDto {
   id: string;
   supplierId: string;
-  supplierName?: string;
-  ingredientId: string;
+  supplierTitle?: string;
+  ingredientDefinitionId: string;
   ingredientName?: string;
-  supplierProductCode?: string;
+  ingredientCode?: string;
+  baseUnitCode?: string;
   unitPrice: number;
+  taxRate: number;
   currency: string;
-  unitCode: string;
-  minimumOrderQuantity?: number;
-  leadTimeDays?: number;
-  isPreferred: boolean;
+  purchaseUnitCode: string;
+  validFrom: string;
+  validTo?: string | null;
+  minimumOrderQuantity?: number | null;
+  leadTimeDays?: number | null;
+  isActive: boolean;
+  isPreferred?: boolean;
+  supplierProductCode?: string | null;
 }
 
-export interface CreateSupplierIngredientDto {
+export interface SupplierPriceComparisonDto {
+  supplierIngredientId: string;
   supplierId: string;
-  ingredientId: string;
-  supplierProductCode?: string;
+  supplierTitle: string;
   unitPrice: number;
-  currency?: string;
-  unitCode: string;
-  minimumOrderQuantity?: number;
-  leadTimeDays?: number;
+  taxRate: number;
+  currency: string;
+  purchaseUnitCode: string;
+  baseUnitCode: string;
+  normalizedPricePerBaseUnit: number;
+  minimumOrderQuantity?: number | null;
+  leadTimeDays?: number | null;
+  validFrom: string;
+  validTo?: string | null;
   isPreferred?: boolean;
+  recommendationReason?: string | null;
 }
 
-export interface UpdateSupplierIngredientDto {
-  supplierProductCode?: string;
+export type IngredientSupplierPriceComparisonDto = SupplierPriceComparisonDto;
+
+export interface SupplierIngredientInput {
   unitPrice: number;
-  currency?: string;
-  unitCode: string;
-  minimumOrderQuantity?: number;
-  leadTimeDays?: number;
-  isPreferred?: boolean;
+  taxRate: number;
+  currency: string;
+  purchaseUnitCode: string;
+  validFrom: string;
+  validTo?: string | null;
+  minimumOrderQuantity?: number | null;
+  leadTimeDays?: number | null;
+  supplierProductCode?: string | null;
+}
+
+export interface CreateSupplierIngredientDto extends SupplierIngredientInput {
+  supplierId: string;
+  ingredientDefinitionId: string;
+  isActive?: boolean;
+}
+
+export interface UpdateSupplierIngredientDto extends SupplierIngredientInput {
+  isActive: boolean;
 }
 
 export interface GetSupplierIngredientListInput {
   supplierId?: string;
-  ingredientId?: string;
-  isPreferred?: boolean;
+  ingredientDefinitionId?: string;
+  isActive?: boolean;
   sorting?: string;
   skipCount?: number;
   maxResultCount?: number;
@@ -50,15 +76,11 @@ export interface GetSupplierIngredientListInput {
 const ENDPOINT = '/inventory/supplier-ingredients';
 
 export const supplierIngredientService = {
-  async getList(input?: GetSupplierIngredientListInput): Promise<PagedResultDto<SupplierIngredientDto>> {
+  async getList(input: GetSupplierIngredientListInput = {}): Promise<PagedResultDto<SupplierIngredientDto>> {
     const { data } = await apiClient.get<PagedResultDto<SupplierIngredientDto>>(ENDPOINT, {
       params: {
-        supplierId: input?.supplierId,
-        ingredientId: input?.ingredientId,
-        isPreferred: input?.isPreferred,
-        sorting: input?.sorting ?? 'supplierName',
-        skipCount: input?.skipCount ?? 0,
-        maxResultCount: input?.maxResultCount ?? 200,
+        ...input,
+        maxResultCount: input.maxResultCount ?? 50,
       },
     });
     return data;
@@ -66,6 +88,36 @@ export const supplierIngredientService = {
 
   async get(id: string): Promise<SupplierIngredientDto> {
     const { data } = await apiClient.get<SupplierIngredientDto>(`${ENDPOINT}/${id}`);
+    return data;
+  },
+
+  async comparison(ingredientDefinitionId: string, asOfDate?: string): Promise<SupplierPriceComparisonDto[]> {
+    const { data } = await apiClient.get<SupplierPriceComparisonDto[]>(`${ENDPOINT}/comparison`, {
+      params: { ingredientDefinitionId, asOfDate },
+    });
+    return data;
+  },
+
+  async current(
+    supplierId: string,
+    ingredientDefinitionId: string,
+    asOfDate?: string
+  ): Promise<SupplierIngredientDto | null> {
+    try {
+      const { data } = await apiClient.get<SupplierIngredientDto>(`${ENDPOINT}/current`, {
+        params: { supplierId, ingredientDefinitionId, asOfDate },
+      });
+      return data;
+    } catch (err: any) {
+      if (err?.response?.status === 404) return null;
+      throw err;
+    }
+  },
+
+  async currentForIngredient(ingredientId: string): Promise<SupplierIngredientDto[]> {
+    const { data } = await apiClient.get<SupplierIngredientDto[]>(
+      `${ENDPOINT}/current-for-ingredient/${ingredientId}`
+    );
     return data;
   },
 

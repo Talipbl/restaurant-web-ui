@@ -113,8 +113,7 @@ export const IngredientManagementView: React.FC = () => {
 
   const handleOpenEdit = (ing: IngredientDto) => {
     navigate({
-      to: '/ingredients/$id/edit',
-      params: { id: ing.id },
+      to: `/ingredients/${ing.id}/edit` as any,
     });
   };
 
@@ -328,34 +327,38 @@ export const IngredientManagementView: React.FC = () => {
       />
 
       {/* Summary Stat Cards */}
-      <StatsGrid>
+      <StatsGrid columns={4}>
         <StatCard
           title="Toplam Hammadde"
           value={totalCount}
-          subtitle="Kayıtlı aktif hammadde"
+          subtext="Kayıtlı aktif hammadde"
           icon={Package}
-          color="blue"
+          iconColor="text-sky-600"
+          iconBgClass="bg-sky-50"
         />
         <StatCard
           title="Kritik Stok Uyarısı"
           value={lowStockCount}
-          subtitle="Yeniden sipariş altında"
+          subtext="Yeniden sipariş altında"
           icon={TrendingDown}
-          color="amber"
+          iconColor="text-amber-600"
+          iconBgClass="bg-amber-50"
         />
         <StatCard
           title="Yeterli Seviyede"
           value={sufficientStockCount}
-          subtitle="Güvenli stok seviyesi"
+          subtext="Güvenli stok seviyesi"
           icon={CheckCircle2}
-          color="green"
+          iconColor="text-emerald-600"
+          iconBgClass="bg-emerald-50"
         />
         <StatCard
           title="Toplam Envanter Değeri"
           value={`₺${totalInventoryValue.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-          subtitle="Mevcut stok x maliyet"
+          subtext="Mevcut stok x maliyet"
           icon={DollarSign}
-          color="purple"
+          iconColor="text-purple-600"
+          iconBgClass="bg-purple-50"
         />
       </StatsGrid>
 
@@ -462,9 +465,8 @@ export const IngredientManagementView: React.FC = () => {
 
             <button
               type="button"
-              className={`btn btn-icon ${
-                i.isActive ? 'btn-secondary text-amber-600 hover:text-amber-700' : 'btn-secondary text-emerald-600 hover:text-emerald-700'
-              }`}
+              className={`btn btn-icon ${i.isActive ? 'btn-secondary text-amber-600 hover:text-amber-700' : 'btn-secondary text-emerald-600 hover:text-emerald-700'
+                }`}
               title={i.isActive ? 'Pasife Al' : 'Aktifleştir'}
               onClick={() => handleToggleStatus(i)}
             >
@@ -506,17 +508,18 @@ export const IngredientManagementView: React.FC = () => {
         message={`"${deletingIngredient?.name}" hammadde kaydını silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`}
         confirmText="Hammaddeyi Sil"
         cancelText="Vazgeç"
-        type="danger"
-        isLoading={isDeleting}
+        variant="danger"
+        loading={isDeleting}
         onConfirm={handleConfirmDelete}
-        onCancel={() => setDeletingIngredient(null)}
+        onClose={() => setDeletingIngredient(null)}
       />
 
       {/* Reçete Bağımlılık Uyarısı */}
       <IngredientRecipeDependencyModal
         isOpen={Boolean(dependencyIngredient)}
         onClose={() => setDependencyIngredient(null)}
-        ingredientName={dependencyIngredient?.name || ''}
+        ingredient={dependencyIngredient}
+        onDeactivate={handleToggleStatus}
       />
     </div>
   );

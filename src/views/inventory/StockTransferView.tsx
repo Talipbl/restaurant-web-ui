@@ -3,7 +3,15 @@ import { ArrowLeftRight, Plus, Truck, PackageCheck } from 'lucide-react';
 import { useLocalization } from '../../context/AbpContext';
 import { useRestaurant } from '../../context/RestaurantContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
-import { ingredientService, stockTransferService, organizationUnitService, StockTransferStatus, type StockTransferDto, type OrganizationUnitLookupDto, type IngredientDto } from '../../api/services';
+import {
+  ingredientService,
+  stockTransferService,
+  organizationUnitService,
+  STOCK_TRANSFER_STATUS,
+  type StockTransferDto,
+  type OrganizationUnitLookupDto,
+  type IngredientDto,
+} from '../../api/services';
 import BranchRequiredNotice from '../../components/common/BranchRequiredNotice';
 
 export const StockTransferView: React.FC = () => {
@@ -86,11 +94,11 @@ export const StockTransferView: React.FC = () => {
     try {
       await stockTransferService.create({
         sourceOrganizationUnitId: sourceOuId,
-        targetOrganizationUnitId: targetOuId,
+        destinationOrganizationUnitId: targetOuId,
         notes,
-        items: items.map((it) => ({
-          ingredientId: it.ingredientId,
-          requestedQuantity: it.requestedQuantity,
+        lines: items.map((it) => ({
+          ingredientDefinitionId: it.ingredientId,
+          sentQuantity: it.requestedQuantity,
           unitCode: it.unitCode,
         })),
       });
@@ -105,9 +113,8 @@ export const StockTransferView: React.FC = () => {
     }
   };
 
-  const handleAction = async (id: string, action: 'approve' | 'ship' | 'receive' | 'cancel') => {
+  const handleAction = async (id: string, action: 'ship' | 'receive' | 'cancel') => {
     try {
-      if (action === 'approve') await stockTransferService.approve(id);
       if (action === 'ship') await stockTransferService.ship(id);
       if (action === 'receive') await stockTransferService.receive(id);
       if (action === 'cancel') await stockTransferService.cancel(id);
@@ -120,17 +127,16 @@ export const StockTransferView: React.FC = () => {
   const columns: Column<StockTransferDto>[] = [
     { key: 'transferNumber', title: 'Transfer No', sortable: true, render: (tr) => <strong>{tr.transferNumber || tr.id.substring(0, 8)}</strong> },
     { key: 'sourceOrganizationUnitName', title: 'Çıkış Şubesi (Kaynak)', sortable: true, render: (tr) => tr.sourceOrganizationUnitName || tr.sourceOrganizationUnitId },
-    { key: 'targetOrganizationUnitName', title: 'Varış Şubesi (Hedef)', sortable: true, render: (tr) => tr.targetOrganizationUnitName || tr.targetOrganizationUnitId },
-    { key: 'items', title: 'Kalem Sayısı', render: (tr) => `${tr.items?.length || 0} Malzeme` },
+    { key: 'destinationOrganizationUnitName', title: 'Varış Şubesi (Hedef)', sortable: true, render: (tr) => tr.destinationOrganizationUnitName || tr.destinationOrganizationUnitId },
+    { key: 'lines', title: 'Kalem Sayısı', render: (tr) => `${tr.lines?.length || 0} Malzeme` },
     { key: 'creationTime', title: 'Tarih', sortable: true, render: (tr) => new Date(tr.creationTime).toLocaleDateString('tr-TR') },
     {
       key: 'status',
       title: 'Durum',
       render: (tr) => {
-        if (tr.status === StockTransferStatus.Draft) return <span className="badge badge-secondary">Bekliyor</span>;
-        if (tr.status === StockTransferStatus.Approved) return <span className="badge badge-info">Onaylandı</span>;
-        if (tr.status === StockTransferStatus.Shipped) return <span className="badge badge-warning">Yolda</span>;
-        if (tr.status === StockTransferStatus.Received) return <span className="badge badge-success">Teslim Alındı</span>;
+        if (tr.status === STOCK_TRANSFER_STATUS.Draft) return <span className="badge badge-secondary">Bekliyor</span>;
+        if (tr.status === STOCK_TRANSFER_STATUS.Sent) return <span className="badge badge-warning">Yolda</span>;
+        if (tr.status === STOCK_TRANSFER_STATUS.Received) return <span className="badge badge-success">Teslim Alındı</span>;
         return <span className="badge badge-danger">İptal</span>;
       },
     },
@@ -161,16 +167,13 @@ export const StockTransferView: React.FC = () => {
         searchPlaceholder="Transfer no veya şube ara..."
         actions={(tr) => (
           <div style={{ display: 'flex', gap: '0.35rem', justifyContent: 'flex-end' }}>
-            {tr.status === StockTransferStatus.Draft && (
+            {tr.status === STOCK_TRANSFER_STATUS.Draft && (
               <>
-                <button className="btn btn-secondary" onClick={() => handleAction(tr.id, 'approve')}>Onayla</button>
+                <button className="btn btn-primary" onClick={() => handleAction(tr.id, 'ship')}><Truck size={14} /> Sevk Et</button>
                 <button className="btn btn-danger btn-icon" onClick={() => handleAction(tr.id, 'cancel')}>×</button>
               </>
             )}
-            {tr.status === StockTransferStatus.Approved && (
-              <button className="btn btn-primary" onClick={() => handleAction(tr.id, 'ship')}><Truck size={14} /> Sevk Et</button>
-            )}
-            {tr.status === StockTransferStatus.Shipped && (
+            {tr.status === STOCK_TRANSFER_STATUS.Sent && (
               <button className="btn btn-primary" onClick={() => handleAction(tr.id, 'receive')}><PackageCheck size={14} /> Teslim Al</button>
             )}
           </div>

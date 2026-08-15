@@ -27,12 +27,17 @@ import StatusBadge from '../../../components/common/StatusBadge';
 import ConfirmDialog from '../../../components/common/ConfirmDialog';
 import {
   ingredientService,
+  supplierIngredientService,
   type IngredientDto,
   type IngredientUnitConversionDto,
+  type SupplierIngredientDto,
 } from '../../../api/services';
 import { UNITS } from '../../../constants/units';
 import { parseApiError } from '../../../utils/apiErrorHandler';
 import { ingredientUnitConversionSchema } from '../../../schemas/inventory';
+import SupplierPriceComparisonDrawer from '../../supplier/components/SupplierPriceComparisonDrawer';
+import SupplierIngredientFormDrawer from '../../supplier/components/SupplierIngredientFormDrawer';
+import Toast from '../../../components/common/Toast';
 
 interface IngredientDetailDrawerProps {
   isOpen: boolean;
@@ -66,6 +71,13 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
   const [isForRecipe, setIsForRecipe] = useState(true);
   const [addingConversion, setAddingConversion] = useState(false);
   const [convError, setConvError] = useState<string | null>(null);
+
+  // Supplier Pricing State
+  const [supplierPrices, setSupplierPrices] = useState<SupplierIngredientDto[]>([]);
+  const [pricingLoading, setPricingLoading] = useState(false);
+  const [isCompareOpen, setIsCompareOpen] = useState(false);
+  const [isPriceFormOpen, setIsPriceFormOpen] = useState(false);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   // Deletion confirm
   const [deletingConversionUnit, setDeletingConversionUnit] = useState<string | null>(null);
@@ -102,10 +114,27 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
     }
   };
 
+  const fetchSupplierPrices = async () => {
+    if (!activeId) return;
+    setPricingLoading(true);
+    try {
+      const data = await supplierIngredientService.getList({
+        ingredientDefinitionId: activeId,
+        maxResultCount: 50,
+      });
+      setSupplierPrices(data.items || []);
+    } catch {
+      setSupplierPrices([]);
+    } finally {
+      setPricingLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (isOpen && activeId) {
       fetchDetail();
       fetchConversions();
+      fetchSupplierPrices();
       setFromUnitCode('');
       setConversionFactor('');
       setIsForPurchase(true);
@@ -114,6 +143,7 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
     } else {
       setCurrentIngredient(null);
       setConversions([]);
+      setSupplierPrices([]);
     }
   }, [isOpen, activeId]);
 
@@ -177,8 +207,8 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
     const rawFactor = isMetricPair.isMetric && isMetricPair.factor !== null
       ? isMetricPair.factor
       : typeof conversionFactor === 'number'
-      ? conversionFactor
-      : parseFloat(conversionFactor as string);
+        ? conversionFactor
+        : parseFloat(conversionFactor as string);
 
     if (!rawFactor || rawFactor <= 0) {
       setConvError('Dönüşüm çarpanı 0\'dan büyük geçerli bir sayı olmalıdır.');
@@ -577,11 +607,10 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
                         setConvError(null);
                       }}
                       disabled={isMetricPair.isMetric}
-                      className={`w-full px-3 py-2 rounded-xl border text-xs transition-all focus:outline-none ${
-                        isMetricPair.isMetric
+                      className={`w-full px-3 py-2 rounded-xl border text-xs transition-all focus:outline-none ${isMetricPair.isMetric
                           ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed font-mono font-bold'
                           : 'bg-white text-slate-900 border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 font-bold'
-                      }`}
+                        }`}
                     />
                     {isMetricPair.isMetric && (
                       <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
@@ -636,8 +665,152 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
               </div>
             </form>
           </div>
+
+          {/* 5. Tedarikçiler & Fiyat Listesi */}
+          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <Building2 size={16} className="text-emerald-600" />
+                  <span>Anlaşmalı Tedarikçiler & Fiyatlar</span>
+                </h4>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Bu malzemeyi sağlayan tedarikçilerin güncel alış fiyatları.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsCompareOpen(true)}
+                  className="btn btn-secondary btn-sm flex items-center gap-1.5"
+                  title="Fiyat Karşılaştırması Yap"
+                >
+                  <Scale size={14} className="text-emerald-600" />
+                  <span>Fiyatları Karşılaştır</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPriceFormOpen(true)}
+                  className="btn btn-primary btn-sm flex items-center gap-1.5"
+                >
+                  <Plus size={14} />
+                  <span>Fiyat Ekle</span>
+                </button>
+              </div>
+            </div>
+
+            {pricingLoading ? (
+              <div className="py-8 flex items-center justify-center gap-2 text-xs text-slate-500">
+                <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
+                <span>Tedarikçi fiyatları yükleniyor...</span>
+              </div>
+            ) : supplierPrices.length === 0 ? (
+              <div className="p-6 rounded-xl bg-slate-50 border border-slate-100 text-center space-y-2">
+                <p className="text-xs text-slate-400">
+                  Bu malzeme için kayıtlı herhangi bir tedarikçi fiyatı bulunmuyor.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setIsPriceFormOpen(true)}
+                  className="btn btn-secondary btn-sm inline-flex items-center gap-1 text-xs"
+                >
+                  <Plus size={13} />
+                  <span>Tedarikçi Fiyatı Tanımla</span>
+                </button>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-slate-200 overflow-hidden">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-[11px] font-semibold text-slate-500 border-b border-slate-200">
+                    <tr>
+                      <th className="px-3 py-2.5">Tedarikçi</th>
+                      <th className="px-3 py-2.5">Alış Fiyatı</th>
+                      <th className="px-3 py-2.5">Geçerlilik</th>
+                      <th className="px-3 py-2.5">Min. Sipariş</th>
+                      <th className="px-3 py-2.5 text-center">Durum</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {supplierPrices.map((sp) => (
+                      <tr key={sp.id} className="hover:bg-slate-50/60 transition-colors">
+                        <td className="px-3 py-2.5">
+                          <span className="font-bold text-slate-900 block">
+                            {sp.supplierTitle || sp.supplierId}
+                          </span>
+                          {sp.supplierProductCode && (
+                            <span className="font-mono text-[10px] text-slate-400">
+                              {sp.supplierProductCode}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <span className="font-bold text-emerald-700 block">
+                            {sp.unitPrice.toFixed(2)} {sp.currency || 'TRY'}
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            / {sp.purchaseUnitCode} (+%{sp.taxRate} KDV)
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5 text-slate-600">
+                          <span>{sp.validFrom ? sp.validFrom.slice(0, 10) : '—'}</span>
+                          <span className="text-[10px] text-slate-400 block">
+                            → {sp.validTo ? sp.validTo.slice(0, 10) : 'Açık Uçlu'}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5 text-slate-600">
+                          {sp.minimumOrderQuantity
+                            ? `${sp.minimumOrderQuantity} ${sp.purchaseUnitCode}`
+                            : '—'}
+                          {sp.leadTimeDays ? (
+                            <span className="text-[10px] text-slate-400 block">
+                              {sp.leadTimeDays} gün teslim
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="px-3 py-2.5 text-center">
+                          <StatusBadge
+                            size="sm"
+                            status={sp.isActive ? 'active' : 'passive'}
+                            label={sp.isActive ? 'Aktif' : 'Pasif'}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
       </Drawer>
+
+      {/* Supplier Price Form Drawer */}
+      <SupplierIngredientFormDrawer
+        isOpen={isPriceFormOpen}
+        onClose={() => setIsPriceFormOpen(false)}
+        mode="create"
+        fixedIngredientId={currentIngredient.id}
+        fixedIngredientName={currentIngredient.name}
+        onSuccess={() => {
+          setToast({ message: 'Tedarikçi fiyatı başarıyla tanımlandı.', type: 'success' });
+          fetchSupplierPrices();
+          if (onRefreshList) onRefreshList();
+        }}
+      />
+
+      {/* Supplier Price Comparison Drawer */}
+      <SupplierPriceComparisonDrawer
+        isOpen={isCompareOpen}
+        onClose={() => setIsCompareOpen(false)}
+        ingredientId={currentIngredient.id}
+        ingredientName={currentIngredient.name}
+        baseUnitCode={currentIngredient.baseUnitCode}
+        onAddPrice={() => {
+          setIsCompareOpen(false);
+          setIsPriceFormOpen(true);
+        }}
+      />
 
       {/* Silme Onay Diyaloğu */}
       <ConfirmDialog
@@ -646,10 +819,10 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
         message={`"${deletingConversionUnit}" birim dönüşümünü silmek istediğinize emin misiniz? Silme sonrası geçmiş stok hareketleri değişmez; sadece gelecekteki birim seçimleri etkilenir.`}
         confirmText="Dönüşümü Sil"
         cancelText="Vazgeç"
-        type="danger"
-        isLoading={isDeletingConversion}
+        variant="danger"
+        loading={isDeletingConversion}
         onConfirm={handleConfirmDeleteConversion}
-        onCancel={() => setDeletingConversionUnit(null)}
+        onClose={() => setDeletingConversionUnit(null)}
       />
     </>
   );

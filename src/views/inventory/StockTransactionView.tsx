@@ -212,11 +212,10 @@ export const StockTransactionView: React.FC = () => {
         return (
           <div className="flex items-center gap-1.5">
             <span
-              className={`font-black text-xs ${
-                isIn ? 'text-emerald-600' : isWaste ? 'text-rose-600' : 'text-slate-800'
-              }`}
+              className={`font-black text-xs ${isIn ? 'text-emerald-600' : isWaste ? 'text-rose-600' : 'text-slate-800'
+                }`}
             >
-              {isIn ? '+' : '-'}{t.quantity}
+              {isIn ? '+' : ''}{t.quantity}
             </span>
             <span className="text-xs text-slate-500 font-medium">{t.unitCode}</span>
           </div>

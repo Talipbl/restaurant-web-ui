@@ -121,24 +121,18 @@ export const ExpiringBatchesView: React.FC = () => {
   }
 
   const handleOpenDetail = async (batch: ExpiringBatchDto) => {
-    try {
-      const full = await ingredientService.get(batch.ingredientId);
-      setSelectedIngredientForDetail(full);
-      setIsDetailDrawerOpen(true);
-    } catch {
-      setSelectedIngredientForDetail({
-        id: batch.ingredientId,
-        name: batch.ingredientName,
-        code: batch.ingredientCode,
-        baseUnitCode: batch.baseUnitCode,
-        unitCost: batch.unitCost || 0,
-        currency: 'TRY',
-        currentStock: batch.quantity,
-        reorderPoint: 0,
-        isActive: true,
-      });
-      setIsDetailDrawerOpen(true);
-    }
+    setSelectedIngredientForDetail({
+      id: batch.ingredientId,
+      name: batch.ingredientName,
+      code: batch.ingredientCode,
+      baseUnitCode: batch.baseUnitCode,
+      unitCost: batch.unitCost || 0,
+      currency: 'TRY',
+      currentStock: batch.quantity,
+      reorderPoint: 0,
+      isActive: true,
+    });
+    setIsDetailDrawerOpen(true);
   };
 
   const handleNavigateToTransactions = (batch: ExpiringBatchDto) => {
@@ -305,13 +299,12 @@ export const ExpiringBatchesView: React.FC = () => {
         const d = b.daysRemaining;
         return (
           <span
-            className={`text-xs font-semibold px-2 py-0.5 rounded-lg border inline-block ${
-              d < 0
-                ? 'bg-rose-50 text-rose-700 border-rose-200'
-                : d <= 3
+            className={`text-xs font-semibold px-2 py-0.5 rounded-lg border inline-block ${d < 0
+              ? 'bg-rose-50 text-rose-700 border-rose-200'
+              : d <= 3
                 ? 'bg-orange-50 text-orange-700 border-orange-200'
                 : 'bg-slate-50 text-slate-700 border-slate-200'
-            }`}
+              }`}
           >
             {b.suggestedAction}
           </span>
@@ -343,11 +336,10 @@ export const ExpiringBatchesView: React.FC = () => {
                 key={opt.value}
                 type="button"
                 onClick={() => setWithinDays(opt.value)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  withinDays === opt.value
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white'
-                }`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${withinDays === opt.value
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white'
+                  }`}
               >
                 {opt.label}
               </button>
@@ -465,7 +457,7 @@ export const ExpiringBatchesView: React.FC = () => {
       <IngredientDetailDrawer
         isOpen={isDetailDrawerOpen}
         onClose={() => setIsDetailDrawerOpen(false)}
-        ingredient={selectedIngredientForDetail}
+        ingredient={null}
         ingredientId={selectedIngredientForDetail?.id}
         onEdit={() => {
           setIsDetailDrawerOpen(false);

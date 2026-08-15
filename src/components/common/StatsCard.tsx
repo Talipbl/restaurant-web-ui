@@ -58,7 +58,7 @@ export const StatCard: React.FC<StatCardProps> = ({
 
 export interface StatsGridProps {
   children: React.ReactNode;
-  columns?: 2 | 3 | 4;
+  columns?: 2 | 3 | 4 | 5 | 6;
 }
 
 export const StatsGrid: React.FC<StatsGridProps> = ({ children, columns = 3 }) => {
@@ -66,6 +66,8 @@ export const StatsGrid: React.FC<StatsGridProps> = ({ children, columns = 3 }) =
     2: 'sm:grid-cols-2',
     3: 'sm:grid-cols-2 lg:grid-cols-3',
     4: 'sm:grid-cols-2 lg:grid-cols-4',
+    5: 'sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5',
+    6: 'sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6',
   }[columns];
 
   return <div className={`grid grid-cols-1 ${gridColsClass} gap-4 mb-6`}>{children}</div>;

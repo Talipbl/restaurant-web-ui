@@ -9,6 +9,8 @@
   "SupplierPricing": "Tedarikçi Fiyat Listesi",
   "OrderSuggestions": "Otomatik Sipariş Önerileri",
   "PurchaseOrders": "Satın Alma Siparişleri",
+  "GoodsReceipts": "Mal Kabul Belgeleri",
+  "NewGoodsReceipt": "Yeni Mal Kabul",
   "StockTransfers": "Stok Transferleri",
   "StockCounts": "Stok Sayımı",
   "StockTransactions": "Stok Hareketleri & Raporlar",

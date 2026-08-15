@@ -1,234 +1,562 @@
-import React, { useState, useEffect } from 'react';
-import { DollarSign, Plus, Edit, Trash2, Star } from 'lucide-react';
-import { useLocalization } from '../../context/AbpContext';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  DollarSign,
+  Plus,
+  Scale,
+  Search,
+  Truck,
+  Package,
+  Calendar,
+  Clock,
+  Trash2,
+  Edit,
+  CheckCircle2,
+  XCircle,
+  RefreshCw,
+  AlertTriangle,
+  Layers,
+  Filter,
+} from 'lucide-react';
+import PageHeader from '../../components/common/PageHeader';
 import DataTable, { type Column } from '../../components/common/DataTable';
-import { ingredientService, supplierIngredientService, supplierService, type SupplierIngredientDto, type SupplierDto, type IngredientDto } from '../../api/services';
+import { StatsGrid, StatCard } from '../../components/common/StatsCard';
+import StatusBadge from '../../components/common/StatusBadge';
+import Toast from '../../components/common/Toast';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
+import Pagination from '../../components/common/Pagination';
+import {
+  supplierIngredientService,
+  supplierService,
+  ingredientService,
+  type SupplierIngredientDto,
+  type SupplierDto,
+  type IngredientDto,
+} from '../../api/services';
+import { parseApiError } from '../../utils/apiErrorHandler';
+import queryClient from '../../api/queryClient';
+import SupplierIngredientFormDrawer from './components/SupplierIngredientFormDrawer';
+import SupplierPriceComparisonDrawer from './components/SupplierPriceComparisonDrawer';
+
+const PAGE_SIZE_DEFAULT = 20;
 
 export const SupplierIngredientPricingView: React.FC = () => {
-  const { l } = useLocalization();
+  // List state
+  const [items, setItems] = useState<SupplierIngredientDto[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  // Lookups for filters
+  const [suppliers, setSuppliers] = useState<SupplierDto[]>([]);
   const [ingredients, setIngredients] = useState<IngredientDto[]>([]);
 
-  const [pricingList, setPricingList] = useState<SupplierIngredientDto[]>([]);
-  const [suppliers, setSuppliers] = useState<SupplierDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedSupplierId] = useState<string>('');
+  // Filter state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedSupplierId, setSelectedSupplierId] = useState<string>('');
+  const [selectedIngredientId, setSelectedIngredientId] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'passive'>('all');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE_DEFAULT);
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  // Form Drawer state
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [formMode, setFormMode] = useState<'create' | 'edit'>('create');
   const [editingItem, setEditingItem] = useState<SupplierIngredientDto | null>(null);
-  const [supplierId, setSupplierId] = useState('');
-  const [ingredientId, setIngredientId] = useState('');
-  const [supplierProductCode, setSupplierProductCode] = useState('');
-  const [unitPrice, setUnitPrice] = useState(0);
-  const [unitCode, setUnitCode] = useState('kg');
-  const [minimumOrderQuantity, setMinimumOrderQuantity] = useState<number | undefined>(1);
-  const [leadTimeDays, setLeadTimeDays] = useState<number | undefined>(1);
-  const [isPreferred, setIsPreferred] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
 
-  const fetchPricings = async () => {
+  // Comparison Drawer state
+  const [isCompareOpen, setIsCompareOpen] = useState(false);
+  const [compareTarget, setCompareTarget] = useState<{
+    id: string;
+    name: string;
+    unit: string;
+  } | null>(null);
+
+  // Delete Confirm Dialog state
+  const [deletingItem, setDeletingItem] = useState<SupplierIngredientDto | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // Load lookups once
+  useEffect(() => {
+    const loadLookups = async () => {
+      try {
+        const [supRes, ingRes] = await Promise.all([
+          supplierService.getList({ maxResultCount: 300 }),
+          ingredientService.getList({ maxResultCount: 500 }),
+        ]);
+        setSuppliers(supRes.items || []);
+        setIngredients(ingRes.items || []);
+      } catch {
+        // non-blocking
+      }
+    };
+    loadLookups();
+  }, []);
+
+  // Fetch prices with filters
+  const fetchPrices = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
-      const [res, ingRes] = await Promise.all([
-        supplierIngredientService.getList({
-          supplierId: selectedSupplierId || undefined,
-        }),
-        ingredientService.getList({ maxResultCount: 500 }),
-      ]);
-      setPricingList(res.items || []);
-      setIngredients(ingRes.items || []);
-    } catch {
-      setPricingList([]);
-      setIngredients([]);
+      const isActive =
+        statusFilter === 'active' ? true : statusFilter === 'passive' ? false : undefined;
+
+      const res = await supplierIngredientService.getList({
+        supplierId: selectedSupplierId || undefined,
+        ingredientDefinitionId: selectedIngredientId || undefined,
+        isActive,
+        skipCount: (currentPage - 1) * pageSize,
+        maxResultCount: pageSize,
+      });
+
+      let loadedItems = res.items || [];
+
+      // If client-side search query is entered, filter by title/name/code
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        loadedItems = loadedItems.filter(
+          (x) =>
+            (x.supplierTitle && x.supplierTitle.toLowerCase().includes(q)) ||
+            (x.ingredientName && x.ingredientName.toLowerCase().includes(q)) ||
+            (x.ingredientCode && x.ingredientCode.toLowerCase().includes(q)) ||
+            (x.supplierProductCode && x.supplierProductCode.toLowerCase().includes(q))
+        );
+      }
+
+      setItems(loadedItems);
+      setTotalCount(res.totalCount ?? loadedItems.length);
+    } catch (err: any) {
+      const parsed = parseApiError(err, 'Fiyat listesi alınamadı.');
+      setError(parsed.message);
+      setToast({ message: `${parsed.title}: ${parsed.message}`, type: 'error' });
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedSupplierId, selectedIngredientId, statusFilter, searchQuery, currentPage, pageSize]);
 
   useEffect(() => {
-    fetchPricings();
-    supplierService.getList().then((res) => setSuppliers(res.items || [])).catch(() => {});
-  }, [selectedSupplierId]);
+    fetchPrices();
+  }, [fetchPrices]);
 
-  const handleOpenAddModal = () => {
+  // Reset page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedSupplierId, selectedIngredientId, statusFilter]);
+
+  // Metrics
+  const activeCount = items.filter((x) => x.isActive).length;
+  const uniqueSuppliersCount = new Set(items.map((x) => x.supplierId)).size;
+  const uniqueIngredientsCount = new Set(items.map((x) => x.ingredientDefinitionId)).size;
+
+  // Handlers
+  const handleOpenCreate = () => {
+    setFormMode('create');
     setEditingItem(null);
-    setSupplierId(selectedSupplierId || (suppliers[0]?.id || ''));
-    setIngredientId(ingredients[0]?.id || '');
-    setSupplierProductCode('');
-    setUnitPrice(0);
-    setUnitCode(ingredients[0]?.baseUnitCode || 'kg');
-    setMinimumOrderQuantity(1);
-    setLeadTimeDays(1);
-    setIsPreferred(false);
-    setIsModalOpen(true);
+    setIsFormOpen(true);
   };
 
-  const handleOpenEditModal = (item: SupplierIngredientDto) => {
+  const handleOpenEdit = (item: SupplierIngredientDto) => {
+    setFormMode('edit');
     setEditingItem(item);
-    setSupplierId(item.supplierId);
-    setIngredientId(item.ingredientId);
-    setSupplierProductCode(item.supplierProductCode || '');
-    setUnitPrice(item.unitPrice || 0);
-    setUnitCode(item.unitCode || 'kg');
-    setMinimumOrderQuantity(item.minimumOrderQuantity);
-    setLeadTimeDays(item.leadTimeDays);
-    setIsPreferred(item.isPreferred || false);
-    setIsModalOpen(true);
+    setIsFormOpen(true);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!supplierId || !ingredientId || unitPrice <= 0) return;
+  const handleOpenCompare = (item: SupplierIngredientDto) => {
+    setCompareTarget({
+      id: item.ingredientDefinitionId,
+      name: item.ingredientName || 'Malzeme',
+      unit: item.baseUnitCode || item.purchaseUnitCode || 'birim',
+    });
+    setIsCompareOpen(true);
+  };
 
-    setSubmitting(true);
+  const handleConfirmDelete = async () => {
+    if (!deletingItem) return;
+    setIsDeleting(true);
     try {
-      if (editingItem) {
-        await supplierIngredientService.update(editingItem.id, {
-          supplierProductCode,
-          unitPrice: Number(unitPrice),
-          unitCode,
-          minimumOrderQuantity,
-          leadTimeDays,
-          isPreferred,
-        });
-      } else {
-        await supplierIngredientService.create({
-          supplierId,
-          ingredientId,
-          supplierProductCode,
-          unitPrice: Number(unitPrice),
-          unitCode,
-          minimumOrderQuantity,
-          leadTimeDays,
-          isPreferred,
-        });
-      }
-      setIsModalOpen(false);
-      await fetchPricings();
+      await supplierIngredientService.delete(deletingItem.id);
+      setToast({
+        message: 'Fiyat tanımı başarıyla silindi.',
+        type: 'success',
+      });
+      setDeletingItem(null);
+      queryClient.invalidateQueries({ queryKey: ['supplier-ingredients'] });
+      await fetchPrices();
     } catch (err: any) {
-      alert(err?.message || 'Fiyatlandırma kaydedilemedi.');
+      const parsed = parseApiError(err, 'Fiyat tanımı silinemedi.');
+      setToast({ message: `${parsed.title}: ${parsed.message}`, type: 'error' });
+      setDeletingItem(null);
     } finally {
-      setSubmitting(false);
+      setIsDeleting(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm('Bu fiyat tanımını silmek istediğinize emin misiniz?')) {
-      try {
-        await supplierIngredientService.delete(id);
-        await fetchPricings();
-      } catch (err: any) {
-        alert(err?.message || 'Silme başarısız.');
-      }
-    }
+  const formatDate = (dateStr?: string | null) => {
+    if (!dateStr) return null;
+    return new Date(dateStr).toLocaleDateString('tr-TR', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
   };
 
+  // Table Columns
   const columns: Column<SupplierIngredientDto>[] = [
-    { key: 'supplierName', title: 'Tedarikçi', sortable: true, render: (p) => <strong>{p.supplierName || p.supplierId}</strong> },
-    { key: 'ingredientName', title: 'Hammadde', sortable: true, render: (p) => p.ingredientName || p.ingredientId },
-    { key: 'supplierProductCode', title: 'Ürün Kodu', render: (p) => p.supplierProductCode || '-' },
-    { key: 'unitPrice', title: 'Birim Fiyat', sortable: true, render: (p) => <strong style={{ color: '#059669' }}>{(p.unitPrice ?? 0).toFixed(2)} {p.currency || 'TL'} / {p.unitCode}</strong> },
-    { key: 'minimumOrderQuantity', title: 'Min Sipariş', render: (p) => (p.minimumOrderQuantity ? `${p.minimumOrderQuantity} ${p.unitCode}` : '-') },
     {
-      key: 'isPreferred',
-      title: 'Tercih Edilen',
-      render: (p) =>
-        p.isPreferred ? (
-          <span className="badge badge-success" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}><Star size={12} fill="currentColor" /> Tercih Edilen</span>
-        ) : (
-          <span className="badge badge-secondary">-</span>
-        ),
+      key: 'supplierTitle',
+      title: 'Tedarikçi',
+      sortable: true,
+      render: (item) => (
+        <div>
+          <span className="font-bold text-slate-900 block text-sm">
+            {item.supplierTitle || item.supplierId}
+          </span>
+          {item.supplierProductCode && (
+            <span className="font-mono text-[10px] px-1.5 py-0.5 mt-0.5 inline-block rounded bg-slate-100 text-slate-600 border border-slate-200">
+              Kod: {item.supplierProductCode}
+            </span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'ingredientName',
+      title: 'Hammadde / Malzeme',
+      sortable: true,
+      render: (item) => (
+        <div>
+          <span className="font-semibold text-slate-900 block text-sm">
+            {item.ingredientName || item.ingredientDefinitionId}
+          </span>
+          <div className="flex items-center gap-1.5 mt-0.5">
+            <span className="text-[11px] font-semibold text-slate-500 bg-slate-50 border border-slate-200 px-1.5 rounded">
+              Alış: {item.purchaseUnitCode}
+            </span>
+            {item.baseUnitCode && item.baseUnitCode !== item.purchaseUnitCode && (
+              <span className="text-[10px] text-slate-400">
+                (Ana: {item.baseUnitCode})
+              </span>
+            )}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'unitPrice',
+      title: 'Birim Fiyat (KDV Hariç)',
+      sortable: true,
+      render: (item) => (
+        <div>
+          <span className="font-bold text-emerald-700 block text-sm">
+            {(item.unitPrice ?? 0).toFixed(2)} {item.currency || 'TRY'}
+          </span>
+          <span className="text-[10px] text-slate-400 block">
+            +%{item.taxRate} KDV / {item.purchaseUnitCode}
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: 'validFrom',
+      title: 'Geçerlilik Aralığı',
+      render: (item) => (
+        <div className="text-xs text-slate-600 space-y-0.5">
+          <div className="flex items-center gap-1">
+            <Calendar size={12} className="text-slate-400" />
+            <span>{formatDate(item.validFrom)}</span>
+          </div>
+          <span className="text-[10px] text-slate-400 block pl-4">
+            → {item.validTo ? formatDate(item.validTo) : 'Açık Uçlu'}
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: 'minimumOrderQuantity',
+      title: 'Min. Sipariş / Teslim',
+      render: (item) => (
+        <div className="text-xs text-slate-600 space-y-0.5">
+          <span>
+            {item.minimumOrderQuantity
+              ? `${item.minimumOrderQuantity} ${item.purchaseUnitCode}`
+              : '—'}
+          </span>
+          {item.leadTimeDays ? (
+            <div className="flex items-center gap-1 text-[10px] text-slate-400">
+              <Clock size={11} />
+              <span>{item.leadTimeDays} gün teslim</span>
+            </div>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      key: 'isActive',
+      title: 'Durum',
+      sortable: true,
+      render: (item) => (
+        <StatusBadge
+          size="sm"
+          status={item.isActive ? 'active' : 'passive'}
+          label={item.isActive ? 'Aktif' : 'Pasif'}
+        />
+      ),
     },
   ];
 
   return (
-    <div>
-      <div className="page-header">
-        <div>
-          <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <DollarSign color="#10b981" size={28} />
-            <span>Tedarikçi-Hammadde Fiyatlandırma</span>
-          </h1>
-          <p className="page-description">Hammadde bazında tedarikçi birim fiyat matrisi ve maliyet karşılaştırması.</p>
-        </div>
+    <div className="space-y-6">
+      {/* Toast */}
+      {toast && (
+        <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />
+      )}
 
-        <button className="btn btn-primary" onClick={handleOpenAddModal}>
-          <Plus size={18} />
-          <span>Fiyat Bağlantısı Ekle</span>
-        </button>
+      {/* Page Header */}
+      <PageHeader
+        title="Tedarikçi Fiyat Listesi"
+        description="Tedarikçi bazlı alış fiyatları, KDV, geçerlilik tarihleri ve malzeme karşılaştırmaları."
+        icon={DollarSign}
+        actions={
+          <button
+            type="button"
+            id="create-price-btn"
+            className="btn btn-primary"
+            onClick={handleOpenCreate}
+          >
+            <Plus size={16} />
+            <span>Yeni Fiyat Ekle</span>
+          </button>
+        }
+      />
+
+      {/* Stat Cards */}
+      <StatsGrid columns={4}>
+        <StatCard
+          title="Toplam Fiyat Tanımı"
+          value={totalCount}
+          icon={DollarSign}
+          iconColor="text-sky-600"
+          iconBgClass="bg-sky-50"
+        />
+        <StatCard
+          title="Aktif Fiyatlar"
+          value={activeCount}
+          icon={CheckCircle2}
+          iconColor="text-emerald-600"
+          iconBgClass="bg-emerald-50"
+        />
+        <StatCard
+          title="Tedarikçi Sayısı"
+          value={uniqueSuppliersCount}
+          icon={Truck}
+          iconColor="text-amber-600"
+          iconBgClass="bg-amber-50"
+        />
+        <StatCard
+          title="Fiyatlı Malzeme"
+          value={uniqueIngredientsCount}
+          icon={Package}
+          iconColor="text-violet-600"
+          iconBgClass="bg-violet-50"
+        />
+      </StatsGrid>
+
+      {/* Filter Bar */}
+      <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {/* Search */}
+          <div className="relative">
+            <Search
+              size={14}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+            />
+            <input
+              type="text"
+              id="price-search"
+              placeholder="Tedarikçi, malzeme veya kod ara..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+            />
+          </div>
+
+          {/* Supplier Filter */}
+          <select
+            id="supplier-filter"
+            value={selectedSupplierId}
+            onChange={(e) => setSelectedSupplierId(e.target.value)}
+            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer"
+          >
+            <option value="">Tüm Tedarikçiler</option>
+            {suppliers.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.title}
+              </option>
+            ))}
+          </select>
+
+          {/* Ingredient Filter */}
+          <select
+            id="ingredient-filter"
+            value={selectedIngredientId}
+            onChange={(e) => setSelectedIngredientId(e.target.value)}
+            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer"
+          >
+            <option value="">Tüm Malzemeler</option>
+            {ingredients.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.name}
+              </option>
+            ))}
+          </select>
+
+          {/* Status Filter */}
+          <select
+            id="status-filter"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as any)}
+            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer"
+          >
+            <option value="all">Tüm Durumlar</option>
+            <option value="active">Yalnızca Aktif</option>
+            <option value="passive">Yalnızca Pasif</option>
+          </select>
+        </div>
       </div>
 
+      {/* Error Banner */}
+      {error && (
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
+            <div>
+              <span className="font-bold block">Veri Alınamadı</span>
+              <p className="text-rose-700 text-[11px]">{error}</p>
+            </div>
+          </div>
+          <button type="button" className="btn btn-danger text-xs" onClick={fetchPrices}>
+            <RefreshCw size={13} />
+            <span>Tekrar Dene</span>
+          </button>
+        </div>
+      )}
+
+      {/* Data Table */}
       <DataTable
-        data={pricingList}
+        data={items}
         columns={columns}
-        keyExtractor={(p) => p.id}
+        keyExtractor={(item) => item.id}
         loading={loading}
-        searchPlaceholder="Tedarikçi veya hammadde ara..."
-        actions={(p) => (
-          <>
-            <button className="btn btn-secondary btn-icon" onClick={() => handleOpenEditModal(p)}><Edit size={16} /></button>
-            <button className="btn btn-danger btn-icon" onClick={() => handleDelete(p.id)}><Trash2 size={16} /></button>
-          </>
+        emptyText="Tanımlı tedarikçi fiyatı bulunamadı."
+        emptySubtext="Yeni bir fiyat tanımlamak için 'Yeni Fiyat Ekle' butonunu kullanın."
+        actions={(item) => (
+          <div className="flex items-center gap-1">
+            {/* Compare */}
+            <button
+              type="button"
+              className="btn btn-secondary btn-icon"
+              title="Fiyatları Karşılaştır"
+              onClick={() => handleOpenCompare(item)}
+            >
+              <Scale size={15} />
+            </button>
+
+            {/* Edit */}
+            <button
+              type="button"
+              className="btn btn-secondary btn-icon"
+              title="Düzenle"
+              onClick={() => handleOpenEdit(item)}
+            >
+              <Edit size={15} />
+            </button>
+
+            {/* Delete */}
+            <button
+              type="button"
+              className="btn btn-secondary btn-icon text-rose-600 hover:text-rose-700"
+              title="Sil"
+              onClick={() => setDeletingItem(item)}
+            >
+              <Trash2 size={15} />
+            </button>
+          </div>
         )}
       />
 
-      {isModalOpen && (
-        <div className="modal-overlay" onClick={() => setIsModalOpen(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '580px' }}>
-            <div className="modal-header">
-              <h2 className="modal-title">{editingItem ? 'Tedarikçi Fiyatı Düzenle' : 'Yeni Tedarikçi Fiyatı Ekle'}</h2>
-              <button className="btn btn-secondary btn-icon" onClick={() => setIsModalOpen(false)}>×</button>
-            </div>
-
-            <form onSubmit={handleSubmit}>
-              <div className="form-row">
-                <div className="form-group">
-                  <label className="form-label">Tedarikçi *</label>
-                  <select className="form-select" value={supplierId} onChange={(e) => setSupplierId(e.target.value)} disabled={!!editingItem} required>
-                    <option value="">Seçiniz...</option>
-                    {suppliers.map((s) => (
-                      <option key={s.id} value={s.id}>{s.title}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Hammadde *</label>
-                  <select className="form-select" value={ingredientId} onChange={(e) => setIngredientId(e.target.value)} disabled={!!editingItem} required>
-                    <option value="">Seçiniz...</option>
-                    {ingredients.map((ing) => (
-                      <option key={ing.id} value={ing.id}>{ing.name}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="form-row">
-                <div className="form-group">
-                  <label className="form-label">Birim Fiyat (TL) *</label>
-                  <input type="number" step="0.01" min="0.01" className="form-input" value={unitPrice} onChange={(e) => setUnitPrice(Number(e.target.value))} required />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Birim *</label>
-                  <input type="text" className="form-input" value={unitCode} onChange={(e) => setUnitCode(e.target.value)} required />
-                </div>
-              </div>
-
-              <div className="form-group" style={{ paddingTop: '0.5rem' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontWeight: 600 }}>
-                  <input type="checkbox" checked={isPreferred} onChange={(e) => setIsPreferred(e.target.checked)} />
-                  Tercih Edilen Tedarikçi
-                </label>
-              </div>
-
-              <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem', justifyContent: 'flex-end' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setIsModalOpen(false)}>Vazgeç</button>
-                <button type="submit" className="btn btn-primary" disabled={submitting}>
-                  {submitting ? 'Kaydediliyor...' : 'Kaydet'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+      {/* Pagination */}
+      {totalCount > pageSize && (
+        <Pagination
+          currentPage={currentPage}
+          totalCount={totalCount}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(ps) => {
+            setPageSize(ps);
+            setCurrentPage(1);
+          }}
+          pageSizeOptions={[10, 20, 50, 100]}
+        />
       )}
+
+      {/* Form Drawer */}
+      <SupplierIngredientFormDrawer
+        isOpen={isFormOpen}
+        onClose={() => {
+          setIsFormOpen(false);
+          setEditingItem(null);
+        }}
+        mode={formMode}
+        item={editingItem}
+        onSuccess={() => {
+          setToast({
+            message:
+              formMode === 'create'
+                ? 'Fiyat tanımı başarıyla oluşturuldu.'
+                : 'Fiyat tanımı başarıyla güncellendi.',
+            type: 'success',
+          });
+          fetchPrices();
+        }}
+        onErrorToast={(msg) => setToast({ message: msg, type: 'error' })}
+      />
+
+      {/* Comparison Drawer */}
+      {compareTarget && (
+        <SupplierPriceComparisonDrawer
+          isOpen={isCompareOpen}
+          onClose={() => {
+            setIsCompareOpen(false);
+            setCompareTarget(null);
+          }}
+          ingredientId={compareTarget.id}
+          ingredientName={compareTarget.name}
+          baseUnitCode={compareTarget.unit}
+          onAddPrice={() => {
+            setIsCompareOpen(false);
+            handleOpenCreate();
+          }}
+        />
+      )}
+
+      {/* Delete Confirm Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deletingItem)}
+        title="Fiyat Tanımını Sil"
+        message={
+          <span>
+            <strong>"{deletingItem?.supplierTitle || 'Tedarikçi'}"</strong> firmasına ait{' '}
+            <strong>"{deletingItem?.ingredientName || 'Malzeme'}"</strong> fiyat tanımını silmek istediğinize
+            emin misiniz? <span className="text-slate-500">Bu işlem geri alınamaz.</span>
+          </span>
+        }
+        confirmText="Evet, Sil"
+        cancelText="Vazgeç"
+        variant="danger"
+        loading={isDeleting}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeletingItem(null)}
+      />
     </div>
   );
 };

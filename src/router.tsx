@@ -46,6 +46,7 @@ const SupplierManagementView = React.lazy(() => import('./views/supplier/Supplie
 const SupplierIngredientPricingView = React.lazy(() => import('./views/supplier/SupplierIngredientPricingView'));
 const OrderSuggestionsView = React.lazy(() => import('./views/purchase/OrderSuggestionsView'));
 const PurchaseOrderView = React.lazy(() => import('./views/purchase/PurchaseOrderView'));
+const GoodsReceiptView = React.lazy(() => import('./views/purchase/GoodsReceiptView'));
 const SettingsView = React.lazy(() => import('./views/settings/SettingsView'));
 const AdminView = React.lazy(() => import('./views/admin/AdminView'));
 
@@ -289,6 +290,17 @@ const purchaseOrdersRoute = createRoute({
   path: '/purchase-orders',
   component: PurchaseOrderView,
 });
+const goodsReceiptsRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/goods-receipts',
+  component: GoodsReceiptView,
+});
+
+const newGoodsReceiptRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/goods-receipts/new',
+  component: GoodsReceiptView,
+});
 
 const stockTransfersRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
@@ -385,6 +397,8 @@ const routeTree = rootRoute.addChildren([
     supplierPricingRoute,
     orderSuggestionsRoute,
     purchaseOrdersRoute,
+    goodsReceiptsRoute,
+    newGoodsReceiptRoute,
     stockTransfersRoute,
     stockCountsRoute,
     stockTransactionsRoute,
