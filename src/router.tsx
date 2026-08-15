@@ -30,6 +30,8 @@ const DashboardView = React.lazy(() => import('./views/dashboard/DashboardView')
 const PosTerminalView = React.lazy(() => import('./views/pos/PosTerminalView'));
 const KitchenDisplayView = React.lazy(() => import('./views/kds/KitchenDisplayView'));
 const TableManagementView = React.lazy(() => import('./views/order/TableManagementView'));
+const OrderListView = React.lazy(() => import('./views/order/OrderListView'));
+const OrderDetailView = React.lazy(() => import('./views/order/OrderDetailView'));
 const CategoryManagementView = React.lazy(() => import('./views/product/CategoryManagementView'));
 const ProductManagementView = React.lazy(() => import('./views/product/ProductManagementView'));
 const RecipeManagementView = React.lazy(() => import('./views/product/RecipeManagementView'));
@@ -231,6 +233,18 @@ const tablesRoute = createRoute({
   component: TableManagementView,
 });
 
+const ordersRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/orders',
+  component: OrderListView,
+});
+
+const orderDetailRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/orders/$id',
+  component: OrderDetailView,
+});
+
 const categoriesRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: '/categories',
@@ -387,6 +401,8 @@ const routeTree = rootRoute.addChildren([
     posRoute,
     kdsRoute,
     tablesRoute,
+    ordersRoute,
+    orderDetailRoute,
     categoriesRoute,
     ingredientsRoute,
     ingredientNewRoute,

@@ -72,6 +72,7 @@ export interface GetProductListInput {
   categoryId?: string;
   categoryIds?: string[];
   isActive?: boolean;
+  isAvailableInMenu?: boolean;
   sorting?: string;
   skipCount?: number;
   maxResultCount?: number;
@@ -86,6 +87,7 @@ export const productService = {
       categoryId: input?.categoryId,
       categoryIds: input?.categoryIds,
       isActive: input?.isActive,
+      isAvailableInMenu: input?.isAvailableInMenu,
       sorting: input?.sorting ?? 'name',
       skipCount: input?.skipCount ?? 0,
       maxResultCount: input?.maxResultCount ?? 200,
@@ -103,6 +105,28 @@ export const productService = {
 
   async getProducts(input?: GetProductListInput): Promise<PagedResultDto<ProductDto>> {
     return this.getList(input);
+  },
+
+  async getAvailableProducts(organizationUnitId: string, input?: GetProductListInput): Promise<PagedResultDto<ProductDto>> {
+    const params: Record<string, any> = {
+      filter: input?.filter,
+      categoryId: input?.categoryId,
+      categoryIds: input?.categoryIds,
+      isActive: input?.isActive,
+      isAvailableInMenu: input?.isAvailableInMenu,
+      sorting: input?.sorting ?? 'name',
+      skipCount: input?.skipCount ?? 0,
+      maxResultCount: input?.maxResultCount ?? 200,
+    };
+
+    if (input?.categoryId && !input?.categoryIds) {
+      params.categoryIds = [input.categoryId];
+    } else if (input?.categoryIds && input.categoryIds.length === 1 && !input?.categoryId) {
+      params.categoryId = input.categoryIds[0];
+    }
+
+    const { data } = await apiClient.get<PagedResultDto<ProductDto>>(`${ENDPOINT}/available/${organizationUnitId}`, { params });
+    return data;
   },
 
   async get(id: string): Promise<ProductDto> {

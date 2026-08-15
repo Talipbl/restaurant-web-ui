@@ -90,6 +90,11 @@ export interface CreateOrderDto {
   tableId?: string;
 }
 
+export interface UpdateOrderServiceContextDto {
+  serviceType: ServiceType;
+  tableId?: string;
+}
+
 export interface AddOrderLineDto {
   productId: string;
   quantity: number;
@@ -159,6 +164,12 @@ export const orderService = {
     return data;
   },
 
+  /** Açık siparişin servis türünü ve (salon ise) masa bağlamını değiştir. */
+  async updateServiceContext(id: string, input: UpdateOrderServiceContextDto): Promise<OrderDto> {
+    const { data } = await apiClient.put<OrderDto>(`${ENDPOINT}/${id}/service-context`, input);
+    return data;
+  },
+
   /** Siparişe ürün satırı ekle */
   async addLine(id: string, input: AddOrderLineDto): Promise<OrderDto> {
     const { data } = await apiClient.post<OrderDto>(`${ENDPOINT}/${id}/lines`, input);
@@ -186,6 +197,12 @@ export const orderService = {
   /** Satırları masaya teslim edildi olarak işaretle */
   async markLinesDelivered(id: string, input: OrderLineIdsDto): Promise<OrderDto> {
     const { data } = await apiClient.post<OrderDto>(`${ENDPOINT}/${id}/lines/delivered`, input);
+    return data;
+  },
+
+  /** Mutfak hazırlığı gerektirmeyen yeni satırları doğrudan teslim eder. */
+  async deliverLinesDirectly(id: string, input: OrderLineIdsDto): Promise<OrderDto> {
+    const { data } = await apiClient.post<OrderDto>(`${ENDPOINT}/${id}/lines/deliver-directly`, input);
     return data;
   },
 
@@ -238,6 +255,60 @@ export function getOrderRemainingAmount(order: OrderDto): number {
   if (typeof order.remainingAmount === 'number') return order.remainingAmount;
   const paid = getOrderPaidAmount(order);
   return Math.max(0, (order.totalAmount || 0) - paid);
+}
+
+/** OrderDto toplam bahşiş tutarı */
+export function getOrderTotalTip(order: OrderDto): number {
+  if (!order.payments || order.payments.length === 0) return 0;
+  return order.payments.reduce((sum, p) => sum + (p.tip || 0), 0);
+}
+
+/** Siparişteki tüm satırların terminal durumda (Delivered, Comp, Waste, Voided) olup olmadığını denetler */
+export function areAllOrderLinesTerminal(order: OrderDto): boolean {
+  const rawLines = order.lines || (order as any).OrderLines || [];
+  if (rawLines.length === 0) return true;
+  return rawLines.every((l: OrderLineDto) => {
+    const status = l.status;
+    return (
+      status === OrderLineStatus.Delivered ||
+      status === OrderLineStatus.Voided ||
+      status === OrderLineStatus.Comp ||
+      status === OrderLineStatus.Waste
+    );
+  });
+}
+
+/** Siparişin kapatılmaya hazır olup olmadığını denetler */
+export function getOrderClosureEligibility(order: OrderDto): {
+  isEligible: boolean;
+  remainingAmount: number;
+  hasUnpaidBalance: boolean;
+  hasNonTerminalLines: boolean;
+  pendingLinesCount: number;
+} {
+  const remainingAmount = getOrderRemainingAmount(order);
+  const hasUnpaidBalance = remainingAmount > 0.01;
+
+  const rawLines = order.lines || (order as any).OrderLines || [];
+  const nonTerminalLines = rawLines.filter((l: OrderLineDto) => {
+    const status = l.status;
+    return (
+      status === OrderLineStatus.New ||
+      status === OrderLineStatus.InKitchen ||
+      status === OrderLineStatus.Ready
+    );
+  });
+
+  const hasNonTerminalLines = nonTerminalLines.length > 0;
+  const isEligible = !hasUnpaidBalance && !hasNonTerminalLines;
+
+  return {
+    isEligible,
+    remainingAmount,
+    hasUnpaidBalance,
+    hasNonTerminalLines,
+    pendingLinesCount: nonTerminalLines.length,
+  };
 }
 
 export default orderService;

@@ -1,32 +1,35 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   ShoppingBag,
   Plus,
   Minus,
   CheckCircle2,
-  Grid,
   Search,
   Sparkles,
   CreditCard,
   Loader2,
-  Printer,
   Package,
   Layers,
-  Send,
-  Gift,
   AlertTriangle,
   Check,
-  ChefHat,
-  Trash2
+  Trash2,
+  UtensilsCrossed,
+  Bike,
+  Lock,
+  RefreshCw,
+  Flame,
+  X,
+  Gift,
+  AlertOctagon,
+  Tag,
+  ChevronRight,
 } from 'lucide-react';
 import TouchNumpad from '../../components/common/TouchNumpad';
-import ProductOptionModal, { type ProductOption } from '../../components/pos/ProductOptionModal';
-import QuickPaymentModal from '../../components/pos/QuickPaymentModal';
-import NewOrderModal from '../../components/pos/NewOrderModal';
-import { useLocalization } from '../../context/AbpContext';
+import PaymentDrawer from '../../components/pos/PaymentDrawer';
+import { useLocalization, usePermission } from '../../context/AbpContext';
 import { useRestaurant } from '../../context/RestaurantContext';
-import PermissionGuard from '../../components/common/PermissionGuard';
 import BranchRequiredNotice from '../../components/common/BranchRequiredNotice';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import {
   categoryService,
   productService,
@@ -37,13 +40,16 @@ import {
   ServiceType,
   PaymentType,
   WasteReason,
+  getOrderPaidAmount,
+  getOrderRemainingAmount,
   type CategoryDto,
   type ProductDto,
   type TableDto,
   type OrderDto,
+  type OrderLineDto,
 } from '../../api/services';
 
-interface OrderItem {
+export interface OrderItem {
   id?: number; // Backend order line id
   productId: string;
   name: string;
@@ -57,1265 +63,1836 @@ interface OrderItem {
   status: OrderLineStatus;
 }
 
-interface ActiveOrder {
+export interface ActiveOrder {
   id: string;
+  isDraft?: boolean;
   orderNumber: string;
-  title: string;
-  waiterName: string;
-  elapsedMinutes: number;
   serviceType: ServiceType;
   tableId?: string;
+  tableNumber?: string;
   totalAmount: number;
+  paidAmount?: number;
+  remainingAmount?: number;
   items: OrderItem[];
   status: OrderStatus;
-  isFired?: boolean;
+  creationTime?: string;
 }
+
+const DEFAULT_DRAFT_ID = 'draft-default';
 
 export const PosTerminalView: React.FC = () => {
   const { l } = useLocalization();
-  const { isBranchSelected } = useRestaurant();
+  const { isGranted } = usePermission();
+  const { isBranchSelected, currentOuId, currentOu } = useRestaurant();
 
-  // Pure API States
+  // Screen Width state for 1280px drawer requirement
+  const [isDesktop, setIsDesktop] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth >= 1280;
+    }
+    return true;
+  });
+
+  // Data States
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [products, setProducts] = useState<ProductDto[]>([]);
   const [tables, setTables] = useState<TableDto[]>([]);
-  const [activeOrders, setActiveOrders] = useState<ActiveOrder[]>([]);
-  const [selectedOrderId, setSelectedOrderId] = useState<string>('');
+  const [activeOrders, setActiveOrders] = useState<ActiveOrder[]>([
+    {
+      id: DEFAULT_DRAFT_ID,
+      isDraft: true,
+      orderNumber: '#TASLAK-1',
+      serviceType: ServiceType.Table,
+      tableId: undefined,
+      totalAmount: 0,
+      paidAmount: 0,
+      remainingAmount: 0,
+      items: [],
+      status: OrderStatus.Open,
+      creationTime: new Date().toISOString(),
+    },
+  ]);
+  const [selectedOrderId, setSelectedOrderId] = useState<string>(DEFAULT_DRAFT_ID);
 
-  // Filter & Search
+  // Filter & Navigation States
+  const [selectedServiceType, setSelectedServiceType] = useState<ServiceType>(ServiceType.Table);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedTableId, setSelectedTableId] = useState<string>('');
 
-  // Modals & Popover State
-  const [activeNumpadItem, setActiveNumpadItem] = useState<OrderItem | null>(null);
-  const [optionModalItem, setOptionModalItem] = useState<OrderItem | null>(null);
-  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
-  const [isNewOrderModalOpen, setIsNewOrderModalOpen] = useState(false);
-  const [activeActionItemKey, setActiveActionItemKey] = useState<string | number | null>(null);
-
-  // Status flags
-  const [isLoading, setIsLoading] = useState(false);
-  const [isCheckoutSuccess, setIsCheckoutSuccess] = useState(false);
-  const [notification, setNotification] = useState<string | null>(null);
-
-  const currentOrder = activeOrders.find(a => a.id === selectedOrderId) || activeOrders[0];
-
-  // Helper for computing Line Total for each item line (supports camelCase & PascalCase)
-  const getItemLineTotal = (item: OrderItem): number => {
-    if (item.status === OrderLineStatus.Waste) return 0;
-    const lt = item.lineTotal ?? (item as any).LineTotal ?? item.totalPrice;
-    if (typeof lt === 'number') return lt;
-    return (item.unitPrice ?? 0) * (item.quantity ?? 1);
-  };
-
-  // Click Outside Listener to close item action popovers
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (!target.closest('.pos-ticket-item')) {
-        setActiveActionItemKey(null);
-      }
-    };
-    window.addEventListener('click', handleClickOutside);
-    return () => window.removeEventListener('click', handleClickOutside);
-  }, []);
-
-  // Helper to get 2D Icon for ServiceType
-  const getServiceTypeIcon = (type: ServiceType) => {
-    switch (type) {
-      case ServiceType.Table:
-        return '/assets/dine_in_icon.jpg';
-      case ServiceType.Takeout:
-        return '/assets/takeout_icon.jpg';
-      case ServiceType.Delivery:
-        return '/assets/delivery_icon.jpg';
-      default:
-        return '/assets/dine_in_icon.jpg';
+  // Category Drawer Open State (Desktop starts open >= 1280px, narrow starts closed)
+  const [isCategoryDrawerOpen, setIsCategoryDrawerOpen] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth >= 1280;
     }
-  };
-
-  const getServiceTypeName = (type: ServiceType) => {
-    switch (type) {
-      case ServiceType.Table:
-        return l('Salon', 'Salon');
-      case ServiceType.Takeout:
-        return l('Takeout', 'Gel-Al');
-      case ServiceType.Delivery:
-        return l('Delivery', 'Paket Sipariş');
-      default:
-        return l('Salon', 'Salon');
-    }
-  };
-
-  // Synchronize Backend OrderDto response directly into state (handles camelCase & PascalCase)
-  const syncOrderFromBackend = (backendOrder: OrderDto) => {
-    setActiveOrders(prev =>
-      prev.map(ord => {
-        if (ord.id !== backendOrder.id) return ord;
-        const rawLines = backendOrder.lines || (backendOrder as any).OrderLines || [];
-        const hasFiredLines = rawLines.some(
-          (l: any) => l.status === OrderLineStatus.InKitchen || l.status === OrderLineStatus.Ready || l.Status === OrderLineStatus.InKitchen || l.Status === OrderLineStatus.Ready
-        );
-
-        return {
-          ...ord,
-          orderNumber: backendOrder.orderNumber || (backendOrder as any).OrderNumber || ord.orderNumber,
-          serviceType: backendOrder.serviceType ?? (backendOrder as any).ServiceType ?? ord.serviceType,
-          totalAmount: typeof backendOrder.totalAmount === 'number' ? backendOrder.totalAmount : typeof (backendOrder as any).TotalAmount === 'number' ? (backendOrder as any).TotalAmount : ord.totalAmount,
-          isFired: hasFiredLines,
-          items: rawLines.map((l: any) => {
-            const lineTotalVal = typeof l.lineTotal === 'number' ? l.lineTotal : typeof l.LineTotal === 'number' ? l.LineTotal : typeof l.totalPrice === 'number' ? l.totalPrice : undefined;
-            return {
-              id: l.id || l.Id,
-              productId: l.productId || l.ProductId,
-              name: l.productName || l.ProductName || 'Ürün',
-              unitPrice: typeof l.unitPrice === 'number' ? l.unitPrice : typeof l.UnitPrice === 'number' ? l.UnitPrice : 0,
-              quantity: l.quantity ?? l.Quantity ?? 1,
-              lineTotal: lineTotalVal,
-              totalPrice: lineTotalVal,
-              status: l.status ?? l.Status ?? OrderLineStatus.New,
-              portion: 'Tek / Porsiyon'
-            };
-          })
-        };
-      })
-    );
-  };
-
-  // Refresh live OrderDto directly from backend endpoint GET /api/order/orders/{id}
-  const refreshOrderFromBackend = async (orderId: string) => {
-    if (!orderId) return;
-    try {
-      const freshOrder = await orderService.get(orderId).catch(() => null);
-      if (freshOrder) {
-        syncOrderFromBackend(freshOrder);
-      }
-    } catch (err) {
-      console.warn('Backend order refresh failed:', err);
-    }
-  };
-
-  useEffect(() => {
-    if (selectedOrderId) {
-      refreshOrderFromBackend(selectedOrderId);
-    }
-  }, [selectedOrderId]);
-
-  // Pure API Data Fetcher
-  const fetchPosData = async () => {
-    setIsLoading(true);
-    try {
-      const [catRes, prodRes, tblRes, openOrdersRes] = await Promise.all([
-        categoryService.getList().catch(() => []),
-        productService.getList({ maxResultCount: 500 }).catch(() => ({ items: [], totalCount: 0 })),
-        tableService.getList().catch(() => []),
-        orderService.getList({ status: OrderStatus.Open }).catch(() => ({ items: [], totalCount: 0 }))
-      ]);
-
-      if (catRes && Array.isArray(catRes)) {
-        setCategories(catRes);
-      }
-      if (prodRes && Array.isArray(prodRes.items)) {
-        setProducts(prodRes.items);
-      }
-      if (tblRes && Array.isArray(tblRes)) {
-        setTables(tblRes);
-      }
-
-      // Convert backend open orders to active orders
-      if (openOrdersRes && Array.isArray(openOrdersRes.items)) {
-        const fetchedOrders: ActiveOrder[] = openOrdersRes.items.map((ord: any) => {
-          const serviceTitle = ord.tableNumber || ord.TableNumber
-            ? `${l('Tables', 'Masa')} ${ord.tableNumber || ord.TableNumber}`
-            : getServiceTypeName(ord.serviceType ?? ord.ServiceType);
-
-          const rawLines = ord.lines || ord.OrderLines || [];
-          const hasFiredLines = rawLines.some((l: any) => (l.status ?? l.Status) === OrderLineStatus.InKitchen || (l.status ?? l.Status) === OrderLineStatus.Ready);
-
-          return {
-            id: ord.id || ord.Id,
-            orderNumber: ord.orderNumber || ord.OrderNumber || `#ORD-${(ord.id || ord.Id).slice(-4)}`,
-            title: serviceTitle,
-            waiterName: l('Cashier', 'Kasiyer'),
-            elapsedMinutes: Math.max(1, Math.floor((Date.now() - new Date(ord.creationTime || ord.CreationTime || Date.now()).getTime()) / 60000) || 1),
-            serviceType: ord.serviceType ?? ord.ServiceType,
-            tableId: ord.tableId || ord.TableId,
-            totalAmount: typeof ord.totalAmount === 'number' ? ord.totalAmount : typeof ord.TotalAmount === 'number' ? ord.TotalAmount : 0,
-            status: ord.status ?? ord.Status,
-            isFired: hasFiredLines,
-            items: rawLines.map((l: any) => {
-              const lineTotalVal = typeof l.lineTotal === 'number' ? l.lineTotal : typeof l.LineTotal === 'number' ? l.LineTotal : typeof l.totalPrice === 'number' ? l.totalPrice : undefined;
-              return {
-                id: l.id || l.Id,
-                productId: l.productId || l.ProductId,
-                name: l.productName || l.ProductName || 'Ürün',
-                unitPrice: typeof l.unitPrice === 'number' ? l.unitPrice : typeof l.UnitPrice === 'number' ? l.UnitPrice : 0,
-                quantity: l.quantity ?? l.Quantity ?? 1,
-                lineTotal: lineTotalVal,
-                totalPrice: lineTotalVal,
-                status: l.status ?? l.Status ?? OrderLineStatus.New,
-                portion: 'Tek / Porsiyon'
-              };
-            })
-          };
-        });
-
-        setActiveOrders(fetchedOrders);
-        if (fetchedOrders.length > 0 && !selectedOrderId) {
-          setSelectedOrderId(fetchedOrders[0].id);
-        }
-      }
-    } catch (error) {
-      console.warn('POS verileri yüklenirken hata oluştu:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchPosData();
-  }, []);
-
-  const filteredProducts = (products || []).filter(p => {
-    const matchesCategory = !selectedCategoryId || p.categoryId === selectedCategoryId;
-    const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesCategory && matchesSearch;
+    return true;
   });
 
-  const updateCurrentTicketItems = (updater: (prevItems: OrderItem[]) => OrderItem[]) => {
-    if (!selectedOrderId) return;
-    setActiveOrders(prevOrders =>
-      prevOrders.map(order =>
-        order.id === selectedOrderId
-          ? { ...order, items: updater(order.items) }
-          : order
-      )
-    );
+  // Debouncing / Row-level loading states
+  const [addingProductIds, setAddingProductIds] = useState<Set<string>>(new Set());
+  const [isProcessingAction, setIsProcessingAction] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Payment Drawer State
+  const [isPaymentDrawerOpen, setIsPaymentDrawerOpen] = useState(false);
+
+  // Service Context Change Confirmation
+  const [pendingServiceContext, setPendingServiceContext] = useState<{
+    serviceType: ServiceType;
+    tableId?: string;
+  } | null>(null);
+
+  // Line Action Modals (Comp, Waste, Void)
+  const [compModalItem, setCompModalItem] = useState<OrderItem | null>(null);
+  const [compReasonNote, setCompReasonNote] = useState('');
+
+  const [wasteModalItem, setWasteModalItem] = useState<OrderItem | null>(null);
+  const [wasteReason, setWasteReason] = useState<WasteReason>(WasteReason.IncorrectPreparation);
+  const [wasteNote, setWasteNote] = useState('');
+
+  const [voidModalItem, setVoidModalItem] = useState<OrderItem | null>(null);
+  const [voidReasonNote, setVoidReasonNote] = useState('');
+
+  const [notification, setNotification] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
+
+  const showNotification = (message: string, type: 'success' | 'error' | 'info' = 'info') => {
+    setNotification({ type, message });
+    setTimeout(() => setNotification(null), 3000);
   };
 
-  // Ürün Ekleme (Backend API Entegrasyonu)
-  const handleAddProduct = async (product: ProductDto) => {
-    if (!currentOrder) {
-      showNotification(l('SelectOrderFirst', 'Lütfen önce bir sipariş seçin veya yeni sipariş başlatın.'));
-      setIsNewOrderModalOpen(true);
-      return;
+  // Window Resize Listener for 1280px drawer layout
+  useEffect(() => {
+    const handleResize = () => {
+      const desktop = window.innerWidth >= 1280;
+      setIsDesktop(desktop);
+      if (desktop) {
+        setIsCategoryDrawerOpen(true);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Active Order Helper
+  const currentOrder = useMemo(() => {
+    return activeOrders.find((a) => a.id === selectedOrderId) || activeOrders[0];
+  }, [activeOrders, selectedOrderId]);
+
+  // Synchronize local serviceType and tableId when active order changes
+  useEffect(() => {
+    if (currentOrder) {
+      setSelectedServiceType(currentOrder.serviceType);
+      setSelectedTableId(currentOrder.tableId || '');
     }
+  }, [currentOrder?.id]);
 
+  // Fetch Auxiliary & POS Data
+  const fetchPosData = useCallback(async () => {
+    if (!currentOuId) return;
+    setIsLoading(true);
     try {
-      const updatedOrder = await orderService.addLine(currentOrder.id, {
-        productId: product.id,
-        quantity: 1,
-        unitPrice: product.price
-      }).catch(() => null);
+      const [catsRes, prodsRes, tblsRes, ordsRes] = await Promise.all([
+        categoryService.getList({ maxResultCount: 100 }).catch(() => ({ items: [] })),
+        productService.getAvailableProducts(currentOuId, { maxResultCount: 500, isActive: true }).catch(async () => {
+          return productService.getList({ maxResultCount: 500, isActive: true }).catch(() => ({ items: [] }));
+        }),
+        tableService.getList().catch(() => []),
+        orderService.getList({ status: OrderStatus.Open, maxResultCount: 50 }).catch(() => ({ items: [], totalCount: 0 })),
+      ]);
 
-      if (updatedOrder) {
-        syncOrderFromBackend(updatedOrder);
+      if (catsRes && Array.isArray(catsRes.items)) setCategories(catsRes.items);
+      if (prodsRes && Array.isArray(prodsRes.items)) setProducts(prodsRes.items);
+      if (tblsRes && Array.isArray(tblsRes)) setTables(tblsRes);
+
+      // Map backend open orders to ActiveOrder format
+      const openOrdersMapped: ActiveOrder[] = (ordsRes.items || []).map((o: OrderDto) => {
+        const rawLines = o.lines || (o as any).OrderLines || [];
+        const items: OrderItem[] = rawLines.map((l: OrderLineDto) => ({
+          id: l.id,
+          productId: l.productId,
+          name: l.productName || 'Ürün',
+          unitPrice: l.unitPrice,
+          quantity: l.quantity,
+          totalPrice: l.lineTotal || l.unitPrice * l.quantity,
+          lineTotal: l.lineTotal || l.unitPrice * l.quantity,
+          status: l.status,
+          notes: l.wasteReason,
+        }));
+
+        const paid = getOrderPaidAmount(o);
+        const remaining = getOrderRemainingAmount(o);
+
+        return {
+          id: o.id,
+          isDraft: false,
+          orderNumber: o.orderNumber,
+          serviceType: o.serviceType,
+          tableId: o.tableId,
+          tableNumber: o.tableNumber || tblsRes.find((t: TableDto) => t.id === o.tableId)?.number,
+          totalAmount: o.totalAmount,
+          paidAmount: paid,
+          remainingAmount: remaining,
+          items,
+          status: o.status,
+          creationTime: o.creationTime,
+        };
+      });
+
+      // Check URL query orderId or preserve selected
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlOrderId = urlParams.get('orderId');
+
+      if (openOrdersMapped.length > 0) {
+        setActiveOrders(openOrdersMapped);
+        if (urlOrderId && openOrdersMapped.some((o) => o.id === urlOrderId)) {
+          setSelectedOrderId(urlOrderId);
+        } else if (!openOrdersMapped.some((o) => o.id === selectedOrderId)) {
+          setSelectedOrderId(openOrdersMapped[0].id);
+        }
       } else {
-        updateCurrentTicketItems(prev => {
-          const existing = prev.find(item => item.productId === product.id && item.status === OrderLineStatus.New);
-          if (existing) {
-            return prev.map(item =>
-              item.productId === product.id && item.status === OrderLineStatus.New
-                ? { ...item, quantity: item.quantity + 1, totalPrice: (item.quantity + 1) * item.unitPrice }
-                : item
-            );
-          }
+        setActiveOrders((prev) => {
+          const existingDraft = prev.find((o) => o.isDraft);
+          if (existingDraft) return [existingDraft];
           return [
-            ...prev,
             {
-              productId: product.id,
-              name: product.name,
-              unitPrice: product.price,
-              quantity: 1,
-              totalPrice: product.price,
-              lineTotal: product.price,
-              status: OrderLineStatus.New,
-              portion: 'Tek / Porsiyon'
-            }
+              id: DEFAULT_DRAFT_ID,
+              isDraft: true,
+              orderNumber: '#TASLAK-1',
+              serviceType: ServiceType.Table,
+              tableId: undefined,
+              totalAmount: 0,
+              paidAmount: 0,
+              remainingAmount: 0,
+              items: [],
+              status: OrderStatus.Open,
+              creationTime: new Date().toISOString(),
+            },
           ];
         });
       }
-
-      showNotification(`${product.name} ${l('AddedToOrder', 'siparişe eklendi')}`);
     } catch {
-      showNotification(`${product.name} siparişe eklendi`);
+      showNotification(l('DataLoadFailed', 'POS verileri yüklenemedi.'), 'error');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [currentOuId, l, selectedOrderId]);
+
+  useEffect(() => {
+    if (isBranchSelected) {
+      fetchPosData();
+    }
+  }, [isBranchSelected, fetchPosData]);
+
+  // ── 1. ÜST ŞERİT: YENİ SİPARİŞ / SİPARİŞ DEĞİŞTİRME ──
+  const handleAddNewDraftOrder = () => {
+    const draftId = `draft-${Date.now()}`;
+    const newDraft: ActiveOrder = {
+      id: draftId,
+      isDraft: true,
+      orderNumber: `#TASLAK-${Math.floor(1000 + Math.random() * 9000)}`,
+      serviceType: ServiceType.Table,
+      tableId: undefined,
+      totalAmount: 0,
+      paidAmount: 0,
+      remainingAmount: 0,
+      items: [],
+      status: OrderStatus.Open,
+      creationTime: new Date().toISOString(),
+    };
+
+    setActiveOrders((prev) => [newDraft, ...prev]);
+    setSelectedOrderId(draftId);
+    setSelectedServiceType(ServiceType.Table);
+    setSelectedTableId('');
+    showNotification(l('NewDraftOpened', 'Yeni taslak sipariş açıldı.'), 'info');
+  };
+
+  const handleSelectOpenOrder = (orderId: string) => {
+    setSelectedOrderId(orderId);
+    const target = activeOrders.find((o) => o.id === orderId);
+    if (target) {
+      setSelectedServiceType(target.serviceType);
+      setSelectedTableId(target.tableId || '');
     }
   };
 
-  // ÜRÜN MİKTARI GÜNCELLEME & ADET "-" İLE İPTAL (SİLME)
-  const handleUpdateQuantity = async (productId: string, delta: number, lineId?: number) => {
+  // ── 2. SERVİS BAĞLAMI VE MASA DEĞİŞİKLİĞİ ONAY AKIŞI ──
+  const handleRequestServiceTypeChange = (newType: ServiceType) => {
     if (!currentOrder) return;
-    const targetItem = currentOrder.items.find(i => (lineId ? i.id === lineId : i.productId === productId));
-    if (!targetItem) return;
+    if (selectedServiceType === newType) return;
 
-    if (targetItem.status && targetItem.status !== OrderLineStatus.New) {
-      showNotification(l('FiredItemQuantityCannotBeChanged', 'Mutfağa gönderilen ürünün miktarı değiştirilemez!'));
-      return;
-    }
+    const newTblId = newType === ServiceType.Table ? selectedTableId : undefined;
 
-    const newQty = targetItem.quantity + delta;
-
-    // Mutfağa gitmeyen ürün adet "-" ile 0 yapılırsa İPTAL (silinir)
-    if (newQty <= 0) {
-      updateCurrentTicketItems(prev => prev.filter(item => item !== targetItem));
-      if (targetItem.id) {
-        const updatedOrder = await orderService.removeLine(currentOrder.id, targetItem.id).catch(() => null);
-        if (updatedOrder) syncOrderFromBackend(updatedOrder);
-      }
-      showNotification(`${targetItem.name} ${l('ItemCancelled', 'siparişten çıkarıldı (iptal edildi).')}`);
-      return;
-    }
-
-    // Instantly update state for zero lag
-    updateCurrentTicketItems(prev =>
-      prev.map(item =>
-        item === targetItem
-          ? { ...item, quantity: newQty, totalPrice: newQty * item.unitPrice, lineTotal: newQty * item.unitPrice }
-          : item
-      )
-    );
-
-    // Sync with backend API
-    if (delta > 0) {
-      const updatedOrder = await orderService.addLine(currentOrder.id, {
-        productId: targetItem.productId,
-        quantity: delta,
-        unitPrice: targetItem.unitPrice
-      }).catch(() => null);
-      if (updatedOrder) syncOrderFromBackend(updatedOrder);
-    }
-  };
-
-  // Numpad ile Miktar Güncelleme (0 girilirse İptal/Silinir)
-  const handleNumpadConfirm = async (newQty: number) => {
-    if (!activeNumpadItem || !currentOrder) return;
-    if (activeNumpadItem.status && activeNumpadItem.status !== OrderLineStatus.New) {
-      showNotification(l('FiredItemQuantityCannotBeChanged', 'Mutfağa gönderilen ürünün miktarı değiştirilemez!'));
-      setActiveNumpadItem(null);
-      return;
-    }
-
-    if (newQty <= 0) {
-      updateCurrentTicketItems(prev => prev.filter(item => item !== activeNumpadItem));
-      if (activeNumpadItem.id) {
-        const updatedOrder = await orderService.removeLine(currentOrder.id, activeNumpadItem.id).catch(() => null);
-        if (updatedOrder) syncOrderFromBackend(updatedOrder);
-      }
-      showNotification(`${activeNumpadItem.name} ${l('ItemCancelled', 'siparişten çıkarıldı.')}`);
+    if (!currentOrder.isDraft) {
+      // Open confirmation dialog for existing active order
+      setPendingServiceContext({ serviceType: newType, tableId: newTblId });
     } else {
-      const qtyDiff = newQty - activeNumpadItem.quantity;
-      updateCurrentTicketItems(prev =>
-        prev.map(item =>
-          item === activeNumpadItem
-            ? { ...item, quantity: newQty, totalPrice: newQty * item.unitPrice, lineTotal: newQty * item.unitPrice }
-            : item
+      // Local draft, change immediately
+      setSelectedServiceType(newType);
+      if (newType !== ServiceType.Table) setSelectedTableId('');
+      setActiveOrders((prev) =>
+        prev.map((o) =>
+          o.id === currentOrder.id
+            ? { ...o, serviceType: newType, tableId: newType === ServiceType.Table ? o.tableId : undefined }
+            : o
         )
       );
-
-      if (qtyDiff > 0) {
-        const updatedOrder = await orderService.addLine(currentOrder.id, {
-          productId: activeNumpadItem.productId,
-          quantity: qtyDiff,
-          unitPrice: activeNumpadItem.unitPrice
-        }).catch(() => null);
-        if (updatedOrder) syncOrderFromBackend(updatedOrder);
-      }
     }
-    setActiveNumpadItem(null);
   };
 
-  const handleOptionSave = (options: ProductOption) => {
-    if (!optionModalItem) return;
-    updateCurrentTicketItems(prev =>
-      prev.map(item =>
-        item === optionModalItem
-          ? {
-              ...item,
-              portion: options.portion,
-              notes: options.notes,
-              extras: options.extras
-            }
-          : item
-      )
-    );
-  };
-
-  // SİPARİŞ TÜRÜ ANLIK DEĞİŞTİRME
-  const handleServiceTypeChange = (newType: ServiceType) => {
+  const handleRequestTableChange = (newTblId: string) => {
     if (!currentOrder) return;
-    const typeName = getServiceTypeName(newType);
-    const newTitle = newType === ServiceType.Table
-      ? (currentOrder.tableId ? `${l('Tables', 'Masa')} ${currentOrder.tableId}` : l('Salon', 'Salon'))
-      : typeName;
+    if (selectedTableId === newTblId) return;
 
-    setActiveOrders(prev =>
-      prev.map(a =>
-        a.id === currentOrder.id
-          ? { ...a, serviceType: newType, title: newTitle }
-          : a
-      )
-    );
-    showNotification(`${l('ServiceTypeUpdated', 'Sipariş türü değiştirildi')}: ${typeName}`);
-  };
-
-  // Yeni Sipariş Açma
-  const handleConfirmNewOrder = async (serviceType: ServiceType, tableId?: string, tableName?: string) => {
-    setIsLoading(true);
-    try {
-      const apiOrder = await orderService.create({
-        serviceType,
-        tableId: serviceType === ServiceType.Table ? tableId : undefined
-      }).catch(() => null);
-
-      const newId = apiOrder?.id || `ord-${Date.now()}`;
-      const orderNo = apiOrder?.orderNumber || `#ORD-${Math.floor(100 + Math.random() * 900)}`;
-      const titleName = tableName || (serviceType === ServiceType.Table ? `${l('Tables', 'Masa')} ${l('Salon', 'Salon')}` : getServiceTypeName(serviceType));
-
-      const newOrder: ActiveOrder = {
-        id: newId,
-        orderNumber: orderNo,
-        title: titleName,
-        waiterName: l('Cashier', 'Kasiyer'),
-        elapsedMinutes: 1,
-        serviceType,
-        tableId,
-        totalAmount: typeof apiOrder?.totalAmount === 'number' ? apiOrder.totalAmount : 0,
-        status: OrderStatus.Open,
-        isFired: false,
-        items: []
-      };
-
-      setActiveOrders(prev => [newOrder, ...prev]);
-      setSelectedOrderId(newId);
-      showNotification(`${titleName} ${l('OrderOpened', 'siparişi açıldı!')}`);
-    } catch {
-      showNotification(l('OrderStarted', 'Sipariş başlatıldı'));
-    } finally {
-      setIsLoading(false);
+    if (!currentOrder.isDraft) {
+      setPendingServiceContext({ serviceType: ServiceType.Table, tableId: newTblId });
+    } else {
+      setSelectedTableId(newTblId);
+      const tblObj = tables.find((t) => t.id === newTblId);
+      setActiveOrders((prev) =>
+        prev.map((o) =>
+          o.id === currentOrder.id
+            ? { ...o, tableId: newTblId, tableNumber: tblObj ? tblObj.number : undefined }
+            : o
+        )
+      );
     }
   };
 
-  // 1. BOŞ SİPARİŞİ VE İPTAL EDİLEBİLİR SİPARİŞİ İPTAL ET / SİL
-  const handleCancelOrder = async () => {
-    if (!currentOrder) return;
-    const isEmp = currentOrder.items.length === 0;
-    const confirmMsg = isEmp
-      ? l('ConfirmCancelEmptyOrder', 'Bu boş siparişi iptal etmek istediğinize emin misiniz?')
-      : l('ConfirmCancelOrder', 'Bu siparişi iptal etmek istediğinize emin misiniz?');
-
-    if (window.confirm(confirmMsg)) {
-      setIsLoading(true);
-      try {
-        await orderService.cancel(currentOrder.id, { wasteReasonNote: 'POS İptal' }).catch(() => null);
-        const cancelledId = currentOrder.id;
-        setActiveOrders(prev => prev.filter(a => a.id !== cancelledId));
-        if (activeOrders.length > 1) {
-          const remaining = activeOrders.filter(a => a.id !== cancelledId);
-          setSelectedOrderId(remaining[0].id);
-        } else {
-          setSelectedOrderId('');
-        }
-        showNotification(l('OrderCancelledSuccess', 'Sipariş başarıyla iptal edildi.'));
-      } finally {
-        setIsLoading(false);
-      }
-    }
-  };
-
-  // MUTFAĞA GÖNDER (Mevcut Müsait / Yeni Tüm Ürünleri Gönderir)
-  const handleConfirmAndSendToKitchen = async () => {
-    if (!currentOrder || currentOrder.items.length === 0) return;
-
-    const unfiredItems = currentOrder.items.filter(i => !i.status || i.status === OrderLineStatus.New);
-    if (unfiredItems.length === 0) {
-      showNotification(l('AllItemsFiredAlready', 'Tüm ürünler zaten mutfağa gönderilmiş.'));
+  // Confirm Service Context Change (PUT /api/order/orders/{id}/service-context)
+  const handleConfirmServiceContextChange = async () => {
+    if (!currentOrder || !pendingServiceContext || currentOrder.isDraft) {
+      setPendingServiceContext(null);
       return;
     }
 
-    setIsLoading(true);
+    setIsProcessingAction(true);
     try {
-      const lineIdsToFire = unfiredItems
-        .map(i => i.id)
-        .filter((id): id is number => typeof id === 'number');
+      const updated = await orderService.updateServiceContext(currentOrder.id, {
+        serviceType: pendingServiceContext.serviceType,
+        tableId: pendingServiceContext.serviceType === ServiceType.Table ? pendingServiceContext.tableId : undefined,
+      });
 
-      if (lineIdsToFire.length > 0) {
-        const updatedOrder = await orderService.fireLines(currentOrder.id, { lineIds: lineIdsToFire }).catch(() => null);
-        if (updatedOrder) syncOrderFromBackend(updatedOrder);
-      }
+      setSelectedServiceType(updated.serviceType);
+      setSelectedTableId(updated.tableId || '');
 
-      // Mark all unfired items as InKitchen in local state
-      updateCurrentTicketItems(prev =>
-        prev.map(i => (!i.status || i.status === OrderLineStatus.New ? { ...i, status: OrderLineStatus.InKitchen } : i))
-      );
-
-      setActiveOrders(prev =>
-        prev.map(ord =>
-          ord.id === selectedOrderId
-            ? { ...ord, isFired: true }
-            : ord
-        )
-      );
-
-      showNotification(l('OrderSentToKitchen', 'Müsait tüm ürünler mutfağa gönderildi!'));
-    } catch {
-      showNotification(l('OrderForwardedToKitchen', 'Sipariş mutfağa iletildi.'));
+      // Refresh orders and tables
+      await fetchPosData();
+      showNotification(l('ServiceContextUpdatedSuccess', 'Servis bağlamı başarıyla güncellendi.'), 'success');
+    } catch (err: any) {
+      showNotification(err?.message || l('OperationFailed', 'Servis bağlamı değiştirilemedi.'), 'error');
     } finally {
-      setIsLoading(false);
+      setIsProcessingAction(false);
+      setPendingServiceContext(null);
     }
   };
 
-  // YAZDIR
-  const handlePrintOrder = () => {
-    if (!currentOrder || currentOrder.items.length === 0) return;
-    window.print();
-    showNotification(l('ReceiptPrinted', 'Sipariş fişi yazdırıldı.'));
-  };
+  // ── 3. ÜRÜN EKLEME (EN FAZLA 3 ETKİLEŞİM) ──
+  const handleAddProductToCart = async (product: ProductDto) => {
+    if (!currentOrder || addingProductIds.has(product.id)) return;
 
-  // ÖDEME AL & KAPAT (0 TL siparişleri doğrudan kapatır)
-  const handleConfirmPayment = (paymentType: PaymentType, discountRate: number, _shouldPrint: boolean) => {
-    setIsPaymentModalOpen(false);
-    setIsLoading(true);
+    // Prevent duplicate rapid taps
+    setAddingProductIds((prev) => new Set(prev).add(product.id));
 
-    setTimeout(async () => {
-      if (currentOrder) {
-        if (totalAmount > 0) {
-          await orderService.addPayment(currentOrder.id, {
-            paymentType,
-            amount: totalAmount * (1 - discountRate / 100)
-          }).catch(() => null);
-        }
-
-        await orderService.close(currentOrder.id).catch(() => null);
-      }
-
-      setIsLoading(false);
-      setIsCheckoutSuccess(true);
-
-      setActiveOrders(prev => prev.filter(a => a.id !== selectedOrderId));
-      if (activeOrders.length > 1) {
-        const remaining = activeOrders.filter(a => a.id !== selectedOrderId);
-        setSelectedOrderId(remaining[0].id);
-      } else {
-        setSelectedOrderId('');
-      }
-
-      setTimeout(() => {
-        setIsCheckoutSuccess(false);
-      }, 2500);
-    }, 800);
-  };
-
-  // SATIR AKSİYONLARI (TESLİM, İKRAM, ZAYİ)
-  const handleMarkLineDelivered = async (item: OrderItem) => {
-    if (!currentOrder || !item.id) return;
     try {
-      const updatedOrder = await orderService.markLinesDelivered(currentOrder.id, { lineIds: [item.id] }).catch(() => null);
-      if (updatedOrder) {
-        syncOrderFromBackend(updatedOrder);
+      if (currentOrder.isDraft) {
+        // Local Draft Order: Append or increase quantity
+        setActiveOrders((prev) =>
+          prev.map((o) => {
+            if (o.id !== currentOrder.id) return o;
+            const existingIdx = o.items.findIndex(
+              (i) => i.productId === product.id && i.status === OrderLineStatus.New
+            );
+            let updatedItems: OrderItem[];
+            if (existingIdx > -1) {
+              updatedItems = [...o.items];
+              const item = updatedItems[existingIdx];
+              const newQty = item.quantity + 1;
+              updatedItems[existingIdx] = {
+                ...item,
+                quantity: newQty,
+                lineTotal: item.unitPrice * newQty,
+                totalPrice: item.unitPrice * newQty,
+              };
+            } else {
+              const newItem: OrderItem = {
+                productId: product.id,
+                name: product.name,
+                unitPrice: product.price,
+                quantity: 1,
+                lineTotal: product.price,
+                totalPrice: product.price,
+                status: OrderLineStatus.New,
+              };
+              updatedItems = [...o.items, newItem];
+            }
+            const newTotal = updatedItems.reduce((s, i) => s + (i.lineTotal || 0), 0);
+            return {
+              ...o,
+              items: updatedItems,
+              totalAmount: newTotal,
+              remainingAmount: newTotal - (o.paidAmount || 0),
+            };
+          })
+        );
       } else {
-        updateCurrentTicketItems(prev =>
-          prev.map(i => i.id === item.id ? { ...i, status: OrderLineStatus.Delivered } : i)
+        // Backend Open Order: Call POST /api/order/orders/{id}/lines
+        const updated = await orderService.addLine(currentOrder.id, {
+          productId: product.id,
+          quantity: 1,
+          unitPrice: product.price,
+        });
+
+        const rawLines = updated.lines || (updated as any).OrderLines || [];
+        const items: OrderItem[] = rawLines.map((l: OrderLineDto) => ({
+          id: l.id,
+          productId: l.productId,
+          name: l.productName || 'Ürün',
+          unitPrice: l.unitPrice,
+          quantity: l.quantity,
+          lineTotal: l.lineTotal || l.unitPrice * l.quantity,
+          status: l.status,
+        }));
+
+        setActiveOrders((prev) =>
+          prev.map((o) =>
+            o.id === currentOrder.id
+              ? {
+                  ...o,
+                  items,
+                  totalAmount: updated.totalAmount,
+                  paidAmount: getOrderPaidAmount(updated),
+                  remainingAmount: getOrderRemainingAmount(updated),
+                }
+              : o
+          )
         );
       }
-      showNotification(`${item.name} ${l('Delivered', 'teslim edildi.')}`);
-    } catch {
-      showNotification(`${item.name} teslim edildi.`);
+    } catch (err: any) {
+      showNotification(err?.message || l('OperationFailed', 'Ürün eklenemedi.'), 'error');
+    } finally {
+      setAddingProductIds((prev) => {
+        const next = new Set(prev);
+        next.delete(product.id);
+        return next;
+      });
     }
   };
 
-  const handleCompLine = async (item: OrderItem) => {
-    if (!currentOrder || !item.id) return;
-    try {
-      const updatedOrder = await orderService.compLine(currentOrder.id, item.id).catch(() => null);
-      if (updatedOrder) {
-        syncOrderFromBackend(updatedOrder);
-      } else {
-        updateCurrentTicketItems(prev =>
-          prev.map(i => i.id === item.id ? { ...i, status: OrderLineStatus.Comp, lineTotal: 0, totalPrice: 0 } : i)
-        );
-      }
-      showNotification(`${item.name} ${l('Comped', 'ikram olarak işaretlendi.')}`);
-    } catch {
-      showNotification(`${item.name} ikram edildi.`);
+  // Quantity Change Handlers
+  const handleQuantityChange = async (item: OrderItem, newQty: number) => {
+    if (!currentOrder) return;
+    if (newQty <= 0) {
+      handleRemoveOrVoidLine(item);
+      return;
     }
-  };
 
-  const handleWasteLine = async (item: OrderItem) => {
-    if (!currentOrder || !item.id) return;
-    if (window.confirm(`${item.name} ürününü zayi olarak kaydetmek istediğinize emin misiniz?`)) {
-      try {
-        const updatedOrder = await orderService.wasteLine(currentOrder.id, item.id, { reason: WasteReason.Other, note: 'POS Zayi' }).catch(() => null);
-        if (updatedOrder) {
-          syncOrderFromBackend(updatedOrder);
-        } else {
-          updateCurrentTicketItems(prev =>
-            prev.map(i => i.id === item.id ? { ...i, status: OrderLineStatus.Waste, lineTotal: 0, totalPrice: 0 } : i)
+    if (currentOrder.isDraft || !item.id) {
+      setActiveOrders((prev) =>
+        prev.map((o) => {
+          if (o.id !== currentOrder.id) return o;
+          const updatedItems = o.items.map((i) =>
+            i === item || (i.productId === item.productId && i.status === OrderLineStatus.New)
+              ? { ...i, quantity: newQty, lineTotal: i.unitPrice * newQty, totalPrice: i.unitPrice * newQty }
+              : i
           );
-        }
-        showNotification(`${item.name} ${l('Wasted', 'zayi edildi.')}`);
-      } catch {
-        showNotification(`${item.name} zayi edildi.`);
-      }
+          const newTotal = updatedItems.reduce((s, i) => s + (i.lineTotal || 0), 0);
+          return { ...o, items: updatedItems, totalAmount: newTotal, remainingAmount: newTotal - (o.paidAmount || 0) };
+        })
+      );
     }
   };
 
-  const showNotification = (msg: string) => {
-    setNotification(msg);
-    setTimeout(() => setNotification(null), 2500);
+  // ── 4. SATIR BAZLI OPERASYONEL AKSİYONLAR (TESLİM, İKRAM, ZAYİ, İPTAL) ──
+
+  // Teslim Et (Mark Delivered)
+  const handleMarkLineDelivered = async (item: OrderItem) => {
+    if (!currentOrder || !item.id || currentOrder.isDraft) return;
+
+    setIsProcessingAction(true);
+    try {
+      await orderService.markLinesDelivered(currentOrder.id, { lineIds: [item.id] });
+      await fetchPosData();
+      showNotification(l('LineDeliveredSuccess', `${item.name} teslim edildi.`), 'success');
+    } catch (err: any) {
+      showNotification(err?.message || l('OperationFailed', 'Teslim işlemi başarısız.'), 'error');
+    } finally {
+      setIsProcessingAction(false);
+    }
   };
 
-  // Toplam tutar = Order.OrderLines.Sum(LineTotal)
-  const totalAmount = (currentOrder?.items || []).reduce(
-    (sum, item) => sum + getItemLineTotal(item),
-    0
-  );
+  // İkram Et (Comp Line)
+  const handleConfirmCompLine = async () => {
+    if (!currentOrder || !compModalItem || !compModalItem.id || currentOrder.isDraft) {
+      setCompModalItem(null);
+      return;
+    }
 
-  const subTotal = totalAmount * 0.909;
-  const kdvAmount = totalAmount - subTotal;
+    setIsProcessingAction(true);
+    try {
+      await orderService.compLine(currentOrder.id, compModalItem.id);
+      await fetchPosData();
+      showNotification(l('LineCompSuccess', `${compModalItem.name} ikram edildi.`), 'success');
+    } catch (err: any) {
+      showNotification(err?.message || l('OperationFailed', 'İkram işlemi başarısız.'), 'error');
+    } finally {
+      setIsProcessingAction(false);
+      setCompModalItem(null);
+      setCompReasonNote('');
+    }
+  };
+
+  // Zayi Kaydet (Waste Line)
+  const handleConfirmWasteLine = async () => {
+    if (!currentOrder || !wasteModalItem || !wasteModalItem.id || currentOrder.isDraft) {
+      setWasteModalItem(null);
+      return;
+    }
+
+    setIsProcessingAction(true);
+    try {
+      await orderService.wasteLine(currentOrder.id, wasteModalItem.id, {
+        reason: wasteReason,
+        note: wasteNote || undefined,
+      });
+      await fetchPosData();
+      showNotification(l('LineWasteSuccess', `${wasteModalItem.name} zayi olarak kaydedildi.`), 'info');
+    } catch (err: any) {
+      showNotification(err?.message || l('OperationFailed', 'Zayi işlemi başarısız.'), 'error');
+    } finally {
+      setIsProcessingAction(false);
+      setWasteModalItem(null);
+      setWasteNote('');
+    }
+  };
+
+  // İptal / Satırdan Çıkar (Void / Remove Line)
+  const handleRemoveOrVoidLine = async (item: OrderItem) => {
+    if (!currentOrder) return;
+
+    if (currentOrder.isDraft || !item.id) {
+      // Local Draft: Remove instantly
+      setActiveOrders((prev) =>
+        prev.map((o) => {
+          if (o.id !== currentOrder.id) return o;
+          const updatedItems = o.items.filter((i) => i !== item);
+          const newTotal = updatedItems.reduce((s, i) => s + (i.lineTotal || 0), 0);
+          return { ...o, items: updatedItems, totalAmount: newTotal, remainingAmount: newTotal - (o.paidAmount || 0) };
+        })
+      );
+      return;
+    }
+
+    // If New status on backend: DELETE /lines/{lineId}
+    if (item.status === OrderLineStatus.New) {
+      setIsProcessingAction(true);
+      try {
+        await orderService.removeLine(currentOrder.id, item.id);
+        await fetchPosData();
+        showNotification(l('LineVoidSuccess', `${item.name} iptal edildi.`), 'info');
+      } catch (err: any) {
+        showNotification(err?.message || l('OperationFailed', 'Satır iptal edilemedi.'), 'error');
+      } finally {
+        setIsProcessingAction(false);
+      }
+    } else {
+      // Non-new line: Open void reason modal
+      setVoidModalItem(item);
+    }
+  };
+
+  const handleConfirmVoidLine = async () => {
+    if (!currentOrder || !voidModalItem || !voidModalItem.id || currentOrder.isDraft) {
+      setVoidModalItem(null);
+      return;
+    }
+
+    setIsProcessingAction(true);
+    try {
+      await orderService.voidLine(currentOrder.id, voidModalItem.id);
+      await fetchPosData();
+      showNotification(l('LineVoidSuccess', `${voidModalItem.name} iptal edildi.`), 'info');
+    } catch (err: any) {
+      showNotification(err?.message || l('OperationFailed', 'Satır iptal edilemedi.'), 'error');
+    } finally {
+      setIsProcessingAction(false);
+      setVoidModalItem(null);
+      setVoidReasonNote('');
+    }
+  };
+
+  // ── 5. SEPET AKSİYONLARI (SİPARİŞİ AÇ & MUTFAĞA GÖNDER) ──
+
+  // Siparişi Aç (Create Order from Draft)
+  const handleCreateOrderFromDraft = async () => {
+    if (!currentOrder || !currentOrder.isDraft) return;
+
+    const effectiveTableId = currentOrder.tableId || selectedTableId;
+
+    if (selectedServiceType === ServiceType.Table && !effectiveTableId) {
+      showNotification(l('TableSelectionRequired', 'Salon servisi için lütfen masa seçiniz.'), 'error');
+      return;
+    }
+
+    if (currentOrder.items.length === 0) {
+      showNotification(l('CartIsEmpty', 'Lütfen sepete en az bir ürün ekleyiniz.'), 'error');
+      return;
+    }
+
+    setIsProcessingAction(true);
+    try {
+      const created = await orderService.create({
+        serviceType: selectedServiceType,
+        tableId: selectedServiceType === ServiceType.Table ? effectiveTableId : undefined,
+      });
+
+      // Add each item in draft
+      for (const item of currentOrder.items) {
+        await orderService.addLine(created.id, {
+          productId: item.productId,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+        });
+      }
+
+      showNotification(l('OrderCreatedSuccess', `${created.orderNumber} başarıyla açıldı.`), 'success');
+      await fetchPosData();
+      setSelectedOrderId(created.id);
+    } catch (err: any) {
+      showNotification(err?.message || l('OperationFailed', 'Sipariş açılamadı.'), 'error');
+    } finally {
+      setIsProcessingAction(false);
+    }
+  };
+
+  // Mutfağa Gönder (Fire New Lines)
+  const handleFireToKitchen = async () => {
+    if (!currentOrder || currentOrder.isDraft) return;
+
+    const newLines = currentOrder.items.filter((i) => i.status === OrderLineStatus.New && i.id);
+    if (newLines.length === 0) {
+      showNotification(l('NoNewLinesToFire', 'Mutfağa gönderilecek yeni satır yok.'), 'info');
+      return;
+    }
+
+    setIsProcessingAction(true);
+    try {
+      await orderService.fireLines(currentOrder.id, {
+        lineIds: newLines.map((i) => i.id!),
+      });
+      await fetchPosData();
+      showNotification(l('LinesFiredSuccess', 'Yeni satırlar mutfağa iletildi.'), 'success');
+    } catch (err: any) {
+      showNotification(err?.message || l('OperationFailed', 'Mutfağa iletim başarısız.'), 'error');
+    } finally {
+      setIsProcessingAction(false);
+    }
+  };
+
+  // ── 6. KATEGORİ VE ÜRÜN FİLTRELEME ──
+  const handleSelectCategory = (catId: string | null) => {
+    setSelectedCategoryId(catId);
+    // On narrow screens (< 1280px), automatically close category drawer
+    if (!isDesktop) {
+      setIsCategoryDrawerOpen(false);
+    }
+  };
+
+  const filteredProducts = useMemo(() => {
+    return products.filter((p) => {
+      const matchCat = !selectedCategoryId || p.categoryId === selectedCategoryId;
+      const matchSearch =
+        !searchTerm.trim() ||
+        p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (p.code && p.code.toLowerCase().includes(searchTerm.toLowerCase()));
+      return matchCat && matchSearch;
+    });
+  }, [products, selectedCategoryId, searchTerm]);
+
+  // Status Badge Helper
+  const getLineStatusBadge = (status: OrderLineStatus) => {
+    switch (status) {
+      case OrderLineStatus.New:
+        return { label: l('LineStatusNew', 'Yeni'), bg: '#eff6ff', color: '#1d4ed8' };
+      case OrderLineStatus.InKitchen:
+        return { label: l('LineStatusInKitchen', 'Mutfakta'), bg: '#fff7ed', color: '#c2410c' };
+      case OrderLineStatus.Ready:
+        return { label: l('LineStatusReady', 'Hazır'), bg: '#f0fdf4', color: '#15803d' };
+      case OrderLineStatus.Delivered:
+        return { label: l('LineStatusDelivered', 'Teslim'), bg: '#f8fafc', color: '#475569' };
+      case OrderLineStatus.Comp:
+        return { label: l('LineStatusComp', 'İkram'), bg: '#f5f3ff', color: '#6d28d9' };
+      case OrderLineStatus.Waste:
+        return { label: l('LineStatusWaste', 'Zayi'), bg: '#fee2e2', color: '#991b1b' };
+      case OrderLineStatus.Voided:
+        return { label: l('LineStatusVoid', 'İptal'), bg: '#f1f5f9', color: '#64748b' };
+      default:
+        return { label: 'Yeni', bg: '#eff6ff', color: '#1d4ed8' };
+    }
+  };
+
+  // Convert current ActiveOrder to OrderDto for PaymentDrawer
+  const orderDtoForDrawer: OrderDto | null = useMemo(() => {
+    if (!currentOrder || currentOrder.isDraft) return null;
+    return {
+      id: currentOrder.id,
+      orderNumber: currentOrder.orderNumber,
+      organizationUnitId: currentOuId || '',
+      tableId: currentOrder.tableId,
+      tableNumber: currentOrder.tableNumber,
+      serviceType: currentOrder.serviceType,
+      status: currentOrder.status,
+      totalAmount: currentOrder.totalAmount,
+      paidAmount: currentOrder.paidAmount || 0,
+      remainingAmount: currentOrder.remainingAmount || 0,
+      lines: currentOrder.items.map((i) => ({
+        id: i.id || 0,
+        productId: i.productId,
+        productName: i.name,
+        quantity: i.quantity,
+        unitPrice: i.unitPrice,
+        lineTotal: i.lineTotal || i.unitPrice * i.quantity,
+        status: i.status,
+      })),
+      payments: [],
+      creationTime: currentOrder.creationTime || new Date().toISOString(),
+    };
+  }, [currentOrder, currentOuId]);
+
+  const hasNewLinesToFire = useMemo(() => {
+    if (!currentOrder || currentOrder.isDraft) return false;
+    return currentOrder.items.some((i) => i.status === OrderLineStatus.New);
+  }, [currentOrder]);
 
   if (!isBranchSelected) {
-    return <BranchRequiredNotice moduleName="POS Sipariş Ekranı" />;
+    return <BranchRequiredNotice moduleName={l('PosTerminal', 'Hızlı Satış POS')} />;
   }
 
   return (
-    <div className="pos-layout-wrapper">
-      {/* ── ÜST BÖLÜM: Header & Aktif Siparişler ── */}
-      <div>
-        <div className="pos-header" style={{ marginBottom: '0.65rem' }}>
-          <div className="pos-header-primary">
-            <h1 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
-              {l('PosTerminal', 'POS Hızlı Satış')}
-            </h1>
-            <span className="badge badge-success" style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0.3rem 0.6rem' }}>
-              POS CANLI
-            </span>
-          </div>
-
-          <div className="pos-header-meta">
-            {notification && (
-              <span className="badge badge-primary" style={{ animation: 'fadeIn 0.2s ease-out', padding: '0.4rem 0.85rem' }}>
-                <CheckCircle2 size={14} style={{ marginRight: '0.35rem' }} />
-                {notification}
-              </span>
-            )}
-            <span style={{ fontSize: '0.825rem', color: '#64748B', fontWeight: 600 }}>
-              {new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}
-            </span>
-            <span className="badge badge-primary" style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}>
-              <Sparkles size={14} style={{ marginRight: '0.35rem' }} />
-              Dokunmatik Terminal Modu
-            </span>
-          </div>
-        </div>
-
-        {/* ── AKTİF SİPARİŞ KUTUCUKLARI (Gelişmiş Kartlar) ── */}
-        <div className="pos-active-adisyon-bar">
-          <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.05em', writingMode: 'vertical-lr', transform: 'rotate(180deg)', paddingRight: '0.25rem' }}>
-            {l('ActiveOrders', 'AÇIK SİPARİŞLER')}
-          </div>
-
-          {activeOrders.length === 0 ? (
-            <div style={{ padding: '0.65rem 1rem', background: '#F8FAFC', borderRadius: '12px', color: '#64748B', fontSize: '0.825rem', fontWeight: 600 }}>
-              {l('NoActiveOrders', 'Açık sipariş bulunmuyor. Yeni bir sipariş başlatabilirsiniz.')}
-            </div>
-          ) : (
-            activeOrders.map(ord => {
-              const isSelected = ord.id === selectedOrderId;
-              // Toplam tutar = Order.OrderLines.Sum(LineTotal)
-              const ordTotal = (ord.items || []).reduce((sum, i) => sum + getItemLineTotal(i), 0);
-              const iconPath = getServiceTypeIcon(ord.serviceType);
-              const typeName = getServiceTypeName(ord.serviceType);
-
-              return (
-                <div
-                  key={ord.id}
-                  className={`pos-adisyon-card ${isSelected ? 'active' : ''}`}
-                  onClick={() => setSelectedOrderId(ord.id)}
-                  style={{ minWidth: '190px', padding: '0.75rem' }}
-                >
-                  {/* Satır 1: Türü + 2D İkon + Açık Süre */}
-                  <div className="pos-adisyon-card-header" style={{ marginBottom: '0.25rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                      <img
-                        src={iconPath}
-                        alt={typeName}
-                        style={{ width: '26px', height: '26px', borderRadius: '50%', objectFit: 'cover' }}
-                      />
-                      <span className="pos-adisyon-card-title" style={{ fontSize: '0.85rem' }}>{ord.title}</span>
-                    </div>
-                    <span className="pos-adisyon-card-time">{ord.elapsedMinutes} dk</span>
-                  </div>
-
-                  {/* Satır 2: Sipariş Numarası */}
-                  <div style={{ fontSize: '0.725rem', color: '#64748B', fontWeight: 600, marginBottom: '0.25rem' }}>
-                    {ord.orderNumber}
-                  </div>
-
-                  {/* Satır 3: Adisyon Toplamı & Mutfak Rozeti */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div className="pos-adisyon-card-price" style={{ fontSize: '1.1rem' }}>
-                      ₺{ordTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}
-                    </div>
-                    {ord.isFired && (
-                      <span className="badge badge-success" style={{ fontSize: '0.65rem', padding: '0.15rem 0.4rem' }}>
-                        {l('InKitchen', 'Mutfakta')}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })
-          )}
-
-          <button
-            type="button"
-            className="pos-new-adisyon-btn"
-            onClick={() => setIsNewOrderModalOpen(true)}
-            title={l('NewOrder', 'Yeni Sipariş Oluştur')}
-          >
-            <Plus size={18} />
-            <span>+ {l('NewOrder', 'Yeni Sipariş')}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* ── ÖDEME BİLDİRİMİ ── */}
-      {isCheckoutSuccess && (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', height: 'calc(100vh - 85px)' }}>
+      {/* Toast Notification */}
+      {notification && (
         <div
-          className="glass-card"
           style={{
-            background: '#ECFDF5',
-            border: '2px solid #A7F3D0',
-            color: '#059669',
-            padding: '0.85rem 1.25rem',
+            position: 'fixed',
+            top: '20px',
+            right: '24px',
+            zIndex: 9999,
             display: 'flex',
             alignItems: 'center',
-            gap: '1rem',
-            borderRadius: '16px',
-            animation: 'fadeIn 0.25s ease-out'
+            gap: '0.75rem',
+            padding: '0.85rem 1.25rem',
+            borderRadius: '12px',
+            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15)',
+            backgroundColor:
+              notification.type === 'success' ? '#065f46' : notification.type === 'error' ? '#991b1b' : '#0f172a',
+            color: '#ffffff',
+            fontSize: '0.875rem',
+            fontWeight: 600,
           }}
         >
-          <CheckCircle2 size={28} color="#10B981" />
-          <div>
-            <h3 style={{ fontSize: '1.05rem', fontWeight: 800, margin: 0 }}>{l('OrderCompletedSuccess', 'Sipariş & Ödeme Başarıyla Tamamlandı!')}</h3>
-            <p style={{ fontSize: '0.825rem', margin: '0.15rem 0 0 0' }}>{l('OrderClosedReceiptPrinted', 'Sipariş kapatıldı, fiş yazdırıldı ve stoklar güncellendi.')}</p>
-          </div>
+          {notification.type === 'success' ? (
+            <CheckCircle2 size={18} />
+          ) : notification.type === 'error' ? (
+            <AlertTriangle size={18} />
+          ) : (
+            <Sparkles size={18} />
+          )}
+          <span>{notification.message}</span>
         </div>
       )}
 
-      {/* ── ANA ALAN: İKİYE BÖLÜNMÜŞ DÜZEN ── */}
-      <div className="pos-container">
-        {/* ── SOL SÜTUN: Sipariş (Adisyon) Detay Paneli (%38) ── */}
-        <div className="pos-ticket-panel">
-          <div className="pos-ticket-header">
-            <div className="pos-ticket-title">
-              <img
-                src={currentOrder ? getServiceTypeIcon(currentOrder.serviceType) : '/assets/dine_in_icon.jpg'}
-                alt="Service"
-                style={{ width: '30px', height: '30px', borderRadius: '50%', objectFit: 'cover' }}
-              />
-              <span>{currentOrder?.title || l('NoOrderSelected', 'Sipariş Seçilmedi')}</span>
-              {currentOrder && (
-                <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#64748B', marginLeft: '0.25rem' }}>
-                  ({currentOrder.orderNumber})
+      {/* ══════════════════════════════════════════════════════
+          1. ÜST YATAY AÇIK SİPARİŞ ŞERİDİ (HORIZONTAL RIBBON)
+         ══════════════════════════════════════════════════════ */}
+      <div
+        data-testid="open-orders-ribbon"
+        style={{
+          backgroundColor: '#ffffff',
+          borderRadius: '14px',
+          border: '1px solid #e2e8f0',
+          padding: '0.6rem 1rem',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.65rem',
+          overflowX: 'auto',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+          flexShrink: 0,
+        }}
+      >
+        {/* + Yeni Sipariş Butonu */}
+        <button
+          type="button"
+          onClick={handleAddNewDraftOrder}
+          data-testid="new-order-draft-btn"
+          style={{
+            minHeight: '40px',
+            padding: '0 1rem',
+            borderRadius: '10px',
+            border: 'none',
+            backgroundColor: '#059669',
+            color: '#ffffff',
+            fontWeight: 800,
+            fontSize: '0.82rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.4rem',
+            cursor: 'pointer',
+            flexShrink: 0,
+            boxShadow: '0 2px 6px rgba(5, 150, 105, 0.2)',
+          }}
+        >
+          <Plus size={16} />
+          <span>{l('NewOrderDraft', '+ Yeni Sipariş')}</span>
+        </button>
+
+        <div style={{ width: '1px', height: '24px', backgroundColor: '#cbd5e1', margin: '0 0.25rem', flexShrink: 0 }} />
+
+        {/* Açık Sipariş Kartları */}
+        {activeOrders.map((ord) => {
+          const isSelected = ord.id === selectedOrderId;
+          return (
+            <button
+              key={ord.id}
+              type="button"
+              onClick={() => handleSelectOpenOrder(ord.id)}
+              data-testid={`ribbon-order-${ord.id}`}
+              style={{
+                minHeight: '40px',
+                padding: '0.4rem 0.85rem',
+                borderRadius: '10px',
+                border: isSelected ? '2px solid #059669' : '1px solid #e2e8f0',
+                backgroundColor: isSelected ? '#ecfdf5' : '#f8fafc',
+                color: isSelected ? '#047857' : '#334155',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.6rem',
+                cursor: 'pointer',
+                flexShrink: 0,
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left' }}>
+                <span style={{ fontSize: '0.8rem', fontWeight: 800 }}>{ord.orderNumber}</span>
+                <span style={{ fontSize: '0.68rem', color: isSelected ? '#059669' : '#64748b' }}>
+                  {ord.serviceType === ServiceType.Table
+                    ? ord.tableNumber
+                      ? `Masa ${ord.tableNumber}`
+                      : 'Masa ?'
+                    : ord.serviceType === ServiceType.Takeout
+                    ? 'Gel-Al'
+                    : 'Paket'}
                 </span>
-              )}
+              </div>
+
+              <span
+                style={{
+                  fontSize: '0.85rem',
+                  fontWeight: 800,
+                  color: isSelected ? '#047857' : '#0f172a',
+                  paddingLeft: '0.4rem',
+                  borderLeft: '1px solid #cbd5e1',
+                }}
+              >
+                {ord.totalAmount.toFixed(2)} ₺
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ══════════════════════════════════════════════════════
+          2. ÜÇ PANELLİ ANA ÇALIŞMA ALANI
+         ══════════════════════════════════════════════════════ */}
+      <div
+        style={{
+          flex: 1,
+          display: 'grid',
+          gridTemplateColumns: isCategoryDrawerOpen ? '440px minmax(0, 1fr) 220px' : '440px minmax(0, 1fr)',
+          gap: '0.85rem',
+          minHeight: 0,
+        }}
+      >
+        {/* ── SOL PANEL: GENİŞLETİLMİŞ SİPARİŞ & ADİSYON ALANI (440px) ── */}
+        <div
+          data-testid="expanded-cart-panel"
+          style={{
+            backgroundColor: '#ffffff',
+            borderRadius: '16px',
+            border: '1px solid #e2e8f0',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+          }}
+        >
+          {/* Servis Türü Seçicisi */}
+          <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.35rem', marginBottom: '0.5rem' }}>
+              {[
+                { type: ServiceType.Table, label: l('Salon', 'Salon'), icon: UtensilsCrossed },
+                { type: ServiceType.Takeout, label: l('Takeout', 'Gel-Al'), icon: ShoppingBag },
+                { type: ServiceType.Delivery, label: l('Delivery', 'Paket'), icon: Bike },
+              ].map((item) => {
+                const isSelected = selectedServiceType === item.type;
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.type}
+                    type="button"
+                    onClick={() => handleRequestServiceTypeChange(item.type)}
+                    data-testid={`service-type-btn-${item.type}`}
+                    style={{
+                      minHeight: '38px',
+                      borderRadius: '8px',
+                      border: isSelected ? '2px solid #059669' : '1px solid #cbd5e1',
+                      backgroundColor: isSelected ? '#ecfdf5' : '#ffffff',
+                      color: isSelected ? '#047857' : '#475569',
+                      fontWeight: isSelected ? 800 : 600,
+                      fontSize: '0.78rem',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.3rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Icon size={14} />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
             </div>
 
-            {/* 1. Ürün Olmayan (Boş) Siparişi İptal Et / Sil Butonu */}
-            {currentOrder && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-icon"
-                onClick={handleCancelOrder}
-                title={currentOrder.items.length === 0 ? l('CancelEmptyOrder', 'Boş Siparişi İptal Et') : l('CancelOrder', 'Siparişi İptal Et')}
-                style={{ color: '#EF4444', borderColor: '#FCA5A5', background: '#FEF2F2' }}
-              >
-                <Trash2 size={18} />
-              </button>
+            {/* Masa Seçimi (Yalnız Salon servisinde) */}
+            {selectedServiceType === ServiceType.Table && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <select
+                  className="form-input"
+                  value={selectedTableId}
+                  onChange={(e) => handleRequestTableChange(e.target.value)}
+                  data-testid="pos-table-select"
+                  style={{ minHeight: '38px', width: '100%', borderRadius: '8px', fontSize: '0.82rem', fontWeight: 600 }}
+                >
+                  <option value="">{l('SelectTableRequired', '-- Masa Seçiniz (Zorunlu) --')}</option>
+                  {tables.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      Masa {t.number || t.tableNumber} {t.isOccupied ? '(Dolu)' : '(Boş)'}
+                    </option>
+                  ))}
+                </select>
+              </div>
             )}
           </div>
 
-          {/* SİPARİŞ TÜRÜ ANLIK DEĞİŞTİRME BAR’I */}
-          <div style={{ display: 'flex', gap: '0.5rem', padding: '0.5rem 0.85rem', background: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
-            <button
-              type="button"
-              className={`btn ${currentOrder?.serviceType === ServiceType.Table ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ flex: 1, padding: '0.35rem 0.5rem', fontSize: '0.8rem' }}
-              onClick={() => handleServiceTypeChange(ServiceType.Table)}
-            >
-              <span>{l('Salon', 'Salon')}</span>
-            </button>
-            <button
-              type="button"
-              className={`btn ${currentOrder?.serviceType === ServiceType.Takeout ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ flex: 1, padding: '0.35rem 0.5rem', fontSize: '0.8rem' }}
-              onClick={() => handleServiceTypeChange(ServiceType.Takeout)}
-            >
-              <span>{l('Takeout', 'Gel-Al')}</span>
-            </button>
-            <button
-              type="button"
-              className={`btn ${currentOrder?.serviceType === ServiceType.Delivery ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ flex: 1, padding: '0.35rem 0.5rem', fontSize: '0.8rem' }}
-              onClick={() => handleServiceTypeChange(ServiceType.Delivery)}
-            >
-              <span>{l('Delivery', 'Paket')}</span>
-            </button>
-          </div>
-
-          {/* Order Items List */}
-          <div className="pos-ticket-items">
-            {!currentOrder ? (
-              <div className="empty-state" style={{ padding: '3rem 1rem', textAlign: 'center' }}>
-                <ShoppingBag className="empty-state-icon" size={48} color="#CBD5E1" style={{ margin: '0 auto 0.75rem auto' }} />
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#475569' }}>{l('NoActiveOrders', 'Aktif Sipariş Yok')}</h3>
-                <p style={{ fontSize: '0.85rem', color: '#94A3B8' }}>
-                  {l('ClickNewOrderInstruction', 'Üstteki "+ Yeni Sipariş" butonuna basarak sipariş başlatın.')}
-                </p>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => setIsNewOrderModalOpen(true)}
-                  style={{ marginTop: '0.75rem' }}
-                >
-                  <Plus size={16} /> {l('NewOrder', 'Yeni Sipariş Başlat')}
-                </button>
-              </div>
-            ) : currentOrder.items.length === 0 ? (
-              <div className="empty-state" style={{ padding: '3rem 1rem', textAlign: 'center' }}>
-                <ShoppingBag className="empty-state-icon" size={48} color="#CBD5E1" style={{ margin: '0 auto 0.75rem auto' }} />
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#475569' }}>{l('EmptyOrder', 'Sipariş Henüz Boş')}</h3>
-                <p style={{ fontSize: '0.85rem', color: '#94A3B8' }}>
-                  {l('EmptyOrderDesc', 'Sağ taraftaki kategorilerden ürün ekleyebilir veya boş siparişi iptal edebilirsiniz.')}
-                </p>
-                <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center', marginTop: '0.75rem' }}>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={handleCancelOrder}
-                    style={{ color: '#DC2626', borderColor: '#FCA5A5', background: '#FEF2F2' }}
-                  >
-                    <Trash2 size={16} /> {l('CancelEmptyOrder', 'Siparişi İptal Et')}
-                  </button>
-                </div>
+          {/* Genişletilmiş Satır Listesi */}
+          <div
+            style={{
+              flex: 1,
+              overflowY: 'auto',
+              padding: '0.75rem 1rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.5rem',
+            }}
+          >
+            {(!currentOrder || currentOrder.items.length === 0) ? (
+              <div
+                style={{
+                  height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#94a3b8',
+                  fontSize: '0.85rem',
+                  gap: '0.5rem',
+                }}
+              >
+                <ShoppingBag size={32} strokeWidth={1.5} />
+                <span>{l('CartEmptyNotice', 'Siparişe henüz ürün eklenmedi.')}</span>
               </div>
             ) : (
               currentOrder.items.map((item, idx) => {
-                const itemKey = item.id || `${item.productId}-${idx}`;
-                const isActionOpen = activeActionItemKey === itemKey;
-
-                const isFired = item.status && item.status !== OrderLineStatus.New;
-                const isNew = !item.status || item.status === OrderLineStatus.New;
-                const isInKitchen = item.status === OrderLineStatus.InKitchen;
+                const badge = getLineStatusBadge(item.status);
+                const isNew = item.status === OrderLineStatus.New;
                 const isReady = item.status === OrderLineStatus.Ready;
                 const isDelivered = item.status === OrderLineStatus.Delivered;
-                const isComp = item.status === OrderLineStatus.Comp;
-                const isWaste = item.status === OrderLineStatus.Waste;
-
-                // Satır Toplamı (Line Total)
-                const lineTotal = getItemLineTotal(item);
 
                 return (
                   <div
-                    key={itemKey}
-                    className={`pos-ticket-item ${isActionOpen ? 'active-actions' : ''}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      // Only open action popover for fired items (InKitchen or Ready)
-                      if (!isNew && !isDelivered && !isComp && !isWaste) {
-                        setActiveActionItemKey(prev => prev === itemKey ? null : itemKey);
-                      }
-                    }}
+                    key={item.id || idx}
+                    data-testid={`cart-line-${item.id || idx}`}
                     style={{
+                      borderRadius: '10px',
+                      backgroundColor: '#f8fafc',
+                      border: '1px solid #e2e8f0',
+                      padding: '0.65rem 0.8rem',
+                      display: 'flex',
                       flexDirection: 'column',
-                      alignItems: 'stretch',
                       gap: '0.4rem',
-                      cursor: !isNew ? 'pointer' : 'default',
-                      border: isActionOpen ? '2px solid #0284C7' : '1px solid #E2E8F0',
-                      background: isActionOpen ? '#F0F9FF' : '#F8FAFC',
-                      transition: 'all 0.15s ease'
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <div className="pos-item-info">
-                        <div className="pos-item-name" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                          <span>{item.name}</span>
-                          {isFired && (
-                            <span className={`badge ${isDelivered ? 'badge-success' : isComp ? 'badge-primary' : isWaste ? 'badge-danger' : isReady ? 'badge-info' : 'badge-warning'}`} style={{ fontSize: '0.65rem', padding: '0.1rem 0.35rem' }}>
-                              {isDelivered ? l('Delivered', 'Teslim') : isComp ? l('Comp', 'İkram') : isWaste ? l('Waste', 'Zayi') : isReady ? l('Ready', 'Hazır') : l('InKitchen', 'Mutfakta')}
-                            </span>
-                          )}
-                        </div>
-                        <div className="pos-item-sub">
-                          ₺{(item.unitPrice ?? 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} x {item.quantity}
-                          {item.portion && <span style={{ marginLeft: '0.35rem', color: '#0284C7' }}>({item.portion})</span>}
-                          {item.notes && <span style={{ marginLeft: '0.35rem', color: '#EAB308' }}>Not: {item.notes}</span>}
-                        </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                        <span
+                          style={{
+                            fontSize: '0.68rem',
+                            fontWeight: 800,
+                            padding: '0.15rem 0.45rem',
+                            borderRadius: '4px',
+                            backgroundColor: badge.bg,
+                            color: badge.color,
+                          }}
+                        >
+                          {badge.label}
+                        </span>
+                        <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a' }}>{item.name}</span>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }} onClick={(e) => e.stopPropagation()}>
-                        {/* Stepper (+/-): Mutfağa gitmeyen ürünlerde aktif. Adet - ile 0 olunca İPTAL (silinir) */}
-                        <div className="touch-stepper">
-                          <button
-                            type="button"
-                            className="touch-stepper-btn"
-                            disabled={isFired}
-                            onClick={() => handleUpdateQuantity(item.productId, -1, item.id)}
-                            title={isFired ? 'Mutfağa gönderilen miktar değiştirilemez' : 'Adet eksilt (0 ile İptal edilir)'}
-                            style={{ opacity: isFired ? 0.4 : 1, cursor: isFired ? 'not-allowed' : 'pointer' }}
-                          >
-                            <Minus size={14} />
-                          </button>
-
-                          <button
-                            type="button"
-                            className="touch-stepper-value"
-                            disabled={isFired}
-                            onClick={() => !isFired && setActiveNumpadItem(item)}
-                            title={isFired ? 'Mutfağa gönderilen miktar değiştirilemez' : 'Miktarı numaratör ile değiştir'}
-                            style={{ opacity: isFired ? 0.7 : 1 }}
-                          >
-                            {item.quantity}
-                          </button>
-
-                          <button
-                            type="button"
-                            className="touch-stepper-btn"
-                            disabled={isFired}
-                            onClick={() => handleUpdateQuantity(item.productId, 1, item.id)}
-                            style={{ opacity: isFired ? 0.4 : 1, cursor: isFired ? 'not-allowed' : 'pointer' }}
-                          >
-                            <Plus size={14} />
-                          </button>
-                        </div>
-
-                        {/* Ürün Satır Toplam Tutarı (Line Total - Zayi durumunda ₺0.00) */}
-                        <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0F172A', minWidth: '65px', textAlign: 'right' }}>
-                          ₺{lineTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}
-                        </div>
-                      </div>
+                      <span style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.88rem' }}>
+                        {(item.lineTotal || item.unitPrice * item.quantity).toFixed(2)} ₺
+                      </span>
                     </div>
 
-                    {/* İNLİNE ÜRÜN BOX AKSİYONLARI */}
-                    {isActionOpen && !isDelivered && !isComp && !isWaste && (
-                      <div
-                        style={{ display: 'flex', gap: '0.35rem', marginTop: '0.2rem', paddingTop: '0.35rem', borderTop: '1px dashed #CBD5E1' }}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {/* 1. Mutfaktaki (InKitchen) Ürünlerde: Sadece Zayi */}
-                        {isInKitchen && (
-                          <button
-                            type="button"
-                            className="btn btn-secondary"
-                            onClick={() => handleWasteLine(item)}
-                            style={{ flex: 1, padding: '0.3rem 0.4rem', fontSize: '0.725rem', fontWeight: 700, color: '#DC2626', background: '#FEF2F2', borderColor: '#FCA5A5' }}
-                          >
-                            <AlertTriangle size={12} /> {l('Waste', 'Zayi')}
-                          </button>
-                        )}
-
-                        {/* 2. KDS Tarafından Hazıra Çekilmiş (Ready) Ürünlerde: Teslim ve İkram görünür. Zayi her zaman olabilir. */}
-                        {isReady && (
+                    {/* Miktar Kontrolleri ve Satır Aksiyonları */}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                        {isNew && (
                           <>
                             <button
                               type="button"
-                              className="btn btn-secondary"
-                              onClick={() => handleMarkLineDelivered(item)}
-                              style={{ flex: 1, padding: '0.35rem 0.4rem', fontSize: '0.725rem', fontWeight: 700, color: '#059669', background: '#ECFDF5', borderColor: '#A7F3D0' }}
+                              onClick={() => handleQuantityChange(item, item.quantity - 1)}
+                              style={{
+                                width: '28px',
+                                height: '28px',
+                                borderRadius: '6px',
+                                border: '1px solid #cbd5e1',
+                                backgroundColor: '#ffffff',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
                             >
-                              <Check size={12} /> {l('Delivered', 'Teslim')}
+                              <Minus size={13} />
                             </button>
+                            <span style={{ fontWeight: 800, minWidth: '20px', textAlign: 'center', fontSize: '0.85rem' }}>
+                              {item.quantity}
+                            </span>
                             <button
                               type="button"
-                              className="btn btn-secondary"
-                              onClick={() => handleCompLine(item)}
-                              style={{ flex: 1, padding: '0.35rem 0.4rem', fontSize: '0.725rem', fontWeight: 700, color: '#7C3AED', background: '#F3E8FF', borderColor: '#DDD6FE' }}
+                              onClick={() => handleQuantityChange(item, item.quantity + 1)}
+                              style={{
+                                width: '28px',
+                                height: '28px',
+                                borderRadius: '6px',
+                                border: '1px solid #cbd5e1',
+                                backgroundColor: '#ffffff',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
                             >
-                              <Gift size={12} /> {l('Comp', 'İkram')}
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-secondary"
-                              onClick={() => handleWasteLine(item)}
-                              style={{ flex: 1, padding: '0.35rem 0.4rem', fontSize: '0.725rem', fontWeight: 700, color: '#DC2626', background: '#FEF2F2', borderColor: '#FCA5A5' }}
-                            >
-                              <AlertTriangle size={12} /> {l('Waste', 'Zayi')}
+                              <Plus size={13} />
                             </button>
                           </>
                         )}
+
+                        {!isNew && (
+                          <span style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700 }}>
+                            {item.quantity} adet × {item.unitPrice.toFixed(2)} ₺
+                          </span>
+                        )}
                       </div>
-                    )}
+
+                      {/* Satır Aksiyon Butonları (Teslim Et, İkram, Zayi, İptal) */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                        {isReady && (
+                          <button
+                            type="button"
+                            onClick={() => handleMarkLineDelivered(item)}
+                            title={l('MarkDelivered', 'Teslim Et')}
+                            data-testid={`mark-delivered-${item.id}`}
+                            style={{
+                              padding: '0.25rem 0.5rem',
+                              borderRadius: '6px',
+                              border: '1px solid #bbf7d0',
+                              backgroundColor: '#f0fdf4',
+                              color: '#15803d',
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.2rem',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <Check size={12} />
+                            <span>{l('Deliver', 'Teslim')}</span>
+                          </button>
+                        )}
+
+                        {!currentOrder.isDraft && item.id && !isDelivered && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setCompModalItem(item)}
+                              title={l('CompLine', 'İkram')}
+                              data-testid={`comp-line-btn-${item.id}`}
+                              style={{
+                                width: '28px',
+                                height: '28px',
+                                borderRadius: '6px',
+                                border: '1px solid #cbd5e1',
+                                backgroundColor: '#ffffff',
+                                color: '#6d28d9',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              <Gift size={13} />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setWasteModalItem(item)}
+                              title={l('WasteLine', 'Zayi')}
+                              data-testid={`waste-line-btn-${item.id}`}
+                              style={{
+                                width: '28px',
+                                height: '28px',
+                                borderRadius: '6px',
+                                border: '1px solid #cbd5e1',
+                                backgroundColor: '#ffffff',
+                                color: '#dc2626',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              <AlertOctagon size={13} />
+                            </button>
+                          </>
+                        )}
+
+                        {/* İptal / Sil Butonu */}
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveOrVoidLine(item)}
+                          title={l('VoidLine', 'İptal')}
+                          data-testid={`remove-line-btn-${item.id || idx}`}
+                          style={{
+                            width: '28px',
+                            height: '28px',
+                            borderRadius: '6px',
+                            border: '1px solid #fecaca',
+                            backgroundColor: '#fee2e2',
+                            color: '#991b1b',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 );
               })
             )}
           </div>
 
-          {/* Ticket Footer & Summary */}
-          <div className="pos-ticket-footer">
-            <div className="pos-summary-row">
+          {/* Alt Finansal Özet & Aksiyon Barı */}
+          <div style={{ padding: '0.85rem 1rem', borderTop: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#64748b', marginBottom: '0.25rem' }}>
               <span>{l('Subtotal', 'Ara Toplam')}</span>
-              <span>₺{subTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</span>
-            </div>
-            <div className="pos-summary-row">
-              <span>{l('Tax', 'KDV (%10)')}</span>
-              <span>₺{kdvAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</span>
+              <span>{(currentOrder?.totalAmount ? currentOrder.totalAmount * 0.909 : 0).toFixed(2)} ₺</span>
             </div>
 
-            <div className="pos-total-row">
-              <span className="pos-total-label">{l('Total', 'Toplam')}</span>
-              <span className="pos-total-amount">
-                ₺{totalAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}
-              </span>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                fontSize: '1.2rem',
+                fontWeight: 800,
+                color: '#0f172a',
+                borderTop: '1px dashed #cbd5e1',
+                paddingTop: '0.4rem',
+                marginBottom: '0.75rem',
+              }}
+            >
+              <span>{l('Total', 'Genel Toplam')}</span>
+              <span>{(currentOrder?.totalAmount || 0).toFixed(2)} ₺</span>
             </div>
 
-            {/* 3 ANA AKSİYON BUTON GRID (Mutfağa Gönder, Yazdır, Ödeme Al) */}
-            <div className="pos-actions-grid" style={{ gap: '0.5rem' }}>
-              {/* 1. Mutfağa Gönder */}
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={!currentOrder || currentOrder.items.length === 0 || isLoading}
-                onClick={handleConfirmAndSendToKitchen}
-                style={{
-                  padding: '0.75rem 0.35rem',
-                  fontSize: '0.8rem',
-                  fontWeight: 800,
-                  borderRadius: '12px',
-                  background: currentOrder?.isFired ? '#DCFCE7' : '#F1F5F9',
-                  color: currentOrder?.isFired ? '#15803D' : '#334155',
-                  borderColor: currentOrder?.isFired ? '#86EFAC' : '#CBD5E1',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.35rem'
-                }}
-              >
-                <Send size={15} />
-                <span>{l('SendToKitchen', 'Mutfağa Gönder')}</span>
-              </button>
-
-              {/* 2. Yazdır */}
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={!currentOrder || currentOrder.items.length === 0 || isLoading}
-                onClick={handlePrintOrder}
-                style={{
-                  padding: '0.75rem 0.35rem',
-                  fontSize: '0.8rem',
-                  fontWeight: 800,
-                  borderRadius: '12px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.35rem'
-                }}
-              >
-                <Printer size={15} />
-                <span>{l('PrintReceipt', 'Yazdır')}</span>
-              </button>
-
-              {/* 3. Ödeme Al / Kapat (Siparişte ürün varsa 0 TL olsa bile tıklanabilir) */}
-              <PermissionGuard permission={['Order.Orders.Create', 'Order.Orders', 'Restaurant.Pos']}>
+            {/* Aksiyon Butonları */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+              {currentOrder?.isDraft ? (
                 <button
                   type="button"
-                  className="btn btn-primary"
-                  disabled={!currentOrder || currentOrder.items.length === 0 || isLoading}
-                  onClick={() => setIsPaymentModalOpen(true)}
+                  onClick={handleCreateOrderFromDraft}
+                  disabled={isProcessingAction || currentOrder.items.length === 0}
+                  data-testid="create-order-from-draft-btn"
                   style={{
-                    padding: '0.75rem 0.35rem',
-                    fontSize: '0.825rem',
+                    minHeight: '44px',
+                    borderRadius: '10px',
+                    border: 'none',
+                    backgroundColor: currentOrder.items.length > 0 ? '#059669' : '#cbd5e1',
+                    color: '#ffffff',
                     fontWeight: 800,
-                    borderRadius: '12px',
-                    background: totalAmount <= 0 ? '#059669' : '#0284C7',
+                    fontSize: '0.9rem',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '0.35rem',
-                    boxShadow: totalAmount <= 0 ? '0 4px 12px rgba(5, 150, 105, 0.25)' : '0 4px 12px rgba(2, 132, 199, 0.25)'
+                    gap: '0.4rem',
+                    cursor: currentOrder.items.length > 0 ? 'pointer' : 'not-allowed',
                   }}
                 >
-                  {isLoading ? (
-                    <><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> <span>{l('Processing', 'İşleniyor...')}</span></>
-                  ) : totalAmount <= 0 ? (
-                    <><CheckCircle2 size={15} /> <span>{l('CloseZeroOrder', 'Siparişi Kapat')}</span></>
-                  ) : (
-                    <><CreditCard size={15} /> <span>{l('Checkout', 'Ödeme Al')}</span></>
-                  )}
+                  {isProcessingAction ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
+                  <span>{l('CreateOrder', 'Siparişi Aç')}</span>
                 </button>
-              </PermissionGuard>
+              ) : (
+                <>
+                  {hasNewLinesToFire && (
+                    <button
+                      type="button"
+                      onClick={handleFireToKitchen}
+                      disabled={isProcessingAction}
+                      data-testid="pos-fire-kitchen-btn"
+                      style={{
+                        minHeight: '40px',
+                        borderRadius: '8px',
+                        border: 'none',
+                        backgroundColor: '#ea580c',
+                        color: '#ffffff',
+                        fontWeight: 700,
+                        fontSize: '0.85rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '0.35rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {isProcessingAction ? <Loader2 size={16} className="animate-spin" /> : <Flame size={16} />}
+                      <span>{l('FireOnlyNewLines', 'Yeni Satırları Mutfağa Gönder')}</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setIsPaymentDrawerOpen(true)}
+                    disabled={isProcessingAction}
+                    data-testid="pos-open-payment-btn"
+                    style={{
+                      minHeight: '44px',
+                      borderRadius: '10px',
+                      border: 'none',
+                      backgroundColor: '#0284c7',
+                      color: '#ffffff',
+                      fontWeight: 800,
+                      fontSize: '0.9rem',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.4rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <CreditCard size={16} />
+                    <span>{l('TakePayment', 'Ödeme Al / Kapat')}</span>
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
 
-        {/* ── SAĞ SÜTUN: Kategori & Ürün Kataloğu (%62) ── */}
-        <div className="pos-catalog">
-          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-            <div className="input-with-icon" style={{ flex: 1 }}>
-              <Search size={18} className="input-icon" color="#94A3B8" />
+        {/* ── ORTA PANEL: ÜRÜN GRİDİ & ARAMA ── */}
+        <div
+          data-testid="product-grid-panel"
+          style={{
+            backgroundColor: '#ffffff',
+            borderRadius: '16px',
+            border: '1px solid #e2e8f0',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+          }}
+        >
+          {/* Arama ve Kategori Toggle Barı */}
+          <div
+            style={{
+              padding: '0.75rem 1rem',
+              borderBottom: '1px solid #e2e8f0',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.75rem',
+              backgroundColor: '#f8fafc',
+            }}
+          >
+            {/* Arama Inputu */}
+            <div style={{ position: 'relative', flex: 1 }}>
+              <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input
                 type="text"
-                className="form-input search-input"
-                placeholder={l('SearchProducts', 'Ürün veya barkod ara...')}
+                placeholder={l('SearchProductOrCode', 'Ürün adı veya kodu ile hızlı ara...')}
                 value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                style={{ height: '44px', fontSize: '0.9rem', borderRadius: '12px', background: '#F8FAFC' }}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                data-testid="pos-product-search-input"
+                style={{
+                  minHeight: '38px',
+                  width: '100%',
+                  borderRadius: '8px',
+                  paddingLeft: '36px',
+                  border: '1px solid #cbd5e1',
+                  fontSize: '0.82rem',
+                }}
               />
             </div>
+
+            {/* Kategoriler Butonu (Dar ekranda aç/kapat, geniş ekranda durum gösterir) */}
+            <button
+              type="button"
+              onClick={() => setIsCategoryDrawerOpen((prev) => !prev)}
+              data-testid="toggle-category-drawer-btn"
+              style={{
+                minHeight: '38px',
+                padding: '0 0.85rem',
+                borderRadius: '8px',
+                border: isCategoryDrawerOpen ? '2px solid #059669' : '1px solid #cbd5e1',
+                backgroundColor: isCategoryDrawerOpen ? '#ecfdf5' : '#ffffff',
+                color: isCategoryDrawerOpen ? '#047857' : '#475569',
+                fontSize: '0.8rem',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              <Tag size={15} />
+              <span>{l('Categories', 'Kategoriler')}</span>
+              {selectedCategoryId && (
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#059669' }} />
+              )}
+            </button>
+
+            {/* Yenile Butonu */}
+            <button
+              type="button"
+              onClick={fetchPosData}
+              disabled={isLoading}
+              title={l('Refresh', 'Yenile')}
+              style={{
+                minHeight: '38px',
+                padding: '0 0.65rem',
+                borderRadius: '8px',
+                border: '1px solid #cbd5e1',
+                backgroundColor: '#ffffff',
+                color: '#64748b',
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              <RefreshCw size={15} className={isLoading ? 'animate-spin' : ''} />
+            </button>
           </div>
 
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-              <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                {l('ProductCategories', 'KATEGORİLER')}
-              </span>
-              <button
-                type="button"
-                onClick={() => setSelectedCategoryId(null)}
-                style={{ background: 'none', border: 'none', color: '#0284C7', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer' }}
-              >
-                {l('SeeAll', 'Tümünü Gör')} ({products.length})
-              </button>
-            </div>
-
-            <div className="pos-category-bar">
-              <div
-                className={`pos-category-card ${selectedCategoryId === null ? 'active' : ''}`}
-                onClick={() => setSelectedCategoryId(null)}
-              >
-                <div className="pos-category-icon" style={{ background: '#E0F2FE', color: '#0284C7' }}>
-                  <Grid size={20} />
-                </div>
-                <span>{l('All', 'Tümü')}</span>
-              </div>
-
-              {categories.map(cat => (
-                <div
-                  key={cat.id}
-                  className={`pos-category-card ${selectedCategoryId === cat.id ? 'active' : ''}`}
-                  onClick={() => setSelectedCategoryId(cat.id)}
-                >
-                  <div className="pos-category-icon" style={{ background: '#F1F5F9', color: '#475569' }}>
-                    <Layers size={18} />
-                  </div>
-                  <span>{cat.name}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
-              <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
-                {selectedCategoryId ? categories.find(c => c.id === selectedCategoryId)?.name || l('Products', 'Ürünler') : l('AllProducts', 'Tüm Ürünler')}
-              </h2>
-            </div>
-
-            {isLoading ? (
-              <div className="empty-state" style={{ padding: '3rem 1rem' }}>
-                <h3>{l('Loading', 'Yükleniyor...')}</h3>
-              </div>
-            ) : filteredProducts.length === 0 ? (
-              <div className="empty-state" style={{ padding: '3rem 1rem', background: '#F8FAFC', borderRadius: '16px' }}>
-                <h3>{l('NoProductsFound', 'Ürün Bulunamadı')}</h3>
-                <p>{l('NoProductsMatchingCriteria', 'Tanımlı veya arama kriterlerine uygun ürün bulunmamaktadır.')}</p>
+          {/* Ürün Kartları Grid */}
+          <div
+            style={{
+              flex: 1,
+              overflowY: 'auto',
+              padding: '1rem',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
+              gap: '0.75rem',
+              alignContent: 'start',
+            }}
+          >
+            {filteredProducts.length === 0 ? (
+              <div style={{ gridColumn: '1 / -1', textAlign: 'center', color: '#94a3b8', padding: '3rem 0', fontSize: '0.9rem' }}>
+                {l('NoProductsFound', 'Aramaya uygun ürün bulunamadı.')}
               </div>
             ) : (
-              <div className="pos-products-grid">
-                {filteredProducts.map(prod => (
-                  <div
-                    key={prod.id}
-                    className="pos-product-card"
-                    onClick={() => handleAddProduct(prod)}
+              filteredProducts.map((p) => {
+                const isAdding = addingProductIds.has(p.id);
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => handleAddProductToCart(p)}
+                    disabled={isAdding}
+                    data-testid={`product-card-${p.id}`}
+                    style={{
+                      height: '110px',
+                      borderRadius: '12px',
+                      border: '1px solid #e2e8f0',
+                      backgroundColor: '#ffffff',
+                      padding: '0.75rem',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      textAlign: 'left',
+                      cursor: isAdding ? 'not-allowed' : 'pointer',
+                      transition: 'all 0.15s ease',
+                      boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+                    }}
                   >
-                    <div className="pos-product-img" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <ChefHat size={32} color="#94A3B8" />
-                    </div>
-
                     <div>
-                      <div className="pos-product-name">{prod.name}</div>
-                      <div className="pos-product-portion">{l('StandardPortion', 'Standart Porsiyon')}</div>
+                      <div
+                        style={{
+                          fontSize: '0.85rem',
+                          fontWeight: 800,
+                          color: '#0f172a',
+                          lineHeight: '1.2',
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        {p.name}
+                      </div>
+                      {p.categoryName && (
+                        <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '0.2rem' }}>
+                          {p.categoryName}
+                        </div>
+                      )}
                     </div>
 
-                    <div className="pos-product-footer">
-                      <div className="pos-product-price">
-                        ₺{(prod.price ?? 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 })}
-                      </div>
-                      <div className="pos-add-badge">
-                        <Plus size={16} />
-                      </div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: '0.95rem', fontWeight: 800, color: '#059669' }}>
+                        {p.price.toFixed(2)} ₺
+                      </span>
+                      {isAdding ? (
+                        <Loader2 size={16} className="animate-spin" color="#059669" />
+                      ) : (
+                        <div
+                          style={{
+                            width: '24px',
+                            height: '24px',
+                            borderRadius: '6px',
+                            backgroundColor: '#ecfdf5',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: '#059669',
+                          }}
+                        >
+                          <Plus size={14} />
+                        </div>
+                      )}
                     </div>
-                  </div>
-                ))}
-              </div>
+                  </button>
+                );
+              })
             )}
           </div>
+        </div>
 
-          {/* STATUS BAR */}
-          <div className="pos-status-bar">
-            <div className="pos-status-item">
-              <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10B981' }}></span>
-              <span>{l('RegisterStatus', 'Kasa Durumu')}: <strong>{l('Open', 'Açık')}</strong></span>
+        {/* ── SAĞ PANEL: KATEGORİ ÇEKMECESİ (>=1280px açık, <1280px toggle) ── */}
+        {isCategoryDrawerOpen && (
+          <div
+            data-testid="category-drawer-panel"
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '16px',
+              border: '1px solid #e2e8f0',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+            }}
+          >
+            <div
+              style={{
+                padding: '0.75rem 1rem',
+                borderBottom: '1px solid #e2e8f0',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                backgroundColor: '#f8fafc',
+              }}
+            >
+              <h3 style={{ margin: 0, fontSize: '0.85rem', fontWeight: 800, color: '#0f172a' }}>
+                {l('Categories', 'Kategoriler')}
+              </h3>
+              {!isDesktop && (
+                <button
+                  type="button"
+                  onClick={() => setIsCategoryDrawerOpen(false)}
+                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#94a3b8' }}
+                >
+                  <X size={16} />
+                </button>
+              )}
             </div>
 
-            <div className="pos-status-item">
-              <Package size={14} color="#F59E0B" />
-              <span>{l('StockAlerts', 'Stok Uyarıları')}: <strong>{l('Active', 'Aktif')}</strong></span>
+            <div style={{ flex: 1, overflowY: 'auto', padding: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+              <button
+                type="button"
+                onClick={() => handleSelectCategory(null)}
+                data-testid="category-btn-all"
+                style={{
+                  minHeight: '38px',
+                  padding: '0 0.75rem',
+                  borderRadius: '8px',
+                  border: selectedCategoryId === null ? '2px solid #059669' : '1px solid #e2e8f0',
+                  backgroundColor: selectedCategoryId === null ? '#ecfdf5' : '#ffffff',
+                  color: selectedCategoryId === null ? '#047857' : '#334155',
+                  fontWeight: selectedCategoryId === null ? 800 : 600,
+                  fontSize: '0.8rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                }}
+              >
+                <span>{l('AllCategories', 'Tüm Kategoriler')}</span>
+                <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{products.length}</span>
+              </button>
+
+              {categories.map((c) => {
+                const isSelected = selectedCategoryId === c.id;
+                const count = products.filter((p) => p.categoryId === c.id).length;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => handleSelectCategory(c.id)}
+                    data-testid={`category-btn-${c.id}`}
+                    style={{
+                      minHeight: '38px',
+                      padding: '0 0.75rem',
+                      borderRadius: '8px',
+                      border: isSelected ? '2px solid #059669' : '1px solid #e2e8f0',
+                      backgroundColor: isSelected ? '#ecfdf5' : '#ffffff',
+                      color: isSelected ? '#047857' : '#334155',
+                      fontWeight: isSelected ? 800 : 600,
+                      fontSize: '0.8rem',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                    }}
+                  >
+                    <span>{c.name}</span>
+                    <span style={{ fontSize: '0.7rem', color: isSelected ? '#047857' : '#94a3b8' }}>{count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ══════════════════════════════════════════════════════
+          CONFIRMATION DIALOG: Servis Bağlamı Değişikliği
+         ══════════════════════════════════════════════════════ */}
+      {pendingServiceContext && (
+        <ConfirmDialog
+          isOpen={true}
+          title={l('ConfirmServiceContextChangeTitle', 'Servis Bağlamı Değişikliği')}
+          message={l(
+            'ConfirmServiceContextChangeMessage',
+            'Siparişin servis türünü veya masasını değiştirmek üzeresiniz. Bu işlem mevcut masa ve yeni masa durumlarını güncelleyecektir. Onaylıyor musunuz?'
+          )}
+          confirmText={l('Confirm', 'Onayla')}
+          cancelText={l('Cancel', 'Vazgeç')}
+          onConfirm={handleConfirmServiceContextChange}
+          onClose={() => setPendingServiceContext(null)}
+        />
+      )}
+
+      {/* ══════════════════════════════════════════════════════
+          MODAL: İkram (Comp Line)
+         ══════════════════════════════════════════════════════ */}
+      {compModalItem && (
+        <div
+          className="modal-backdrop"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0,0,0,0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '16px',
+              width: '420px',
+              maxWidth: '90vw',
+              padding: '1.5rem',
+              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)',
+            }}
+          >
+            <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.1rem', fontWeight: 800, color: '#6d28d9', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <Gift size={18} />
+              <span>{l('CompLine', 'İkram İşlemi')}</span>
+            </h3>
+            <p style={{ fontSize: '0.85rem', color: '#475569', marginBottom: '1rem' }}>
+              <strong>{compModalItem.name}</strong> satırını ikram olarak işaretlemek istediğinize emin misiniz?
+            </p>
+
+            <div style={{ marginBottom: '1.25rem' }}>
+              <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '0.35rem' }}>
+                {l('Notes', 'İkram Notu (İsteğe Bağlı)')}
+              </label>
+              <textarea
+                className="form-input"
+                rows={2}
+                value={compReasonNote}
+                onChange={(e) => setCompReasonNote(e.target.value)}
+                placeholder="Örn: Müessese ikramı..."
+                style={{ width: '100%', borderRadius: '8px', padding: '0.5rem' }}
+              />
             </div>
 
-            <div className="pos-status-item">
-              <span>Pos Terminal #02</span>
-            </div>
-
-            <div className="pos-status-item">
-              <span>V1.4.2</span>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setCompModalItem(null)}
+                style={{ minHeight: '38px' }}
+              >
+                {l('Cancel', 'Vazgeç')}
+              </button>
+              <button
+                type="button"
+                disabled={isProcessingAction}
+                onClick={handleConfirmCompLine}
+                data-testid="submit-comp-line-btn"
+                style={{
+                  minHeight: '38px',
+                  padding: '0 1.25rem',
+                  borderRadius: '8px',
+                  border: 'none',
+                  backgroundColor: '#6d28d9',
+                  color: '#ffffff',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {isProcessingAction ? <Loader2 size={16} className="animate-spin" /> : l('Confirm', 'İkram Yap')}
+              </button>
             </div>
           </div>
         </div>
-      </div>
-
-      {/* İNTERAKTİF MODALLAR */}
-      {isNewOrderModalOpen && (
-        <NewOrderModal
-          isOpen={isNewOrderModalOpen}
-          tables={tables}
-          onClose={() => setIsNewOrderModalOpen(false)}
-          onConfirm={handleConfirmNewOrder}
-        />
       )}
 
-      {activeNumpadItem && (
-        <TouchNumpad
-          title={`${activeNumpadItem.name} ${l('QuantityInput', 'Miktarını Girin')}`}
-          initialValue={activeNumpadItem.quantity}
-          isOpen={!!activeNumpadItem}
-          onClose={() => setActiveNumpadItem(null)}
-          onConfirm={handleNumpadConfirm}
-          allowDecimal={false}
-        />
+      {/* ══════════════════════════════════════════════════════
+          MODAL: Zayi (Waste Line)
+         ══════════════════════════════════════════════════════ */}
+      {wasteModalItem && (
+        <div
+          className="modal-backdrop"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0,0,0,0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '16px',
+              width: '420px',
+              maxWidth: '90vw',
+              padding: '1.5rem',
+              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)',
+            }}
+          >
+            <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.1rem', fontWeight: 800, color: '#dc2626', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <AlertOctagon size={18} />
+              <span>{l('WasteLine', 'Zayi Kaydet')}</span>
+            </h3>
+            <p style={{ fontSize: '0.85rem', color: '#475569', marginBottom: '1rem' }}>
+              <strong>{wasteModalItem.name}</strong> satırı için zayi kaydı oluşturulacaktır.
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.25rem' }}>
+              <div>
+                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '0.35rem' }}>
+                  {l('WasteReason', 'Zayi Nedeni')}
+                </label>
+                <select
+                  className="form-input"
+                  value={wasteReason}
+                  onChange={(e) => setWasteReason(Number(e.target.value) as WasteReason)}
+                  style={{ minHeight: '38px', width: '100%', borderRadius: '8px' }}
+                >
+                  <option value={WasteReason.IncorrectPreparation}>Hatalı Hazırlama</option>
+                  <option value={WasteReason.CustomerReturn}>Müşteri İadesi</option>
+                  <option value={WasteReason.Spilled}>Dökülme / Hasar</option>
+                  <option value={WasteReason.Expired}>Son Kullanma / Bozulma</option>
+                  <option value={WasteReason.Other}>Diğer</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '0.35rem' }}>
+                  {l('Notes', 'Açıklama Notu')}
+                </label>
+                <textarea
+                  className="form-input"
+                  rows={2}
+                  value={wasteNote}
+                  onChange={(e) => setWasteNote(e.target.value)}
+                  placeholder="Detaylı not..."
+                  style={{ width: '100%', borderRadius: '8px', padding: '0.5rem' }}
+                />
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setWasteModalItem(null)}
+                style={{ minHeight: '38px' }}
+              >
+                {l('Cancel', 'Vazgeç')}
+              </button>
+              <button
+                type="button"
+                disabled={isProcessingAction}
+                onClick={handleConfirmWasteLine}
+                data-testid="submit-waste-line-btn"
+                style={{
+                  minHeight: '38px',
+                  padding: '0 1.25rem',
+                  borderRadius: '8px',
+                  border: 'none',
+                  backgroundColor: '#dc2626',
+                  color: '#ffffff',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {isProcessingAction ? <Loader2 size={16} className="animate-spin" /> : l('Confirm', 'Zayi Kaydet')}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
-      {optionModalItem && (
-        <ProductOptionModal
-          isOpen={!!optionModalItem}
-          productName={optionModalItem.name}
-          initialPortion={optionModalItem.portion}
-          initialNotes={optionModalItem.notes}
-          initialExtras={optionModalItem.extras}
-          onClose={() => setOptionModalItem(null)}
-          onConfirm={handleOptionSave}
-        />
+      {/* ══════════════════════════════════════════════════════
+          MODAL: İptal (Void Line)
+         ══════════════════════════════════════════════════════ */}
+      {voidModalItem && (
+        <div
+          className="modal-backdrop"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0,0,0,0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '16px',
+              width: '420px',
+              maxWidth: '90vw',
+              padding: '1.5rem',
+              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)',
+            }}
+          >
+            <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.1rem', fontWeight: 800, color: '#dc2626', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <Trash2 size={18} />
+              <span>{l('VoidLine', 'Satırı İptal Et')}</span>
+            </h3>
+            <p style={{ fontSize: '0.85rem', color: '#475569', marginBottom: '1rem' }}>
+              <strong>{voidModalItem.name}</strong> satırını iptal etmek istediğinize emin misiniz?
+            </p>
+
+            <div style={{ marginBottom: '1.25rem' }}>
+              <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '0.35rem' }}>
+                {l('Reason', 'İptal Nedeni')}
+              </label>
+              <textarea
+                className="form-input"
+                rows={2}
+                value={voidReasonNote}
+                onChange={(e) => setVoidReasonNote(e.target.value)}
+                placeholder="İptal gerekçesi..."
+                style={{ width: '100%', borderRadius: '8px', padding: '0.5rem' }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setVoidModalItem(null)}
+                style={{ minHeight: '38px' }}
+              >
+                {l('Cancel', 'Vazgeç')}
+              </button>
+              <button
+                type="button"
+                disabled={isProcessingAction}
+                onClick={handleConfirmVoidLine}
+                data-testid="submit-void-line-btn"
+                style={{
+                  minHeight: '38px',
+                  padding: '0 1.25rem',
+                  borderRadius: '8px',
+                  border: 'none',
+                  backgroundColor: '#dc2626',
+                  color: '#ffffff',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {isProcessingAction ? <Loader2 size={16} className="animate-spin" /> : l('Confirm', 'İptal Et')}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
-      {isPaymentModalOpen && currentOrder && (
-        <QuickPaymentModal
-          isOpen={isPaymentModalOpen}
-          orderName={currentOrder.title}
-          totalAmount={totalAmount}
-          onClose={() => setIsPaymentModalOpen(false)}
-          onConfirmPayment={handleConfirmPayment}
+      {/* ══════════════════════════════════════════════════════
+          DRAWER: Ödeme ve Tahsilat
+         ══════════════════════════════════════════════════════ */}
+      {isPaymentDrawerOpen && orderDtoForDrawer && (
+        <PaymentDrawer
+          isOpen={isPaymentDrawerOpen}
+          order={orderDtoForDrawer}
+          onClose={() => setIsPaymentDrawerOpen(false)}
+          onPaymentAdded={async () => {
+            await fetchPosData();
+          }}
+          onOrderClosed={async () => {
+            await fetchPosData();
+            setIsPaymentDrawerOpen(false);
+          }}
         />
       )}
     </div>

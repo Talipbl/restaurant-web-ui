@@ -84,6 +84,12 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         nameKey: 'Tables',
         defaultName: 'Masa Düzeni & Salon',
       },
+      {
+        id: 'orders',
+        path: '/orders',
+        nameKey: 'OrdersList',
+        defaultName: 'Siparişler & Geçmiş',
+      },
     ],
   },
   {
@@ -258,6 +264,24 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     parentTitleKey: 'PosTerminal',
     parentDefaultTitle: 'Hızlı Satış & Masa Düzeni',
     icon: Grid,
+  },
+  '/orders': {
+    path: '/orders',
+    titleKey: 'OrderDetail',
+    defaultTitle: 'Sipariş Detayı',
+    parentPath: '/pos',
+    parentTitleKey: 'PosTerminal',
+    parentDefaultTitle: 'Hızlı Satış & Masa Düzeni',
+    icon: UtensilsCrossed,
+  },
+  '/orders/$id': {
+    path: '/orders/$id',
+    titleKey: 'OrderDetail',
+    defaultTitle: 'Sipariş Detayı',
+    parentPath: '/pos',
+    parentTitleKey: 'PosTerminal',
+    parentDefaultTitle: 'Hızlı Satış & Masa Düzeni',
+    icon: UtensilsCrossed,
   },
   '/kds': {
     path: '/kds',

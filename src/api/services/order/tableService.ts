@@ -7,45 +7,120 @@ import apiClient from '../../apiClient';
 
 export interface TableDto {
   id: string;
-  tableNumber: string;
-  capacity: number;
+  number: string;
+  tableNumber?: string; // Geriye uyumluluk için alias
   isOccupied: boolean;
+  organizationUnitId?: string;
+  creationTime?: string;
   activeOrderId?: string;
   activeOrderTotalAmount?: number;
+  capacity?: number;
+}
+
+export interface GetTableListDto {
+  filter?: string;
+  isOccupied?: boolean;
+  sorting?: string;
+  skipCount?: number;
+  maxResultCount?: number;
 }
 
 export interface CreateTableDto {
-  tableNumber: string;
-  capacity: number;
+  number: string;
+  tableNumber?: string; // Geriye uyumluluk için alias
+  capacity?: number;
 }
 
 export interface UpdateTableDto {
-  tableNumber: string;
-  capacity: number;
+  number: string;
+  tableNumber?: string; // Geriye uyumluluk için alias
+  capacity?: number;
+}
+
+export interface PagedTableResultDto {
+  totalCount: number;
+  items: TableDto[];
 }
 
 const ENDPOINT = '/order/tables';
 
+function normalizeTable(t: any): TableDto {
+  if (!t) return t;
+  const num = t.number || t.Number || t.tableNumber || t.TableNumber || '';
+  return {
+    ...t,
+    id: t.id || t.Id,
+    number: num,
+    tableNumber: num,
+    isOccupied: Boolean(t.isOccupied ?? t.IsOccupied ?? false),
+    organizationUnitId: t.organizationUnitId || t.OrganizationUnitId,
+    creationTime: t.creationTime || t.CreationTime,
+    activeOrderId: t.activeOrderId || t.ActiveOrderId,
+    activeOrderTotalAmount: t.activeOrderTotalAmount ?? t.ActiveOrderTotalAmount,
+    capacity: t.capacity ?? t.Capacity ?? 4,
+  };
+}
+
 export const tableService = {
-  async getList(): Promise<TableDto[]> {
-    const { data } = await apiClient.get<any>(ENDPOINT);
-    if (Array.isArray(data)) return data;
-    if (data && Array.isArray(data.items)) return data.items;
-    return [];
+  async getList(input?: GetTableListDto): Promise<TableDto[]> {
+    const { data } = await apiClient.get<any>(ENDPOINT, {
+      params: {
+        filter: input?.filter || undefined,
+        isOccupied: typeof input?.isOccupied === 'boolean' ? input.isOccupied : undefined,
+        sorting: input?.sorting || undefined,
+        skipCount: input?.skipCount,
+        maxResultCount: input?.maxResultCount ?? 500,
+      },
+    });
+
+    let rawList: any[] = [];
+    if (Array.isArray(data)) {
+      rawList = data;
+    } else if (data && Array.isArray(data.items)) {
+      rawList = data.items;
+    }
+
+    return rawList.map(normalizeTable);
   },
 
-  async getTables(): Promise<TableDto[]> {
-    return this.getList();
+  async getPagedList(input?: GetTableListDto): Promise<PagedTableResultDto> {
+    const { data } = await apiClient.get<any>(ENDPOINT, {
+      params: {
+        filter: input?.filter || undefined,
+        isOccupied: typeof input?.isOccupied === 'boolean' ? input.isOccupied : undefined,
+        sorting: input?.sorting || undefined,
+        skipCount: input?.skipCount,
+        maxResultCount: input?.maxResultCount ?? 500,
+      },
+    });
+
+    if (Array.isArray(data)) {
+      return {
+        totalCount: data.length,
+        items: data.map(normalizeTable),
+      };
+    }
+
+    return {
+      totalCount: data?.totalCount ?? 0,
+      items: (data?.items || []).map(normalizeTable),
+    };
+  },
+
+  async getTables(input?: GetTableListDto): Promise<TableDto[]> {
+    return this.getList(input);
   },
 
   async get(id: string): Promise<TableDto> {
-    const { data } = await apiClient.get<TableDto>(`${ENDPOINT}/${id}`);
-    return data;
+    const { data } = await apiClient.get<any>(`${ENDPOINT}/${id}`);
+    return normalizeTable(data);
   },
 
   async create(input: CreateTableDto): Promise<TableDto> {
-    const { data } = await apiClient.post<TableDto>(ENDPOINT, input);
-    return data;
+    const num = input.number || input.tableNumber || '';
+    const payload = { number: num };
+    const { data } = await apiClient.post<any>(ENDPOINT, payload);
+    return normalizeTable(data);
   },
 
   async addTable(input: CreateTableDto): Promise<TableDto> {
@@ -53,8 +128,10 @@ export const tableService = {
   },
 
   async update(id: string, input: UpdateTableDto): Promise<TableDto> {
-    const { data } = await apiClient.put<TableDto>(`${ENDPOINT}/${id}`, input);
-    return data;
+    const num = input.number || input.tableNumber || '';
+    const payload = { number: num };
+    const { data } = await apiClient.put<any>(`${ENDPOINT}/${id}`, payload);
+    return normalizeTable(data);
   },
 
   async updateTable(id: string, input: UpdateTableDto): Promise<TableDto> {
