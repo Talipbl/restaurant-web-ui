@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import TableManagementView from '../TableManagementView';
-import { tableService, orderService, OrderStatus, ServiceType } from '../../../api/services';
+import { tableService, orderService, OrderStatus, ServiceType, SalesChannel } from '../../../api/services';
 
 const mockNavigate = vi.fn();
 vi.mock('@tanstack/react-router', () => ({
@@ -204,6 +204,7 @@ describe('TableManagementView', () => {
       expect(orderService.create).toHaveBeenCalledWith({
         serviceType: ServiceType.Table,
         tableId: 'tbl-1',
+        salesChannel: SalesChannel.InStore,
       });
       expect(mockNavigate).toHaveBeenCalledWith(
         expect.objectContaining({

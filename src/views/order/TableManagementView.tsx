@@ -540,7 +540,7 @@ export const TableManagementView: React.FC = () => {
           color: '#475569',
         }}
       >
-        <Info size={18} style={{ color: '#0284c7', shrink: 0 }} />
+        <Info size={18} style={{ color: '#0284c7', flexShrink: 0 }} />
         <div style={{ flex: 1 }}>
           <strong style={{ color: '#0f172a' }}>{l('FloorPlanNotice', 'Operasyonel Grid Modu')}: </strong>
           {l(

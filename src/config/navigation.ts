@@ -222,7 +222,6 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
     defaultName: 'Raporlar & Analizler',
     icon: TrendingUp,
     path: '/reports',
-    isComingSoon: true,
     requiredPermission: 'Order.Orders.ViewDiscountMarginReport',
   },
   {
@@ -236,7 +235,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
     id: 'admin',
     nameKey: 'AdminManagement',
     defaultName: 'Yönetim & Yetkiler',
-    icon: Lock,
+    icon: Users,
     path: '/admin',
   },
 ];
@@ -457,7 +456,6 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     titleKey: 'Reports',
     defaultTitle: 'Raporlar & Analizler',
     icon: TrendingUp,
-    isComingSoon: true,
     requiredPermission: 'Order.Orders.ViewDiscountMarginReport',
   },
   '/settings': {
@@ -524,4 +522,3 @@ export function getBreadcrumbItems(
 
   return items;
 }
-

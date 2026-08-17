@@ -71,6 +71,7 @@ export const StockCountApprovalModal: React.FC<StockCountApprovalModalProps> = (
       <ModalHeader
         title={`${count.countNumber} - Sayım Onayı & Stok Eşitleme`}
         subtitle="Fiili sayım ile sistem stoğu arasındaki sapmaları inceleyip defter düzeltmesini onaylayın."
+        onClose={onClose}
       />
 
       <ModalBody className="space-y-5">
@@ -200,31 +201,15 @@ export const StockCountApprovalModal: React.FC<StockCountApprovalModalProps> = (
         </div>
       </ModalBody>
 
-      <ModalFooter>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={onClose}
-          disabled={approving}
-        >
-          Vazgeç
-        </button>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={handleApproveSubmit}
-          disabled={!confirmed || approving}
-        >
-          {approving ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Eşitleniyor...</span>
-            </>
-          ) : (
-            <span>Sayımı Kesinleştir ve Eşitle</span>
-          )}
-        </button>
-      </ModalFooter>
+      <ModalFooter
+        onCancel={onClose}
+        onSubmit={handleApproveSubmit}
+        cancelText="Vazgeç"
+        submitText="Sayımı Kesinleştir ve Eşitle"
+        submitting={approving}
+        submitDisabled={!confirmed || approving}
+        noteText=""
+      />
     </Modal>
   );
 };

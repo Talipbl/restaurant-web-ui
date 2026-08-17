@@ -29,6 +29,11 @@ export interface IngredientDto {
   isActive: boolean;
   ingredientDefinitionId?: string;
   unitConversions?: IngredientUnitConversionDto[];
+  allergenNames?: string[];
+  caloriesPerBaseUnit?: number;
+  proteinPerBaseUnit?: number;
+  carbsPerBaseUnit?: number;
+  fatPerBaseUnit?: number;
   allergens?: string[];
   calories?: number;
   protein?: number;
@@ -106,6 +111,11 @@ export interface CreateIngredientDto {
   preferredSupplierId?: string;
   leadTimeDays?: number;
   wastePercentage?: number;
+  allergenNames?: string[];
+  caloriesPerBaseUnit?: number;
+  proteinPerBaseUnit?: number;
+  carbsPerBaseUnit?: number;
+  fatPerBaseUnit?: number;
   allergens?: string[];
   calories?: number;
   protein?: number;
@@ -124,6 +134,11 @@ export interface UpdateIngredientDto {
   preferredSupplierId?: string;
   leadTimeDays?: number;
   wastePercentage?: number;
+  allergenNames?: string[];
+  caloriesPerBaseUnit?: number;
+  proteinPerBaseUnit?: number;
+  carbsPerBaseUnit?: number;
+  fatPerBaseUnit?: number;
   allergens?: string[];
   calories?: number;
   protein?: number;
@@ -239,7 +254,15 @@ export const ingredientService = {
   },
 
   async create(input: CreateIngredientDto): Promise<IngredientDto> {
-    const { data } = await apiClient.post<IngredientDto>(ENDPOINT, input);
+    const payload: CreateIngredientDto = {
+      ...input,
+      allergenNames: input.allergenNames ?? input.allergens,
+      caloriesPerBaseUnit: input.caloriesPerBaseUnit ?? input.calories,
+      proteinPerBaseUnit: input.proteinPerBaseUnit ?? input.protein,
+      fatPerBaseUnit: input.fatPerBaseUnit ?? input.fat,
+      carbsPerBaseUnit: input.carbsPerBaseUnit ?? input.carbohydrates,
+    };
+    const { data } = await apiClient.post<IngredientDto>(ENDPOINT, payload);
     return data;
   },
 
@@ -248,7 +271,15 @@ export const ingredientService = {
   },
 
   async update(id: string, input: UpdateIngredientDto): Promise<IngredientDto> {
-    const { data } = await apiClient.put<IngredientDto>(`${ENDPOINT}/${id}`, input);
+    const payload: UpdateIngredientDto = {
+      ...input,
+      allergenNames: input.allergenNames ?? input.allergens,
+      caloriesPerBaseUnit: input.caloriesPerBaseUnit ?? input.calories,
+      proteinPerBaseUnit: input.proteinPerBaseUnit ?? input.protein,
+      fatPerBaseUnit: input.fatPerBaseUnit ?? input.fat,
+      carbsPerBaseUnit: input.carbsPerBaseUnit ?? input.carbohydrates,
+    };
+    const { data } = await apiClient.put<IngredientDto>(`${ENDPOINT}/${id}`, payload);
     return data;
   },
 

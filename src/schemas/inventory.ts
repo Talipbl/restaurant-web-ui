@@ -46,6 +46,11 @@ export const ingredientSchema = z.object({
     .optional()
     .nullable(),
   preferredSupplierId: z.string().optional().nullable(),
+  allergenNames: z.array(z.string()).optional().default([]),
+  caloriesPerBaseUnit: z.number().min(0, 'Kalori negatif olamaz.').optional().nullable(),
+  proteinPerBaseUnit: z.number().min(0, 'Protein negatif olamaz.').optional().nullable(),
+  carbsPerBaseUnit: z.number().min(0, 'Karbonhidrat negatif olamaz.').optional().nullable(),
+  fatPerBaseUnit: z.number().min(0, 'Yağ negatif olamaz.').optional().nullable(),
   allergens: z.array(z.string()).optional().default([]),
   calories: z.number().min(0, 'Kalori negatif olamaz.').optional().nullable(),
   protein: z.number().min(0, 'Protein negatif olamaz.').optional().nullable(),

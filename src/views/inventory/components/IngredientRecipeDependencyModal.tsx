@@ -71,7 +71,7 @@ export const IngredientRecipeDependencyModal: React.FC<IngredientRecipeDependenc
       <ModalFooter
         onCancel={onClose}
         cancelText="Kapat"
-        customActions={
+        extraActions={
           <div className="flex items-center gap-2">
             <button
               type="button"

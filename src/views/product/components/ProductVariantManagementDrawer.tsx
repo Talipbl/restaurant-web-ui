@@ -117,18 +117,16 @@ export default function ProductVariantManagementDrawer({ isOpen, product, onClos
       costCurrency: latestCost?.currency,
       currency: branchPrice ? selected?.currency ?? '' : selected?.currency ?? '',
       priceSource: branchPrice ? 'Varyant + şube fiyatı' : 'Varyant varsayılan fiyatı',
-      margin: typeof cost === 'number' && salePrice > 0 ? ((salePrice - cost) / salePrice) * 100 : null,
-    };
-  }, [costBranchId, prices, selected, history]);
-  if (!isOpen || !product) return null;
-
-  const selectVariant = (variant: ProductVariantDto) => setSelected(variant);
-  const newVariant = () => { setSelected(null); setNewVariantCode(`${product.code ?? 'PRD'}-${Date.now().toString().slice(-5)}`); setForm(emptyVariant(product)); };
   const compatibleStockUnits = useMemo(() => {
     const ingredient = ingredientDefinitions.find((item) => item.id === form.stockIngredientDefinitionId);
     if (!ingredient) return [];
     return Array.from(new Set([ingredient.baseUnitCode, ...(ingredient.recipeUnitCodes ?? [])].filter(Boolean)));
   }, [ingredientDefinitions, form.stockIngredientDefinitionId]);
+
+  if (!isOpen || !product) return null;
+
+  const selectVariant = (variant: ProductVariantDto) => setSelected(variant);
+  const newVariant = () => { setSelected(null); setNewVariantCode(`${product.code ?? 'PRD'}-${Date.now().toString().slice(-5)}`); setForm(emptyVariant(product)); };
   const save = async () => {
     if (form.stockMode === ProductStockMode.DirectStockLink && (!form.stockIngredientDefinitionId || !form.stockQuantity || form.stockQuantity <= 0 || !form.stockUnitCode)) {
       onError('Doğrudan stok bağlantısı için malzeme, pozitif miktar ve uyumlu birim zorunludur.');

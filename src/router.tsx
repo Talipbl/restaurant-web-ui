@@ -49,6 +49,7 @@ const SupplierIngredientPricingView = React.lazy(() => import('./views/supplier/
 const OrderSuggestionsView = React.lazy(() => import('./views/purchase/OrderSuggestionsView'));
 const PurchaseOrderView = React.lazy(() => import('./views/purchase/PurchaseOrderView'));
 const GoodsReceiptView = React.lazy(() => import('./views/purchase/GoodsReceiptView'));
+const ReportsView = React.lazy(() => import('./views/reports/ReportsView'));
 const SettingsView = React.lazy(() => import('./views/settings/SettingsView'));
 const AdminView = React.lazy(() => import('./views/admin/AdminView'));
 
@@ -370,7 +371,7 @@ const recipeEditRoute = createRoute({
 const reportsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: '/reports',
-  component: () => <ComingSoonView moduleName="Raporlar & Analizler" />,
+  component: ReportsView,
 });
 
 const forbiddenRoute = createRoute({

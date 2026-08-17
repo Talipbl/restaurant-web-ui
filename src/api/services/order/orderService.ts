@@ -77,6 +77,12 @@ export interface PaymentDto {
   id: number | string;
   type: PaymentType;
   paymentType?: PaymentType;
+}
+
+export interface PaymentDto {
+  id: number | string;
+  type: PaymentType;
+  paymentType?: PaymentType;
   amount: number;
   tip?: number;
   paidAt: string;
@@ -133,9 +139,36 @@ export interface AddPaymentDto {
   tip?: number;
 }
 
+export interface ApplyDiscountDto {
+  amount: number;
+}
+
 export interface CancelOrderDto {
   wasteReason?: string;
   wasteReasonNote?: string;
+}
+
+export interface DiscountMarginReportDto {
+  fromDate: string;
+  toDate: string;
+  organizationUnitId?: string | null;
+  grossRevenue: number;
+  totalDiscountAmount: number;
+  netRevenueAfterDiscount: number;
+  netRevenueExcludingTax: number;
+  totalCost: number;
+  marginBeforeDiscount: number;
+  marginBeforeDiscountPercentage: number;
+  marginAfterDiscount: number;
+  marginAfterDiscountPercentage: number;
+  orderCount: number;
+  lineCount: number;
+}
+
+export interface GetDiscountMarginReportInput {
+  fromDate: string;
+  toDate: string;
+  organizationUnitId?: string;
 }
 
 export interface GetOrderListInput {
@@ -152,6 +185,17 @@ export interface GetOrderListInput {
 const ENDPOINT = '/order/orders';
 
 export const orderService = {
+  /** İndirim - Marj Raporu */
+  async getDiscountMarginReport(input: GetDiscountMarginReportInput): Promise<DiscountMarginReportDto> {
+    const { data } = await apiClient.get<DiscountMarginReportDto>(`${ENDPOINT}/discount-margin-report`, {
+      params: {
+        fromDate: input.fromDate,
+        toDate: input.toDate,
+        organizationUnitId: input.organizationUnitId || undefined,
+      },
+    });
+    return data;
+  },
   /** Sipariş listesini getir */
   async getList(input?: GetOrderListInput) {
     const { data } = await apiClient.get<{ totalCount: number; items: OrderDto[] }>(ENDPOINT, {
@@ -172,6 +216,12 @@ export const orderService = {
   /** Tek sipariş getir */
   async get(id: string): Promise<OrderDto> {
     const { data } = await apiClient.get<OrderDto>(`${ENDPOINT}/${id}`);
+    return data;
+  },
+
+  /** Siparişe manuel indirim uygula */
+  async applyDiscount(id: string, input: ApplyDiscountDto): Promise<OrderDto> {
+    const { data } = await apiClient.post<OrderDto>(`${ENDPOINT}/${id}/discount`, input);
     return data;
   },
 

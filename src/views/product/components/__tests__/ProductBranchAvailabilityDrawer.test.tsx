@@ -8,6 +8,13 @@ import {
 } from '../../../../api/services';
 import { AbpProvider } from '../../../../context/AbpContext';
 
+vi.mock('../../../../api/services/product/productService', () => ({
+  productService: {
+    get: vi.fn().mockResolvedValue(null),
+    getList: vi.fn().mockResolvedValue({ items: [], totalCount: 0 }),
+  },
+}));
+
 vi.mock('../../../../api/services/shared/organizationUnitService', () => ({
   organizationUnitService: {
     getContext: vi.fn(),

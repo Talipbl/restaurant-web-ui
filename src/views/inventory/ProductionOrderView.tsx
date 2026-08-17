@@ -30,9 +30,8 @@ import {
 import { parseApiError } from '../../utils/apiErrorHandler';
 
 export const ProductionOrderView: React.FC = () => {
-  const { currentOu, currentBranch, isBranchSelected } = useRestaurant();
-  const activeBranchName =
-    currentBranch?.displayName || currentBranch?.name || currentOu?.displayName || 'Seçili Şube';
+  const { currentOu, isBranchSelected } = useRestaurant();
+  const activeBranchName = currentOu?.displayName || 'Seçili Şube';
 
   const [orders, setOrders] = useState<ProductionOrderDto[]>([]);
   const [producibleRecipes, setProducibleRecipes] = useState<ProducibleRecipeDto[]>([]);

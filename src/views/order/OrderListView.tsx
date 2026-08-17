@@ -536,8 +536,11 @@ export const OrderListView: React.FC = () => {
               title={l('NoOrdersFound', 'Sipariş Bulunamadı')}
               description={l('NoOrdersFoundDesc', 'Seçili filtrelere uygun herhangi bir sipariş kaydı bulunmuyor.')}
               icon={Receipt}
-              actionText={l('CreateOrder', 'Yeni Sipariş Aç')}
-              onAction={() => navigate({ to: '/pos' })}
+              action={
+                <button type="button" className="btn btn-primary" onClick={() => navigate({ to: '/pos' })}>
+                  {l('CreateOrder', 'Yeni Sipariş Aç')}
+                </button>
+              }
             />
           </div>
         ) : (

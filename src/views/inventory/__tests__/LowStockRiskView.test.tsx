@@ -128,7 +128,7 @@ describe('LowStockRiskView Component', () => {
   });
 
   it('renders empty state when there are no low stock items in the branch', async () => {
-    vi.mocked(ingredientService.getLowStock).mockResolvedValue([]);
+    vi.mocked(ingredientService.getLowStock).mockResolvedValue({ items: [], totalCount: 0 });
 
     render(
       <AbpProvider>
