@@ -16,6 +16,7 @@ vi.mock('../../../../api/services/product/productService', () => ({
     Recipe: 0,
     DirectStockLink: 1,
     None: 2,
+    Composite: 3,
   },
   productService: {
     get: vi.fn(),
@@ -240,9 +241,33 @@ describe('ProductFormDrawer Component', () => {
     });
   });
 
-  it('handles DuplicateProductCode error without closing the form', async () => {
+  it('submits Composite stock mode and keeps direct-stock fields empty', async () => {
+    (productService.createProduct as any).mockResolvedValueOnce({ id: 'composite-1', name: 'Kombo Menü' });
+    render(<ProductFormDrawer isOpen onClose={handleClose} mode="create" onSuccess={handleSuccess} />);
+    await waitFor(() => expect(screen.getByText('Temel Bilgiler')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByText('Stok Davranışı'));
+    fireEvent.click(screen.getByText('Bileşik Ürün (Composite)'));
+    expect(screen.getByText(/oluşturulan varsayılan varyantın bileşenleri/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Temel Bilgiler'));
+    fireEvent.change(screen.getByLabelText(/Ürün Adı/i), { target: { value: 'Kombo Menü' } });
+    fireEvent.change(screen.getByLabelText(/Ürün Kodu/i), { target: { value: 'COMBO_MENU' } });
+    fireEvent.change(screen.getByLabelText(/Kategori/i), { target: { value: 'cat-burgers' } });
+    fireEvent.click(screen.getByText('Satış & Menü'));
+    fireEvent.change(screen.getByLabelText(/Satış Fiyatı/i), { target: { value: '250' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ürünü Kaydet' }));
+
+    await waitFor(() => expect(productService.createProduct).toHaveBeenCalledWith(expect.objectContaining({
+      stockMode: ProductStockMode.Composite,
+      stockIngredientDefinitionId: null,
+      stockQuantity: null,
+      stockUnitCode: null,
+    })));
+  });
+
+  it('handles the backend DuplicateCode error without closing the form', async () => {
     const duplicateErr = new Error('Duplicate product code') as any;
-    duplicateErr.code = 'Product:DuplicateProductCode';
+    duplicateErr.code = 'Product:DuplicateCode';
     (productService.createProduct as any).mockRejectedValueOnce(duplicateErr);
 
     render(

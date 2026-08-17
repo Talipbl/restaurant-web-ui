@@ -7,6 +7,10 @@ describe('API error message catalog', () => {
     expect(getApiErrorMessage('Product:CannotDeleteLastVariant')).toBe('Ürünün son varyantı silinemez.');
   });
 
+  it('maps forbidden responses to the standard permission message', () => {
+    expect(getApiErrorMessage('AUTH_FORBIDDEN')).toBe('Bu işlem için yetkiniz bulunmamaktadır.');
+  });
+
   it('parseApiError uses the catalog before the raw backend message', () => {
     const parsed = parseApiError({
       response: {

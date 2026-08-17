@@ -25,7 +25,7 @@ export const productSchema = z
     imageUrl: z.string().max(500, 'Görsel URL en fazla 500 karakter olabilir.').optional().nullable(),
     isAvailableInMenu: z.boolean().default(true),
     displayOrder: z.number().default(0),
-    stockMode: z.number().min(0).max(2).default(0),
+    stockMode: z.number().min(0).max(3).default(0),
     stockIngredientDefinitionId: z.string().optional().nullable(),
     stockQuantity: z.number().optional().nullable(),
     stockUnitCode: z.string().optional().nullable(),

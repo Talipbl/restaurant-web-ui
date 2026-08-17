@@ -44,7 +44,7 @@ export interface ProductFormDrawerProps {
   mode: 'create' | 'edit';
   product?: ProductDto | null;
   productId?: string | null;
-  onSuccess: (product: ProductDto, branchCount: number, mode: 'create' | 'edit') => void;
+  onSuccess: (product: ProductDto, branchCount: number, mode: 'create' | 'edit', stockMode?: ProductStockMode) => void;
   onErrorToast?: (message: string) => void;
 }
 
@@ -526,7 +526,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
         }
       }
 
-      onSuccess(resultProduct, form.selectedOuIds.length, mode);
+      onSuccess(resultProduct, form.selectedOuIds.length, mode, form.stockMode as ProductStockMode);
       onClose();
     } catch (err: any) {
       const errCode = err?.code || err?.response?.data?.error?.code;
@@ -537,7 +537,9 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
       if (
         errCode === 'Product:DuplicateProductCode' ||
         errCode === 'DuplicateProductCode' ||
-        (typeof errCode === 'string' && errCode.includes('DuplicateProductCode'))
+        errCode === 'Product:DuplicateCode' ||
+        errCode === 'DuplicateCode' ||
+        (typeof errCode === 'string' && (errCode.includes('DuplicateProductCode') || errCode.includes('DuplicateCode')))
       ) {
         setFieldErrors((prev) => ({
           ...prev,
@@ -555,15 +557,37 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
         }));
         setActiveTab('basic');
       } else if (
+        errCode === 'Product:StockUnitIncompatible' ||
+        errCode === 'StockUnitIncompatible' ||
         errCode === 'Product:InvalidStockUnit' ||
         errCode === 'InvalidStockUnit' ||
-        (typeof errCode === 'string' && errCode.includes('InvalidStockUnit'))
+        (typeof errCode === 'string' && (errCode.includes('InvalidStockUnit') || errCode.includes('StockUnitIncompatible')))
       ) {
         setFieldErrors((prev) => ({
           ...prev,
           stockUnitCode: 'Seçilen birim malzeme ile uyumlu değil.',
         }));
         setActiveTab('stock');
+      } else if (
+        typeof errCode === 'string' && (
+          errCode.includes('DirectStockLinkRequiresIngredientDefinition') ||
+          errCode.includes('StockIngredientDefinitionNotFound')
+        )
+      ) {
+        setFieldErrors((prev) => ({ ...prev, stockIngredientDefinitionId: 'Doğrudan stok bağlantısı için geçerli bir malzeme seçin.' }));
+        setActiveTab('stock');
+      } else if (typeof errCode === 'string' && errCode.includes('DirectStockLinkRequiresQuantity')) {
+        setFieldErrors((prev) => ({ ...prev, stockQuantity: 'Doğrudan stok bağlantısı için pozitif miktar girin.' }));
+        setActiveTab('stock');
+      } else if (typeof errCode === 'string' && errCode.includes('DirectStockLinkRequiresUnitCode')) {
+        setFieldErrors((prev) => ({ ...prev, stockUnitCode: 'Doğrudan stok bağlantısı için uyumlu bir birim seçin.' }));
+        setActiveTab('stock');
+      } else if (typeof errCode === 'string' && errCode.includes('NonDirectStockLinkCannotHaveStockFields')) {
+        setGeneralError('Bu stok modunda doğrudan stok bağlantısı alanları kullanılamaz.');
+        setActiveTab('stock');
+      } else if (typeof errCode === 'string' && errCode.includes('InsufficientProfitMargin')) {
+        setFieldErrors((prev) => ({ ...prev, price: 'Satış fiyatı tanımlı minimum kâr marjını karşılamıyor.' }));
+        setActiveTab('pricing');
       } else if (status === 403) {
         const authMsg =
           mode === 'edit' ? 'Ürün güncelleme yetkiniz yok.' : 'Ürün oluşturma yetkiniz yok.';
@@ -665,6 +689,10 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
           ) : form.stockMode === ProductStockMode.Recipe ? (
             <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
               Reçeteden Tüketim
+            </span>
+          ) : form.stockMode === ProductStockMode.Composite ? (
+            <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-violet-50 text-violet-700 border border-violet-200">
+              Bileşik Ürün
             </span>
           ) : (
             <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
@@ -1231,7 +1259,27 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                     </p>
                   </div>
                 </div>
+
+                {/* 3: Bileşik Ürün */}
+                <div
+                  onClick={() => handleFieldChange('stockMode', ProductStockMode.Composite)}
+                  className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-start gap-3.5 ${
+                    form.stockMode === ProductStockMode.Composite
+                      ? 'border-violet-500 bg-violet-50/40 ring-2 ring-violet-500/20'
+                      : 'border-slate-200 bg-white hover:bg-slate-50'
+                  }`}
+                >
+                  <div className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 mt-0.5 ${form.stockMode === ProductStockMode.Composite ? 'border-violet-600 bg-violet-600 text-white' : 'border-slate-300 bg-white'}`}>
+                    {form.stockMode === ProductStockMode.Composite && <Check className="w-3 h-3" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2"><Layers className="w-4 h-4 text-violet-600" /><h4 className="text-xs font-bold text-slate-900">Bileşik Ürün (Composite)</h4></div>
+                    <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">Kombo ve paket ürünler içindir. Kaydettikten sonra bileşen varyantları yönetim adımından tanımlanır.</p>
+                  </div>
+                </div>
               </div>
+
+              {form.stockMode === ProductStockMode.Composite && <div className="p-3.5 rounded-xl border border-violet-200 bg-violet-50 text-violet-900 text-xs leading-relaxed">Bileşik ürün kaydedildiğinde oluşturulan varsayılan varyantın bileşenleri ürün varyant yönetiminden tamamlanır.</div>}
 
               {/* DirectStockLink Detail Fields */}
               {form.stockMode === ProductStockMode.DirectStockLink && (

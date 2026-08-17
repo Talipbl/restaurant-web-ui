@@ -1,5 +1,6 @@
 /** Backend BusinessException kodlarını kullanıcıya gösterilebilir sabit mesajlara çevirir. */
 export const API_ERROR_MESSAGES: Readonly<Record<string, string>> = {
+  AUTH_FORBIDDEN: 'Bu işlem için yetkiniz bulunmamaktadır.',
   'Product:CategoryNotFound': 'Seçilen ürün kategorisi bulunamadı.',
   'Product:DuplicateCode': 'Bu ürün kodu zaten kullanılıyor.',
   'Product:ProductHasActiveRecipe': 'Aktif reçetesi bulunan ürün silinemez.',
@@ -16,6 +17,7 @@ export const API_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   'Product:NonDirectStockLinkCannotHaveStockFields': 'Bu stok modunda doğrudan stok alanları kullanılamaz.',
   'Product:StockIngredientDefinitionNotFound': 'Stok bağlantısındaki malzeme bulunamadı.',
   'Product:StockUnitIncompatible': 'Seçilen stok birimi malzeme ile uyumlu değil.',
+  'Product:InsufficientProfitMargin': 'Satış fiyatı tanımlı minimum kâr marjını karşılamıyor.',
   'Product:DuplicateModifierGroupCode': 'Bu modifier grup kodu zaten kullanılıyor.',
   'Product:ModifierGroupRequiresAtLeastOneOption': 'Modifier grubunda en az bir seçenek bulunmalıdır.',
   'Product:DuplicateMenuCode': 'Bu menü kodu zaten kullanılıyor.',

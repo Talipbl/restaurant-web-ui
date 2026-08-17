@@ -59,7 +59,20 @@ describe('categoryService', () => {
     (apiClient.get as any).mockResolvedValueOnce({ data: mockList });
 
     const result = await categoryService.getList();
-    expect(apiClient.get).toHaveBeenCalledWith('/products/categories');
+    expect(apiClient.get).toHaveBeenCalledWith('/products/categories', undefined);
     expect(result).toEqual(mockList);
+  });
+
+  it('supports category filters and active-status endpoints', async () => {
+    (apiClient.get as any).mockResolvedValueOnce({ data: [] });
+    (apiClient.post as any).mockResolvedValue({ data: { id: 'category-1', isActive: true } });
+
+    await categoryService.getList({ isActive: true, parentCategoryId: null });
+    await categoryService.activate('category-1');
+    await categoryService.deactivate('category-1');
+
+    expect(apiClient.get).toHaveBeenCalledWith('/products/categories', { params: { isActive: true, parentCategoryId: null } });
+    expect(apiClient.post).toHaveBeenNthCalledWith(1, '/products/categories/category-1/activate');
+    expect(apiClient.post).toHaveBeenNthCalledWith(2, '/products/categories/category-1/deactivate');
   });
 });

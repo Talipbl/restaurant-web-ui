@@ -43,6 +43,14 @@ export interface UpdateProductCategoryDto {
   taxRate?: number | null;
 }
 
+export interface GetProductCategoryListInput {
+  filter?: string;
+  isActive?: boolean;
+  parentCategoryId?: string | null;
+  skipCount?: number;
+  maxResultCount?: number;
+}
+
 // Backwards compatibility alias
 export type CategoryDto = ProductCategoryDto;
 export type CreateUpdateCategoryDto = Partial<CreateProductCategoryDto> & { isActive?: boolean };
@@ -50,8 +58,8 @@ export type CreateUpdateCategoryDto = Partial<CreateProductCategoryDto> & { isAc
 const ENDPOINT = '/products/categories';
 
 export const categoryService = {
-  async getList(): Promise<ProductCategoryDto[]> {
-    const { data } = await apiClient.get<any>(ENDPOINT);
+  async getList(input?: GetProductCategoryListInput): Promise<ProductCategoryDto[]> {
+    const { data } = await apiClient.get<any>(ENDPOINT, input ? { params: input } : undefined);
     if (Array.isArray(data)) return data;
     if (data && Array.isArray(data.items)) return data.items;
     return [];
@@ -110,6 +118,16 @@ export const categoryService = {
 
   async deleteCategory(id: string): Promise<void> {
     return this.delete(id);
+  },
+
+  async activate(id: string): Promise<ProductCategoryDto> {
+    const { data } = await apiClient.post<ProductCategoryDto>(`${ENDPOINT}/${id}/activate`);
+    return data;
+  },
+
+  async deactivate(id: string): Promise<ProductCategoryDto> {
+    const { data } = await apiClient.post<ProductCategoryDto>(`${ENDPOINT}/${id}/deactivate`);
+    return data;
   },
 };
 

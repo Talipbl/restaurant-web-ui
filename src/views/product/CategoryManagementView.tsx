@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Grid,
   Plus,
@@ -11,6 +11,7 @@ import {
   Package,
   AlertTriangle,
   Loader2,
+  Power,
 } from 'lucide-react';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
@@ -31,6 +32,8 @@ export const CategoryManagementView: React.FC = () => {
   const [categories, setCategories] = useState<ProductCategoryDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ParsedApiError | null>(null);
+  const [activeFilter, setActiveFilter] = useState<'all' | 'active' | 'passive'>('all');
+  const [parentFilter, setParentFilter] = useState<string>('all');
 
   // Form Drawer State (Create & Edit)
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -89,6 +92,18 @@ export const CategoryManagementView: React.FC = () => {
       type: 'success',
     });
     fetchCategories();
+  };
+
+  const handleToggleActive = async (category: ProductCategoryDto) => {
+    try {
+      const nextIsActive = category.isActive === false;
+      await (nextIsActive ? categoryService.activate(category.id) : categoryService.deactivate(category.id));
+      setToast({ message: `"${category.name}" kategorisi ${nextIsActive ? 'aktif' : 'pasif'} yapıldı.`, type: 'success' });
+      await fetchCategories();
+    } catch (err) {
+      const parsed = parseApiError(err, 'Kategori durumu güncellenemedi.');
+      setToast({ message: parsed.message, type: 'error' });
+    }
   };
 
   // Calculate recursive descendant count for a given category ID
@@ -157,9 +172,42 @@ export const CategoryManagementView: React.FC = () => {
     return parent ? parent.name : null;
   };
 
+  const getCategoryDepth = (category: ProductCategoryDto): number => {
+    let depth = 0;
+    let parentId = category.parentCategoryId;
+    const visited = new Set<string>([category.id]);
+    while (parentId && !visited.has(parentId)) {
+      visited.add(parentId);
+      const parent = categories.find((candidate) => candidate.id === parentId);
+      if (!parent) break;
+      depth += 1;
+      parentId = parent.parentCategoryId;
+    }
+    return depth;
+  };
+
   const totalCategories = categories.length;
   const activeCategories = categories.filter((c) => c.isActive !== false).length;
   const mainCategories = categories.filter((c) => !c.parentCategoryId).length;
+  const filteredCategories = useMemo(() => {
+    const matching = categories.filter((category) => {
+      const matchesStatus = activeFilter === 'all' || (activeFilter === 'active' ? category.isActive !== false : category.isActive === false);
+      const matchesParent = parentFilter === 'all' || (parentFilter === 'root' ? !category.parentCategoryId : category.parentCategoryId === parentFilter);
+      return matchesStatus && matchesParent;
+    });
+    const byParent = new Map<string | null, ProductCategoryDto[]>();
+    for (const category of matching) {
+      const parentId = category.parentCategoryId && matching.some((candidate) => candidate.id === category.parentCategoryId) ? category.parentCategoryId : null;
+      const siblings = byParent.get(parentId) ?? [];
+      siblings.push(category);
+      byParent.set(parentId, siblings);
+    }
+    for (const siblings of byParent.values()) siblings.sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0) || a.name.localeCompare(b.name));
+    const ordered: ProductCategoryDto[] = [];
+    const visit = (parentId: string | null) => (byParent.get(parentId) ?? []).forEach((category) => { ordered.push(category); visit(category.id); });
+    visit(null);
+    return ordered.length === matching.length ? ordered : matching;
+  }, [categories, activeFilter, parentFilter]);
 
   const columns: Column<ProductCategoryDto>[] = [
     {
@@ -197,9 +245,11 @@ export const CategoryManagementView: React.FC = () => {
       sortable: true,
       render: (c) => {
         const parentName = getParentCategoryName(c);
+        const depth = getCategoryDepth(c);
         return (
-          <div>
+          <div style={{ paddingLeft: `${depth * 12}px` }}>
             <div className="font-semibold text-slate-900 flex items-center gap-2">
+              {depth > 0 && <span className="text-slate-300" aria-hidden="true">↳</span>}
               <span>{c.name}</span>
               {parentName && (
                 <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium border border-slate-200">
@@ -327,8 +377,17 @@ export const CategoryManagementView: React.FC = () => {
       </StatsGrid>
 
       {/* Veri Tablosu */}
+      <div className="flex flex-wrap items-center gap-2">
+        <select aria-label="Kategori durumu filtresi" className="form-select text-xs" value={activeFilter} onChange={(event) => setActiveFilter(event.target.value as typeof activeFilter)}>
+          <option value="all">Tüm durumlar</option><option value="active">Aktif</option><option value="passive">Pasif</option>
+        </select>
+        <select aria-label="Üst kategori filtresi" className="form-select text-xs" value={parentFilter} onChange={(event) => setParentFilter(event.target.value)}>
+          <option value="all">Tüm kategoriler</option><option value="root">Ana kategoriler</option>
+          {categories.filter((category) => category.isActive !== false).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+        </select>
+      </div>
       <DataTable
-        data={categories}
+        data={filteredCategories}
         columns={columns}
         keyExtractor={(c) => c.id}
         loading={loading}
@@ -359,6 +418,17 @@ export const CategoryManagementView: React.FC = () => {
                 title="Düzenle"
               >
                 <Edit className="w-4 h-4" />
+              </button>
+            )}
+            {isGranted('Product.ProductCategories.Update') && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-icon"
+                onClick={() => handleToggleActive(c)}
+                title={c.isActive !== false ? 'Pasif yap' : 'Aktif yap'}
+                aria-label={c.isActive !== false ? `${c.name} kategorisini pasif yap` : `${c.name} kategorisini aktif yap`}
+              >
+                <Power className={`w-4 h-4 ${c.isActive !== false ? 'text-amber-600' : 'text-emerald-600'}`} />
               </button>
             )}
             {isGranted('Product.ProductCategories.Delete') && (

@@ -2,7 +2,7 @@ import apiClient from '../../apiClient';
 
 export interface ProductSettingsDto {
   /** Backend sözleşmesindeki asgari kâr marjı yüzdesi. */
-  minimumProfitMarginPercentage: number;
+  minimumMarginPercentage: number;
   defaultCurrency: string;
   /** Ürün ve kategori override'ları boş olduğunda kullanılan KDV. */
   defaultTaxRatePercentage: number;

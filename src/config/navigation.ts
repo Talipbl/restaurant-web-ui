@@ -223,6 +223,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
     icon: TrendingUp,
     path: '/reports',
     isComingSoon: true,
+    requiredPermission: 'Order.Orders.ViewDiscountMarginReport',
   },
   {
     id: 'settings',
@@ -457,6 +458,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     defaultTitle: 'Raporlar & Analizler',
     icon: TrendingUp,
     isComingSoon: true,
+    requiredPermission: 'Order.Orders.ViewDiscountMarginReport',
   },
   '/settings': {
     path: '/settings',

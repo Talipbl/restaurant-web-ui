@@ -40,6 +40,10 @@ export interface ProductDto {
   /** Ürün override değeri; boşsa kategori/ayar zinciri kullanılır. */
   taxRate?: number | null;
   effectiveTaxRate?: number;
+  /** Katalog liste projeksiyonu; backend sağladığında varyant-first satır bilgisinde kullanılır. */
+  variantCount?: number;
+  defaultVariantId?: string;
+  defaultVariantName?: string;
   organizationUnitIds?: string[];
 }
 
@@ -173,6 +177,16 @@ export const productService = {
 
   async updateProduct(id: string, input: UpdateProductDto): Promise<ProductDto> {
     return this.update(id, input);
+  },
+
+  async activate(id: string): Promise<ProductDto> {
+    const { data } = await apiClient.post<ProductDto>(`${ENDPOINT}/${id}/activate`);
+    return data;
+  },
+
+  async deactivate(id: string): Promise<ProductDto> {
+    const { data } = await apiClient.post<ProductDto>(`${ENDPOINT}/${id}/deactivate`);
+    return data;
   },
 
   async delete(id: string): Promise<void> {

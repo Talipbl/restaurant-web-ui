@@ -48,6 +48,11 @@ export interface ProductCostSnapshotDto {
   cost?: number;
   currency?: string;
   snapshotTime?: string;
+  recipeVersionId?: string;
+  recipeVersionName?: string;
+  sourceRecipeVersion?: string;
+  organizationUnitId?: string;
+  organizationUnitName?: string;
   [key: string]: unknown;
 }
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Utensils, Plus, Edit, Trash2, Building2, CheckCircle2, PackageCheck, Layers } from 'lucide-react';
+import { Utensils, Plus, Edit, Trash2, CheckCircle2, PackageCheck, Layers, Power } from 'lucide-react';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import {
@@ -12,8 +12,9 @@ import {
   type ProductOrganizationUnitDto,
   type OrganizationUnitLookupDto,
 } from '../../api/services';
+import { ProductStockMode } from '../../api/services/product/productService';
+import { productVariantService, type ProductVariantDto } from '../../api/services/product/productVariantService';
 import ProductFormDrawer from './components/ProductFormDrawer';
-import ProductBranchAvailabilityDrawer from './components/ProductBranchAvailabilityDrawer';
 import ProductVariantManagementDrawer from './components/ProductVariantManagementDrawer';
 import PageHeader from '../../components/common/PageHeader';
 import { StatsGrid, StatCard } from '../../components/common/StatsCard';
@@ -34,6 +35,9 @@ export const ProductManagementView: React.FC = () => {
   // Filters state
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategoryId, setSelectedCategoryId] = useState('');
+  const [activeFilter, setActiveFilter] = useState('');
+  const [menuFilter, setMenuFilter] = useState('');
+  const [variantSummaries, setVariantSummaries] = useState<Record<string, ProductVariantDto[]>>({});
 
   // Product Form Modal State (Create & Edit)
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
@@ -43,8 +47,6 @@ export const ProductManagementView: React.FC = () => {
   // Toast Notification State
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
-  // Branch Availability Modal
-  const [availabilityProduct, setAvailabilityProduct] = useState<ProductDto | null>(null);
   const [variantProduct, setVariantProduct] = useState<ProductDto | null>(null);
 
   const fetchData = async () => {
@@ -57,9 +59,12 @@ export const ProductManagementView: React.FC = () => {
       ]);
       setProducts(prodRes.items || []);
       setCategories(catRes || []);
+      const entries = await Promise.all((prodRes.items || []).map(async (item) => [item.id, await productVariantService.getList(item.id).catch(() => [])] as const));
+      setVariantSummaries(Object.fromEntries(entries));
     } catch (err: any) {
       setProducts([]);
       setCategories([]);
+      setVariantSummaries({});
       const parsed = parseApiError(err, 'Ürün listesi sunucudan alınamadı.');
       setError(parsed);
       setToast({
@@ -87,17 +92,16 @@ export const ProductManagementView: React.FC = () => {
     setIsFormModalOpen(true);
   };
 
-  const handleFormSuccess = (product: ProductDto, branchCount: number, mode: 'create' | 'edit') => {
+  const handleFormSuccess = (product: ProductDto, branchCount: number, mode: 'create' | 'edit', stockMode?: ProductStockMode) => {
     const actionText = mode === 'edit' ? 'güncellendi' : 'oluşturuldu';
     setToast({
-      message: `"${product.name}" (${product.code || 'PRD'}) ürünü ${branchCount} şubede satış bilgileriyle başarıyla ${actionText}.`,
+      message: stockMode === ProductStockMode.Composite
+        ? `"${product.name}" ${actionText}. Varsayılan varyant için bileşen yönetimine yönlendirildiniz.`
+        : `"${product.name}" (${product.code || 'PRD'}) ürünü ${branchCount} şubede satış bilgileriyle başarıyla ${actionText}.`,
       type: 'success',
     });
     fetchData();
-  };
-
-  const handleOpenAvailabilityModal = (p: ProductDto) => {
-    setAvailabilityProduct(p);
+    if (stockMode === ProductStockMode.Composite) setVariantProduct(product);
   };
 
   const handleDelete = async (p: ProductDto) => {
@@ -119,6 +123,18 @@ export const ProductManagementView: React.FC = () => {
     }
   };
 
+  const handleToggleActive = async (product: ProductDto) => {
+    try {
+      const nextIsActive = !product.isActive;
+      await (nextIsActive ? productService.activate(product.id) : productService.deactivate(product.id));
+      setToast({ message: `"${product.name}" ürünü ${nextIsActive ? 'aktif' : 'pasif'} yapıldı.`, type: 'success' });
+      await fetchData();
+    } catch (err) {
+      const parsed = parseApiError(err, 'Ürün durumu güncellenemedi.');
+      setToast({ message: `${parsed.title}: ${parsed.message}`, type: 'error' });
+    }
+  };
+
   // Filtered Products list
   const filteredProducts = products.filter((p) => {
     const matchesSearch =
@@ -127,8 +143,10 @@ export const ProductManagementView: React.FC = () => {
       (p.code && p.code.toLowerCase().includes(searchQuery.toLowerCase()));
 
     const matchesCategory = !selectedCategoryId || p.categoryId === selectedCategoryId;
+    const matchesActive = !activeFilter || (activeFilter === 'active' ? p.isActive : !p.isActive);
+    const matchesMenu = !menuFilter || (menuFilter === 'visible' ? p.isAvailableInMenu !== false : p.isAvailableInMenu === false);
 
-    return matchesSearch && matchesCategory;
+    return matchesSearch && matchesCategory && matchesActive && matchesMenu;
   });
 
   const totalProducts = products.length;
@@ -169,27 +187,36 @@ export const ProductManagementView: React.FC = () => {
       title: 'Stok / KDV',
       render: (p) => (
         <div className="text-xs text-slate-600">
-          <div>{p.stockMode == null ? '—' : ['Reçete', 'Doğrudan', 'Stok yok', 'Bileşen'][p.stockMode]}</div>
-          <div className="text-sky-700 font-medium">KDV %{p.effectiveTaxRate ?? '—'}</div>
+          <div>{['Reçete', 'Doğrudan', 'Stok yok', 'Bileşen'][variantSummaries[p.id]?.find((variant) => variant.isDefault)?.stockMode ?? p.stockMode ?? -1] ?? '—'}</div>
+          <div className="text-sky-700 font-medium">Efektif KDV %{p.effectiveTaxRate ?? '—'}</div>
         </div>
       ),
+    },
+    {
+      key: 'variants',
+      title: 'Varyant / Fiyat kapsamı',
+      render: (p) => {
+        const variants = variantSummaries[p.id] ?? [];
+        const defaultVariant = variants.find((variant) => variant.isDefault) ?? variants[0];
+        const count = variants.length || p.variantCount || 0;
+        return <button type="button" onClick={() => setVariantProduct(p)} className="text-left text-xs hover:text-emerald-700"><strong>{count === 1 ? (defaultVariant?.name || p.defaultVariantName || p.name) : `${count} varyant`}</strong><span className="block text-slate-500">{defaultVariant ? `${defaultVariant.price.toFixed(2)} ${defaultVariant.currency} · şube/kanal fiyatları` : 'Varyantlar yükleniyor…'}</span></button>;
+      },
     },
     {
       key: 'cost',
       title: l('IngredientCost', 'Maliyet & Kâr', 'Recipe'),
       render: (p) => {
-        const cost = p.cost ?? 0;
+        if (p.cost == null) return <span className="text-xs text-slate-400 font-medium">Maliyet: —</span>;
+        const cost = p.cost;
         const profit = (p.price ?? 0) - cost;
-        return typeof cost === 'number' && cost > 0 ? (
+        return (
           <span className="text-xs text-slate-600">
             Maliyet: {cost.toFixed(2)} TL (Marj: {p.profitMargin == null ? '—' : `%${p.profitMargin.toFixed(1)}`} · Kâr:{' '}
             <strong className={profit > 0 ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold'}>
               {profit.toFixed(2)} TL
             </strong>
-            )
+            ){p.profitMargin != null && p.profitMargin < 30 && <span className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">Düşük marj</span>}
           </span>
-        ) : (
-          <span className="text-xs text-slate-400 font-medium">Reçetesiz</span>
         );
       },
     },
@@ -274,10 +301,14 @@ export const ProductManagementView: React.FC = () => {
             options: categories.map((c) => ({ label: c.name, value: c.id })),
             onChange: setSelectedCategoryId,
           },
+          { key: 'active', label: 'Durum', value: activeFilter, onChange: setActiveFilter, options: [{ value: 'active', label: 'Aktif' }, { value: 'passive', label: 'Pasif' }] },
+          { key: 'menu', label: 'Menü', value: menuFilter, onChange: setMenuFilter, options: [{ value: 'visible', label: 'Menüde' }, { value: 'hidden', label: 'Menü dışı' }] },
         ]}
         onResetFilters={() => {
           setSearchQuery('');
           setSelectedCategoryId('');
+          setActiveFilter('');
+          setMenuFilter('');
         }}
       />
 
@@ -305,22 +336,25 @@ export const ProductManagementView: React.FC = () => {
         }
         actions={(p) => (
           <div className="flex items-center gap-1">
-            <button
-              type="button"
-              className="btn btn-secondary btn-icon"
-              onClick={() => handleOpenAvailabilityModal(p)}
-              title="Şube Kullanılabilirliği"
-            >
-              <Building2 size={16} />
-            </button>
             {isGranted('Product.Products.Update') && (
               <button
                 type="button"
                 className="btn btn-secondary btn-icon"
                 onClick={() => setVariantProduct(p)}
-                title="Varyantlar, fiyatlar ve maliyet"
+                title="Varyantlar, şubeler, fiyatlar ve maliyet"
               >
                 <Layers size={16} />
+              </button>
+            )}
+            {isGranted('Product.Products.Update') && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-icon"
+                onClick={() => handleToggleActive(p)}
+                title={p.isActive ? 'Pasif yap' : 'Aktif yap'}
+                aria-label={p.isActive ? `${p.name} ürününü pasif yap` : `${p.name} ürününü aktif yap`}
+              >
+                <Power size={16} className={p.isActive ? 'text-amber-600' : 'text-emerald-600'} />
               </button>
             )}
             {isGranted('Product.Products.Update') && (
@@ -358,22 +392,6 @@ export const ProductManagementView: React.FC = () => {
         onErrorToast={(msg) => setToast({ message: msg, type: 'error' })}
       />
 
-      {/* Şube Satışa Açıklık Yönetimi Drawer'ı */}
-      <ProductBranchAvailabilityDrawer
-        isOpen={Boolean(availabilityProduct)}
-        onClose={() => setAvailabilityProduct(null)}
-        product={availabilityProduct}
-        onSuccess={(branchCount) => {
-          setToast({
-            message: `"${availabilityProduct?.name}" ürünü için şube satışa açıklık durumları (${branchCount} aktif şube) başarıyla güncellendi.`,
-            type: 'success',
-          });
-          fetchData();
-        }}
-        onErrorToast={(msg) => {
-          setToast({ message: msg, type: 'error' });
-        }}
-      />
       <ProductVariantManagementDrawer
         isOpen={Boolean(variantProduct)}
         product={variantProduct}

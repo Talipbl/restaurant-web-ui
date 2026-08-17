@@ -306,6 +306,30 @@ describe('CategoryFormDrawer Component', () => {
     });
   });
 
+  it.each([0, 100])('accepts the KDV boundary value %s and sends it in the create DTO', async (taxRate) => {
+    const mockCreated = { id: `cat-${taxRate}`, name: 'Kategori', code: `CAT-${taxRate}`, isActive: true, displayOrder: 0, taxRate };
+    (categoryService.createCategory as any).mockResolvedValueOnce(mockCreated);
+
+    render(<CategoryFormDrawer isOpen onClose={handleClose} mode="create" onSuccess={handleSuccess} />);
+    fireEvent.change(screen.getByLabelText(/Kategori Adı/i), { target: { value: 'Kategori' } });
+    fireEvent.change(screen.getByLabelText(/Kategori Kodu/i), { target: { value: `CAT-${taxRate}` } });
+    fireEvent.change(screen.getByLabelText('KDV Oranı (%)'), { target: { value: String(taxRate) } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kategoriyi Kaydet' }));
+
+    await waitFor(() => expect(categoryService.createCategory).toHaveBeenCalledWith(expect.objectContaining({ taxRate })));
+  });
+
+  it('does not submit a KDV value outside the allowed range', async () => {
+    render(<CategoryFormDrawer isOpen onClose={handleClose} mode="create" onSuccess={handleSuccess} />);
+    fireEvent.change(screen.getByLabelText(/Kategori Adı/i), { target: { value: 'Kategori' } });
+    fireEvent.change(screen.getByLabelText(/Kategori Kodu/i), { target: { value: 'CAT-INVALID' } });
+    fireEvent.change(screen.getByLabelText('KDV Oranı (%)'), { target: { value: '101' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kategoriyi Kaydet' }));
+
+    expect(await screen.findByText('KDV oranı 0 ile 100 arasında olmalıdır.')).toBeInTheDocument();
+    expect(categoryService.createCategory).not.toHaveBeenCalled();
+  });
+
   it('submits edit form successfully and triggers updateCategory API', async () => {
     const mockCat = {
       id: 'cat-1',

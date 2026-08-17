@@ -1,18 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Settings, Save, Loader2, Package, Utensils, CheckCircle2 } from 'lucide-react';
-import { useLocalization } from '../../context/AbpContext';
 import { settingsService, type ProductSettingsDto, type InventorySettingsDto } from '../../api/services';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 
 export const SettingsView: React.FC = () => {
-  const { l } = useLocalization();
   const [activeTab, setActiveTab] = useState<'product' | 'inventory'>('product');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isProductSaveConfirmationOpen, setIsProductSaveConfirmationOpen] = useState(false);
 
   const [productSettings, setProductSettings] = useState<ProductSettingsDto>({
     defaultCurrency: 'TRY',
-    minimumProfitMarginPercentage: 30,
+    minimumMarginPercentage: 30,
     defaultTaxRatePercentage: 10,
   });
 
@@ -22,39 +23,75 @@ export const SettingsView: React.FC = () => {
     lowStockAlertEmailEnabled: true,
     allowNegativeStock: false,
   });
+  const initialProductSettings = useRef<ProductSettingsDto>(productSettings);
 
   useEffect(() => {
     setLoading(true);
     Promise.all([
-      settingsService.getProductSettings().catch(() => productSettings),
+      settingsService.getProductSettings().catch(() => null),
       settingsService.getInventorySettings().catch(() => inventorySettings),
     ])
       .then(([prodRes, invRes]) => {
-        if (prodRes) setProductSettings(prodRes);
+        if (prodRes) {
+          setProductSettings(prodRes);
+          initialProductSettings.current = prodRes;
+        } else {
+          setErrorMessage('Ürün ayarları yüklenemedi. Varsayılan değerler gösteriliyor.');
+        }
         if (invRes) setInventorySettings(invRes);
       })
       .finally(() => setLoading(false));
   }, []);
 
+  const productChanges = useMemo(() => [
+    ['Para birimi', initialProductSettings.current.defaultCurrency, productSettings.defaultCurrency],
+    ['Minimum marj', `%${initialProductSettings.current.minimumMarginPercentage}`, `%${productSettings.minimumMarginPercentage}`],
+    ['Varsayılan KDV', `%${initialProductSettings.current.defaultTaxRatePercentage}`, `%${productSettings.defaultTaxRatePercentage}`],
+  ].filter(([, before, after]) => before !== after), [productSettings]);
+
+  const validateProductSettings = () => {
+    if (!/^[A-Z]{3}$/.test(productSettings.defaultCurrency)) return 'Para birimi üç harfli ISO kodu olmalıdır.';
+    if (!Number.isFinite(productSettings.minimumMarginPercentage) || productSettings.minimumMarginPercentage < 0) return 'Minimum marj sıfır veya daha büyük olmalıdır.';
+    if (!Number.isFinite(productSettings.defaultTaxRatePercentage) || productSettings.defaultTaxRatePercentage < 0 || productSettings.defaultTaxRatePercentage > 100) return 'Varsayılan KDV oranı %0 ile %100 arasında olmalıdır.';
+    return null;
+  };
+
+  const saveProductSettings = async () => {
+    setSaving(true);
+    setErrorMessage(null);
+    try {
+      const res = await settingsService.updateProductSettings(productSettings);
+      const nextSettings = res || productSettings;
+      setProductSettings(nextSettings);
+      initialProductSettings.current = nextSettings;
+      setSuccessMessage('Ürün ayarları başarıyla güncellendi.');
+      setIsProductSaveConfirmationOpen(false);
+      setTimeout(() => setSuccessMessage(null), 3000);
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Ürün ayarları kaydedilemedi.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (activeTab === 'product' && !window.confirm(`Ürün ayarları güncellenecek:\n• Para birimi: ${productSettings.defaultCurrency}\n• Minimum marj: %${productSettings.minimumProfitMarginPercentage}\n• Varsayılan KDV: %${productSettings.defaultTaxRatePercentage}\n\nBu değişiklik geçmiş siparişlerin donmuş vergi tutarlarını etkilemez.`)) {
+    setSuccessMessage(null);
+    setErrorMessage(null);
+    if (activeTab === 'product') {
+      const validationMessage = validateProductSettings();
+      if (validationMessage) { setErrorMessage(validationMessage); return; }
+      setIsProductSaveConfirmationOpen(true);
       return;
     }
     setSaving(true);
-    setSuccessMessage(null);
     try {
-      if (activeTab === 'product') {
-        const res = await settingsService.updateProductSettings(productSettings);
-        setProductSettings(res || productSettings);
-      } else {
-        const res = await settingsService.updateInventorySettings(inventorySettings);
-        setInventorySettings(res || inventorySettings);
-      }
+      const res = await settingsService.updateInventorySettings(inventorySettings);
+      setInventorySettings(res || inventorySettings);
       setSuccessMessage('Ayarlar başarıyla güncellendi.');
       setTimeout(() => setSuccessMessage(null), 3000);
     } catch (err: any) {
-      alert(err?.message || 'Ayarlar kaydedilemedi.');
+      setErrorMessage(err?.message || 'Ayarlar kaydedilemedi.');
     } finally {
       setSaving(false);
     }
@@ -87,6 +124,7 @@ export const SettingsView: React.FC = () => {
           <span>{successMessage}</span>
         </div>
       )}
+      {errorMessage && <div role="alert" className="card" style={{ background: '#fef2f2', borderColor: '#fecaca', color: '#b91c1c', padding: '1rem', marginBottom: '1.5rem' }}>{errorMessage}</div>}
 
       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.5rem' }}>
         <button
@@ -111,20 +149,20 @@ export const SettingsView: React.FC = () => {
             <div>
               <h3 style={{ fontSize: '1.1rem', marginBottom: '1.25rem', color: '#0f172a' }}>Ürün ve Satış Yapılandırması</h3>
               <div className="form-group" style={{ marginBottom: '1.25rem' }}>
-                <label className="form-label">Varsayılan Para Birimi</label>
-                <select className="form-select" value={productSettings.defaultCurrency} onChange={(e) => setProductSettings({ ...productSettings, defaultCurrency: e.target.value })}>
+                <label htmlFor="default-currency" className="form-label">Varsayılan Para Birimi</label>
+                <select id="default-currency" className="form-select" value={productSettings.defaultCurrency} onChange={(e) => setProductSettings({ ...productSettings, defaultCurrency: e.target.value })}>
                   <option value="TRY">Türk Lirası (₺ - TRY)</option>
                   <option value="USD">Amerikan Doları ($ - USD)</option>
                   <option value="EUR">Euro (€ - EUR)</option>
                 </select>
               </div>
               <div className="form-group" style={{ marginBottom: '1.25rem' }}>
-                <label className="form-label">Minimum Kâr Marjı (%)</label>
-                <input type="number" min="0" max="1000" className="form-input" value={productSettings.minimumProfitMarginPercentage} onChange={(e) => setProductSettings({ ...productSettings, minimumProfitMarginPercentage: Number(e.target.value) })} />
+                <label htmlFor="minimum-margin" className="form-label">Minimum Kâr Marjı (%)</label>
+                <input id="minimum-margin" type="number" min="0" step="0.01" className="form-input" value={productSettings.minimumMarginPercentage} onChange={(e) => setProductSettings({ ...productSettings, minimumMarginPercentage: Number(e.target.value) })} />
               </div>
               <div className="form-group" style={{ marginBottom: '1.25rem' }}>
-                <label className="form-label">Varsayılan KDV Oranı (%)</label>
-                <input type="number" min="0" max="100" className="form-input" value={productSettings.defaultTaxRatePercentage} onChange={(e) => setProductSettings({ ...productSettings, defaultTaxRatePercentage: Number(e.target.value) })} />
+                <label htmlFor="default-tax-rate" className="form-label">Varsayılan KDV Oranı (%)</label>
+                <input id="default-tax-rate" type="number" min="0" max="100" className="form-input" value={productSettings.defaultTaxRatePercentage} onChange={(e) => setProductSettings({ ...productSettings, defaultTaxRatePercentage: Number(e.target.value) })} />
                 <p className="text-xs text-slate-500 mt-1">Ürün override → kategori → bu varsayılan sırası kullanılır. Değişiklik geçmiş siparişlerin donmuş KDV tutarlarını değiştirmez.</p>
               </div>
             </div>
@@ -147,6 +185,16 @@ export const SettingsView: React.FC = () => {
           </div>
         </form>
       </div>
+      <ConfirmDialog
+        isOpen={isProductSaveConfirmationOpen}
+        onClose={() => setIsProductSaveConfirmationOpen(false)}
+        onConfirm={saveProductSettings}
+        loading={saving}
+        variant="warning"
+        title="Ürün ayarlarını kaydet"
+        confirmText="Kaydet"
+        message={<div className="space-y-3 text-sm text-slate-600"><p>Değişiklikler ürün ve kategori override'ı olmayan kayıtlarda kullanılır. Geçmiş siparişlerin donmuş vergi tutarları değişmez.</p><div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-1">{productChanges.length ? productChanges.map(([label, before, after]) => <p key={label}><strong>{label}:</strong> {before} → {after}</p>) : <p>Değerlerde değişiklik yok.</p>}</div><p>Efektif KDV sırası: ürün override → kategori → varsayılan ürün ayarı.</p></div>}
+      />
     </div>
   );
 };
