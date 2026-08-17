@@ -79,7 +79,10 @@ const mockTables = [
 
 const mockProducts = [
   {
-    id: 'prod-1',
+    id: 'variant-1',
+    productId: 'prod-1',
+    code: 'BURGER',
+    stockMode: 0,
     name: 'Burger Menü',
     price: 180,
     currency: 'TRY',
@@ -89,7 +92,10 @@ const mockProducts = [
     isAvailableInMenu: true,
   },
   {
-    id: 'prod-2',
+    id: 'variant-2',
+    productId: 'prod-2',
+    code: 'COLA',
+    stockMode: 1,
     name: 'Kola 330ml',
     price: 45,
     currency: 'TRY',
@@ -114,8 +120,7 @@ const mockSampleOrder: OrderDto = {
   lines: [
     {
       id: 1,
-      productId: 'prod-1',
-      productName: 'Burger Menü',
+      productVariantId: 'variant-1',
       quantity: 1,
       unitPrice: 180,
       lineTotal: 180,
@@ -123,8 +128,7 @@ const mockSampleOrder: OrderDto = {
     },
     {
       id: 2,
-      productId: 'prod-1',
-      productName: 'Burger Menü',
+      productVariantId: 'variant-1',
       quantity: 1,
       unitPrice: 180,
       lineTotal: 180,
@@ -133,28 +137,23 @@ const mockSampleOrder: OrderDto = {
     },
     {
       id: 3,
-      productId: 'prod-2',
-      productName: 'Kola 330ml',
+      productVariantId: 'variant-2',
       quantity: 1,
       unitPrice: 45,
       lineTotal: 45,
       status: OrderLineStatus.Ready,
-      preparedAt: '2026-08-15T12:08:00Z',
     },
     {
       id: 4,
-      productId: 'prod-2',
-      productName: 'Kola 330ml',
+      productVariantId: 'variant-2',
       quantity: 1,
       unitPrice: 45,
       lineTotal: 45,
       status: OrderLineStatus.Delivered,
-      deliveredAt: '2026-08-15T12:10:00Z',
     },
     {
       id: 5,
-      productId: 'prod-2',
-      productName: 'Kola 330ml',
+      productVariantId: 'variant-2',
       quantity: 1,
       unitPrice: 45,
       lineTotal: 0,
@@ -162,13 +161,12 @@ const mockSampleOrder: OrderDto = {
     },
     {
       id: 6,
-      productId: 'prod-1',
-      productName: 'Burger Menü',
+      productVariantId: 'variant-1',
       quantity: 1,
       unitPrice: 180,
       lineTotal: 0,
       status: OrderLineStatus.Waste,
-      wasteReason: 'Döküldü',
+      wasteReason: WasteReason.Dropped,
     },
   ],
   payments: [
@@ -268,8 +266,7 @@ describe('OrderDetailView Component', () => {
         ...mockSampleOrder.lines,
         {
           id: 10,
-          productId: 'prod-2',
-          productName: 'Kola 330ml',
+          productVariantId: 'variant-2',
           quantity: 2,
           unitPrice: 45,
           lineTotal: 90,
@@ -290,9 +287,9 @@ describe('OrderDetailView Component', () => {
 
     // Modal appears, select Kola 330ml
     await waitFor(() => {
-      expect(screen.getByTestId('product-option-prod-2')).toBeInTheDocument();
+      expect(screen.getByTestId('product-option-variant-2')).toBeInTheDocument();
     });
-    fireEvent.click(screen.getByTestId('product-option-prod-2'));
+    fireEvent.click(screen.getByTestId('product-option-variant-2'));
 
     // Click Ekle button
     const submitBtn = screen.getByTestId('submit-add-line-btn');
@@ -300,9 +297,9 @@ describe('OrderDetailView Component', () => {
 
     await waitFor(() => {
       expect(orderService.addLine).toHaveBeenCalledWith('ord-101', {
-        productId: 'prod-2',
+        productVariantId: 'variant-2',
         quantity: 1,
-        unitPrice: 45,
+        selectedModifierOptionIds: [],
       });
     });
   });
@@ -389,8 +386,7 @@ describe('OrderDetailView Component', () => {
       lines: [
         {
           id: 1,
-          productId: 'prod-1',
-          productName: 'Burger Menü',
+          productVariantId: 'variant-1',
           quantity: 1,
           unitPrice: 180,
           lineTotal: 180,

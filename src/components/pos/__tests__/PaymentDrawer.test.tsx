@@ -45,8 +45,7 @@ const mockOrderUnpaid: OrderDto = {
   lines: [
     {
       id: 1,
-      productId: 'prod-1',
-      productName: 'Burger Menü',
+      productVariantId: 'variant-1',
       quantity: 2,
       unitPrice: 180,
       lineTotal: 360,
@@ -79,8 +78,7 @@ const mockOrderPaidWithDeliveredLines: OrderDto = {
   lines: [
     {
       id: 2,
-      productId: 'prod-1',
-      productName: 'Burger Menü',
+      productVariantId: 'variant-1',
       quantity: 1,
       unitPrice: 180,
       lineTotal: 180,
@@ -113,8 +111,7 @@ const mockOrderPaidWithKitchenLines: OrderDto = {
   lines: [
     {
       id: 3,
-      productId: 'prod-1',
-      productName: 'Burger Menü',
+      productVariantId: 'variant-1',
       quantity: 1,
       unitPrice: 180,
       lineTotal: 180,

@@ -249,6 +249,15 @@ export const CategoryManagementView: React.FC = () => {
       ),
     },
     {
+      key: 'taxRate',
+      title: 'KDV',
+      render: (c) => (
+        <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-sky-50 text-sky-700 border border-sky-100">
+          {c.taxRate == null ? 'Varsayılan' : `%${c.taxRate}`}
+        </span>
+      ),
+    },
+    {
       key: 'isActive',
       title: 'Durum',
       render: (c) => (

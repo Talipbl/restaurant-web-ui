@@ -1,10 +1,19 @@
 import apiClient from '../../apiClient';
 import type { PagedResultDto } from '../shared/pagedResultDto';
+import { ProductStockMode } from '../../models/commerce';
 
-export enum ProductStockMode {
-  Recipe = 0,
-  DirectStockLink = 1,
-  None = 2,
+export { ProductStockMode } from '../../models/commerce';
+
+/**
+ * Satılabilir birim lookup'ı. `id`, Product değil ProductVariant kimliğidir.
+ */
+export interface ProductLookupDto {
+  id: string;
+  productId: string;
+  name: string;
+  code: string;
+  price: number;
+  stockMode: ProductStockMode;
 }
 
 export interface ProductDto {
@@ -24,10 +33,13 @@ export interface ProductDto {
   imageUrl?: string;
   isAvailableInMenu?: boolean;
   displayOrder?: number;
-  stockMode?: number;
+  stockMode?: ProductStockMode;
   stockIngredientDefinitionId?: string | null;
   stockQuantity?: number | null;
   stockUnitCode?: string | null;
+  /** Ürün override değeri; boşsa kategori/ayar zinciri kullanılır. */
+  taxRate?: number | null;
+  effectiveTaxRate?: number;
   organizationUnitIds?: string[];
 }
 
@@ -43,10 +55,11 @@ export interface CreateProductDto {
   imageUrl?: string | null;
   isAvailableInMenu?: boolean;
   displayOrder?: number;
-  stockMode: number;
+  stockMode: ProductStockMode;
   stockIngredientDefinitionId?: string | null;
   stockQuantity?: number | null;
   stockUnitCode?: string | null;
+  taxRate?: number | null;
   organizationUnitIds?: string[];
 }
 
@@ -61,10 +74,11 @@ export interface UpdateProductDto {
   imageUrl?: string | null;
   isAvailableInMenu?: boolean;
   displayOrder?: number;
-  stockMode?: number;
+  stockMode?: ProductStockMode;
   stockIngredientDefinitionId?: string | null;
   stockQuantity?: number | null;
   stockUnitCode?: string | null;
+  taxRate?: number | null;
 }
 
 export interface GetProductListInput {
@@ -81,6 +95,11 @@ export interface GetProductListInput {
 const ENDPOINT = '/products';
 
 export const productService = {
+  async getLookup(): Promise<ProductLookupDto[]> {
+    const { data } = await apiClient.get<ProductLookupDto[]>(`${ENDPOINT}/lookup`);
+    return data;
+  },
+
   async getList(input?: GetProductListInput): Promise<PagedResultDto<ProductDto>> {
     const params: Record<string, any> = {
       filter: input?.filter,
@@ -107,7 +126,7 @@ export const productService = {
     return this.getList(input);
   },
 
-  async getAvailableProducts(organizationUnitId: string, input?: GetProductListInput): Promise<PagedResultDto<ProductDto>> {
+  async getAvailableProducts(organizationUnitId: string, input?: GetProductListInput): Promise<PagedResultDto<ProductLookupDto>> {
     const params: Record<string, any> = {
       filter: input?.filter,
       categoryId: input?.categoryId,
@@ -125,7 +144,7 @@ export const productService = {
       params.categoryId = input.categoryIds[0];
     }
 
-    const { data } = await apiClient.get<PagedResultDto<ProductDto>>(`${ENDPOINT}/available/${organizationUnitId}`, { params });
+    const { data } = await apiClient.get<PagedResultDto<ProductLookupDto>>(`${ENDPOINT}/available/${organizationUnitId}`, { params });
     return data;
   },
 

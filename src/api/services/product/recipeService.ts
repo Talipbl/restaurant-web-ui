@@ -25,7 +25,7 @@ export interface RecipeSubRecipeDto {
 
 export interface RecipeDto {
   id: string;
-  outputProductId?: string | null;
+  outputProductVariantId?: string | null;
   outputProductName?: string | null;
   name: string;
   description?: string;
@@ -47,7 +47,7 @@ export interface RecipeDto {
 
 export interface GetRecipeListDto {
   filter?: string;
-  productId?: string;
+  productVariantId?: string;
   isActive?: boolean;
   organizationUnitId?: string;
   sorting?: string;
@@ -72,7 +72,7 @@ export interface CreateRecipeSubRecipeDto {
 }
 
 export interface CreateRecipeDto {
-  outputProductId?: string | null;
+  outputProductVariantId?: string | null;
   outputIngredientDefinitionId?: string | null;
   name?: string | null;
   description?: string;
@@ -117,7 +117,7 @@ export interface RecipeSubRecipeCostDto {
 export interface RecipeCostDto {
   recipeId: string;
   recipeName: string;
-  outputProductId?: string | null;
+  outputProductVariantId?: string | null;
   outputProductName?: string | null;
   outputIngredientDefinitionId?: string | null;
   outputIngredientDefinitionName?: string | null;
@@ -204,11 +204,12 @@ export interface RecipeVersionCompareDto {
 
 const ENDPOINT = '/recipes';
 const LOCAL_STORAGE_KEY = '__recipes_db_mock';
+const MOCK_FALLBACK_ENABLED = import.meta.env.DEV && import.meta.env.VITE_ENABLE_API_MOCK_FALLBACK === 'true';
 
 const INITIAL_MOCK_RECIPES: RecipeDto[] = [
   {
     id: '10000000-0000-0000-0000-000000000001',
-    outputProductId: 'prod-001',
+    outputProductVariantId: 'variant-001',
     outputProductName: 'Dana Antrikot Izgara',
     name: 'Dana Antrikot Izgara Reçetesi',
     description: 'Kömür ızgarasında pişirilen antrikot porsiyon reçetesi',
@@ -253,7 +254,7 @@ const INITIAL_MOCK_RECIPES: RecipeDto[] = [
   },
   {
     id: '10000000-0000-0000-0000-000000000002',
-    outputProductId: 'prod-002',
+    outputProductVariantId: 'variant-002',
     outputProductName: 'Kuzu İncik Konfit',
     name: 'Kuzu İncik Konfit Reçetesi',
     description: '8 saat düşük ısıda fırınlanmış kuzu incik',
@@ -287,7 +288,7 @@ const INITIAL_MOCK_RECIPES: RecipeDto[] = [
   },
   {
     id: '10000000-0000-0000-0000-000000000003',
-    outputProductId: 'prod-003',
+    outputProductVariantId: 'variant-003',
     outputProductName: 'Deniz Mahsülleri Risotto',
     name: 'Deniz Mahsülleri Risotto Reçetesi',
     description: 'Arborio pirinci, kalamar, jumbo karides ve parmesan',
@@ -321,7 +322,7 @@ const INITIAL_MOCK_RECIPES: RecipeDto[] = [
   },
   {
     id: '10000000-0000-0000-0000-000000000004',
-    outputProductId: 'prod-004',
+    outputProductVariantId: 'variant-004',
     outputProductName: 'Tiramisu Klasik',
     name: 'İtalyan Tiramisu Reçetesi',
     description: 'Mascarpone peyniri ve espresso ile taze hazırlanır',
@@ -355,7 +356,7 @@ const INITIAL_MOCK_RECIPES: RecipeDto[] = [
   },
   {
     id: '10000000-0000-0000-0000-000000000005',
-    outputProductId: 'prod-005',
+    outputProductVariantId: 'variant-005',
     outputProductName: 'Sezar Salata',
     name: 'Izgara Tavuklu Sezar Salata',
     description: 'Marul, parmesan talaşı, kruton ve özel sezar sosu',
@@ -389,7 +390,7 @@ const INITIAL_MOCK_RECIPES: RecipeDto[] = [
   },
   {
     id: '10000000-0000-0000-0000-000000000006',
-    outputProductId: 'prod-006',
+    outputProductVariantId: 'variant-006',
     outputProductName: 'Geleneksel Mercimek Çorbası',
     name: 'Süzme Kırmızı Mercimek Çorbası',
     description: 'Tereyağlı pul biber sosu ve limon dilimi eşliğinde',
@@ -444,7 +445,7 @@ export const recipeService = {
     try {
       const params: Record<string, any> = {
         filter: input?.filter,
-        productId: input?.productId,
+        productVariantId: input?.productVariantId,
         isActive: input?.isActive,
         organizationUnitId: input?.organizationUnitId,
         sorting: input?.sorting,
@@ -460,6 +461,7 @@ export const recipeService = {
         return { totalCount: (data as any).length, items: data };
       }
     } catch (error) {
+      if (!MOCK_FALLBACK_ENABLED) throw error;
       console.warn('GET /api/recipes API çağrısı başarısız, demo/fallback modunda çalışılıyor:', error);
     }
 
@@ -478,8 +480,8 @@ export const recipeService = {
     }
 
     // 2. Product ID Filter
-    if (input?.productId) {
-      all = all.filter((r) => r.outputProductId === input.productId);
+    if (input?.productVariantId) {
+      all = all.filter((r) => r.outputProductVariantId === input.productVariantId);
     }
 
     // 3. IsActive Filter
@@ -532,7 +534,8 @@ export const recipeService = {
     try {
       const { data } = await apiClient.get<RecipeDto>(`${ENDPOINT}/${id}`);
       return data;
-    } catch {
+    } catch (error) {
+      if (!MOCK_FALLBACK_ENABLED) throw error;
       const all = getStoredMockRecipes();
       const found = all.find((r) => r.id === id);
       if (found) return found;
@@ -544,12 +547,13 @@ export const recipeService = {
     try {
       const { data } = await apiClient.post<RecipeDto>(ENDPOINT, input);
       return data;
-    } catch {
+    } catch (error) {
+      if (!MOCK_FALLBACK_ENABLED) throw error;
       const all = getStoredMockRecipes();
       const newId = `rec-${Date.now()}`;
       const newRecipe: RecipeDto = {
         id: newId,
-        outputProductId: input.outputProductId || null,
+        outputProductVariantId: input.outputProductVariantId || null,
         outputIngredientDefinitionId: input.outputIngredientDefinitionId || null,
         name: input.name || 'Yeni Reçete',
         description: input.description,
@@ -585,7 +589,8 @@ export const recipeService = {
     try {
       const { data } = await apiClient.put<RecipeDto>(`${ENDPOINT}/${id}`, input);
       return data;
-    } catch {
+    } catch (error) {
+      if (!MOCK_FALLBACK_ENABLED) throw error;
       const all = getStoredMockRecipes();
       const idx = all.findIndex((r) => r.id === id);
       if (idx !== -1) {
@@ -623,7 +628,8 @@ export const recipeService = {
     try {
       const { data } = await apiClient.post<RecipeDto>(`${ENDPOINT}/${id}/activate`);
       return data;
-    } catch {
+    } catch (error) {
+      if (!MOCK_FALLBACK_ENABLED) throw error;
       const all = getStoredMockRecipes();
       const idx = all.findIndex((r) => r.id === id);
       if (idx !== -1) {
@@ -639,7 +645,8 @@ export const recipeService = {
     try {
       const { data } = await apiClient.post<RecipeDto>(`${ENDPOINT}/${id}/deactivate`);
       return data;
-    } catch {
+    } catch (error) {
+      if (!MOCK_FALLBACK_ENABLED) throw error;
       const all = getStoredMockRecipes();
       const idx = all.findIndex((r) => r.id === id);
       if (idx !== -1) {
@@ -655,7 +662,8 @@ export const recipeService = {
     try {
       const { data } = await apiClient.get<RecipeCostDto>(`${ENDPOINT}/${id}/cost`);
       return data;
-    } catch {
+    } catch (error) {
+      if (!MOCK_FALLBACK_ENABLED) throw error;
       const all = getStoredMockRecipes();
       const rec = all.find((r) => r.id === id);
       if (!rec) throw new Error('Reçete bulunamadı.');
@@ -696,7 +704,7 @@ export const recipeService = {
       return {
         recipeId: rec.id,
         recipeName: rec.name,
-        outputProductId: rec.outputProductId,
+        outputProductVariantId: rec.outputProductVariantId,
         outputProductName: rec.outputProductName,
         outputIngredientDefinitionId: rec.outputIngredientDefinitionId,
         outputIngredientDefinitionName: rec.outputIngredientDefinitionName,
@@ -715,7 +723,8 @@ export const recipeService = {
     try {
       const { data } = await apiClient.get<RecipeVersionSummaryDto[]>(`${ENDPOINT}/${id}/versions`);
       return data;
-    } catch {
+    } catch (error) {
+      if (!MOCK_FALLBACK_ENABLED) throw error;
       const all = getStoredMockRecipes();
       const rec = all.find((r) => r.id === id);
       if (!rec) return [];
@@ -761,7 +770,8 @@ export const recipeService = {
     try {
       const { data } = await apiClient.post<RecipeVersionCompareDto>(`${ENDPOINT}/${id}/versions/compare`, input);
       return data;
-    } catch {
+    } catch (error) {
+      if (!MOCK_FALLBACK_ENABLED) throw error;
       const all = getStoredMockRecipes();
       const rec = all.find((r) => r.id === id);
       const fromVer = input.fromVersionNumber || 1;
@@ -818,7 +828,8 @@ export const recipeService = {
     try {
       const { data } = await apiClient.put<RecipeDto>(`${ENDPOINT}/${id}/organization-units`, organizationUnitIds);
       return data;
-    } catch {
+    } catch (error) {
+      if (!MOCK_FALLBACK_ENABLED) throw error;
       const all = getStoredMockRecipes();
       const idx = all.findIndex((r) => r.id === id);
       if (idx !== -1) {
@@ -834,11 +845,12 @@ export const recipeService = {
     try {
       await apiClient.post(`${ENDPOINT}/${id}/update-product-cost`);
     } catch (error) {
+      if (!MOCK_FALLBACK_ENABLED) throw error;
       console.warn('POST /api/recipes/{id}/update-product-cost API çağrısı başarısız, mock modda güncelleniyor:', error);
       const all = getStoredMockRecipes();
       const rec = all.find((r) => r.id === id);
-      if (rec && rec.outputProductId) {
-        console.log(`Product ${rec.outputProductId} cost updated to ${rec.costPerPortion}`);
+      if (rec && rec.outputProductVariantId) {
+        console.log(`Product variant ${rec.outputProductVariantId} cost updated to ${rec.costPerPortion}`);
       }
     }
   },
@@ -846,7 +858,8 @@ export const recipeService = {
   async delete(id: string): Promise<void> {
     try {
       await apiClient.delete(`${ENDPOINT}/${id}`);
-    } catch {
+    } catch (error) {
+      if (!MOCK_FALLBACK_ENABLED) throw error;
       const all = getStoredMockRecipes();
       const filtered = all.filter((r) => r.id !== id);
       saveStoredMockRecipes(filtered);

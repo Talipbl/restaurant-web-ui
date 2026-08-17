@@ -1,10 +1,11 @@
 import apiClient from '../../apiClient';
 
 export interface ProductSettingsDto {
-  allowDecimalQuantity: boolean;
+  /** Backend sözleşmesindeki asgari kâr marjı yüzdesi. */
+  minimumProfitMarginPercentage: number;
   defaultCurrency: string;
-  enableAutomaticPricing: boolean;
-  defaultProfitMarginPercentage: number;
+  /** Ürün ve kategori override'ları boş olduğunda kullanılan KDV. */
+  defaultTaxRatePercentage: number;
 }
 
 export interface InventorySettingsDto {

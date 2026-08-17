@@ -1,7 +1,31 @@
-import { describe, it, expect } from 'vitest';
-import { getOrderPaidAmount, getOrderRemainingAmount, PaymentType } from '../orderService';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { getOrderPaidAmount, getOrderRemainingAmount, orderService, PaymentType } from '../orderService';
+import apiClient from '../../../apiClient';
+
+vi.mock('../../../apiClient', () => ({
+  default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
+}));
 
 describe('orderService & helpers', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('adds a variant line without sending a client-side price', async () => {
+    const input = {
+      productVariantId: 'variant-1',
+      quantity: 2,
+      selectedModifierOptionIds: ['option-1'],
+    };
+    vi.mocked(apiClient.post).mockResolvedValueOnce({ data: { id: 'order-1' } });
+
+    await orderService.addLine('order-1', input);
+
+    expect(apiClient.post).toHaveBeenCalledWith('/order/orders/order-1/lines', input);
+    expect(apiClient.post).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ unitPrice: expect.anything() })
+    );
+  });
+
   it('calculates paid amount from payments array when paidAmount is missing', () => {
     const mockOrder: any = {
       id: 'order-1',

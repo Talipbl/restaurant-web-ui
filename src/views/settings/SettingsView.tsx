@@ -11,10 +11,9 @@ export const SettingsView: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const [productSettings, setProductSettings] = useState<ProductSettingsDto>({
-    allowDecimalQuantity: false,
     defaultCurrency: 'TRY',
-    enableAutomaticPricing: false,
-    defaultProfitMarginPercentage: 30,
+    minimumProfitMarginPercentage: 30,
+    defaultTaxRatePercentage: 10,
   });
 
   const [inventorySettings, setInventorySettings] = useState<InventorySettingsDto>({
@@ -39,6 +38,9 @@ export const SettingsView: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (activeTab === 'product' && !window.confirm(`Ürün ayarları güncellenecek:\n• Para birimi: ${productSettings.defaultCurrency}\n• Minimum marj: %${productSettings.minimumProfitMarginPercentage}\n• Varsayılan KDV: %${productSettings.defaultTaxRatePercentage}\n\nBu değişiklik geçmiş siparişlerin donmuş vergi tutarlarını etkilemez.`)) {
+      return;
+    }
     setSaving(true);
     setSuccessMessage(null);
     try {
@@ -117,8 +119,13 @@ export const SettingsView: React.FC = () => {
                 </select>
               </div>
               <div className="form-group" style={{ marginBottom: '1.25rem' }}>
-                <label className="form-label">Varsayılan Hedef Kâr Marjı (%)</label>
-                <input type="number" min="0" max="1000" className="form-input" value={productSettings.defaultProfitMarginPercentage} onChange={(e) => setProductSettings({ ...productSettings, defaultProfitMarginPercentage: Number(e.target.value) })} />
+                <label className="form-label">Minimum Kâr Marjı (%)</label>
+                <input type="number" min="0" max="1000" className="form-input" value={productSettings.minimumProfitMarginPercentage} onChange={(e) => setProductSettings({ ...productSettings, minimumProfitMarginPercentage: Number(e.target.value) })} />
+              </div>
+              <div className="form-group" style={{ marginBottom: '1.25rem' }}>
+                <label className="form-label">Varsayılan KDV Oranı (%)</label>
+                <input type="number" min="0" max="100" className="form-input" value={productSettings.defaultTaxRatePercentage} onChange={(e) => setProductSettings({ ...productSettings, defaultTaxRatePercentage: Number(e.target.value) })} />
+                <p className="text-xs text-slate-500 mt-1">Ürün override → kategori → bu varsayılan sırası kullanılır. Değişiklik geçmiş siparişlerin donmuş KDV tutarlarını değiştirmez.</p>
               </div>
             </div>
           )}

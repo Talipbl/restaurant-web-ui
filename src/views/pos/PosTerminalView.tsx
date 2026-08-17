@@ -40,10 +40,11 @@ import {
   ServiceType,
   PaymentType,
   WasteReason,
+  SalesChannel,
   getOrderPaidAmount,
   getOrderRemainingAmount,
   type CategoryDto,
-  type ProductDto,
+  type ProductLookupDto,
   type TableDto,
   type OrderDto,
   type OrderLineDto,
@@ -51,7 +52,7 @@ import {
 
 export interface OrderItem {
   id?: number; // Backend order line id
-  productId: string;
+  productVariantId: string;
   name: string;
   unitPrice: number;
   quantity: number;
@@ -95,7 +96,7 @@ export const PosTerminalView: React.FC = () => {
 
   // Data States
   const [categories, setCategories] = useState<CategoryDto[]>([]);
-  const [products, setProducts] = useState<ProductDto[]>([]);
+  const [products, setProducts] = useState<ProductLookupDto[]>([]);
   const [tables, setTables] = useState<TableDto[]>([]);
   const [activeOrders, setActiveOrders] = useState<ActiveOrder[]>([
     {
@@ -147,7 +148,7 @@ export const PosTerminalView: React.FC = () => {
   const [compReasonNote, setCompReasonNote] = useState('');
 
   const [wasteModalItem, setWasteModalItem] = useState<OrderItem | null>(null);
-  const [wasteReason, setWasteReason] = useState<WasteReason>(WasteReason.IncorrectPreparation);
+  const [wasteReason, setWasteReason] = useState<WasteReason>(WasteReason.CookingError);
   const [wasteNote, setWasteNote] = useState('');
 
   const [voidModalItem, setVoidModalItem] = useState<OrderItem | null>(null);
@@ -192,15 +193,17 @@ export const PosTerminalView: React.FC = () => {
     setIsLoading(true);
     try {
       const [catsRes, prodsRes, tblsRes, ordsRes] = await Promise.all([
-        categoryService.getList({ maxResultCount: 100 }).catch(() => ({ items: [] })),
-        productService.getAvailableProducts(currentOuId, { maxResultCount: 500, isActive: true }).catch(async () => {
-          return productService.getList({ maxResultCount: 500, isActive: true }).catch(() => ({ items: [] }));
-        }),
+        categoryService.getList().catch(() => []),
+        productService.getAvailableProducts(currentOuId, {
+          maxResultCount: 500,
+          isActive: true,
+          categoryId: selectedCategoryId || undefined,
+        }).catch(() => ({ items: [], totalCount: 0 })),
         tableService.getList().catch(() => []),
         orderService.getList({ status: OrderStatus.Open, maxResultCount: 50 }).catch(() => ({ items: [], totalCount: 0 })),
       ]);
 
-      if (catsRes && Array.isArray(catsRes.items)) setCategories(catsRes.items);
+      if (Array.isArray(catsRes)) setCategories(catsRes);
       if (prodsRes && Array.isArray(prodsRes.items)) setProducts(prodsRes.items);
       if (tblsRes && Array.isArray(tblsRes)) setTables(tblsRes);
 
@@ -209,14 +212,14 @@ export const PosTerminalView: React.FC = () => {
         const rawLines = o.lines || (o as any).OrderLines || [];
         const items: OrderItem[] = rawLines.map((l: OrderLineDto) => ({
           id: l.id,
-          productId: l.productId,
-          name: l.productName || 'Ürün',
+          productVariantId: l.productVariantId,
+          name: prodsRes.items.find((product) => product.id === l.productVariantId)?.name || 'Ürün',
           unitPrice: l.unitPrice,
           quantity: l.quantity,
           totalPrice: l.lineTotal || l.unitPrice * l.quantity,
           lineTotal: l.lineTotal || l.unitPrice * l.quantity,
           status: l.status,
-          notes: l.wasteReason,
+          notes: l.wasteReason != null ? String(l.wasteReason) : undefined,
         }));
 
         const paid = getOrderPaidAmount(o);
@@ -275,7 +278,7 @@ export const PosTerminalView: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [currentOuId, l, selectedOrderId]);
+  }, [currentOuId, l, selectedCategoryId, selectedOrderId]);
 
   useEffect(() => {
     if (isBranchSelected) {
@@ -388,7 +391,7 @@ export const PosTerminalView: React.FC = () => {
   };
 
   // ── 3. ÜRÜN EKLEME (EN FAZLA 3 ETKİLEŞİM) ──
-  const handleAddProductToCart = async (product: ProductDto) => {
+  const handleAddProductToCart = async (product: ProductLookupDto) => {
     if (!currentOrder || addingProductIds.has(product.id)) return;
 
     // Prevent duplicate rapid taps
@@ -401,7 +404,7 @@ export const PosTerminalView: React.FC = () => {
           prev.map((o) => {
             if (o.id !== currentOrder.id) return o;
             const existingIdx = o.items.findIndex(
-              (i) => i.productId === product.id && i.status === OrderLineStatus.New
+              (i) => i.productVariantId === product.id && i.status === OrderLineStatus.New
             );
             let updatedItems: OrderItem[];
             if (existingIdx > -1) {
@@ -416,7 +419,7 @@ export const PosTerminalView: React.FC = () => {
               };
             } else {
               const newItem: OrderItem = {
-                productId: product.id,
+                productVariantId: product.id,
                 name: product.name,
                 unitPrice: product.price,
                 quantity: 1,
@@ -438,16 +441,16 @@ export const PosTerminalView: React.FC = () => {
       } else {
         // Backend Open Order: Call POST /api/order/orders/{id}/lines
         const updated = await orderService.addLine(currentOrder.id, {
-          productId: product.id,
+          productVariantId: product.id,
           quantity: 1,
-          unitPrice: product.price,
+          selectedModifierOptionIds: [],
         });
 
         const rawLines = updated.lines || (updated as any).OrderLines || [];
         const items: OrderItem[] = rawLines.map((l: OrderLineDto) => ({
           id: l.id,
-          productId: l.productId,
-          name: l.productName || 'Ürün',
+          productVariantId: l.productVariantId,
+          name: products.find((product) => product.id === l.productVariantId)?.name || 'Ürün',
           unitPrice: l.unitPrice,
           quantity: l.quantity,
           lineTotal: l.lineTotal || l.unitPrice * l.quantity,
@@ -492,7 +495,7 @@ export const PosTerminalView: React.FC = () => {
         prev.map((o) => {
           if (o.id !== currentOrder.id) return o;
           const updatedItems = o.items.map((i) =>
-            i === item || (i.productId === item.productId && i.status === OrderLineStatus.New)
+            i === item || (i.productVariantId === item.productVariantId && i.status === OrderLineStatus.New)
               ? { ...i, quantity: newQty, lineTotal: i.unitPrice * newQty, totalPrice: i.unitPrice * newQty }
               : i
           );
@@ -644,14 +647,15 @@ export const PosTerminalView: React.FC = () => {
       const created = await orderService.create({
         serviceType: selectedServiceType,
         tableId: selectedServiceType === ServiceType.Table ? effectiveTableId : undefined,
+        salesChannel: SalesChannel.InStore,
       });
 
       // Add each item in draft
       for (const item of currentOrder.items) {
         await orderService.addLine(created.id, {
-          productId: item.productId,
+          productVariantId: item.productVariantId,
           quantity: item.quantity,
-          unitPrice: item.unitPrice,
+          selectedModifierOptionIds: [],
         });
       }
 
@@ -700,12 +704,11 @@ export const PosTerminalView: React.FC = () => {
 
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
-      const matchCat = !selectedCategoryId || p.categoryId === selectedCategoryId;
       const matchSearch =
         !searchTerm.trim() ||
         p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         (p.code && p.code.toLowerCase().includes(searchTerm.toLowerCase()));
-      return matchCat && matchSearch;
+      return matchSearch;
     });
   }, [products, selectedCategoryId, searchTerm]);
 
@@ -743,15 +746,23 @@ export const PosTerminalView: React.FC = () => {
       serviceType: currentOrder.serviceType,
       status: currentOrder.status,
       totalAmount: currentOrder.totalAmount,
+      totalTaxAmount: 0,
+      salesChannel: SalesChannel.InStore,
       paidAmount: currentOrder.paidAmount || 0,
       remainingAmount: currentOrder.remainingAmount || 0,
       lines: currentOrder.items.map((i) => ({
         id: i.id || 0,
-        productId: i.productId,
-        productName: i.name,
+        productVariantId: i.productVariantId,
         quantity: i.quantity,
         unitPrice: i.unitPrice,
         lineTotal: i.lineTotal || i.unitPrice * i.quantity,
+        modifierChargeAmount: 0,
+        selectedModifiers: [],
+        unitCost: null,
+        discountAmount: 0,
+        campaignId: null,
+        taxRate: 0,
+        taxAmount: 0,
         status: i.status,
       })),
       payments: [],
@@ -1465,11 +1476,6 @@ export const PosTerminalView: React.FC = () => {
                       >
                         {p.name}
                       </div>
-                      {p.categoryName && (
-                        <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '0.2rem' }}>
-                          {p.categoryName}
-                        </div>
-                      )}
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -1567,7 +1573,7 @@ export const PosTerminalView: React.FC = () => {
 
               {categories.map((c) => {
                 const isSelected = selectedCategoryId === c.id;
-                const count = products.filter((p) => p.categoryId === c.id).length;
+                const count = isSelected ? products.length : 0;
                 return (
                   <button
                     key={c.id}
@@ -1743,10 +1749,11 @@ export const PosTerminalView: React.FC = () => {
                   onChange={(e) => setWasteReason(Number(e.target.value) as WasteReason)}
                   style={{ minHeight: '38px', width: '100%', borderRadius: '8px' }}
                 >
-                  <option value={WasteReason.IncorrectPreparation}>Hatalı Hazırlama</option>
+                  <option value={WasteReason.Dropped}>Düşürüldü</option>
+                  <option value={WasteReason.WrongOrder}>Yanlış Sipariş</option>
                   <option value={WasteReason.CustomerReturn}>Müşteri İadesi</option>
-                  <option value={WasteReason.Spilled}>Dökülme / Hasar</option>
-                  <option value={WasteReason.Expired}>Son Kullanma / Bozulma</option>
+                  <option value={WasteReason.CookingError}>Pişirme Hatası</option>
+                  <option value={WasteReason.ExpiredOrSpoiled}>Son Kullanma / Bozulma</option>
                   <option value={WasteReason.Other}>Diğer</option>
                 </select>
               </div>

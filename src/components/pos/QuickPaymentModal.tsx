@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { X, Banknote, CreditCard, Receipt, CheckCircle2, Printer, Percent } from 'lucide-react';
 import { PaymentType } from '../../api/services';
-import { useLocalization } from '../../context/AbpContext';
+import { useLocalization, usePermission } from '../../context/AbpContext';
 
 interface QuickPaymentModalProps {
   isOpen: boolean;
@@ -19,6 +19,8 @@ export const QuickPaymentModal: React.FC<QuickPaymentModalProps> = ({
   onConfirmPayment,
 }) => {
   const { l } = useLocalization();
+  const { isGranted } = usePermission();
+  const canApplyDiscount = isGranted('Order.Orders.ApplyDiscount');
   const [selectedPaymentType, setSelectedPaymentType] = useState<PaymentType>(PaymentType.Cash);
   const [discountRate, setDiscountRate] = useState<number>(0);
   const [shouldPrint, setShouldPrint] = useState<boolean>(true);
@@ -36,7 +38,7 @@ export const QuickPaymentModal: React.FC<QuickPaymentModalProps> = ({
   };
 
   const handleConfirm = () => {
-    onConfirmPayment(selectedPaymentType, isZeroAmount ? 0 : discountRate, shouldPrint);
+    onConfirmPayment(selectedPaymentType, isZeroAmount || !canApplyDiscount ? 0 : discountRate, shouldPrint);
   };
 
   return (
@@ -235,7 +237,7 @@ export const QuickPaymentModal: React.FC<QuickPaymentModalProps> = ({
               )}
 
               {/* Hızlı İndirim Seçenekleri */}
-              <div>
+              {canApplyDiscount && <div>
                 <label className="form-label" style={{ fontWeight: 700, marginBottom: '0.4rem', color: '#334155', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                   <Percent size={16} color="#0284C7" />
                   <span>{l('ApplyDiscount', 'Hızlı İndirim Uygula')}</span>
@@ -262,7 +264,7 @@ export const QuickPaymentModal: React.FC<QuickPaymentModalProps> = ({
                     </button>
                   ))}
                 </div>
-              </div>
+              </div>}
             </>
           )}
 

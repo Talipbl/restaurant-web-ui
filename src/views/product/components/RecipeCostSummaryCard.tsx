@@ -43,7 +43,6 @@ export interface RecipeCostSummaryCardProps {
 
 export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
   costData,
-  localItemsFallback = [],
   salePrice = null,
   portionSize = 1,
   portionUnit = 'portion',
@@ -55,7 +54,7 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
 }) => {
   const [isTableExpanded, setIsTableExpanded] = useState<boolean>(true);
 
-  // Determine Effective Cost Data (API first, then fallback to local calculated items)
+  // Maliyet yalnızca backend hesap sonucu ile gösterilir; istemci taslak satırlardan maliyet üretmez.
   const isApiCostAvailable = !!costData && costData.totalCost !== undefined;
 
   // Normalized items list
@@ -84,30 +83,29 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
       return [...ingItems, ...subItems];
     }
 
-    return localItemsFallback;
-  }, [isApiCostAvailable, costData, localItemsFallback]);
+    return [];
+  }, [isApiCostAvailable, costData]);
 
   // Total raw cost
   const totalCost = useMemo(() => {
     if (isApiCostAvailable && costData) {
       return Number(costData.totalCost ?? (costData as any).TotalCost ?? 0);
     }
-    return normalizedItems.reduce((sum, it) => sum + (it.totalCost || 0), 0);
-  }, [isApiCostAvailable, costData, normalizedItems]);
+    return 0;
+  }, [isApiCostAvailable, costData]);
 
   // Cost per portion
   const costPerPortion = useMemo(() => {
     if (isApiCostAvailable && costData && (costData.costPerPortion !== undefined || (costData as any).CostPerPortion !== undefined)) {
       return Number(costData.costPerPortion ?? (costData as any).CostPerPortion ?? 0);
     }
-    if (!portionSize || portionSize <= 0) return 0;
-    return totalCost / portionSize;
-  }, [isApiCostAvailable, costData, totalCost, portionSize]);
+    return 0;
+  }, [isApiCostAvailable, costData]);
 
   // Effective Selling Price
   const effectiveSalePrice = useMemo(() => {
     if (salePrice && salePrice > 0) return salePrice;
-    return costPerPortion > 0 ? costPerPortion * 3 : 0;
+    return 0;
   }, [salePrice, costPerPortion]);
 
   // Gross Profit Margin (%)

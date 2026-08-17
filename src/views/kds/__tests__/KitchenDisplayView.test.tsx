@@ -56,11 +56,11 @@ describe('KitchenDisplayView', () => {
       totalCount: 1,
       items: [{
         id: 'product-1',
+        productId: 'product-root-1',
         name: 'Hamburger',
+        code: 'HAMBURGER',
         price: 100,
-        currency: 'TRY',
-        categoryId: 'category-1',
-        isActive: true,
+        stockMode: 0,
       }],
     });
     vi.mocked(orderService.markLinesReady).mockResolvedValue({
@@ -88,9 +88,9 @@ describe('KitchenDisplayView', () => {
         status: OrderStatus.Open,
         totalAmount: 200,
         lines: [
-          { id: 10, productId: 'product-1', quantity: 1, unitPrice: 100, status: OrderLineStatus.InKitchen },
-          { id: 11, productId: 'product-1', quantity: 1, unitPrice: 100, status: OrderLineStatus.Ready },
-          { id: 12, productId: 'product-1', quantity: 1, unitPrice: 100, status: OrderLineStatus.New },
+          { id: 10, productVariantId: 'product-1', quantity: 1, unitPrice: 100, lineTotal: 100, status: OrderLineStatus.InKitchen },
+          { id: 11, productVariantId: 'product-1', quantity: 1, unitPrice: 100, lineTotal: 100, status: OrderLineStatus.Ready },
+          { id: 12, productVariantId: 'product-1', quantity: 1, unitPrice: 100, lineTotal: 100, status: OrderLineStatus.New },
         ],
         payments: [],
         creationTime: '2026-08-15T12:00:00.000Z',
@@ -114,8 +114,8 @@ describe('KitchenDisplayView', () => {
         status: OrderStatus.Open,
         totalAmount: 200,
         lines: [
-          { id: 10, productId: 'product-1', quantity: 1, unitPrice: 100, status: OrderLineStatus.InKitchen },
-          { id: 11, productId: 'product-1', quantity: 1, unitPrice: 100, status: OrderLineStatus.Ready },
+          { id: 10, productVariantId: 'product-1', quantity: 1, unitPrice: 100, lineTotal: 100, status: OrderLineStatus.InKitchen },
+          { id: 11, productVariantId: 'product-1', quantity: 1, unitPrice: 100, lineTotal: 100, status: OrderLineStatus.Ready },
         ],
         payments: [],
         creationTime: '2026-08-15T12:00:00.000Z',

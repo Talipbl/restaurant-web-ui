@@ -14,6 +14,7 @@ export interface CreateProductCategoryDto {
   iconUrl?: string | null;
   colorCode?: string | null;
   displayOrder: number;
+  taxRate?: number | null;
 }
 
 export interface ProductCategoryDto {
@@ -27,6 +28,7 @@ export interface ProductCategoryDto {
   colorCode?: string | null;
   isActive: boolean;
   displayOrder: number;
+  taxRate?: number | null;
   creationTime?: string;
 }
 
@@ -38,6 +40,7 @@ export interface UpdateProductCategoryDto {
   colorCode?: string | null;
   displayOrder: number;
   isActive?: boolean;
+  taxRate?: number | null;
 }
 
 // Backwards compatibility alias
@@ -83,6 +86,7 @@ export const categoryService = {
       iconUrl: input.iconUrl ?? null,
       colorCode: input.colorCode ?? null,
       displayOrder: input.displayOrder ?? 0,
+      taxRate: input.taxRate ?? null,
     };
     return this.createCategory(payload);
   },

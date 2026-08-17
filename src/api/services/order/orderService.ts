@@ -4,6 +4,9 @@
  */
 
 import apiClient from '../../apiClient';
+import { SalesChannel } from '../../models/commerce';
+
+export { SalesChannel } from '../../models/commerce';
 
 export enum OrderStatus {
   Open = 1,
@@ -36,27 +39,38 @@ export enum PaymentType {
 }
 
 export enum WasteReason {
-  Expired = 1,
-  Damaged = 2,
-  Spilled = 3,
-  IncorrectPreparation = 4,
-  CustomerReturn = 5,
+  Dropped = 1,
+  WrongOrder = 2,
+  CustomerReturn = 3,
+  CookingError = 4,
+  ExpiredOrSpoiled = 5,
   Other = 6,
+}
+
+export interface OrderLineModifierSelectionDto {
+  modifierGroupId: string;
+  modifierOptionId: string;
+  name: string;
+  extraCharge: number;
 }
 
 export interface OrderLineDto {
   id: number;
-  productId: string;
-  productName?: string;
+  productVariantId: string;
   quantity: number;
   unitPrice: number;
-  totalPrice?: number;
-  lineTotal?: number;
+  modifierChargeAmount?: number;
+  selectedModifiers?: OrderLineModifierSelectionDto[];
+  unitCost?: number | null;
+  discountAmount?: number;
+  campaignId?: string | null;
+  lineTotal: number;
+  taxRate?: number;
+  taxAmount?: number;
   status: OrderLineStatus;
   firedAt?: string;
-  preparedAt?: string;
-  deliveredAt?: string;
-  wasteReason?: string;
+  wasteReason?: WasteReason | null;
+  wasteReasonNote?: string | null;
 }
 
 export interface PaymentDto {
@@ -78,6 +92,8 @@ export interface OrderDto {
   serviceType: ServiceType;
   status: OrderStatus;
   totalAmount: number;
+  totalTaxAmount?: number;
+  salesChannel?: SalesChannel;
   paidAmount?: number;
   remainingAmount?: number;
   lines: OrderLineDto[];
@@ -88,6 +104,7 @@ export interface OrderDto {
 export interface CreateOrderDto {
   serviceType: ServiceType;
   tableId?: string;
+  salesChannel: SalesChannel;
 }
 
 export interface UpdateOrderServiceContextDto {
@@ -96,9 +113,9 @@ export interface UpdateOrderServiceContextDto {
 }
 
 export interface AddOrderLineDto {
-  productId: string;
+  productVariantId: string;
   quantity: number;
-  unitPrice: number;
+  selectedModifierOptionIds: string[];
 }
 
 export interface OrderLineIdsDto {

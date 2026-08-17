@@ -8,7 +8,7 @@ describe('RecipeCostSummaryCard Component', () => {
   const mockCostData: RecipeCostDto = {
     recipeId: 'rec-001',
     recipeName: 'Dana Antrikot Izgara',
-    outputProductId: 'prod-001',
+    outputProductVariantId: 'variant-001',
     outputProductName: 'Dana Antrikot Izgara',
     totalCost: 220.0,
     costPerPortion: 220.0,

@@ -4,7 +4,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { recipeService, type RecipeDto } from '../../api/services/product/recipeService';
-import { productService, type ProductDto } from '../../api/services/product/productService';
+import { productService, type ProductLookupDto } from '../../api/services/product/productService';
 import {
   organizationUnitService,
   type OrganizationUnitLookupDto,
@@ -23,7 +23,7 @@ export const RecipeManagementView: React.FC = () => {
   const navigate = useNavigate();
 
   const [recipes, setRecipes] = useState<RecipeDto[]>([]);
-  const [products, setProducts] = useState<ProductDto[]>([]);
+  const [products, setProducts] = useState<ProductLookupDto[]>([]);
   const [branches, setBranches] = useState<OrganizationUnitLookupDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ParsedApiError | null>(null);
@@ -47,11 +47,11 @@ export const RecipeManagementView: React.FC = () => {
     try {
       const [recRes, prodRes, ouCtx] = await Promise.all([
         recipeService.getList({ maxResultCount: 500 }),
-        productService.getList({ maxResultCount: 500 }),
+        productService.getLookup(),
         organizationUnitService.getContext(true).catch(() => ({ accessibleOrganizationUnits: [] })),
       ]);
       setRecipes(recRes?.items || (Array.isArray(recRes) ? recRes : []));
-      setProducts(prodRes?.items || (Array.isArray(prodRes) ? prodRes : []));
+      setProducts(Array.isArray(prodRes) ? prodRes : []);
 
       let branchList = ouCtx?.accessibleOrganizationUnits || [];
       if (!branchList.length) {
@@ -131,7 +131,7 @@ export const RecipeManagementView: React.FC = () => {
       (r.outputProductName && r.outputProductName.toLowerCase().includes(q)) ||
       (r.description && r.description.toLowerCase().includes(q));
 
-    const matchesProduct = !selectedProductId || r.outputProductId === selectedProductId;
+    const matchesProduct = !selectedProductId || r.outputProductVariantId === selectedProductId;
 
     const matchesStatus =
       !selectedStatus ||

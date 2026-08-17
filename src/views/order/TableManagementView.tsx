@@ -30,6 +30,7 @@ import {
   orderService,
   OrderStatus,
   ServiceType,
+  SalesChannel,
   type TableDto,
   type OrderDto,
 } from '../../api/services';
@@ -253,6 +254,7 @@ export const TableManagementView: React.FC = () => {
         const createdOrder = await orderService.create({
           serviceType: ServiceType.Table,
           tableId: table.id,
+          salesChannel: SalesChannel.InStore,
         });
         navigate({ to: '/pos', search: { orderId: createdOrder.id, tableId: table.id } as any });
       }

@@ -79,7 +79,10 @@ const mockCategories = [
 
 const mockProducts = [
   {
-    id: 'prod-1',
+    id: 'variant-1',
+    productId: 'prod-1',
+    code: 'BURGER',
+    stockMode: 0,
     name: 'Burger Menü',
     price: 180,
     currency: 'TRY',
@@ -89,7 +92,10 @@ const mockProducts = [
     isAvailableInMenu: true,
   },
   {
-    id: 'prod-2',
+    id: 'variant-2',
+    productId: 'prod-2',
+    code: 'COLA',
+    stockMode: 1,
     name: 'Kola 330ml',
     price: 45,
     currency: 'TRY',
@@ -111,7 +117,7 @@ describe('PosTerminalView Component', () => {
     mockRestaurantContextValue.isBranchSelected = true;
     window.innerWidth = 1440; // Desktop mode default
 
-    vi.mocked(categoryService.getList).mockResolvedValue({ items: [...mockCategories] } as any);
+    vi.mocked(categoryService.getList).mockResolvedValue([...mockCategories] as any);
     vi.mocked(productService.getAvailableProducts).mockResolvedValue({
       totalCount: mockProducts.length,
       items: [...mockProducts] as any,
@@ -214,10 +220,10 @@ describe('PosTerminalView Component', () => {
           lines: [
             {
               id: 1,
-              productId: 'prod-1',
-              productName: 'Burger Menü',
+              productVariantId: 'variant-1',
               quantity: 1,
               unitPrice: 180,
+              lineTotal: 180,
               status: OrderLineStatus.New,
             },
           ],
@@ -272,7 +278,7 @@ describe('PosTerminalView Component', () => {
     });
 
     // Click Burger Menü
-    fireEvent.click(screen.getByTestId('product-card-prod-1'));
+    fireEvent.click(screen.getByTestId('product-card-variant-1'));
 
     await waitFor(() => {
       expect(screen.getAllByText('Burger Menü').length).toBeGreaterThanOrEqual(2);
@@ -280,7 +286,7 @@ describe('PosTerminalView Component', () => {
     });
 
     // Click Kola 330ml
-    fireEvent.click(screen.getByTestId('product-card-prod-2'));
+    fireEvent.click(screen.getByTestId('product-card-variant-2'));
 
     await waitFor(() => {
       expect(screen.getAllByText('Kola 330ml').length).toBeGreaterThanOrEqual(2);
@@ -304,10 +310,10 @@ describe('PosTerminalView Component', () => {
           lines: [
             {
               id: 11,
-              productId: 'prod-1',
-              productName: 'Burger Menü',
+              productVariantId: 'variant-1',
               quantity: 1,
               unitPrice: 180,
+              lineTotal: 180,
               status: OrderLineStatus.Ready,
             },
           ],
@@ -361,7 +367,7 @@ describe('PosTerminalView Component', () => {
     fireEvent.change(tableSelect, { target: { value: 'tbl-1' } });
 
     // Add item
-    fireEvent.click(screen.getByTestId('product-card-prod-1'));
+    fireEvent.click(screen.getByTestId('product-card-variant-1'));
 
     await waitFor(() => {
       const openBtn = screen.getByTestId('create-order-from-draft-btn');
@@ -375,11 +381,12 @@ describe('PosTerminalView Component', () => {
       expect(orderService.create).toHaveBeenCalledWith({
         serviceType: ServiceType.Table,
         tableId: 'tbl-1',
+        salesChannel: 1,
       });
       expect(orderService.addLine).toHaveBeenCalledWith('ord-created-1', {
-        productId: 'prod-1',
+        productVariantId: 'variant-1',
         quantity: 1,
-        unitPrice: 180,
+        selectedModifierOptionIds: [],
       });
     });
   });
@@ -400,10 +407,10 @@ describe('PosTerminalView Component', () => {
           lines: [
             {
               id: 991,
-              productId: 'prod-1',
-              productName: 'Burger Menü',
+              productVariantId: 'variant-1',
               quantity: 1,
               unitPrice: 180,
+              lineTotal: 180,
               status: OrderLineStatus.New, // Needs firing
             },
           ],

@@ -80,8 +80,7 @@ export const OrderListView: React.FC = () => {
     return orders.filter((ord) => {
       const matchNumber = ord.orderNumber?.toLowerCase().includes(term);
       const matchTable = (ord.tableNumber || ord.tableId || '').toLowerCase().includes(term);
-      const matchLines = (ord.lines || []).some((l) => (l.productName || '').toLowerCase().includes(term));
-      return matchNumber || matchTable || matchLines;
+      return matchNumber || matchTable;
     });
   }, [orders, searchTerm]);
 

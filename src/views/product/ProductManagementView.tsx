@@ -14,6 +14,7 @@ import {
 } from '../../api/services';
 import ProductFormDrawer from './components/ProductFormDrawer';
 import ProductBranchAvailabilityDrawer from './components/ProductBranchAvailabilityDrawer';
+import ProductVariantManagementDrawer from './components/ProductVariantManagementDrawer';
 import PageHeader from '../../components/common/PageHeader';
 import { StatsGrid, StatCard } from '../../components/common/StatsCard';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -44,6 +45,7 @@ export const ProductManagementView: React.FC = () => {
 
   // Branch Availability Modal
   const [availabilityProduct, setAvailabilityProduct] = useState<ProductDto | null>(null);
+  const [variantProduct, setVariantProduct] = useState<ProductDto | null>(null);
 
   const fetchData = async () => {
     setLoading(true);
@@ -163,6 +165,16 @@ export const ProductManagementView: React.FC = () => {
       ),
     },
     {
+      key: 'stockMode',
+      title: 'Stok / KDV',
+      render: (p) => (
+        <div className="text-xs text-slate-600">
+          <div>{p.stockMode == null ? '—' : ['Reçete', 'Doğrudan', 'Stok yok', 'Bileşen'][p.stockMode]}</div>
+          <div className="text-sky-700 font-medium">KDV %{p.effectiveTaxRate ?? '—'}</div>
+        </div>
+      ),
+    },
+    {
       key: 'cost',
       title: l('IngredientCost', 'Maliyet & Kâr', 'Recipe'),
       render: (p) => {
@@ -170,7 +182,7 @@ export const ProductManagementView: React.FC = () => {
         const profit = (p.price ?? 0) - cost;
         return typeof cost === 'number' && cost > 0 ? (
           <span className="text-xs text-slate-600">
-            Maliyet: {cost.toFixed(2)} TL (Kâr:{' '}
+            Maliyet: {cost.toFixed(2)} TL (Marj: {p.profitMargin == null ? '—' : `%${p.profitMargin.toFixed(1)}`} · Kâr:{' '}
             <strong className={profit > 0 ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold'}>
               {profit.toFixed(2)} TL
             </strong>
@@ -305,6 +317,16 @@ export const ProductManagementView: React.FC = () => {
               <button
                 type="button"
                 className="btn btn-secondary btn-icon"
+                onClick={() => setVariantProduct(p)}
+                title="Varyantlar, fiyatlar ve maliyet"
+              >
+                <Layers size={16} />
+              </button>
+            )}
+            {isGranted('Product.Products.Update') && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-icon"
                 onClick={() => handleOpenEditModal(p)}
                 title="Düzenle"
               >
@@ -351,6 +373,13 @@ export const ProductManagementView: React.FC = () => {
         onErrorToast={(msg) => {
           setToast({ message: msg, type: 'error' });
         }}
+      />
+      <ProductVariantManagementDrawer
+        isOpen={Boolean(variantProduct)}
+        product={variantProduct}
+        onClose={() => setVariantProduct(null)}
+        onSuccess={fetchData}
+        onError={(message) => setToast({ message, type: 'error' })}
       />
     </div>
   );

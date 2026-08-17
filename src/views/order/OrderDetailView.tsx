@@ -46,7 +46,7 @@ import {
   type OrderDto,
   type OrderLineDto,
   type TableDto,
-  type ProductDto,
+  type ProductLookupDto,
 } from '../../api/services';
 
 interface OrderDetailViewProps {
@@ -69,7 +69,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
   const [order, setOrder] = useState<OrderDto | null>(null);
   const [recentOrders, setRecentOrders] = useState<OrderDto[]>([]);
   const [tables, setTables] = useState<TableDto[]>([]);
-  const [products, setProducts] = useState<ProductDto[]>([]);
+  const [products, setProducts] = useState<ProductLookupDto[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isActionLoading, setIsActionLoading] = useState(false);
 
@@ -80,13 +80,13 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
 
   const [isAddLineModalOpen, setIsAddLineModalOpen] = useState(false);
   const [productSearchTerm, setProductSearchTerm] = useState('');
-  const [selectedProductToAdd, setSelectedProductToAdd] = useState<ProductDto | null>(null);
+  const [selectedProductToAdd, setSelectedProductToAdd] = useState<ProductLookupDto | null>(null);
   const [addLineQuantity, setAddLineQuantity] = useState(1);
 
   const [isPaymentDrawerOpen, setIsPaymentDrawerOpen] = useState(false);
 
   const [wasteModalLine, setWasteModalLine] = useState<OrderLineDto | null>(null);
-  const [wasteReason, setWasteReason] = useState<WasteReason>(WasteReason.IncorrectPreparation);
+  const [wasteReason, setWasteReason] = useState<WasteReason>(WasteReason.CookingError);
   const [wasteNote, setWasteNote] = useState('');
 
   const [isCancelOrderModalOpen, setIsCancelOrderModalOpen] = useState(false);
@@ -133,9 +133,6 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
           .catch(() => null);
         if (prodRes && Array.isArray(prodRes.items)) {
           setProducts(prodRes.items);
-        } else {
-          const fallbackProds = await productService.getList({ maxResultCount: 500, isActive: true }).catch(() => null);
-          if (fallbackProds && Array.isArray(fallbackProds.items)) setProducts(fallbackProds.items);
         }
       }
     } catch {
@@ -165,7 +162,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
 
   // Line Grouping
   const linesByGroup = useMemo(() => {
-    const rawLines = order?.lines || (order as any)?.OrderLines || [];
+    const rawLines = order?.lines || [];
 
     const newLines: OrderLineDto[] = [];
     const kitchenLines: OrderLineDto[] = [];
@@ -173,21 +170,9 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
     const deliveredLines: OrderLineDto[] = [];
     const archivedLines: OrderLineDto[] = []; // Comp, Waste, Voided
 
-    rawLines.forEach((l: any) => {
-      const status: OrderLineStatus = l.status ?? l.Status ?? OrderLineStatus.New;
-      const normalizedLine: OrderLineDto = {
-        id: l.id || l.Id,
-        productId: l.productId || l.ProductId,
-        productName: l.productName || l.ProductName,
-        quantity: l.quantity ?? l.Quantity ?? 1,
-        unitPrice: l.unitPrice ?? l.UnitPrice ?? 0,
-        lineTotal: l.lineTotal ?? l.LineTotal ?? l.totalPrice ?? (l.unitPrice ?? 0) * (l.quantity ?? 1),
-        status,
-        firedAt: l.firedAt || l.FiredAt,
-        preparedAt: l.preparedAt || l.PreparedAt,
-        deliveredAt: l.deliveredAt || l.DeliveredAt,
-        wasteReason: l.wasteReason || l.WasteReason,
-      };
+    rawLines.forEach((line) => {
+      const status = line.status;
+      const normalizedLine = line;
 
       if (status === OrderLineStatus.New) {
         newLines.push(normalizedLine);
@@ -226,8 +211,13 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
   }, [order]);
 
   const isReadyToClose = closureEligibility.isEligible;
-  const subTotal = totalAmount * 0.909;
-  const taxAmount = totalAmount - subTotal;
+  const taxAmount = order?.totalTaxAmount ?? 0;
+  const subTotal = totalAmount - taxAmount;
+
+  const getProductName = useCallback(
+    (line: OrderLineDto) => products.find((product) => product.id === line.productVariantId)?.name || l('SelectedProduct', 'Seçili ürün'),
+    [l, products]
+  );
 
   // ── OPERATIONAL ACTIONS ──
 
@@ -263,9 +253,9 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
     setIsActionLoading(true);
     try {
       const updated = await orderService.addLine(order.id, {
-        productId: selectedProductToAdd.id,
+        productVariantId: selectedProductToAdd.id,
         quantity: addLineQuantity,
-        unitPrice: selectedProductToAdd.price,
+        selectedModifierOptionIds: [],
       });
       setOrder(updated);
       setIsAddLineModalOpen(false);
@@ -845,7 +835,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
                   >
                     <div>
                       <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>
-                        {line.productName || 'Ürün'}
+                        {getProductName(line)}
                       </div>
                       <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
                         {line.quantity} adet × {line.unitPrice.toFixed(2)} ₺ ={' '}
@@ -881,7 +871,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
 
                         <button
                           type="button"
-                          onClick={() => handleRemoveLine(line.id, line.productName)}
+                          onClick={() => handleRemoveLine(line.id, getProductName(line))}
                           disabled={isActionLoading}
                           title={l('VoidLine', 'Satırı İptal Et')}
                           data-testid={`void-line-${line.id}`}
@@ -955,7 +945,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
                   >
                     <div>
                       <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>
-                        {line.productName || 'Ürün'}
+                        {getProductName(line)}
                       </div>
                       <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
                         {line.quantity} adet × {line.unitPrice.toFixed(2)} ₺ ={' '}
@@ -1078,7 +1068,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
                   >
                     <div>
                       <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>
-                        {line.productName || 'Ürün'}
+                        {getProductName(line)}
                       </div>
                       <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
                         {line.quantity} adet × {line.unitPrice.toFixed(2)} ₺ ={' '}
@@ -1201,7 +1191,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
                   >
                     <div>
                       <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>
-                        {line.productName || 'Ürün'}
+                        {getProductName(line)}
                       </div>
                       <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
                         {line.quantity} adet × {line.unitPrice.toFixed(2)} ₺ ={' '}
@@ -1307,7 +1297,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
                     >
                       <div>
                         <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>
-                          {line.productName || 'Ürün'}
+                          {getProductName(line)}
                         </div>
                         <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
                           {line.quantity} adet × {line.unitPrice.toFixed(2)} ₺
@@ -1810,7 +1800,6 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
                   >
                     <div>
                       <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>{p.name}</div>
-                      {p.categoryName && <div style={{ fontSize: '0.7rem', color: '#64748b' }}>{p.categoryName}</div>}
                     </div>
                     <span style={{ fontWeight: 800, color: '#059669', fontSize: '0.9rem' }}>
                       {typeof p.price === 'number' ? `${p.price.toFixed(2)} ₺` : '0.00 ₺'}
@@ -1905,7 +1894,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
           isOpen
           onClose={() => setWasteModalLine(null)}
           title={l('WasteLine', 'Zayi Kaydet')}
-          subtitle={wasteModalLine.productName || l('SelectedProduct', 'Seçili ürün')}
+          subtitle={getProductName(wasteModalLine)}
           icon={AlertOctagon}
           widthClass="max-w-md"
           footer={(
@@ -1933,10 +1922,11 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
             <div>
               <label className="mb-1.5 block text-sm font-semibold text-slate-700">{l('WasteReason', 'Zayi Nedeni')}</label>
               <select className="form-input min-h-11 w-full rounded-lg" value={wasteReason} onChange={(e) => setWasteReason(Number(e.target.value) as WasteReason)}>
-                <option value={WasteReason.IncorrectPreparation}>{l('WasteReasonIncorrectPreparation', 'Hatalı Hazırlama')}</option>
+                <option value={WasteReason.Dropped}>{l('WasteReasonDropped', 'Düşürüldü')}</option>
+                <option value={WasteReason.WrongOrder}>{l('WasteReasonWrongOrder', 'Yanlış Sipariş')}</option>
                 <option value={WasteReason.CustomerReturn}>{l('WasteReasonCustomerReturn', 'Müşteri İadesi')}</option>
-                <option value={WasteReason.Spilled}>{l('WasteReasonSpilled', 'Dökülme / Hasar')}</option>
-                <option value={WasteReason.Expired}>{l('WasteReasonExpired', 'Son Kullanma / Bozulma')}</option>
+                <option value={WasteReason.CookingError}>{l('WasteReasonCookingError', 'Pişirme Hatası')}</option>
+                <option value={WasteReason.ExpiredOrSpoiled}>{l('WasteReasonExpiredOrSpoiled', 'Son Kullanma / Bozulma')}</option>
                 <option value={WasteReason.Other}>{l('WasteReasonOther', 'Diğer')}</option>
               </select>
             </div>
@@ -2000,10 +1990,11 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
                   style={{ minHeight: '40px', width: '100%', borderRadius: '8px' }}
                 >
                   <option value="">{l('SelectWasteReason', 'Zayi nedeni seçin')}</option>
-                  <option value={WasteReason.IncorrectPreparation}>{l('WasteReasonIncorrectPreparation', 'Hatalı Hazırlama')}</option>
+                  <option value={WasteReason.Dropped}>{l('WasteReasonDropped', 'Düşürüldü')}</option>
+                  <option value={WasteReason.WrongOrder}>{l('WasteReasonWrongOrder', 'Yanlış Sipariş')}</option>
                   <option value={WasteReason.CustomerReturn}>{l('WasteReasonCustomerReturn', 'Müşteri İadesi')}</option>
-                  <option value={WasteReason.Spilled}>{l('WasteReasonSpilled', 'Dökülme / Hasar')}</option>
-                  <option value={WasteReason.Expired}>{l('WasteReasonExpired', 'Son Kullanma / Bozulma')}</option>
+                  <option value={WasteReason.CookingError}>{l('WasteReasonCookingError', 'Pişirme Hatası')}</option>
+                  <option value={WasteReason.ExpiredOrSpoiled}>{l('WasteReasonExpiredOrSpoiled', 'Son Kullanma / Bozulma')}</option>
                   <option value={WasteReason.Other}>{l('WasteReasonOther', 'Diğer')}</option>
                 </select>
               </div>

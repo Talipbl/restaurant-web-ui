@@ -14,6 +14,13 @@ export * from './product/productService';
 export * from './product/categoryService';
 export * from './product/recipeService';
 export * from './product/productAvailabilityService';
+export * from './product/productVariantService';
+export * from './product/productVariantPriceService';
+export * from './product/modifierGroupService';
+export * from './product/menuService';
+export * from './product/campaignService';
+export * from './inventory/productAllergenService';
+export * from '../models/commerce';
 
 // Supplier & Purchase Domain Services & DTOs
 export * from './supplier/supplierService';

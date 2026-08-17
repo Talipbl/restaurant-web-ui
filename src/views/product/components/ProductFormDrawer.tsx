@@ -66,6 +66,7 @@ interface FormState {
   stockQuantity: number | '';
   stockUnitCode: string;
   selectedOuIds: string[];
+  taxRate: number | '';
 }
 
 const DEFAULT_FORM_STATE: FormState = {
@@ -84,6 +85,7 @@ const DEFAULT_FORM_STATE: FormState = {
   stockQuantity: 1,
   stockUnitCode: '',
   selectedOuIds: [],
+  taxRate: '',
 };
 
 const COMMON_UNITS = ['adet', 'porsiyon', 'kg', 'g', 'lt', 'ml', 'kutu', 'şişe', 'paket'];
@@ -143,6 +145,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
       form.stockIngredientDefinitionId !== initialForm.stockIngredientDefinitionId ||
       form.stockQuantity !== initialForm.stockQuantity ||
       form.stockUnitCode !== initialForm.stockUnitCode ||
+      form.taxRate !== initialForm.taxRate ||
       JSON.stringify(form.selectedOuIds) !== JSON.stringify(initialForm.selectedOuIds)
     );
   }, [form, initialForm]);
@@ -245,6 +248,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
             stockQuantity: freshProduct.stockQuantity ?? 1,
             stockUnitCode: freshProduct.stockUnitCode || '',
             selectedOuIds: assignedOuIds,
+            taxRate: freshProduct.taxRate ?? '',
           };
 
           setForm(editState);
@@ -367,6 +371,11 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
 
   // Client-side Validation
   const validateForm = (): boolean => {
+    if (form.taxRate !== '' && (form.taxRate < 0 || form.taxRate > 100)) {
+      setFieldErrors({ taxRate: 'KDV oranı 0 ile 100 arasında olmalıdır.' });
+      setActiveTab('pricing');
+      return false;
+    }
     const rawPrice = typeof form.price === 'number' ? form.price : parseFloat(form.price as string) || 0;
     const rawQuantity =
       form.stockMode === ProductStockMode.DirectStockLink
@@ -398,6 +407,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
       stockUnitCode:
         form.stockMode === ProductStockMode.DirectStockLink ? form.stockUnitCode || null : null,
       organizationUnitIds: finalOuIds,
+      taxRate: form.taxRate === '' ? null : Number(form.taxRate),
     };
 
     const parsed = productSchema.safeParse(payloadToValidate);
@@ -470,6 +480,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
           stockQuantity: rawQuantity,
           stockUnitCode:
             form.stockMode === ProductStockMode.DirectStockLink ? form.stockUnitCode || null : null,
+          taxRate: form.taxRate === '' ? null : Number(form.taxRate),
         };
 
         resultProduct = await productService.updateProduct(activeProductId, updatePayload);
@@ -500,6 +511,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
           stockUnitCode:
             form.stockMode === ProductStockMode.DirectStockLink ? form.stockUnitCode || null : null,
           organizationUnitIds: finalOuIds,
+          taxRate: form.taxRate === '' ? null : Number(form.taxRate),
         };
 
         resultProduct = await productService.createProduct(createPayload);
@@ -935,6 +947,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                     className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all disabled:bg-slate-100 disabled:text-slate-500"
                   />
                 </div>
+
               </div>
 
               {/* Sıralama Önceliği */}
@@ -1047,6 +1060,20 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                       <span>{fieldErrors.unit}</span>
                     </p>
                   )}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-sky-100 bg-sky-50/50 p-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                  <div>
+                    <label htmlFor="product-tax-rate" className="block text-xs font-semibold text-slate-700 mb-1">Ürün KDV Override (%)</label>
+                    <input id="product-tax-rate" type="number" min={0} max={100} step="any" value={form.taxRate}
+                      onChange={(e) => handleFieldChange('taxRate', e.target.value === '' ? '' : Number(e.target.value))}
+                      placeholder="Kategori / varsayılan" disabled={submitting}
+                      className={`w-full px-3.5 py-2.5 rounded-xl border bg-white text-slate-900 text-sm focus:outline-none ${fieldErrors.taxRate ? 'border-rose-400' : 'border-slate-300 focus:border-sky-500'}`} />
+                    {fieldErrors.taxRate && <p className="mt-1 text-xs text-rose-500 font-medium">{fieldErrors.taxRate}</p>}
+                  </div>
+                  <p className="text-xs text-slate-600">Efektif KDV: <strong>%{product?.effectiveTaxRate ?? (form.taxRate === '' ? 'kategori/varsayılan' : form.taxRate)}</strong><br />Öncelik: ürün override → kategori → ürün ayarı.</p>
                 </div>
               </div>
 

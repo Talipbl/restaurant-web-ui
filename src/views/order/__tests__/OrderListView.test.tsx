@@ -66,8 +66,7 @@ const mockSampleOrders: OrderDto[] = [
     lines: [
       {
         id: 1,
-        productId: 'prod-1',
-        productName: 'Burger Menü',
+        productVariantId: 'variant-1',
         quantity: 2,
         unitPrice: 180,
         lineTotal: 360,
@@ -97,8 +96,7 @@ const mockSampleOrders: OrderDto[] = [
     lines: [
       {
         id: 2,
-        productId: 'prod-2',
-        productName: 'Kola 330ml',
+        productVariantId: 'variant-2',
         quantity: 2,
         unitPrice: 45,
         lineTotal: 90,

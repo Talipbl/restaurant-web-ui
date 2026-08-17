@@ -37,7 +37,7 @@ vi.mock('../../../api/services/product/recipeService', () => ({
 
 vi.mock('../../../api/services/product/productService', () => ({
   productService: {
-    getList: vi.fn(),
+    getLookup: vi.fn(),
   },
 }));
 
@@ -52,7 +52,7 @@ describe('RecipeManagementView Standard List View', () => {
   const mockRecipes = [
     {
       id: 'rec-1',
-      outputProductId: 'prod-1',
+      outputProductVariantId: 'variant-1',
       outputProductName: 'Dana Antrikot Izgara',
       name: 'Dana Antrikot Izgara Reçetesi',
       description: 'Izgara antrikot porsiyon reçetesi',
@@ -69,7 +69,7 @@ describe('RecipeManagementView Standard List View', () => {
     },
     {
       id: 'rec-2',
-      outputProductId: 'prod-2',
+      outputProductVariantId: 'variant-2',
       outputProductName: 'Deniz Mahsülleri Risotto',
       name: 'Deniz Mahsülleri Risotto Reçetesi',
       description: 'Risotto reçetesi',
@@ -87,8 +87,8 @@ describe('RecipeManagementView Standard List View', () => {
   ];
 
   const mockProducts = [
-    { id: 'prod-1', name: 'Dana Antrikot Izgara' },
-    { id: 'prod-2', name: 'Deniz Mahsülleri Risotto' },
+    { id: 'variant-1', productId: 'prod-1', name: 'Dana Antrikot Izgara', code: 'ANTRIKOT', price: 650, stockMode: 0 },
+    { id: 'variant-2', productId: 'prod-2', name: 'Deniz Mahsülleri Risotto', code: 'RISOTTO', price: 520, stockMode: 0 },
   ];
 
   const mockBranches = [
@@ -99,7 +99,7 @@ describe('RecipeManagementView Standard List View', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     (recipeService.getList as any).mockResolvedValue({ totalCount: 2, items: mockRecipes });
-    (productService.getList as any).mockResolvedValue({ totalCount: 2, items: mockProducts });
+    (productService.getLookup as any).mockResolvedValue(mockProducts);
     (organizationUnitService.getAll as any).mockResolvedValue(mockBranches);
     (organizationUnitService.getContext as any).mockResolvedValue({
       accessibleOrganizationUnits: mockBranches,

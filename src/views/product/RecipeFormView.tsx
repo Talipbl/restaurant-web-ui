@@ -41,7 +41,7 @@ import {
   type RecipeVersionSummaryDto,
   type RecipeVersionDetailDto,
 } from '../../api/services/product/recipeService';
-import { productService, type ProductDto } from '../../api/services/product/productService';
+import { productService, type ProductLookupDto } from '../../api/services/product/productService';
 import { categoryService, type CategoryDto } from '../../api/services/product/categoryService';
 import {
   ingredientService,
@@ -92,7 +92,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
   } | null>(null);
 
   // Lookups
-  const [products, setProducts] = useState<ProductDto[]>([]);
+  const [products, setProducts] = useState<ProductLookupDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [ingredientDefs, setIngredientDefs] = useState<IngredientDefinitionLookupDto[]>([]);
   const [ingredients, setIngredients] = useState<IngredientDto[]>([]);
@@ -163,7 +163,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
     const loadLookups = async () => {
       try {
         const [prodRes, catRes, ingDefsRes, ingsRes, recRes, ouCtx] = await Promise.all([
-          productService.getList({ maxResultCount: 1000 }),
+          productService.getLookup(),
           categoryService.getList(),
           ingredientService.getIngredientDefinitionsLookup(),
           ingredientService.getList({ maxResultCount: 1000 }),
@@ -171,7 +171,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
           organizationUnitService.getContext(true).catch(() => ({ accessibleOrganizationUnits: [] })),
         ]);
 
-        setProducts(prodRes?.items || (Array.isArray(prodRes) ? prodRes : []));
+        setProducts(Array.isArray(prodRes) ? prodRes : []);
         setCategories(Array.isArray(catRes) ? catRes : []);
         setIngredientDefs(Array.isArray(ingDefsRes) ? ingDefsRes : []);
         setIngredients(ingsRes?.items || (Array.isArray(ingsRes) ? ingsRes : []));
@@ -205,9 +205,9 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
             setBackendCost(costData);
           }
 
-          if (rec.outputProductId) {
+          if (rec.outputProductVariantId) {
             setOutputType('main_product');
-            setSelectedProductId(rec.outputProductId);
+            setSelectedProductId(rec.outputProductVariantId);
           } else if (rec.outputIngredientDefinitionId) {
             setOutputType('intermediate');
             setSelectedOutputIngredientDefId(rec.outputIngredientDefinitionId);
@@ -257,8 +257,8 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
           setSubRecipes(mappedSubRecipes);
 
           setInitialData({
-            outputType: rec.outputProductId ? 'main_product' : rec.outputIngredientDefinitionId ? 'intermediate' : 'sub_recipe',
-            selectedProductId: rec.outputProductId || '',
+            outputType: rec.outputProductVariantId ? 'main_product' : rec.outputIngredientDefinitionId ? 'intermediate' : 'sub_recipe',
+            selectedProductId: rec.outputProductVariantId || '',
             selectedOutputIngredientDefId: rec.outputIngredientDefinitionId || '',
             name: rec.name || '',
             description: rec.description || '',
@@ -790,7 +790,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
           description: description.trim(),
           portionSize: Number(portionSize),
           portionUnit: String(portionUnit),
-          outputProductId: outputType === 'main_product' ? selectedProductId : null,
+          outputProductVariantId: outputType === 'main_product' ? selectedProductId : null,
           outputIngredientDefinitionId: outputType === 'intermediate' ? selectedOutputIngredientDefId : null,
           organizationUnitIds: branchScope === 'tenant-wide' ? [] : selectedBranchIds,
           items: mappedItemDtos,
@@ -1104,7 +1104,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                     <option value="">-- Ürün Seçiniz --</option>
                     {products.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.name} {p.categoryName ? `(${p.categoryName})` : ''}
+                        {p.name}
                       </option>
                     ))}
                   </select>
@@ -2060,7 +2060,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
           recipeId={recipeId}
           recipeName={name}
           productName={selectedProduct?.name || 'Ana Ürün'}
-          currentProductCost={selectedProduct?.cost ?? 0}
+          currentProductCost={backendCost?.costPerPortion ?? costPerPortion}
           newCalculatedCost={backendCost?.costPerPortion ?? costPerPortion}
           salePrice={selectedProduct?.price ?? 0}
           onSuccess={() => {

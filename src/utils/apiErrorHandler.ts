@@ -1,8 +1,11 @@
+import { getApiErrorMessage } from '../api/apiErrorCatalog';
+
 export interface ParsedApiError {
   title: string;
   message: string;
   statusCode?: number;
   code?: string;
+  validationErrors?: Array<{ message: string; members: string[] }>;
 }
 
 export function parseApiError(
@@ -41,9 +44,20 @@ export function parseApiError(
 
   // Extract ABP Error details if present
   const abpError = data?.error;
-  const abpCode = abpError?.code || data?.code;
+  const abpCode = abpError?.code || data?.code || error?.code;
   const abpMessage = abpError?.message || data?.message;
   const abpDetails = abpError?.details || data?.details;
+
+  const catalogMessage = getApiErrorMessage(abpCode);
+  if (catalogMessage) {
+    return {
+      title: 'İşlem Tamamlanamadı',
+      message: catalogMessage,
+      statusCode,
+      code: abpCode,
+      validationErrors: abpError?.validationErrors,
+    };
+  }
 
   // Known ABP Business error codes
   if (abpCode === 'DuplicateProductCode' || abpCode === 'App:Product:DuplicateCode') {
@@ -193,6 +207,7 @@ export function parseApiError(
         message: validationMsg || 'Gönderilen veriler doğrulanamadı. Lütfen alanları kontrol edin.',
         statusCode,
         code: abpCode,
+        validationErrors: abpError?.validationErrors,
       };
     }
 

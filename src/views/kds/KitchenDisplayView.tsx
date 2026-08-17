@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BellRing, ChefHat, Clock3, RefreshCw, UtensilsCrossed, Volume2, VolumeX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { orderService, OrderLineStatus, OrderStatus, type OrderDto, type OrderLineDto, type ServiceType } from '../../api/services/order/orderService';
-import { productService, type ProductDto } from '../../api/services/product/productService';
+import { productService, type ProductLookupDto } from '../../api/services/product/productService';
 import BranchRequiredNotice from '../../components/common/BranchRequiredNotice';
 import { ErrorState } from '../../components/common/ErrorState';
 import { Badge } from '../../components/ui/badge';
@@ -76,7 +76,7 @@ export default function KitchenDisplayView() {
 
   const productsQuery = useQuery({
     queryKey: ['kds', 'products', currentOuId],
-    queryFn: async (): Promise<ProductDto[]> => {
+    queryFn: async (): Promise<ProductLookupDto[]> => {
       if (!currentOuId) return [];
       const result = await productService.getAvailableProducts(currentOuId, {
         isActive: true,
@@ -117,8 +117,8 @@ export default function KitchenDisplayView() {
       }))
       .filter((order) => order.lines.length > 0)
       .sort((left, right) => {
-        const leftReadyAt = Math.min(...left.lines.map((line) => new Date(line.preparedAt ?? left.creationTime).getTime()));
-        const rightReadyAt = Math.min(...right.lines.map((line) => new Date(line.preparedAt ?? right.creationTime).getTime()));
+        const leftReadyAt = Math.min(...left.lines.map((line) => new Date(line.firedAt ?? left.creationTime).getTime()));
+        const rightReadyAt = Math.min(...right.lines.map((line) => new Date(line.firedAt ?? right.creationTime).getTime()));
         return leftReadyAt - rightReadyAt;
       }),
     [ordersQuery.data]
@@ -269,7 +269,7 @@ function KdsOrderCard({ order, productNames, isKitchen, isSubmitting, onMarkRead
   const { t } = useTranslation();
   const startedAt = order.lines.reduce(
     (earliest, line) => {
-      const candidate = line.firedAt ?? line.preparedAt ?? order.creationTime;
+      const candidate = line.firedAt ?? order.creationTime;
       return new Date(candidate) < new Date(earliest) ? candidate : earliest;
     },
     order.creationTime
@@ -293,7 +293,7 @@ function KdsOrderCard({ order, productNames, isKitchen, isSubmitting, onMarkRead
         <ul className="space-y-2 border-y border-slate-700 py-3">
           {order.lines.map((line) => (
             <li key={line.id} className="flex items-center justify-between gap-3 text-base font-bold">
-              <span>{productNames.get(line.productId) ?? line.productName ?? t('KdsUnknownProduct')}</span>
+              <span>{productNames.get(line.productVariantId) ?? t('KdsUnknownProduct')}</span>
               <span className="rounded-md bg-slate-700 px-2 py-1 text-sm tabular-nums">×{line.quantity}</span>
             </li>
           ))}
