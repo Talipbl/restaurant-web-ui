@@ -124,10 +124,6 @@ export const TableManagementView: React.FC = () => {
     }
   }, [notification]);
 
-  if (!isBranchSelected) {
-    return <BranchRequiredNotice moduleName={l('Tables', 'Masa Düzeni & Salon')} />;
-  }
-
   // Quick stats computed from current tables
   const totalCount = tables.length;
   const occupiedCount = tables.filter((t) => t.isOccupied).length;
@@ -397,6 +393,10 @@ export const TableManagementView: React.FC = () => {
       ),
     },
   ];
+
+  if (!isBranchSelected) {
+    return <BranchRequiredNotice moduleName={l('Tables', 'Masa Düzeni & Salon')} />;
+  }
 
   return (
     <div style={{ padding: '0 0 2rem 0' }}>
