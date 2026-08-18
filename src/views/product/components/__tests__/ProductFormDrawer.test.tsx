@@ -61,6 +61,42 @@ vi.mock('../../../../api/services/product/productAvailabilityService', () => ({
   },
 }));
 
+vi.mock('../../../../api/services/product/modifierGroupService', () => ({
+  modifierGroupService: {
+    getList: vi.fn().mockResolvedValue([]),
+    getProductAssignments: vi.fn().mockResolvedValue([]),
+    setProductAssignments: vi.fn().mockResolvedValue(undefined),
+    getProductGroupsForBranch: vi.fn().mockResolvedValue([]),
+    getOptionBranchSettings: vi.fn().mockResolvedValue([]),
+    setOptionBranchSetting: vi.fn().mockResolvedValue(undefined),
+    deleteOptionBranchSetting: vi.fn().mockResolvedValue(undefined),
+  },
+}));
+
+vi.mock('../../../../api/services/product/productVariantService', () => ({
+  productVariantService: {
+    getList: vi.fn().mockResolvedValue([]),
+    getOrganizationUnitIds: vi.fn().mockResolvedValue([]),
+    getCostHistory: vi.fn().mockResolvedValue([]),
+    getComponents: vi.fn().mockResolvedValue([]),
+    create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    activate: vi.fn(),
+    deactivate: vi.fn(),
+    setOrganizationUnits: vi.fn(),
+  },
+}));
+
+vi.mock('../../../../context/AbpContext', () => ({
+  useLocalization: () => ({
+    l: (key: string, def?: string) => def || key,
+  }),
+  usePermission: () => ({
+    isGranted: () => true,
+  }),
+}));
+
 describe('ProductFormDrawer Component', () => {
   const handleClose = vi.fn();
   const handleSuccess = vi.fn();
@@ -369,5 +405,169 @@ describe('ProductFormDrawer Component', () => {
 
     // Kadıköy Şube (ou-2) should be checked, Merkez Şube (ou-1) unchecked
     expect(screen.getByText('Kadıköy Şube')).toBeInTheDocument();
+  });
+
+  it('renders "Varyantlar" tab in edit mode and lists product variants with columns', async () => {
+    const existingProduct = {
+      id: 'prod-edit-2',
+      name: 'Özel Burger',
+      code: 'PRD_VAR_TEST',
+      categoryId: 'cat-burgers',
+      price: 250,
+      currency: 'TRY',
+      unit: 'adet',
+      isActive: true,
+      stockMode: ProductStockMode.Recipe,
+    };
+
+    const mockVars = [
+      {
+        id: 'var-1',
+        productId: 'prod-edit-2',
+        name: 'Tek Köfte',
+        code: 'PRD_VAR_TEST-1',
+        price: 250,
+        currency: 'TRY',
+        unit: 'adet',
+        stockMode: ProductStockMode.Recipe,
+        isActive: true,
+        isDefault: true,
+        displayOrder: 1,
+      },
+      {
+        id: 'var-2',
+        productId: 'prod-edit-2',
+        name: 'Duble Köfte',
+        code: 'PRD_VAR_TEST-2',
+        price: 320,
+        currency: 'TRY',
+        unit: 'adet',
+        stockMode: ProductStockMode.Recipe,
+        isActive: false,
+        isDefault: false,
+        displayOrder: 2,
+      },
+    ];
+
+    const { productVariantService } = await import('../../../../api/services/product/productVariantService');
+    vi.mocked(productVariantService.getList).mockResolvedValue(mockVars as any);
+    (productService.get as any).mockResolvedValueOnce(existingProduct);
+    (productAvailabilityService.getByProduct as any).mockResolvedValueOnce([]);
+
+    render(
+      <ProductFormDrawer
+        isOpen={true}
+        onClose={handleClose}
+        mode="edit"
+        productId="prod-edit-2"
+        product={existingProduct as any}
+        onSuccess={handleSuccess}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Varyantlar')).toBeInTheDocument();
+    });
+
+    const variantsTabBtn = screen.getByText('Varyantlar');
+    fireEvent.click(variantsTabBtn);
+
+    expect(screen.getByText('Satışa Konu Varyantlar')).toBeInTheDocument();
+    expect(screen.getByText('PRD_VAR_TEST-1')).toBeInTheDocument();
+    expect(screen.getByText('PRD_VAR_TEST-2')).toBeInTheDocument();
+    expect(screen.getAllByText('Varsayılan').length).toBeGreaterThan(0);
+  });
+
+  it('renders "Modifier Grupları" tab in edit mode, allows assignment, reordering and saving with full-replace diff', async () => {
+    const existingProduct = {
+      id: 'prod-edit-mod',
+      name: 'Özel Burger',
+      code: 'PRD-BURGER-1',
+      price: 250,
+      currency: 'TRY',
+      unit: 'adet',
+      categoryId: 'cat-1',
+      isActive: true,
+      stockMode: ProductStockMode.Recipe,
+      organizationUnitIds: ['ou-1'],
+    };
+
+    const mockAllGroups = [
+      {
+        id: 'mg-1',
+        name: 'Burger Sosları',
+        code: 'MOD-SAUCE',
+        selectionType: 1,
+        isRequired: true,
+        options: [{ id: 'opt-1', name: 'Mayonez' }],
+      },
+      {
+        id: 'mg-2',
+        name: 'Ekstra Malzemeler',
+        code: 'MOD-EXTRA',
+        selectionType: 2,
+        isRequired: false,
+        options: [{ id: 'opt-2', name: 'Cheddar' }],
+      },
+    ];
+
+    const mockAssigned = [
+      {
+        modifierGroupId: 'mg-1',
+        displayOrder: 1,
+      },
+    ];
+
+    const { modifierGroupService } = await import('../../../../api/services/product/modifierGroupService');
+    vi.mocked(modifierGroupService.getList).mockResolvedValue(mockAllGroups as any);
+    vi.mocked(modifierGroupService.getProductAssignments).mockResolvedValue(mockAssigned as any);
+    (productService.get as any).mockResolvedValueOnce(existingProduct);
+    (productAvailabilityService.getByProduct as any).mockResolvedValueOnce([]);
+
+    render(
+      <ProductFormDrawer
+        isOpen={true}
+        onClose={handleClose}
+        mode="edit"
+        productId="prod-edit-mod"
+        product={existingProduct as any}
+        onSuccess={handleSuccess}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Modifier Grupları')).toBeInTheDocument();
+    });
+
+    const modifiersTabBtn = screen.getByText('Modifier Grupları');
+    fireEvent.click(modifiersTabBtn);
+
+    expect(screen.getByText('Ürüne Bağlı Modifier Grupları')).toBeInTheDocument();
+    expect(screen.getByText('Burger Sosları')).toBeInTheDocument();
+
+    // Add unassigned group mg-2
+    const groupSelect = screen.getByDisplayValue(/Modifier grubu seçin/i);
+    fireEvent.change(groupSelect, { target: { value: 'mg-2' } });
+
+    const addGroupBtn = screen.getByRole('button', { name: /Grubu Ekle/i });
+    fireEvent.click(addGroupBtn);
+
+    // Verify pre-save diff is displayed
+    expect(screen.getByText(/Kaydetme Öncesi Değişiklik Özeti/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Ekstra Malzemeler/i).length).toBeGreaterThanOrEqual(1);
+
+    // Save assignments
+    const saveBtn = screen.getByRole('button', { name: /Atamaları Kaydet/i });
+    fireEvent.click(saveBtn);
+
+    await waitFor(() => {
+      expect(modifierGroupService.setProductAssignments).toHaveBeenCalledWith(
+        'prod-edit-mod',
+        expect.arrayContaining([
+          expect.objectContaining({ modifierGroupId: 'mg-1' }),
+          expect.objectContaining({ modifierGroupId: 'mg-2' }),
+        ])
+      );
+    });
   });
 });

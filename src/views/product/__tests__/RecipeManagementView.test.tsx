@@ -143,9 +143,12 @@ describe('RecipeManagementView Standard List View', () => {
     const searchInput = screen.getByPlaceholderText('Ürün veya reçete adı ara...');
     fireEvent.change(searchInput, { target: { value: 'Risotto' } });
 
+    await waitFor(() => {
+      expect(screen.getByText('Risotto reçetesi')).toBeInTheDocument();
+    });
     expect(screen.queryByText('Izgara antrikot porsiyon reçetesi')).not.toBeInTheDocument();
-    expect(screen.getByText('Risotto reçetesi')).toBeInTheDocument();
   });
+
 
   it('toggles recipe active/passive status', async () => {
     render(<RecipeManagementView />);
@@ -183,5 +186,38 @@ describe('RecipeManagementView Standard List View', () => {
     await waitFor(() => {
       expect(recipeService.delete).toHaveBeenCalledWith('rec-1');
     });
+  });
+
+  it('renders intermediate product badge for recipes with outputIngredientDefinitionId', async () => {
+    const intermediateRecipe = {
+      id: 'rec-3',
+      outputProductVariantId: null,
+      outputIngredientDefinitionId: 'ing-def-1',
+      outputIngredientDefinitionName: 'Domates Sosu (Yarı Mamul)',
+      name: 'Domates Sosu Reçetesi',
+      portionSize: 1,
+      portionUnit: 'kg',
+      isActive: true,
+      currentVersionNumber: 1,
+      organizationUnitIds: [],
+      organizationUnitNames: [],
+      costPerPortion: null,
+      items: [],
+      subRecipes: [],
+    };
+
+    (recipeService.getList as any).mockResolvedValue({
+      totalCount: 3,
+      items: [...mockRecipes, intermediateRecipe],
+    });
+
+    render(<RecipeManagementView />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Domates Sosu (Yarı Mamul)')).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('Ara Ürün')).toBeInTheDocument();
+    expect(screen.getAllByText('Şube Seçiniz').length).toBeGreaterThan(0);
   });
 });

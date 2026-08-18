@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { ChefHat, Plus, Trash2, Power, Layers, PackageCheck, Building2, SquarePen } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { ChefHat, Plus, Trash2, Power, Layers, PackageCheck, Building2, SquarePen, AlertCircle, Sparkles } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
@@ -11,7 +11,6 @@ import {
 } from '../../api/services/shared/organizationUnitService';
 import PageHeader from '../../components/common/PageHeader';
 import { StatsGrid, StatCard } from '../../components/common/StatsCard';
-import StatusBadge from '../../components/common/StatusBadge';
 import FilterBar from '../../components/common/FilterBar';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import Toast from '../../components/common/Toast';
@@ -28,9 +27,9 @@ export const RecipeManagementView: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ParsedApiError | null>(null);
 
-  // Filters state
+  // Filters state - Backend dönüşümü 17 Ağustos 2026: ProductVariantId kullanımı
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedProductId, setSelectedProductId] = useState('');
+  const [selectedProductVariantId, setSelectedProductVariantId] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<string>('');
   const [selectedBranchId, setSelectedBranchId] = useState('');
 
@@ -41,16 +40,28 @@ export const RecipeManagementView: React.FC = () => {
   const [recipeToDelete, setRecipeToDelete] = useState<RecipeDto | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
+      // Backend dönüşümü 17 Ağustos 2026: Filtreler API isteğine parametre olarak aktarılır
+      const apiFilters = {
+        filter: searchQuery.trim() || undefined,
+        productVariantId: selectedProductVariantId || undefined,
+        isActive: selectedStatus === 'active' ? true : selectedStatus === 'passive' ? false : undefined,
+        organizationUnitId:
+          selectedBranchId && selectedBranchId !== 'tenant-wide' ? selectedBranchId : undefined,
+        maxResultCount: 500,
+      };
+
       const [recRes, prodRes, ouCtx] = await Promise.all([
-        recipeService.getList({ maxResultCount: 500 }),
+        recipeService.getList(apiFilters),
         productService.getLookup(),
         organizationUnitService.getContext(true).catch(() => ({ accessibleOrganizationUnits: [] })),
       ]);
-      setRecipes(recRes?.items || (Array.isArray(recRes) ? recRes : []));
+
+      const items = recRes?.items || (Array.isArray(recRes) ? recRes : []);
+      setRecipes(items);
       setProducts(Array.isArray(prodRes) ? prodRes : []);
 
       let branchList = ouCtx?.accessibleOrganizationUnits || [];
@@ -69,24 +80,24 @@ export const RecipeManagementView: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [searchQuery, selectedProductVariantId, selectedStatus, selectedBranchId]);
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);
 
   const handleToggleStatus = async (recipe: RecipeDto) => {
     try {
       if (recipe.isActive) {
         await recipeService.deactivate(recipe.id);
         setToast({
-          message: `"${recipe.outputProductName || recipe.name}" reçetesi pasife alındı.`,
+          message: `"${recipe.outputProductName || recipe.outputIngredientDefinitionName || recipe.name}" reçetesi pasife alındı.`,
           type: 'success',
         });
       } else {
         await recipeService.activate(recipe.id);
         setToast({
-          message: `"${recipe.outputProductName || recipe.name}" reçetesi aktifleştirildi.`,
+          message: `"${recipe.outputProductName || recipe.outputIngredientDefinitionName || recipe.name}" reçetesi aktifleştirildi.`,
           type: 'success',
         });
       }
@@ -106,7 +117,7 @@ export const RecipeManagementView: React.FC = () => {
     try {
       await recipeService.delete(recipeToDelete.id);
       setToast({
-        message: `"${recipeToDelete.outputProductName || recipeToDelete.name}" reçetesi başarıyla silindi.`,
+        message: `"${recipeToDelete.outputProductName || recipeToDelete.outputIngredientDefinitionName || recipeToDelete.name}" reçetesi başarıyla silindi.`,
         type: 'success',
       });
       setRecipeToDelete(null);
@@ -122,16 +133,17 @@ export const RecipeManagementView: React.FC = () => {
     }
   };
 
-  // Filtered recipes
+  // Client-side fallback filter (API çağrısının yanı sıra UI anlık yanıt verir)
   const filteredRecipes = recipes.filter((r) => {
     const q = searchQuery.toLowerCase().trim();
     const matchesSearch =
       !q ||
       (r.name && r.name.toLowerCase().includes(q)) ||
       (r.outputProductName && r.outputProductName.toLowerCase().includes(q)) ||
+      (r.outputIngredientDefinitionName && r.outputIngredientDefinitionName.toLowerCase().includes(q)) ||
       (r.description && r.description.toLowerCase().includes(q));
 
-    const matchesProduct = !selectedProductId || r.outputProductVariantId === selectedProductId;
+    const matchesProduct = !selectedProductVariantId || r.outputProductVariantId === selectedProductVariantId;
 
     const matchesStatus =
       !selectedStatus ||
@@ -148,33 +160,45 @@ export const RecipeManagementView: React.FC = () => {
     return matchesSearch && matchesProduct && matchesStatus && matchesBranch;
   });
 
-  const totalRecipes = recipes.length;
-  const activeRecipes = recipes.filter((r) => r.isActive).length;
-  const branchScopedRecipes = recipes.filter((r) => (r.organizationUnitIds || []).length > 0).length;
+  const totalRecipes = filteredRecipes.length;
+  const activeRecipes = filteredRecipes.filter((r) => r.isActive).length;
+  const branchScopedRecipes = filteredRecipes.filter((r) => (r.organizationUnitIds || []).length > 0).length;
 
   const columns: Column<RecipeDto>[] = [
     {
       key: 'name',
       title: l('RecipeOrProduct', 'Reçete / Çıktı Ürün', 'Recipe'),
       sortable: true,
-      render: (r) => (
-        <div
-          className="cursor-pointer group"
-          onClick={() => navigate({ to: `/recipes/${r.id}/edit` })}
-        >
-          <div className="flex items-center gap-2">
-            <strong className="text-slate-900 font-semibold group-hover:text-emerald-600 transition-colors">
-              {r.outputProductName || r.name}
-            </strong>
-            <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
-              v{r.currentVersionNumber || 1}
-            </span>
+      render: (r) => {
+        const isIntermediate = Boolean(r.outputIngredientDefinitionId || r.outputIngredientDefinitionName);
+        const displayName = r.outputIngredientDefinitionName || r.outputProductName || r.name;
+
+        return (
+          <div
+            className="cursor-pointer group"
+            onClick={() => navigate({ to: `/recipes/${r.id}/edit` })}
+          >
+            <div className="flex items-center gap-2 flex-wrap">
+              <strong className="text-slate-900 font-semibold group-hover:text-emerald-600 transition-colors">
+                {displayName}
+              </strong>
+              {/* Backend dönüşümü: Ara ürün reçeteleri OutputIngredientDefinitionId ile işaretlenir */}
+              {isIntermediate && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs">
+                  <Layers size={11} className="text-amber-600" />
+                  <span>Ara Ürün</span>
+                </span>
+              )}
+              <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                v{r.currentVersionNumber || 1}
+              </span>
+            </div>
+            {r.description && (
+              <div className="text-xs text-slate-500 line-clamp-1 mt-0.5">{r.description}</div>
+            )}
           </div>
-          {r.description && (
-            <div className="text-xs text-slate-500 line-clamp-1 mt-0.5">{r.description}</div>
-          )}
-        </div>
-      ),
+        );
+      },
     },
     {
       key: 'currentVersionNumber',
@@ -226,13 +250,34 @@ export const RecipeManagementView: React.FC = () => {
       title: l('CostPerPortion', 'Porsiyon Maliyeti', 'Recipe'),
       sortable: true,
       render: (r) => {
-        const cost = r.costPerPortion ?? 0;
-        return typeof cost === 'number' && cost > 0 ? (
-          <strong className="font-bold text-slate-900 font-mono text-sm">
-            {cost.toFixed(2)} {r.currency || 'TL'}
-          </strong>
-        ) : (
-          <span className="text-xs text-slate-400 font-medium">Hesaplanmadı</span>
+        const cost = r.costPerPortion;
+        const isIntermediate = Boolean(r.outputIngredientDefinitionId);
+
+        if (typeof cost === 'number' && cost > 0) {
+          return (
+            <strong className="font-bold text-slate-900 font-mono text-sm">
+              {cost.toFixed(2)} {r.currency || 'TL'}
+            </strong>
+          );
+        }
+
+        // Backend dönüşümü 17 Ağustos 2026: Maliyet seçili şube bağlamında gösterilir; bağlam yoksa şube seçimi istenir
+        if (!selectedBranchId || selectedBranchId === 'tenant-wide') {
+          return (
+            <span
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200"
+              title="Maliyet hesabı şubeye özeldir. Görüntülemek için yukarıdan şube seçiniz."
+            >
+              <AlertCircle size={12} className="text-amber-500" />
+              <span>Şube Seçiniz</span>
+            </span>
+          );
+        }
+
+        return (
+          <span className="text-xs text-slate-400 font-medium">
+            {isIntermediate ? 'Üretim Maliyeti' : 'Hesaplanmadı'}
+          </span>
         );
       },
     },
@@ -321,11 +366,11 @@ export const RecipeManagementView: React.FC = () => {
         searchPlaceholder="Ürün veya reçete adı ara..."
         filters={[
           {
-            key: 'productId',
-            label: 'Tüm Ürünler',
-            value: selectedProductId,
+            key: 'productVariantId',
+            label: 'Tüm Ürünler / Varyantlar',
+            value: selectedProductVariantId,
             options: products.map((p) => ({ label: p.name, value: p.id })),
-            onChange: setSelectedProductId,
+            onChange: setSelectedProductVariantId,
           },
           {
             key: 'branchId',
@@ -350,7 +395,7 @@ export const RecipeManagementView: React.FC = () => {
         ]}
         onResetFilters={() => {
           setSearchQuery('');
-          setSelectedProductId('');
+          setSelectedProductVariantId('');
           setSelectedBranchId('');
           setSelectedStatus('');
         }}
@@ -365,7 +410,7 @@ export const RecipeManagementView: React.FC = () => {
         error={error}
         onRetry={fetchData}
         emptyText="Henüz Reçete Eklenmedi"
-        emptySubtext="Menünüzdeki ürünler için hammadde reçeteleri tanımlayarak maliyet takibi yapabilirsiniz."
+        emptySubtext="Menünüzdeki ürünler veya yarı mamuller için hammadde reçeteleri tanımlayarak maliyet takibi yapabilirsiniz."
         emptyAction={
           isGranted('Recipe.Recipes.Create') && (
             <button
@@ -427,7 +472,7 @@ export const RecipeManagementView: React.FC = () => {
         message={
           recipeToDelete ? (
             <span>
-              <strong>"{recipeToDelete.outputProductName || recipeToDelete.name}"</strong> reçetesini
+              <strong>"{recipeToDelete.outputProductName || recipeToDelete.outputIngredientDefinitionName || recipeToDelete.name}"</strong> reçetesini
               silmek istediğinize emin misiniz? Bu işlem geri alınamaz.
             </span>
           ) : undefined
@@ -442,3 +487,4 @@ export const RecipeManagementView: React.FC = () => {
 };
 
 export default RecipeManagementView;
+

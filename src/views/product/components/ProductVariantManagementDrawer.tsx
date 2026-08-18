@@ -19,6 +19,9 @@ import {
   RefreshCw,
   Tag,
   Loader2,
+  SquarePen,
+  X,
+  Search,
 } from 'lucide-react';
 import Drawer from '../../../components/common/Drawer';
 import StatusBadge from '../../../components/common/StatusBadge';
@@ -26,6 +29,7 @@ import ConfirmDialog from '../../../components/common/ConfirmDialog';
 import {
   ingredientService,
   organizationUnitService,
+  productService,
   type IngredientDefinitionLookupDto,
   type ProductDto,
 } from '../../../api/services';
@@ -35,6 +39,7 @@ import {
   type ProductVariantDto,
   type UpdateProductVariantDto,
   type ProductComponentDto,
+  type SetProductComponentDto,
 } from '../../../api/services/product/productVariantService';
 import {
   productVariantPriceService,
@@ -53,7 +58,17 @@ interface Props {
   onError: (message: string) => void;
 }
 
-type TabType = 'general' | 'branches' | 'pricing' | 'cost' | 'allergens' | 'components';
+type TabType = 'general' | 'branches_pricing' | 'cost' | 'allergens' | 'components';
+
+export interface CellEditState {
+  branchId: string;
+  branchName: string;
+  salesChannel: SalesChannel | null;
+  currentEffectivePrice: number;
+  currentSourceBadge: 'varyant+şube+kanal' | 'varyant+şube' | 'varyant varsayılanı';
+  currentSourceDescription: string;
+  existingPriceId?: string;
+}
 
 const emptyVariant = (product?: ProductDto | null): UpdateProductVariantDto => ({
   name: '',
@@ -65,6 +80,37 @@ const emptyVariant = (product?: ProductDto | null): UpdateProductVariantDto => (
   stockQuantity: null,
   stockUnitCode: null,
 });
+
+export function getStockModeBadge(mode?: ProductStockMode) {
+  switch (mode) {
+    case ProductStockMode.Recipe:
+      return (
+        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          Reçeteli
+        </span>
+      );
+    case ProductStockMode.DirectStockLink:
+      return (
+        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+          Doğrudan Stok
+        </span>
+      );
+    case ProductStockMode.None:
+      return (
+        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+          Stoksuz
+        </span>
+      );
+    case ProductStockMode.Composite:
+      return (
+        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-violet-50 text-violet-700 border border-violet-200">
+          Kombo / Paket
+        </span>
+      );
+    default:
+      return <span className="text-[10px] text-slate-400">-</span>;
+  }
+}
 
 export default function ProductVariantManagementDrawer({
   isOpen,
@@ -102,14 +148,34 @@ export default function ProductVariantManagementDrawer({
   const [history, setHistory] = useState<ProductCostSnapshotDto[]>([]);
   const [allergenInfo, setAllergenInfo] = useState<ProductAllergenInfoDto | null>(null);
   const [components, setComponents] = useState<ProductComponentDto[]>([]);
+  const [initialComponents, setInitialComponents] = useState<ProductComponentDto[]>([]);
+  const [componentRows, setComponentRows] = useState<
+    Array<{ id?: string; componentProductVariantId: string; quantity: number; error?: string }>
+  >([]);
+  const [lookupVariants, setLookupVariants] = useState<
+    Array<{
+      id: string;
+      productId: string;
+      productName: string;
+      variantName: string;
+      variantCode: string;
+      price: number;
+      unit: string;
+      stockMode: ProductStockMode;
+    }>
+  >([]);
+  const [componentsSaving, setComponentsSaving] = useState(false);
+  const [componentsError, setComponentsError] = useState<string | null>(null);
+  const [componentsSuccess, setComponentsSuccess] = useState<string | null>(null);
 
   // Form Controls
-  const [priceBranchId, setPriceBranchId] = useState('');
   const [costBranchId, setCostBranchId] = useState('');
-  const [priceChannel, setPriceChannel] = useState<SalesChannel | ''>('');
-  const [overridePrice, setOverridePrice] = useState<number | ''>('');
   const [manualAllergens, setManualAllergens] = useState('');
   const [crossContaminationNote, setCrossContaminationNote] = useState('');
+
+  // Cell Editing State (Matrix Drawer / Modal)
+  const [cellEditing, setCellEditing] = useState<CellEditState | null>(null);
+  const [cellPriceInput, setCellPriceInput] = useState<number | ''>('');
 
   // Loading States
   const [loading, setLoading] = useState(false);
@@ -197,6 +263,16 @@ export default function ProductVariantManagementDrawer({
       setHistory(nextHistory);
       setAllergenInfo(nextAllergens);
       setComponents(nextComponents);
+      setInitialComponents(nextComponents);
+      setComponentRows(
+        nextComponents.map((c) => ({
+          id: c.id,
+          componentProductVariantId: c.componentProductVariantId,
+          quantity: c.quantity,
+        }))
+      );
+      setComponentsError(null);
+      setComponentsSuccess(null);
       setManualAllergens(nextAllergens?.allergenNames?.join(', ') ?? '');
       setCrossContaminationNote(nextAllergens?.crossContaminationNote ?? '');
     } catch {
@@ -205,6 +281,67 @@ export default function ProductVariantManagementDrawer({
       setSubResourceLoading(false);
     }
   }, [canViewAllergens]);
+
+  // Load Available Product Variants for Component Selection
+  const loadLookupVariants = useCallback(async () => {
+    try {
+      const prodRes = await productService.getList({ maxResultCount: 200, isActive: true }).catch(() => ({ items: [] }));
+      const prods = prodRes?.items || [];
+      const nested = await Promise.all(
+        prods.map(async (p) => {
+          try {
+            const vars = await productVariantService.getList(p.id);
+            if (vars && vars.length > 0) {
+              return vars.map((v) => ({
+                id: v.id,
+                productId: p.id,
+                productName: p.name,
+                variantName: v.name || v.code,
+                variantCode: v.code,
+                price: v.price,
+                unit: v.unit,
+                stockMode: v.stockMode,
+              }));
+            }
+            return [
+              {
+                id: p.id,
+                productId: p.id,
+                productName: p.name,
+                variantName: p.name,
+                variantCode: p.code,
+                price: p.price,
+                unit: p.unit,
+                stockMode: p.stockMode,
+              },
+            ];
+          } catch {
+            return [
+              {
+                id: p.id,
+                productId: p.id,
+                productName: p.name,
+                variantName: p.name,
+                variantCode: p.code,
+                price: p.price,
+                unit: p.unit,
+                stockMode: p.stockMode,
+              },
+            ];
+          }
+        })
+      );
+      setLookupVariants(nested.flat());
+    } catch (err) {
+      console.warn('Failed to load lookup variants:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      void loadLookupVariants();
+    }
+  }, [isOpen, loadLookupVariants]);
 
   useEffect(() => {
     if (selected && !isCreatingNew) {
@@ -217,39 +354,220 @@ export default function ProductVariantManagementDrawer({
       setHistory([]);
       setAllergenInfo(null);
       setComponents([]);
+      setInitialComponents([]);
+      setComponentRows([]);
+      setComponentsError(null);
+      setComponentsSuccess(null);
       setManualAllergens('');
       setCrossContaminationNote('');
     }
   }, [selected, isCreatingNew, product, loadVariantDetails]);
 
-  // Computed Price Matrix
-  const priceMatrix = useMemo(() => {
-    return branches.flatMap((branch) =>
-      [null, SalesChannel.InStore, SalesChannel.Phone, SalesChannel.OnlinePlatform].map((channel) => {
-        const channelPrice = prices.find(
-          (price) => price.organizationUnitId === branch.id && price.salesChannel === channel
-        );
-        const branchDefaultPrice = prices.find(
-          (price) => price.organizationUnitId === branch.id && price.salesChannel == null
-        );
-        const source = channelPrice
-          ? channel == null
-            ? 'Şube Özel Fiyatı'
-            : 'Şube + Kanal Özel Fiyatı'
-          : branchDefaultPrice
-            ? 'Şube Varsayılanı'
-            : 'Varyant Standart Fiyatı';
+  // Component Row Management Handlers
+  const handleAddComponentRow = () => {
+    setComponentsError(null);
+    setComponentsSuccess(null);
+    const currentSelectedIds = new Set(componentRows.map((r) => r.componentProductVariantId));
+    const firstAvailable = lookupVariants.find(
+      (v) => v.id !== selected?.id && !currentSelectedIds.has(v.id)
+    );
 
+    setComponentRows((prev) => [
+      ...prev,
+      {
+        componentProductVariantId: firstAvailable ? firstAvailable.id : '',
+        quantity: 1,
+      },
+    ]);
+  };
+
+  const handleRemoveComponentRow = (index: number) => {
+    setComponentsError(null);
+    setComponentsSuccess(null);
+    setComponentRows((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleUpdateComponentRow = (
+    index: number,
+    field: 'componentProductVariantId' | 'quantity',
+    value: string | number
+  ) => {
+    setComponentsError(null);
+    setComponentsSuccess(null);
+    setComponentRows((prev) =>
+      prev.map((row, i) => {
+        if (i !== index) return row;
         return {
-          branch,
-          channel,
-          configuredPrice: channelPrice,
-          displayedPrice: channelPrice?.price ?? branchDefaultPrice?.price ?? selected?.price ?? 0,
-          source,
+          ...row,
+          [field]: value,
+          error: undefined,
         };
       })
     );
-  }, [branches, prices, selected?.price]);
+  };
+
+  const handleResetComponents = () => {
+    setComponentsError(null);
+    setComponentsSuccess(null);
+    setComponentRows(
+      initialComponents.map((c) => ({
+        id: c.id,
+        componentProductVariantId: c.componentProductVariantId,
+        quantity: c.quantity,
+      }))
+    );
+  };
+
+  const handleSaveComponents = async () => {
+    if (!selected) return;
+    setComponentsError(null);
+    setComponentsSuccess(null);
+
+    // Validation 1: All rows must have a variant selected
+    const hasEmpty = componentRows.some((r) => !r.componentProductVariantId);
+    if (hasEmpty) {
+      setComponentsError('Tüm bileşen satırlarında bir ürün varyantı seçilmelidir.');
+      return;
+    }
+
+    // Validation 2: Quantities must be positive
+    let hasInvalidQty = false;
+    const updatedRows = componentRows.map((r) => {
+      const num = Number(r.quantity);
+      if (isNaN(num) || num <= 0) {
+        hasInvalidQty = true;
+        return { ...r, error: 'Miktar sıfırdan büyük olmalıdır.' };
+      }
+      return r;
+    });
+
+    if (hasInvalidQty) {
+      setComponentRows(updatedRows);
+      setComponentsError('Bileşen miktarları sıfırdan büyük pozitif bir değer olmalıdır.');
+      return;
+    }
+
+    // Validation 3: Duplicate variant detection
+    const seen = new Set<string>();
+    for (const r of updatedRows) {
+      if (seen.has(r.componentProductVariantId)) {
+        setComponentsError('Aynı ürün varyantı bileşen listesine birden fazla kez eklenemez.');
+        return;
+      }
+      seen.add(r.componentProductVariantId);
+    }
+
+    // Validation 4: Self-referencing forbidden
+    if (updatedRows.some((r) => r.componentProductVariantId === selected.id)) {
+      setComponentsError('Bir varyant kendisini doğrudan bileşen olarak içeremez.');
+      return;
+    }
+
+    setComponentsSaving(true);
+    try {
+      const payload: SetProductComponentDto[] = updatedRows.map((r) => ({
+        componentProductVariantId: r.componentProductVariantId,
+        quantity: Number(r.quantity),
+      }));
+
+      const saved = await productVariantService.setComponents(selected.id, payload);
+      setComponents(saved);
+      setInitialComponents(saved);
+      setComponentRows(
+        saved.map((c) => ({
+          id: c.id,
+          componentProductVariantId: c.componentProductVariantId,
+          quantity: c.quantity,
+        }))
+      );
+      setComponentsSuccess('Bileşen listesi başarıyla güncellendi (Full-Replace).');
+      onSuccess();
+    } catch (err: any) {
+      const parsed = parseApiError(err, 'Bileşenler kaydedilemedi.');
+      setComponentsError(parsed.message);
+    } finally {
+      setComponentsSaving(false);
+    }
+  };
+
+  // Pre-save Full-Replace Diff Computation
+  const componentDiff = useMemo(() => {
+    const initialMap = new Map(initialComponents.map((c) => [c.componentProductVariantId, c.quantity]));
+    const currentMap = new Map(componentRows.map((r) => [r.componentProductVariantId, Number(r.quantity)]));
+
+    const added: Array<{ variantId: string; quantity: number }> = [];
+    const removed: Array<{ variantId: string; quantity: number }> = [];
+    const changed: Array<{ variantId: string; oldQty: number; newQty: number }> = [];
+
+    currentMap.forEach((qty, varId) => {
+      if (!varId) return;
+      if (!initialMap.has(varId)) {
+        added.push({ variantId: varId, quantity: qty });
+      } else {
+        const oldQty = initialMap.get(varId)!;
+        if (oldQty !== qty) {
+          changed.push({ variantId: varId, oldQty, newQty: qty });
+        }
+      }
+    });
+
+    initialMap.forEach((oldQty, varId) => {
+      if (!currentMap.has(varId)) {
+        removed.push({ variantId: varId, quantity: oldQty });
+      }
+    });
+
+    const hasChanges = added.length > 0 || removed.length > 0 || changed.length > 0;
+    return { added, removed, changed, hasChanges };
+  }, [initialComponents, componentRows]);
+
+  // Channel Label Helper
+  const getChannelLabel = useCallback((channel: SalesChannel | null): string => {
+    if (channel === null) return 'Tüm Kanallar (Şube Geneli)';
+    if (channel === SalesChannel.InStore) return 'Restoran / Masada (InStore)';
+    if (channel === SalesChannel.Phone) return 'Telefon / Gel-Al (Phone)';
+    if (channel === SalesChannel.OnlinePlatform) return 'Online Platform (OnlinePlatform)';
+    return 'Bilinmeyen Kanal';
+  }, []);
+
+  // Price Resolution Logic: Branch+Channel -> Branch/General -> Variant Default
+  const resolvePrice = useCallback((branchId: string, channel: SalesChannel | null) => {
+    const channelPrice = prices.find(
+      (p) => p.organizationUnitId === branchId && p.salesChannel === channel
+    );
+    const branchDefaultPrice = prices.find(
+      (p) => p.organizationUnitId === branchId && p.salesChannel == null
+    );
+
+    if (channel !== null && channelPrice) {
+      return {
+        price: channelPrice.price,
+        badge: 'varyant+şube+kanal' as const,
+        badgeLabel: 'Özel Kanal Fiyatı',
+        configuredPrice: channelPrice,
+        hasDirectOverride: true,
+      };
+    }
+
+    if (branchDefaultPrice) {
+      const isExact = channel === null;
+      return {
+        price: branchDefaultPrice.price,
+        badge: 'varyant+şube' as const,
+        badgeLabel: isExact ? 'Şube Özel Fiyatı' : 'Şube Varsayılanı',
+        configuredPrice: isExact ? branchDefaultPrice : undefined,
+        hasDirectOverride: isExact,
+      };
+    }
+
+    return {
+      price: selected?.price ?? 0,
+      badge: 'varyant varsayılanı' as const,
+      badgeLabel: 'Varyant Standart Fiyatı',
+      configuredPrice: undefined,
+      hasDirectOverride: false,
+    };
+  }, [prices, selected?.price]);
 
   // Branch Changes Diff
   const branchChanges = useMemo(() => ({
@@ -276,6 +594,16 @@ export default function ProductVariantManagementDrawer({
       margin: typeof cost === 'number' && salePrice > 0 ? ((salePrice - cost) / salePrice) * 100 : null,
     };
   }, [costBranchId, prices, selected, history, product?.currency]);
+
+  // Preview display name: single variant -> plain name, multi variant -> Product - Variant
+  const currentVariantPreview = useMemo(() => {
+    if (!product) return '';
+    const varName = isCreatingNew ? (form.name || newVariantCode) : (selected?.name || selected?.code || '');
+    if (variants.length <= 1 && !isCreatingNew) {
+      return selected?.name || product.name;
+    }
+    return `${product.name} - ${varName || 'Yeni Varyant'}`;
+  }, [product, selected, isCreatingNew, form.name, newVariantCode, variants.length]);
 
   if (!isOpen || !product) return null;
 
@@ -379,35 +707,49 @@ export default function ProductVariantManagementDrawer({
     }
   };
 
-  const handleSavePrice = async () => {
-    if (!selected || !priceBranchId || overridePrice === '') return;
-    if (Number(overridePrice) < 0) {
+  const handleOpenCellEditor = (branch: { id: string; displayName: string }, channel: SalesChannel | null) => {
+    const resolved = resolvePrice(branch.id, channel);
+    setCellEditing({
+      branchId: branch.id,
+      branchName: branch.displayName,
+      salesChannel: channel,
+      currentEffectivePrice: resolved.price,
+      currentSourceBadge: resolved.badge,
+      currentSourceDescription: resolved.badgeLabel,
+      existingPriceId: resolved.configuredPrice?.id,
+    });
+    setCellPriceInput(resolved.hasDirectOverride ? resolved.price : '');
+  };
+
+  const handleSaveCellPrice = async () => {
+    if (!selected || !cellEditing || cellPriceInput === '') return;
+    const num = Number(cellPriceInput);
+    if (num < 0) {
       onError('Fiyat negatif olamaz.');
       return;
     }
     try {
       await productVariantPriceService.set(selected.id, {
-        organizationUnitId: priceBranchId,
-        salesChannel: priceChannel === '' ? null : priceChannel,
-        price: Number(overridePrice),
+        organizationUnitId: cellEditing.branchId,
+        salesChannel: cellEditing.salesChannel,
+        price: num,
       });
       const updated = await productVariantPriceService.getList(selected.id).catch(() => []);
       setPrices(updated);
-      setOverridePrice('');
-      setPriceChannel('');
+      setCellEditing(null);
       onSuccess();
     } catch (error) {
       onError(parseApiError(error, 'Kanal fiyatı kaydedilemedi.').message);
     }
   };
 
-  const handleRemovePrice = async (priceId: string) => {
+  const handleDeleteCellPrice = async () => {
+    if (!cellEditing?.existingPriceId || !selected) return;
     try {
-      await productVariantPriceService.delete(priceId);
-      if (selected) {
-        const updated = await productVariantPriceService.getList(selected.id).catch(() => []);
-        setPrices(updated);
-      }
+      await productVariantPriceService.delete(cellEditing.existingPriceId);
+      const updated = await productVariantPriceService.getList(selected.id).catch(() => []);
+      setPrices(updated);
+      setCellEditing(null);
       onSuccess();
     } catch (error) {
       onError(parseApiError(error, 'Şube/kanal fiyatı silinemedi.').message);
@@ -524,6 +866,22 @@ export default function ProductVariantManagementDrawer({
 
             {/* Right Pane: Variant Editor & Sub-Panels */}
             <main className="space-y-5">
+              {/* Product - Variant Name Preview Banner */}
+              {(selected || isCreatingNew) && (
+                <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Tag size={15} className="text-emerald-600 shrink-0" />
+                    <span className="text-slate-500 font-medium shrink-0">Katalog Önizlemesi:</span>
+                    <strong className="text-slate-900 truncate" data-testid="variant-preview-name">
+                      {currentVariantPreview}
+                    </strong>
+                  </div>
+                  <span className="text-[11px] text-slate-500 shrink-0 hidden sm:inline-block">
+                    {variants.length <= 1 ? 'Tek Varyant (Sade Ad)' : `${variants.length} Varyant (Ürün - Varyant)`}
+                  </span>
+                </div>
+              )}
+
               {/* Navigation Tabs */}
               <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-2.5">
                 <button
@@ -542,26 +900,14 @@ export default function ProductVariantManagementDrawer({
                   <>
                     <button
                       type="button"
-                      onClick={() => setActiveTab('branches')}
+                      onClick={() => setActiveTab('branches_pricing')}
                       className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                        activeTab === 'branches'
+                        activeTab === 'branches_pricing'
                           ? 'bg-slate-900 text-white'
                           : 'text-slate-600 hover:bg-slate-100'
                       }`}
                     >
-                      Satış Şubeleri ({branchIds.length})
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('pricing')}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                        activeTab === 'pricing'
-                          ? 'bg-slate-900 text-white'
-                          : 'text-slate-600 hover:bg-slate-100'
-                      }`}
-                    >
-                      Kanal Fiyatları ({prices.length})
+                      Şubeler ve Fiyatlar ({branchIds.length} Şube)
                     </button>
 
                     <button
@@ -587,6 +933,21 @@ export default function ProductVariantManagementDrawer({
                         }`}
                       >
                         Alerjen & Besin
+                      </button>
+                    )}
+
+                    {form.stockMode === ProductStockMode.Composite && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('components')}
+                        className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1 ${
+                          activeTab === 'components'
+                            ? 'bg-slate-900 text-white'
+                            : 'text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        <Layers size={13} />
+                        <span>Bileşenler ({components.length})</span>
                       </button>
                     )}
                   </>
@@ -695,6 +1056,30 @@ export default function ProductVariantManagementDrawer({
                       />
                     </div>
                   </div>
+
+                  {/* Composite Guide Card */}
+                  {form.stockMode === ProductStockMode.Composite && (
+                    <div className="p-3.5 rounded-xl border border-violet-200 bg-violet-50 text-violet-900 text-xs flex items-center justify-between gap-3 flex-wrap">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <Layers size={16} className="text-violet-600 shrink-0 mt-0.5" />
+                        <div>
+                          <span className="font-bold block">Kombo / Bileşik Ürün Modu</span>
+                          <span className="text-[11px] text-violet-700 leading-relaxed">
+                            Bu varyant alt ürün varyantlarından (kombo menü) oluşmaktadır. Alt bileşenleri ve miktarlarını 'Bileşenler' sekmesinden ekleyin ve yönetin.
+                          </span>
+                        </div>
+                      </div>
+                      {!isCreatingNew && selected && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('components')}
+                          className="px-2.5 py-1 rounded-lg text-xs font-bold bg-violet-600 text-white hover:bg-violet-700 transition-colors shrink-0"
+                        >
+                          Bileşenleri Yönet ({components.length})
+                        </button>
+                      )}
+                    </div>
+                  )}
 
                   {/* Direct Stock Link Configuration Box */}
                   {form.stockMode === ProductStockMode.DirectStockLink && (
@@ -811,61 +1196,53 @@ export default function ProductVariantManagementDrawer({
                 </div>
               )}
 
-              {/* TAB 2: Branch Availability */}
-              {activeTab === 'branches' && selected && !isCreatingNew && (
+              {/* TAB 2: Branches & Channel Pricing Matrix */}
+              {activeTab === 'branches_pricing' && selected && !isCreatingNew && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                  {/* Top Bar: Title & Batch Actions */}
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-100 flex-wrap gap-2">
                     <div>
-                      <h4 className="text-xs font-bold text-slate-900">Satışa Açık Şubeler</h4>
+                      <h4 className="text-xs font-bold text-slate-900">Şube ve Satış Kanalı Fiyat Matrisi</h4>
                       <p className="text-[11px] text-slate-500">
-                        Bu varyantın hangi şubelerin aktif menüsünde görüneceğini belirleyin.
+                        Varyant standart satış fiyatı: <strong>₺{selected.price.toFixed(2)}</strong>. Şube bazında aç/kapa yapabilir veya kanala özel fiyat tanımlayabilirsiniz.
                       </p>
                     </div>
                     {canUpdateVariants && (
-                      <button
-                        type="button"
-                        onClick={() => setBranchIds(branches.map((b) => b.id))}
-                        className="btn btn-secondary text-xs"
-                      >
-                        Tümünü Seç
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setBranchIds(branches.map((b) => b.id))}
+                          className="btn btn-secondary text-xs py-1 px-2.5"
+                        >
+                          Tümünü Aç
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setBranchIds([])}
+                          className="btn btn-secondary text-xs py-1 px-2.5"
+                        >
+                          Tümünü Kapat
+                        </button>
+                      </div>
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {branches.map((branch) => {
-                      const isChecked = branchIds.includes(branch.id);
-                      return (
-                        <button
-                          key={branch.id}
-                          type="button"
-                          onClick={() => handleToggleBranch(branch.id)}
-                          disabled={!canUpdateVariants}
-                          className={`flex items-center gap-2.5 p-3 rounded-xl border text-xs font-medium text-left transition-all cursor-pointer ${
-                            isChecked
-                              ? 'border-emerald-400 bg-emerald-50 text-emerald-900 shadow-2xs'
-                              : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
-                          }`}
-                        >
-                          <div
-                            className={`w-4 h-4 rounded-md border flex items-center justify-center transition-all ${
-                              isChecked
-                                ? 'bg-emerald-600 border-emerald-600 text-white'
-                                : 'border-slate-300 bg-white'
-                            }`}
-                          >
-                            {isChecked && <Check size={12} strokeWidth={3} />}
-                          </div>
-                          <span className="truncate">{branch.displayName}</span>
-                        </button>
-                      );
-                    })}
+                  {/* Backend Dependency / POS Notice Banner */}
+                  <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-900">
+                    <Info size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-semibold">Backend Bağımlılığı & Efektif Fiyat Çözümleme</p>
+                      <p className="text-[11px] text-amber-800 mt-0.5">
+                        Satış kanalı bazlı fiyatlar (Hiyerarşi: <code>şube+kanal ➔ şube/genel ➔ varyant varsayılanı</code>) sipariş ve ödeme aşamalarında backend tarafından doğrulanır. POS önizleme ekranı şube genel fiyatını baz alır.
+                      </p>
+                    </div>
                   </div>
 
+                  {/* Save Branch Availability Changes Banner */}
                   {canUpdateVariants && (
                     <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-                      <span className="text-slate-600">
-                        Değişiklik: Açılacak {branchChanges.opened} · Kapanacak {branchChanges.closed}
+                      <span className="text-slate-600 font-medium">
+                        Şube Durum Değişikliği: Açılacak {branchChanges.opened} · Kapanacak {branchChanges.closed}
                       </span>
                       <button
                         type="button"
@@ -873,106 +1250,201 @@ export default function ProductVariantManagementDrawer({
                         disabled={branchChanges.opened + branchChanges.closed === 0}
                         className="btn btn-primary text-xs"
                       >
-                        Şube Ayarlarını Kaydet
+                        <Save size={13} />
+                        <span>Şube Kullanılabilirliğini Kaydet</span>
                       </button>
                     </div>
                   )}
-                </div>
-              )}
 
-              {/* TAB 3: Channel Pricing */}
-              {activeTab === 'pricing' && selected && !isCreatingNew && (
-                <div className="space-y-4">
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-900">Şube / Satış Kanalı Fiyat Matrisi</h4>
-                    <p className="text-[11px] text-slate-500">
-                      Varyant standart fiyatı: <strong>₺{selected.price.toFixed(2)}</strong>. Şube veya kanal bazında özel fiyat tanımlayabilirsiniz.
-                    </p>
-                  </div>
+                  {/* Matrix Table */}
+                  <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                    <table className="w-full text-xs text-left border-collapse min-w-[700px]">
+                      <thead>
+                        <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px] tracking-wider">
+                          <th className="py-2.5 px-3">Şube</th>
+                          <th className="py-2.5 px-2 text-center">Durum</th>
+                          <th className="py-2.5 px-3 text-right">
+                            <div>Varsayılan Şube Fiyatı</div>
+                            <div className="text-[9px] font-normal text-slate-500 lowercase">Tüm kanallar (null)</div>
+                          </th>
+                          <th className="py-2.5 px-3 text-right">
+                            <div>Restoran / Masada</div>
+                            <div className="text-[9px] font-normal text-slate-500">InStore (1)</div>
+                          </th>
+                          <th className="py-2.5 px-3 text-right">
+                            <div>Telefon / Gel-Al</div>
+                            <div className="text-[9px] font-normal text-slate-500">Phone (2)</div>
+                          </th>
+                          <th className="py-2.5 px-3 text-right">
+                            <div>Online Platform</div>
+                            <div className="text-[9px] font-normal text-slate-500">OnlinePlatform (3)</div>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {branches.map((branch) => {
+                          const isOpen = branchIds.includes(branch.id);
+                          const defaultPriceRes = resolvePrice(branch.id, null);
+                          const inStorePriceRes = resolvePrice(branch.id, SalesChannel.InStore);
+                          const phonePriceRes = resolvePrice(branch.id, SalesChannel.Phone);
+                          const onlinePriceRes = resolvePrice(branch.id, SalesChannel.OnlinePlatform);
 
-                  {canUpdateVariants && (
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                      <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                        Özel Fiyat Ekle / Güncelle
-                      </span>
-                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                        <select
-                          value={priceBranchId}
-                          onChange={(e) => setPriceBranchId(e.target.value)}
-                          className="form-select text-xs w-full"
-                        >
-                          <option value="">Şube seçin</option>
-                          {branches.map((b) => (
-                            <option key={b.id} value={b.id}>
-                              {b.displayName}
-                            </option>
-                          ))}
-                        </select>
-
-                        <select
-                          value={priceChannel}
-                          onChange={(e) =>
-                            setPriceChannel(e.target.value === '' ? '' : (Number(e.target.value) as SalesChannel))
-                          }
-                          className="form-select text-xs w-full"
-                        >
-                          <option value="">Tüm Kanallar</option>
-                          <option value={SalesChannel.InStore}>Mağaza / Masada</option>
-                          <option value={SalesChannel.Phone}>Telefon / Gel-Al</option>
-                          <option value={SalesChannel.OnlinePlatform}>Online Platform</option>
-                        </select>
-
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          placeholder="Fiyat (₺)"
-                          value={overridePrice}
-                          onChange={(e) => setOverridePrice(e.target.value === '' ? '' : Number(e.target.value))}
-                          className="form-input text-xs w-full"
-                        />
-
-                        <button
-                          type="button"
-                          onClick={handleSavePrice}
-                          disabled={!priceBranchId || overridePrice === ''}
-                          className="btn btn-primary text-xs w-full"
-                        >
-                          Fiyatı Kaydet
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
-                    {priceMatrix.map((row) => (
-                      <div
-                        key={`${row.branch.id}-${row.channel ?? 'all'}`}
-                        className="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-white text-xs"
-                      >
-                        <div>
-                          <div className="font-bold text-slate-900">
-                            {row.branch.displayName} · {row.channel == null ? 'Tüm Kanallar' : SalesChannel[row.channel]}
-                          </div>
-                          <div className="text-[11px] text-slate-500 mt-0.5">{row.source}</div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-black text-slate-900">
-                            ₺{row.displayedPrice.toFixed(2)}
-                          </span>
-                          {row.configuredPrice && canUpdateVariants && (
-                            <button
-                              type="button"
-                              onClick={() => handleRemovePrice(row.configuredPrice!.id)}
-                              className="text-rose-600 hover:text-rose-800 p-1 rounded hover:bg-rose-50 cursor-pointer"
-                              title="Özel fiyatı kaldır"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
+                          return (
+                            <tr key={branch.id} className="hover:bg-slate-50/75 transition-colors">
+                              <td className="py-2.5 px-3 font-semibold text-slate-900">
+                                <div className="flex items-center gap-2">
+                                  <input
+                                    type="checkbox"
+                                    checked={isOpen}
+                                    onChange={() => handleToggleBranch(branch.id)}
+                                    disabled={!canUpdateVariants}
+                                    className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                                  />
+                                  <span>{branch.displayName}</span>
+                                </div>
+                              </td>
+                              <td className="py-2.5 px-2 text-center whitespace-nowrap">
+                                <span
+                                  className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border ${
+                                    isOpen
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                      : 'bg-slate-100 text-slate-500 border-slate-200'
+                                  }`}
+                                >
+                                  {isOpen ? 'Satışa Açık' : 'Kapalı'}
+                                </span>
+                              </td>
+                              {/* Cell: Null (All channels) */}
+                              <td className="py-2.5 px-3 text-right">
+                                <div className="flex flex-col items-end gap-0.5">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="font-bold text-slate-900">
+                                      ₺{defaultPriceRes.price.toFixed(2)}
+                                    </span>
+                                    {canUpdateVariants && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleOpenCellEditor(branch, null)}
+                                        title="Varsayılan şube fiyatını düzenle"
+                                        className="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                                      >
+                                        <SquarePen size={13} />
+                                      </button>
+                                    )}
+                                  </div>
+                                  <span
+                                    className={`px-1.5 py-0.2 rounded text-[9px] font-semibold border ${
+                                      defaultPriceRes.badge === 'varyant+şube'
+                                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                        : 'bg-slate-50 text-slate-500 border-slate-200'
+                                    }`}
+                                    title={defaultPriceRes.badgeLabel}
+                                  >
+                                    {defaultPriceRes.badge}
+                                  </span>
+                                </div>
+                              </td>
+                              {/* Cell: InStore */}
+                              <td className="py-2.5 px-3 text-right">
+                                <div className="flex flex-col items-end gap-0.5">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="font-bold text-slate-900">
+                                      ₺{inStorePriceRes.price.toFixed(2)}
+                                    </span>
+                                    {canUpdateVariants && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleOpenCellEditor(branch, SalesChannel.InStore)}
+                                        title="InStore fiyatını düzenle"
+                                        className="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                                      >
+                                        <SquarePen size={13} />
+                                      </button>
+                                    )}
+                                  </div>
+                                  <span
+                                    className={`px-1.5 py-0.2 rounded text-[9px] font-semibold border ${
+                                      inStorePriceRes.badge === 'varyant+şube+kanal'
+                                        ? 'bg-sky-50 text-sky-700 border-sky-200'
+                                        : inStorePriceRes.badge === 'varyant+şube'
+                                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                        : 'bg-slate-50 text-slate-500 border-slate-200'
+                                    }`}
+                                    title={inStorePriceRes.badgeLabel}
+                                  >
+                                    {inStorePriceRes.badge}
+                                  </span>
+                                </div>
+                              </td>
+                              {/* Cell: Phone */}
+                              <td className="py-2.5 px-3 text-right">
+                                <div className="flex flex-col items-end gap-0.5">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="font-bold text-slate-900">
+                                      ₺{phonePriceRes.price.toFixed(2)}
+                                    </span>
+                                    {canUpdateVariants && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleOpenCellEditor(branch, SalesChannel.Phone)}
+                                        title="Phone fiyatını düzenle"
+                                        className="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                                      >
+                                        <SquarePen size={13} />
+                                      </button>
+                                    )}
+                                  </div>
+                                  <span
+                                    className={`px-1.5 py-0.2 rounded text-[9px] font-semibold border ${
+                                      phonePriceRes.badge === 'varyant+şube+kanal'
+                                        ? 'bg-sky-50 text-sky-700 border-sky-200'
+                                        : phonePriceRes.badge === 'varyant+şube'
+                                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                        : 'bg-slate-50 text-slate-500 border-slate-200'
+                                    }`}
+                                    title={phonePriceRes.badgeLabel}
+                                  >
+                                    {phonePriceRes.badge}
+                                  </span>
+                                </div>
+                              </td>
+                              {/* Cell: OnlinePlatform */}
+                              <td className="py-2.5 px-3 text-right">
+                                <div className="flex flex-col items-end gap-0.5">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="font-bold text-slate-900">
+                                      ₺{onlinePriceRes.price.toFixed(2)}
+                                    </span>
+                                    {canUpdateVariants && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleOpenCellEditor(branch, SalesChannel.OnlinePlatform)}
+                                        title="OnlinePlatform fiyatını düzenle"
+                                        className="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                                      >
+                                        <SquarePen size={13} />
+                                      </button>
+                                    )}
+                                  </div>
+                                  <span
+                                    className={`px-1.5 py-0.2 rounded text-[9px] font-semibold border ${
+                                      onlinePriceRes.badge === 'varyant+şube+kanal'
+                                        ? 'bg-sky-50 text-sky-700 border-sky-200'
+                                        : onlinePriceRes.badge === 'varyant+şube'
+                                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                        : 'bg-slate-50 text-slate-500 border-slate-200'
+                                    }`}
+                                    title={onlinePriceRes.badgeLabel}
+                                  >
+                                    {onlinePriceRes.badge}
+                                  </span>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               )}
@@ -1029,25 +1501,69 @@ export default function ProductVariantManagementDrawer({
                     </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <span className="text-xs font-bold text-slate-700">Tarihsel Maliyet Snapshot Kayıtları</span>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <TrendingUp size={14} className="text-emerald-600" />
+                        <span>Maliyet Geçmişi Zaman Çizgisi ({history.length})</span>
+                      </span>
+                    </div>
+
                     {history.length > 0 ? (
-                      <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-48 overflow-y-auto">
-                        {history.slice(0, 10).map((item, idx) => (
-                          <div key={idx} className="p-2.5 flex items-center justify-between text-xs">
-                            <span className="text-slate-600">
-                              {item.snapshotTime ? new Date(item.snapshotTime).toLocaleString('tr-TR') : 'Tarih yok'}
-                            </span>
-                            <span className="font-bold text-slate-900">
-                              {item.cost == null ? '—' : `₺${item.cost.toFixed(2)}`}
-                            </span>
-                          </div>
-                        ))}
+                      <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-emerald-200">
+                        {history.slice(0, 10).map((item, idx) => {
+                          const prevItem = history[idx + 1];
+                          const diff = prevItem?.cost != null && item.cost != null ? item.cost - prevItem.cost : null;
+                          return (
+                            <div key={idx} className="relative group">
+                              {/* Timeline dot */}
+                              <div className="absolute -left-6 top-1.5 w-3 h-3 rounded-full bg-white border-2 border-emerald-600 group-hover:scale-125 transition-transform" />
+
+                              <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs hover:border-emerald-300 transition-colors">
+                                <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
+                                  <span className="font-bold text-slate-800">
+                                    {item.snapshotTime ? new Date(item.snapshotTime).toLocaleString('tr-TR', {
+                                      dateStyle: 'medium',
+                                      timeStyle: 'short',
+                                    }) : 'Tarih belirtilmedi'}
+                                  </span>
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-sm font-black text-slate-900">
+                                      {item.cost == null ? '—' : `₺${item.cost.toFixed(2)}`}
+                                    </span>
+                                    {diff != null && diff !== 0 && (
+                                      <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                        diff > 0 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'
+                                      }`}>
+                                        {diff > 0 ? `+₺${diff.toFixed(2)}` : `-₺${Math.abs(diff).toFixed(2)}`}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {(item.recipeVersionName || item.sourceRecipeVersion || item.organizationUnitName) && (
+                                  <div className="mt-1.5 pt-1.5 border-t border-slate-100 flex items-center gap-2 text-[11px] text-slate-500">
+                                    {(item.recipeVersionName || item.sourceRecipeVersion) && (
+                                      <span>Reçete: {item.recipeVersionName || item.sourceRecipeVersion}</span>
+                                    )}
+                                    {item.organizationUnitName && (
+                                      <>
+                                        <span>•</span>
+                                        <span>Şube: {item.organizationUnitName}</span>
+                                      </>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     ) : (
-                      <p className="text-xs text-slate-500 p-3 rounded-xl bg-slate-50 border border-dashed text-center">
-                        Bu varyanta ait geçmiş maliyet kaydı bulunmamaktadır.
-                      </p>
+                      <div className="text-xs text-slate-500 p-4 rounded-xl bg-slate-50 border border-dashed text-center flex flex-col items-center gap-1.5">
+                        <History size={20} className="text-slate-400" />
+                        <p>Bu varyanta ait geçmiş maliyet kaydı bulunmamaktadır.</p>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -1137,10 +1653,397 @@ export default function ProductVariantManagementDrawer({
                   )}
                 </div>
               )}
+
+              {/* TAB 5: Composite Product Components */}
+              {activeTab === 'components' && (
+                <div className="space-y-4 animate-in fade-in duration-150">
+                  <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-slate-200">
+                    <div>
+                      <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                        <Layers size={14} className="text-violet-600" />
+                        <span>Bileşen Varyantları ({componentRows.length} Bileşen)</span>
+                      </h4>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Bu kombo ürünün içeriğini oluşturan alt ürün varyantlarını ve miktarlarını belirleyin.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddComponentRow}
+                      className="btn btn-primary text-xs flex items-center gap-1.5 py-1.5 px-3 bg-violet-600 hover:bg-violet-700"
+                    >
+                      <Plus size={14} />
+                      <span>Yeni Bileşen Ekle</span>
+                    </button>
+                  </div>
+
+                  {/* Business Rules Info Banner */}
+                  <div className="p-3 rounded-xl bg-violet-50/70 border border-violet-200 text-xs text-violet-950 flex items-start gap-2.5">
+                    <Info size={16} className="text-violet-600 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <p className="font-bold">Composite Stok Davranışı ve Kurallar</p>
+                      <p className="text-[11px] text-violet-800 leading-relaxed">
+                        Composite ürünler <strong>Reçete değildir</strong>; POS siparişinde doğrudan teslim edilebilir.
+                        Stok tüketimi sipariş anında backend bileşen çözümleyicisi tarafından alt bileşenlerin stok moduna göre otomatik yapılır. İstemci tarafında tahmini stok hesabı yapılmaz.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Full-Replace Warning Banner */}
+                  <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-950 flex items-start gap-2.5">
+                    <AlertCircle size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold">Full-Replace Bilgilendirmesi</p>
+                      <p className="text-[11px] text-amber-800 mt-0.5 leading-relaxed">
+                        Kaydetme işlemi sunucudaki mevcut bileşen listesini burada tanımladığınız tam liste ile tamamen değiştirecektir.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Error & Success Feedback Alerts */}
+                  {componentsError && (
+                    <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 flex items-start gap-2.5">
+                      <AlertCircle size={16} className="text-rose-600 shrink-0 mt-0.5" />
+                      <div className="flex-1">
+                        <p className="font-bold">Bileşen Kayıt Hatası</p>
+                        <p className="text-[11px] text-rose-700 mt-0.5">{componentsError}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {componentsSuccess && (
+                    <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-2.5">
+                      <CheckCircle2 size={16} className="text-emerald-600 shrink-0 mt-0.5" />
+                      <div className="flex-1">
+                        <p className="font-bold">Başarılı</p>
+                        <p className="text-[11px] text-emerald-700 mt-0.5">{componentsSuccess}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Component Rows List */}
+                  {componentRows.length === 0 ? (
+                    <div className="p-8 text-center border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/60 space-y-2">
+                      <Layers className="mx-auto text-slate-400" size={32} />
+                      <p className="text-xs font-bold text-slate-700">Henüz bileşen eklenmemiş</p>
+                      <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
+                        Bu kombo ürün için en az bir alt ürün varyantı ekleyiniz.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleAddComponentRow}
+                        className="btn btn-secondary text-xs mt-2"
+                      >
+                        <Plus size={13} />
+                        <span>İlk Bileşeni Ekle</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+                        <div className="grid grid-cols-12 gap-2 p-2.5 bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600">
+                          <span className="col-span-1 text-center">#</span>
+                          <span className="col-span-6">Bileşen Ürün Varyantı *</span>
+                          <span className="col-span-2 text-center">Stok Modu</span>
+                          <span className="col-span-2 text-center">Miktar *</span>
+                          <span className="col-span-1 text-right pr-2">Sil</span>
+                        </div>
+
+                        <div className="divide-y divide-slate-100">
+                          {componentRows.map((row, index) => {
+                            const selectedVariant = lookupVariants.find(
+                              (v) => v.id === row.componentProductVariantId
+                            );
+                            const isSelf = row.componentProductVariantId === selected?.id;
+
+                            return (
+                              <div
+                                key={index}
+                                className={`grid grid-cols-12 gap-2 p-2.5 items-center transition-colors ${
+                                  row.error || isSelf ? 'bg-rose-50/40' : 'hover:bg-slate-50/60'
+                                }`}
+                              >
+                                <span className="col-span-1 text-center text-xs font-bold text-slate-400">
+                                  {index + 1}
+                                </span>
+
+                                <div className="col-span-6 min-w-0">
+                                  <select
+                                    value={row.componentProductVariantId}
+                                    onChange={(e) =>
+                                      handleUpdateComponentRow(
+                                        index,
+                                        'componentProductVariantId',
+                                        e.target.value
+                                      )
+                                    }
+                                    className="form-select text-xs w-full font-medium"
+                                  >
+                                    <option value="" disabled>
+                                      -- Ürün Varyantı Seçin --
+                                    </option>
+                                    {lookupVariants
+                                      .filter((v) => v.id !== selected?.id)
+                                      .map((v) => (
+                                        <option key={v.id} value={v.id}>
+                                          [{v.productName}] {v.variantName} ({v.variantCode}) - ₺
+                                          {v.price.toFixed(2)}
+                                        </option>
+                                      ))}
+                                  </select>
+                                  {isSelf && (
+                                    <p className="text-[10px] text-rose-600 mt-0.5 font-bold">
+                                      Varyant kendisini bileşen olarak içeremez.
+                                    </p>
+                                  )}
+                                  {selectedVariant && (
+                                    <div className="flex items-center gap-2 mt-1 text-[10px] text-slate-500">
+                                      <span>Birim: <strong>{selectedVariant.unit}</strong></span>
+                                      <span>•</span>
+                                      <span>Fiyat: <strong>₺{selectedVariant.price.toFixed(2)}</strong></span>
+                                    </div>
+                                  )}
+                                </div>
+
+                                <div className="col-span-2 flex justify-center">
+                                  {selectedVariant ? (
+                                    getStockModeBadge(selectedVariant.stockMode)
+                                  ) : (
+                                    <span className="text-[10px] text-slate-400">-</span>
+                                  )}
+                                </div>
+
+                                <div className="col-span-2">
+                                  <input
+                                    type="number"
+                                    min="0.001"
+                                    step="any"
+                                    value={row.quantity}
+                                    onChange={(e) =>
+                                      handleUpdateComponentRow(
+                                        index,
+                                        'quantity',
+                                        e.target.value === '' ? '' : Number(e.target.value)
+                                      )
+                                    }
+                                    className={`form-input text-xs w-full text-center font-bold ${
+                                      row.error ? 'border-rose-400 bg-rose-50' : ''
+                                    }`}
+                                  />
+                                  {row.error && (
+                                    <span className="text-[9px] text-rose-600 block text-center mt-0.5">
+                                      {row.error}
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="col-span-1 flex justify-end pr-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveComponentRow(index)}
+                                    className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                    title="Satırı Sil"
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Pre-save Full-Replace Diff Summary */}
+                  {componentDiff.hasChanges && (
+                    <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs space-y-1.5 text-sky-900">
+                      <div className="font-bold flex items-center gap-1.5">
+                        <Info size={14} className="text-sky-600" />
+                        <span>Değişiklik Özeti (Full-Replace Önizleme)</span>
+                      </div>
+                      <div className="text-[11px] text-sky-800 space-y-1 pl-5">
+                        {componentDiff.added.map((item, i) => {
+                          const v = lookupVariants.find((x) => x.id === item.variantId);
+                          return (
+                            <p key={i}>
+                              <strong className="text-emerald-700">+ Eklenecek:</strong> {v?.productName} - {v?.variantName} ({item.quantity} adet)
+                            </p>
+                          );
+                        })}
+                        {componentDiff.removed.map((item, i) => {
+                          const v = lookupVariants.find((x) => x.id === item.variantId);
+                          return (
+                            <p key={i}>
+                              <strong className="text-rose-700">- Çıkarılacak:</strong> {v?.productName || item.variantId} - {v?.variantName || ''}
+                            </p>
+                          );
+                        })}
+                        {componentDiff.changed.map((item, i) => {
+                          const v = lookupVariants.find((x) => x.id === item.variantId);
+                          return (
+                            <p key={i}>
+                              <strong className="text-indigo-700">~ Miktar Değişecek:</strong> {v?.productName} - {v?.variantName} ({item.oldQty} ➔ {item.newQty})
+                            </p>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Action Bar */}
+                  <div className="flex items-center justify-between pt-3 border-t border-slate-200 flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleResetComponents}
+                      disabled={componentsSaving}
+                      className="btn btn-secondary text-xs"
+                    >
+                      Değişiklikleri Sıfırla
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleSaveComponents}
+                      disabled={componentsSaving || componentRows.length === 0}
+                      className="btn btn-primary text-xs flex items-center gap-1.5 bg-violet-600 hover:bg-violet-700"
+                    >
+                      <Save size={14} />
+                      <span>{componentsSaving ? 'Kaydediliyor...' : 'Bileşenleri Kaydet (Full-Replace)'}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </main>
           </div>
         )}
       </Drawer>
+
+      {/* Cell Price Edit Modal & Change Summary */}
+      {cellEditing && (
+        <div
+          className="fixed inset-0 z-[70] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4 animate-in zoom-in-95 duration-150">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="min-w-0">
+                <h4 className="text-sm font-bold text-slate-900 truncate">
+                  Fiyat Düzenle: {cellEditing.branchName}
+                </h4>
+                <p className="text-xs text-slate-500 mt-0.5 font-normal">
+                  {getChannelLabel(cellEditing.salesChannel)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCellEditing(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                title="Kapat"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* Current Status Overview */}
+            <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div>
+                <span className="text-slate-500 block text-[11px]">Mevcut Efektif Fiyat:</span>
+                <span className="font-black text-slate-900 text-sm">
+                  ₺{cellEditing.currentEffectivePrice.toFixed(2)}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-500 block text-[11px]">Fiyat Kaynağı:</span>
+                <span className="inline-block px-1.5 py-0.5 mt-0.5 rounded text-[10px] font-bold bg-white border border-slate-200 text-slate-700">
+                  {cellEditing.currentSourceBadge}
+                </span>
+              </div>
+            </div>
+
+            {/* New Price Input */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Yeni Satış Fiyatı (₺ / TRY) *
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={cellPriceInput}
+                onChange={(e) =>
+                  setCellPriceInput(e.target.value === '' ? '' : Number(e.target.value))
+                }
+                placeholder="Örn: 250.00"
+                className="form-input text-xs w-full font-bold text-slate-900"
+                autoFocus
+              />
+              {cellPriceInput !== '' && Number(cellPriceInput) < 0 && (
+                <p className="text-xs text-rose-600 mt-1 font-semibold">
+                  Fiyat negatif olamaz.
+                </p>
+              )}
+            </div>
+
+            {/* Before-Save Change Summary */}
+            {cellPriceInput !== '' && Number(cellPriceInput) >= 0 && (
+              <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs space-y-1 text-sky-900">
+                <div className="font-bold flex items-center gap-1.5">
+                  <Info size={14} className="text-sky-600" />
+                  <span>Değişiklik Özeti</span>
+                </div>
+                <p className="text-[11px] text-sky-800 leading-relaxed">
+                  <strong>{cellEditing.branchName}</strong> ({getChannelLabel(cellEditing.salesChannel)}):{' '}
+                  <span className="line-through text-slate-500">
+                    ₺{cellEditing.currentEffectivePrice.toFixed(2)} ({cellEditing.currentSourceBadge})
+                  </span>{' '}
+                  ➔{' '}
+                  <span className="font-bold text-sky-950">
+                    ₺{Number(cellPriceInput).toFixed(2)} (
+                    {cellEditing.salesChannel == null ? 'varyant+şube' : 'varyant+şube+kanal'})
+                  </span>
+                </p>
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100 flex-wrap gap-2">
+              <div>
+                {cellEditing.existingPriceId && (
+                  <button
+                    type="button"
+                    onClick={handleDeleteCellPrice}
+                    className="btn btn-danger text-xs py-1.5 px-2.5"
+                  >
+                    <Trash2 size={13} />
+                    <span>Varsayılana Sıfırla</span>
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-2 ml-auto">
+                <button
+                  type="button"
+                  onClick={() => setCellEditing(null)}
+                  className="btn btn-secondary text-xs"
+                >
+                  İptal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveCellPrice}
+                  disabled={cellPriceInput === '' || Number(cellPriceInput) < 0}
+                  className="btn btn-primary text-xs"
+                >
+                  <Save size={13} />
+                  <span>Fiyatı Kaydet</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog

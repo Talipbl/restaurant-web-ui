@@ -101,7 +101,8 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
 
   // ── 2. Form Fields ───────────────────────────────────────────────────────
   const [outputType, setOutputType] = useState<OutputType>('main_product');
-  const [selectedProductId, setSelectedProductId] = useState<string>('');
+  const [selectedParentProductId, setSelectedParentProductId] = useState<string>('');
+  const [selectedProductVariantId, setSelectedProductVariantId] = useState<string>('');
   const [selectedOutputIngredientDefId, setSelectedOutputIngredientDefId] = useState<string>('');
   const [name, setName] = useState<string>('');
   const [description, setDescription] = useState<string>('');
@@ -111,6 +112,16 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
   const [selectedBranchIds, setSelectedBranchIds] = useState<string[]>([]);
   const [currentVersionNumber, setCurrentVersionNumber] = useState<number>(1);
   const [isActive, setIsActive] = useState<boolean>(true);
+
+  // Output Change Confirmation State (Backend dönüşümü: Çıktı değişikliği onay gerektirir)
+  const [isOutputChangeConfirmOpen, setIsOutputChangeConfirmOpen] = useState(false);
+  const [pendingChange, setPendingChange] = useState<{
+    type: 'outputType' | 'product' | 'variant' | 'intermediate';
+    targetOutputType?: OutputType;
+    targetParentProductId?: string;
+    targetProductVariantId?: string;
+    targetIngredientDefId?: string;
+  } | null>(null);
 
   // Status & Product Cost Sync Action States
   const [isStatusConfirmOpen, setIsStatusConfirmOpen] = useState(false);
@@ -171,7 +182,8 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
           organizationUnitService.getContext(true).catch(() => ({ accessibleOrganizationUnits: [] })),
         ]);
 
-        setProducts(Array.isArray(prodRes) ? prodRes : []);
+        const loadedProducts = Array.isArray(prodRes) ? prodRes : [];
+        setProducts(loadedProducts);
         setCategories(Array.isArray(catRes) ? catRes : []);
         setIngredientDefs(Array.isArray(ingDefsRes) ? ingDefsRes : []);
         setIngredients(ingsRes?.items || (Array.isArray(ingsRes) ? ingsRes : []));
@@ -207,7 +219,12 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
 
           if (rec.outputProductVariantId) {
             setOutputType('main_product');
-            setSelectedProductId(rec.outputProductVariantId);
+            setSelectedProductVariantId(rec.outputProductVariantId);
+            // Eşleşen ürün varyantını bul ve parent productId'yi ayarla
+            const matched = products.find((p) => p.id === rec.outputProductVariantId);
+            if (matched) {
+              setSelectedParentProductId(matched.productId || matched.id);
+            }
           } else if (rec.outputIngredientDefinitionId) {
             setOutputType('intermediate');
             setSelectedOutputIngredientDefId(rec.outputIngredientDefinitionId);
@@ -258,7 +275,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
 
           setInitialData({
             outputType: rec.outputProductVariantId ? 'main_product' : rec.outputIngredientDefinitionId ? 'intermediate' : 'sub_recipe',
-            selectedProductId: rec.outputProductVariantId || '',
+            selectedProductVariantId: rec.outputProductVariantId || '',
             selectedOutputIngredientDefId: rec.outputIngredientDefinitionId || '',
             name: rec.name || '',
             description: rec.description || '',
@@ -282,7 +299,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
       setSubRecipes([]);
       setInitialData({
         outputType: 'main_product',
-        selectedProductId: '',
+        selectedProductVariantId: '',
         selectedOutputIngredientDefId: '',
         name: '',
         description: '',
@@ -293,9 +310,32 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
         subRecipes: [],
       });
     }
-  }, [mode, recipeId]);
+  }, [mode, recipeId, products]);
 
-  // ── 4. Unsaved Changes Guard ─────────────────────────────────────────────
+
+  // ── 4. Unsaved Changes Guard & Memos ────────────────────────────────────
+  // Unique parent products from lookup
+  const parentProducts = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; variantCount: number }>();
+    products.forEach((p) => {
+      const pid = p.productId || p.id;
+      const baseName = p.name.includes(' - ') ? p.name.split(' - ')[0] : p.name;
+      const existing = map.get(pid);
+      if (!existing) {
+        map.set(pid, { id: pid, name: baseName, variantCount: 1 });
+      } else {
+        existing.variantCount += 1;
+      }
+    });
+    return Array.from(map.values());
+  }, [products]);
+
+  // Variants belonging to the currently selected product
+  const variantsForSelectedProduct = useMemo(() => {
+    if (!selectedParentProductId) return [];
+    return products.filter((p) => (p.productId || p.id) === selectedParentProductId);
+  }, [products, selectedParentProductId]);
+
   const isDirty = useMemo(() => {
     if (!initialData) return false;
     return (
@@ -303,7 +343,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
       description !== initialData.description ||
       portionSize !== initialData.portionSize ||
       portionUnit !== initialData.portionUnit ||
-      selectedProductId !== initialData.selectedProductId ||
+      selectedProductVariantId !== initialData.selectedProductVariantId ||
       selectedOutputIngredientDefId !== initialData.selectedOutputIngredientDefId ||
       selectedBranchIds.length !== initialData.selectedBranchIds?.length ||
       items.length !== initialData.items?.length ||
@@ -311,9 +351,106 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
       items.some((it, i) => it.ingredientDefinitionId !== initialData.items?.[i]?.ingredientDefinitionId || it.quantity !== initialData.items?.[i]?.quantity || it.wastePercentage !== initialData.items?.[i]?.wastePercentage) ||
       subRecipes.some((sr, i) => sr.subRecipeId !== initialData.subRecipes?.[i]?.subRecipeId || sr.quantity !== initialData.subRecipes?.[i]?.quantity)
     );
-  }, [name, description, portionSize, portionUnit, selectedProductId, selectedOutputIngredientDefId, selectedBranchIds, items, subRecipes, initialData]);
+  }, [name, description, portionSize, portionUnit, selectedProductVariantId, selectedOutputIngredientDefId, selectedBranchIds, items, subRecipes, initialData]);
 
   useUnsavedChangesWarning(isDirty && !saving);
+
+  // ── Output Change Handlers with Impact Confirmation ──────────────────────
+  const requestOutputTypeChange = (newType: OutputType) => {
+    if (newType === outputType) return;
+    const hasConfiguredOutput = Boolean(
+      selectedProductVariantId || selectedOutputIngredientDefId || (mode === 'edit' && initialData)
+    );
+    if (hasConfiguredOutput && (items.length > 0 || mode === 'edit')) {
+      setPendingChange({
+        type: 'outputType',
+        targetOutputType: newType,
+      });
+      setIsOutputChangeConfirmOpen(true);
+    } else {
+      applyOutputTypeChange(newType);
+    }
+  };
+
+  const applyOutputTypeChange = (newType: OutputType) => {
+    setOutputType(newType);
+    if (newType === 'main_product') {
+      setSelectedOutputIngredientDefId('');
+    } else if (newType === 'intermediate') {
+      setSelectedParentProductId('');
+      setSelectedProductVariantId('');
+    } else {
+      setSelectedParentProductId('');
+      setSelectedProductVariantId('');
+      setSelectedOutputIngredientDefId('');
+    }
+  };
+
+  const handleSelectParentProduct = (newParentId: string) => {
+    if (newParentId === selectedParentProductId) return;
+    const matchingVariants = products.filter((p) => (p.productId || p.id) === newParentId);
+    const targetVariantId = matchingVariants.length === 1 ? matchingVariants[0].id : '';
+
+    if (mode === 'edit' && selectedProductVariantId && targetVariantId !== selectedProductVariantId) {
+      setPendingChange({
+        type: 'product',
+        targetParentProductId: newParentId,
+        targetProductVariantId: targetVariantId,
+      });
+      setIsOutputChangeConfirmOpen(true);
+    } else {
+      setSelectedParentProductId(newParentId);
+      setSelectedProductVariantId(targetVariantId);
+      if (matchingVariants.length === 1 && !name) {
+        setName(`${matchingVariants[0].name} Reçetesi`);
+      }
+    }
+  };
+
+  const handleSelectVariant = (newVariantId: string) => {
+    if (newVariantId === selectedProductVariantId) return;
+
+    if (mode === 'edit' && selectedProductVariantId && newVariantId !== selectedProductVariantId) {
+      setPendingChange({
+        type: 'variant',
+        targetProductVariantId: newVariantId,
+      });
+      setIsOutputChangeConfirmOpen(true);
+    } else {
+      setSelectedProductVariantId(newVariantId);
+      const v = products.find((p) => p.id === newVariantId);
+      if (v && !name) {
+        setName(`${v.name} Reçetesi`);
+      }
+    }
+  };
+
+  const handleConfirmOutputChange = () => {
+    if (!pendingChange) return;
+    if (pendingChange.type === 'outputType' && pendingChange.targetOutputType) {
+      applyOutputTypeChange(pendingChange.targetOutputType);
+    } else if (pendingChange.type === 'product') {
+      setSelectedParentProductId(pendingChange.targetParentProductId || '');
+      setSelectedProductVariantId(pendingChange.targetProductVariantId || '');
+      const v = products.find((p) => p.id === pendingChange.targetProductVariantId);
+      if (v && !name) setName(`${v.name} Reçetesi`);
+    } else if (pendingChange.type === 'variant' && pendingChange.targetProductVariantId) {
+      setSelectedProductVariantId(pendingChange.targetProductVariantId);
+      const v = products.find((p) => p.id === pendingChange.targetProductVariantId);
+      if (v && !name) setName(`${v.name} Reçetesi`);
+    } else if (pendingChange.type === 'intermediate') {
+      setSelectedOutputIngredientDefId(pendingChange.targetIngredientDefId || '');
+      const ingDef = ingredientDefs.find((d) => d.id === pendingChange.targetIngredientDefId);
+      if (ingDef && !name) setName(`${ingDef.name} Reçetesi`);
+    }
+    setPendingChange(null);
+    setIsOutputChangeConfirmOpen(false);
+    setToast({
+      message: 'Reçete çıktısı başarıyla güncellendi.',
+      type: 'info',
+    });
+  };
+
 
   // ── 5. Drawer Handlers (Add / Edit Item & SubRecipe) ──────────────────────
   const handleOpenAddItemDrawer = () => {
@@ -471,22 +608,23 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
   }, [totalRawCost, portionSize]);
 
   // Target Selling Price and Potential Margin (x3 reference standard)
-  const selectedProduct = useMemo(() => {
-    return products.find((p) => p.id === selectedProductId);
-  }, [products, selectedProductId]);
+  const selectedVariant = useMemo(() => {
+    return products.find((p) => p.id === selectedProductVariantId);
+  }, [products, selectedProductVariantId]);
 
   const targetSalePrice = useMemo(() => {
-    if (selectedProduct && selectedProduct.price && selectedProduct.price > 0) {
-      return selectedProduct.price;
+    if (selectedVariant && selectedVariant.price && selectedVariant.price > 0) {
+      return selectedVariant.price;
     }
     return costPerPortion * 3;
-  }, [selectedProduct, costPerPortion]);
+  }, [selectedVariant, costPerPortion]);
 
   const potentialMargin = useMemo(() => {
     if (targetSalePrice <= 0) return 0;
     const margin = ((targetSalePrice - costPerPortion) / targetSalePrice) * 100;
     return Math.max(0, Math.min(100, margin));
   }, [targetSalePrice, costPerPortion]);
+
 
   // Cost Distribution Breakdown (Ingredients vs Sub-recipes)
   const costDistribution = useMemo(() => {
@@ -689,8 +827,8 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
       errors.name = 'Reçete adı zorunludur.';
     }
 
-    if (outputType === 'main_product' && !selectedProductId) {
-      errors.productId = 'Lütfen reçetenin ait olduğu ana ürünü seçin.';
+    if (outputType === 'main_product' && !selectedProductVariantId) {
+      errors.productId = 'Lütfen reçetenin ait olduğu ürün varyantını seçin.';
     }
 
     if (outputType === 'intermediate' && !selectedOutputIngredientDefId) {
@@ -790,7 +928,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
           description: description.trim(),
           portionSize: Number(portionSize),
           portionUnit: String(portionUnit),
-          outputProductVariantId: outputType === 'main_product' ? selectedProductId : null,
+          outputProductVariantId: outputType === 'main_product' ? selectedProductVariantId : null,
           outputIngredientDefinitionId: outputType === 'intermediate' ? selectedOutputIngredientDefId : null,
           organizationUnitIds: branchScope === 'tenant-wide' ? [] : selectedBranchIds,
           items: mappedItemDtos,
@@ -829,6 +967,26 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
     } catch (err: any) {
       const parsed = parseApiError(err, 'Reçete kaydedilirken sunucu hatası oluştu.');
       setError(parsed);
+
+      // Server validation errors are mapped to form fields without losing form data
+      if (parsed.validationErrors && parsed.validationErrors.length > 0) {
+        const fieldErrors: Record<string, string> = {};
+        parsed.validationErrors.forEach((ve) => {
+          const msg = ve.message;
+          ve.members?.forEach((member) => {
+            const lower = member.charAt(0).toLowerCase() + member.slice(1);
+            fieldErrors[lower] = msg;
+            if (lower === 'outputProductVariantId' || lower === 'productVariantId') {
+              fieldErrors.productId = msg;
+            }
+            if (lower === 'outputIngredientDefinitionId') {
+              fieldErrors.outputIngredientId = msg;
+            }
+          });
+        });
+        setFormErrors((prev) => ({ ...prev, ...fieldErrors }));
+      }
+
       setToast({
         message: `${parsed.title}: ${parsed.message}`,
         type: 'error',
@@ -837,6 +995,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
       setSaving(false);
     }
   };
+
 
   return (
     <div className="space-y-6 max-w-[1400px] mx-auto pb-16">
@@ -903,7 +1062,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
               </button>
 
               {/* Ürün Maliyetini Güncelle Butonu (Ayrı Güvenli Aksiyon) */}
-              {outputType === 'main_product' && selectedProductId && (
+              {outputType === 'main_product' && selectedProductVariantId && (
                 <button
                   type="button"
                   onClick={() => setIsProductCostSyncOpen(true)}
@@ -914,6 +1073,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                   <span>Ürün Maliyetini Güncelle</span>
                 </button>
               )}
+
 
               <button
                 type="button"
@@ -1017,10 +1177,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <button
                   type="button"
-                  onClick={() => {
-                    setOutputType('main_product');
-                    setSelectedOutputIngredientDefId('');
-                  }}
+                  onClick={() => requestOutputTypeChange('main_product')}
                   className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                     outputType === 'main_product'
                       ? 'border-emerald-500 bg-emerald-50/50 text-emerald-950 ring-1 ring-emerald-500'
@@ -1033,10 +1190,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
 
                 <button
                   type="button"
-                  onClick={() => {
-                    setOutputType('intermediate');
-                    setSelectedProductId('');
-                  }}
+                  onClick={() => requestOutputTypeChange('intermediate')}
                   className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                     outputType === 'intermediate'
                       ? 'border-emerald-500 bg-emerald-50/50 text-emerald-950 ring-1 ring-emerald-500'
@@ -1049,11 +1203,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
 
                 <button
                   type="button"
-                  onClick={() => {
-                    setOutputType('sub_recipe');
-                    setSelectedProductId('');
-                    setSelectedOutputIngredientDefId('');
-                  }}
+                  onClick={() => requestOutputTypeChange('sub_recipe')}
                   className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                     outputType === 'sub_recipe'
                       ? 'border-emerald-500 bg-emerald-50/50 text-emerald-950 ring-1 ring-emerald-500'
@@ -1066,8 +1216,8 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
               </div>
             </div>
 
-            {/* Reçete Adı & Ürün Seçimi */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Reçete Adı & Ürün / Varyant Seçimi */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
               <div className="space-y-1.5">
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
                   Reçete Adı <span className="text-red-500">*</span>
@@ -1084,31 +1234,68 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                 {formErrors.name && <p className="text-xs text-red-500">{formErrors.name}</p>}
               </div>
 
-              {/* Çıktı Seçicisi */}
+              {/* Çıktı Seçicisi: Backend Dönüşümü 17 Ağustos 2026 - Ürün ve Varyant Seçimi */}
               {outputType === 'main_product' && (
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                    İlişkili Ürün <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={selectedProductId}
-                    onChange={(e) => {
-                      setSelectedProductId(e.target.value);
-                      const prod = products.find((p) => p.id === e.target.value);
-                      if (prod && !name) setName(`${prod.name} Reçetesi`);
-                    }}
-                    className={`w-full px-3.5 py-2.5 rounded-xl border text-sm bg-white focus:outline-none focus:ring-2 cursor-pointer ${
-                      formErrors.productId ? 'border-red-300 ring-2 ring-red-100' : 'border-slate-200 focus:ring-emerald-500'
-                    }`}
-                  >
-                    <option value="">-- Ürün Seçiniz --</option>
-                    {products.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                  {formErrors.productId && <p className="text-xs text-red-500">{formErrors.productId}</p>}
+                <div className="space-y-3">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                      İlişkili Ürün <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={selectedParentProductId}
+                      onChange={(e) => handleSelectParentProduct(e.target.value)}
+                      className={`w-full px-3.5 py-2.5 rounded-xl border text-sm bg-white focus:outline-none focus:ring-2 cursor-pointer ${
+                        formErrors.productId ? 'border-red-300 ring-2 ring-red-100' : 'border-slate-200 focus:ring-emerald-500'
+                      }`}
+                    >
+                      <option value="">-- Ürün Seçiniz --</option>
+                      {parentProducts.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} {p.variantCount > 1 ? `(${p.variantCount} Varyant)` : ''}
+                        </option>
+                      ))}
+                    </select>
+                    {formErrors.productId && <p className="text-xs text-red-500">{formErrors.productId}</p>}
+                  </div>
+
+                  {/* Varyant Seçimi & Tek Varyant Özeti */}
+                  {selectedParentProductId && (
+                    <>
+                      {variantsForSelectedProduct.length === 1 ? (
+                        <div className="p-3 rounded-xl border border-emerald-100 bg-emerald-50/50 flex items-center justify-between text-xs text-emerald-900">
+                          <div className="flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                            <span className="font-semibold">
+                              Tek Varyant: {variantsForSelectedProduct[0].name} ({variantsForSelectedProduct[0].code})
+                            </span>
+                          </div>
+                          <span className="font-bold text-emerald-700 font-mono">
+                            {variantsForSelectedProduct[0].price} TL
+                          </span>
+                        </div>
+                      ) : variantsForSelectedProduct.length > 1 ? (
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                            Ürün Varyantı <span className="text-red-500">*</span>
+                          </label>
+                          <select
+                            value={selectedProductVariantId}
+                            onChange={(e) => handleSelectVariant(e.target.value)}
+                            className={`w-full px-3.5 py-2.5 rounded-xl border text-sm bg-white focus:outline-none focus:ring-2 cursor-pointer ${
+                              formErrors.productId ? 'border-red-300 ring-2 ring-red-100' : 'border-slate-200 focus:ring-emerald-500'
+                            }`}
+                          >
+                            <option value="">-- Varyant Seçiniz --</option>
+                            {variantsForSelectedProduct.map((v) => (
+                              <option key={v.id} value={v.id}>
+                                {v.name} ({v.code}) - {v.price} TL
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      ) : null}
+                    </>
+                  )}
                 </div>
               )}
 
@@ -1120,9 +1307,18 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                   <select
                     value={selectedOutputIngredientDefId}
                     onChange={(e) => {
-                      setSelectedOutputIngredientDefId(e.target.value);
-                      const ingDef = ingredientDefs.find((d) => d.id === e.target.value);
-                      if (ingDef && !name) setName(`${ingDef.name} Reçetesi`);
+                      const newId = e.target.value;
+                      if (mode === 'edit' && selectedOutputIngredientDefId && newId !== selectedOutputIngredientDefId) {
+                        setPendingChange({
+                          type: 'intermediate',
+                          targetIngredientDefId: newId,
+                        });
+                        setIsOutputChangeConfirmOpen(true);
+                      } else {
+                        setSelectedOutputIngredientDefId(newId);
+                        const ingDef = ingredientDefs.find((d) => d.id === newId);
+                        if (ingDef && !name) setName(`${ingDef.name} Reçetesi`);
+                      }
                     }}
                     className={`w-full px-3.5 py-2.5 rounded-xl border text-sm bg-white focus:outline-none focus:ring-2 cursor-pointer ${
                       formErrors.outputIngredientId ? 'border-red-300 ring-2 ring-red-100' : 'border-slate-200 focus:ring-emerald-500'
@@ -1153,6 +1349,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                 </div>
               )}
             </div>
+
 
             {/* Porsiyon Bilgileri (Ortak UNIT_OPTIONS'tan) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
@@ -1610,7 +1807,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
           <RecipeCostSummaryCard
             costData={backendCost}
             localItemsFallback={localCostItemsFallback}
-            salePrice={selectedProduct?.price ?? null}
+            salePrice={selectedVariant?.price ?? null}
             portionSize={portionSize}
             portionUnit={portionUnit}
             loading={loadingCost}
@@ -1619,6 +1816,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
             onRefresh={mode === 'edit' && recipeId ? handleRefreshCostOnly : undefined}
             recipeId={recipeId}
           />
+
 
           {/* BİRİNCİL KAYDET BUTONU */}
           <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
@@ -2040,6 +2238,21 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
         variant={isActive ? 'warning' : 'info'}
       />
 
+      {/* ── OUTPUT CHANGE CONFIRMATION DIALOG ───────────────────────────── */}
+      <ConfirmDialog
+        isOpen={isOutputChangeConfirmOpen}
+        onClose={() => {
+          setPendingChange(null);
+          setIsOutputChangeConfirmOpen(false);
+        }}
+        onConfirm={handleConfirmOutputChange}
+        title="Reçete Çıktısını Değiştir"
+        message="Reçetenin çıktısını değiştirmek, bağlı olduğu ürün/yarı mamulün maliyet hesaplamalarını ve sürüm geçmişi bağlamını etkileyecektir. Bu değişikliği onaylıyor musunuz?"
+        confirmText="Evet, Değiştir"
+        cancelText="Vazgeç"
+        variant="warning"
+      />
+
       {/* ── DELETE CONFIRM DIALOG ───────────────────────────────────────── */}
       <ConfirmDialog
         isOpen={isDeleteDialogOpen}
@@ -2059,18 +2272,19 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
           onClose={() => setIsProductCostSyncOpen(false)}
           recipeId={recipeId}
           recipeName={name}
-          productName={selectedProduct?.name || 'Ana Ürün'}
+          productName={selectedVariant?.name || 'Ana Ürün'}
           currentProductCost={backendCost?.costPerPortion ?? costPerPortion}
           newCalculatedCost={backendCost?.costPerPortion ?? costPerPortion}
-          salePrice={selectedProduct?.price ?? 0}
+          salePrice={selectedVariant?.price ?? 0}
           onSuccess={() => {
             setToast({
-              message: `"${selectedProduct?.name || 'Ürün'}" maliyeti başarıyla güncellendi.`,
+              message: `"${selectedVariant?.name || 'Ürün'}" maliyeti başarıyla güncellendi.`,
               type: 'success',
             });
           }}
         />
       )}
+
 
       {/* ── RECIPE BRANCH SCOPE DRAWER ─────────────────────────────────── */}
       <RecipeBranchScopeDrawer

@@ -105,6 +105,10 @@ body {
 }
 
 /* ── DESKTOP & MOBILE SIDEBAR ─────────────────────────────────────────── */
+.app-container.sidebar-collapsed .app-main-wrapper {
+  margin-left: 72px;
+}
+
 .sidebar {
   width: 260px;
   height: 100vh;
@@ -117,7 +121,74 @@ body {
   display: flex;
   flex-direction: column;
   padding: 1.25rem 1rem;
-  transition: transform 0.3s ease;
+  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s ease, box-shadow 0.25s ease, padding 0.25s ease;
+  overflow-x: hidden;
+}
+
+.sidebar-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.sidebar-collapse-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #94A3B8;
+  border-radius: 8px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.sidebar-collapse-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+}
+
+/* Collapsed (Mini Rail Mode) */
+.sidebar.collapsed {
+  width: 72px;
+  padding: 1.25rem 0.5rem;
+}
+
+.sidebar.collapsed .sidebar-header-row {
+  justify-content: center;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sidebar.collapsed .sidebar-logo {
+  padding: 0;
+  justify-content: center;
+}
+
+.sidebar.collapsed .sidebar-collapse-btn {
+  margin: 0 auto;
+}
+
+/* Hover Expanded Mode (when collapsed sidebar is hovered) */
+.sidebar.collapsed.hover-expanded {
+  width: 260px;
+  padding: 1.25rem 1rem;
+  box-shadow: 8px 0 30px rgba(0, 0, 0, 0.45);
+  z-index: 60;
+}
+
+.sidebar.collapsed.hover-expanded .sidebar-header-row {
+  justify-content: space-between;
+  flex-direction: row;
+}
+
+.sidebar.collapsed.hover-expanded .sidebar-logo {
+  padding: 0.25rem 0.25rem 0.75rem 0.25rem;
+  justify-content: flex-start;
 }
 
 .sidebar-logo {
@@ -136,6 +207,7 @@ body {
   align-items: center;
   justify-content: center;
   color: #012130;
+  flex-shrink: 0;
 }
 
 .sidebar-logo-text {
@@ -143,10 +215,15 @@ body {
   font-weight: 800;
   color: #FFFFFF;
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 .sidebar-logo-text span {
   color: #FFB800;
+}
+
+.sidebar-branch-wrapper {
+  margin-top: 0.35rem;
 }
 
 .sidebar-branch-btn {
@@ -172,6 +249,16 @@ body {
   margin: 0.5rem 0;
 }
 
+.sidebar-quick-actions.collapsed-actions {
+  align-items: center;
+}
+
+.sidebar-quick-actions.collapsed-actions .sidebar-quick-btn {
+  justify-content: center;
+  padding: 0.6rem 0;
+  width: 100%;
+}
+
 .sidebar-quick-btn {
   display: flex;
   align-items: center;
@@ -182,6 +269,7 @@ body {
   font-weight: 600;
   text-decoration: none;
   transition: all 0.2s ease;
+  white-space: nowrap;
 }
 
 .sidebar-quick-btn.primary {
@@ -226,6 +314,12 @@ body {
   font-size: 0.85rem;
   text-decoration: none;
   transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.sidebar-item-collapsed {
+  justify-content: center;
+  padding: 0.65rem 0;
 }
 
 .sidebar-item:hover {
@@ -268,6 +362,7 @@ body {
   font-weight: 500;
   text-decoration: none;
   transition: all 0.2s ease;
+  white-space: nowrap;
 }
 
 .sidebar-subitem:hover {
@@ -289,6 +384,11 @@ body {
   gap: 0.65rem;
 }
 
+.sidebar-bottom-compact-btn {
+  padding: 0.55rem 0 !important;
+  justify-content: center !important;
+}
+
 .user-profile-box {
   display: flex;
   align-items: center;
@@ -298,6 +398,14 @@ body {
   background: #043247;
   border: 1px solid #084865;
   position: relative;
+  transition: all 0.2s ease;
+}
+
+.user-profile-box-collapsed {
+  justify-content: center;
+  padding: 0.4rem 0;
+  background: transparent;
+  border: 1px solid transparent;
 }
 
 .user-avatar-container {
@@ -361,6 +469,18 @@ body {
     display: block;
   }
 
+  .app-container.sidebar-collapsed .app-main-wrapper {
+    margin-left: 0;
+  }
+
+  .desktop-header-sidebar-toggle {
+    display: none !important;
+  }
+
+  .sidebar-collapse-btn {
+    display: none !important;
+  }
+
   .top-header-branch-selector {
     display: none !important;
   }
@@ -381,6 +501,20 @@ body {
   .sidebar {
     transform: translateX(-100%);
     box-shadow: 10px 0 30px rgba(0, 0, 0, 0.4);
+  }
+
+  .sidebar.collapsed {
+    width: 260px;
+    padding: 1.25rem 1rem;
+  }
+
+  .sidebar.collapsed .sidebar-header-row {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+
+  .sidebar.collapsed .sidebar-logo {
+    justify-content: flex-start;
   }
 
   .sidebar.open {

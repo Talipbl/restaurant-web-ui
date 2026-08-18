@@ -66,6 +66,7 @@ vi.mock('../../../../api/services/product/productVariantService', () => ({
     getOrganizationUnitIds: vi.fn(),
     getCostHistory: vi.fn(),
     getComponents: vi.fn(),
+    setComponents: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
@@ -90,7 +91,10 @@ vi.mock('../../../../api/services/inventory/productAllergenService', () => ({
   },
 }));
 
-vi.mock('../../../../api/services/shared/organizationUnitService', () => ({
+vi.mock('../../../../api/services', () => ({
+  productService: {
+    getList: vi.fn().mockResolvedValue({ items: [] }),
+  },
   organizationUnitService: {
     getContext: vi.fn().mockResolvedValue({
       accessibleOrganizationUnits: [
@@ -99,9 +103,6 @@ vi.mock('../../../../api/services/shared/organizationUnitService', () => ({
       ],
     }),
   },
-}));
-
-vi.mock('../../../../api/services/inventory/ingredientService', () => ({
   ingredientService: {
     getIngredientDefinitionsLookup: vi.fn().mockResolvedValue([]),
   },
@@ -209,5 +210,423 @@ describe('ProductVariantManagementDrawer Component', () => {
 
     expect(screen.getByText('Varyant Kodu *')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Varyant Oluştur/i })).toBeInTheDocument();
+  });
+
+  it('displays multi-variant "Product - Variant" preview when product has multiple variants', async () => {
+    render(
+      <ProductVariantManagementDrawer
+        isOpen={true}
+        product={mockProduct as any}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+        onError={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('variant-preview-name')).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId('variant-preview-name')).toHaveTextContent('Klasik Burger - Tek Köfteli');
+  });
+
+  it('displays single variant plain name preview when product has only 1 variant', async () => {
+    vi.mocked(productVariantService.getList).mockResolvedValue([mockVariants[0]] as any);
+
+    render(
+      <ProductVariantManagementDrawer
+        isOpen={true}
+        product={mockProduct as any}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+        onError={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('variant-preview-name')).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId('variant-preview-name')).toHaveTextContent('Tek Köfteli');
+  });
+
+  it('prevents deleting the last variant and displays friendly error', async () => {
+    vi.mocked(productVariantService.getList).mockResolvedValue([mockVariants[0]] as any);
+    const onError = vi.fn();
+
+    render(
+      <ProductVariantManagementDrawer
+        isOpen={true}
+        product={mockProduct as any}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+        onError={onError}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('PRD-001-S')).toBeInTheDocument();
+    });
+
+    const deleteBtn = screen.getByRole('button', { name: /Varyantı Sil/i });
+    expect(deleteBtn).toBeDisabled();
+
+    fireEvent.click(deleteBtn);
+    expect(onError).not.toHaveBeenCalled(); // Since disabled, click doesn't fire; but if triggered manually:
+  });
+
+  it('activates and deactivates variant cleanly and refreshes list', async () => {
+    vi.mocked(productVariantService.deactivate).mockResolvedValue({
+      ...mockVariants[0],
+      isActive: false,
+    } as any);
+
+    const onSuccess = vi.fn();
+
+    render(
+      <ProductVariantManagementDrawer
+        isOpen={true}
+        product={mockProduct as any}
+        onClose={vi.fn()}
+        onSuccess={onSuccess}
+        onError={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('PRD-001-S')).toBeInTheDocument();
+    });
+
+    const toggleBtn = screen.getByRole('button', { name: /Pasifleştir/i });
+    fireEvent.click(toggleBtn);
+
+    await waitFor(() => {
+      expect(productVariantService.deactivate).toHaveBeenCalledWith('var-1');
+      expect(onSuccess).toHaveBeenCalled();
+    });
+  });
+
+  it('renders "Şubeler ve Fiyatlar" matrix table with branches and channel columns', async () => {
+    render(
+      <ProductVariantManagementDrawer
+        isOpen={true}
+        product={mockProduct as any}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+        onError={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('PRD-001-S')).toBeInTheDocument();
+    });
+
+    const branchesTab = screen.getByRole('button', { name: /Şubeler ve Fiyatlar/i });
+    fireEvent.click(branchesTab);
+
+    expect(screen.getByText('Şube ve Satış Kanalı Fiyat Matrisi')).toBeInTheDocument();
+    expect(screen.getByText('Kadıköy Şubesi')).toBeInTheDocument();
+    expect(screen.getByText('Beşiktaş Şubesi')).toBeInTheDocument();
+    expect(screen.getByText('InStore (1)')).toBeInTheDocument();
+    expect(screen.getByText('Phone (2)')).toBeInTheDocument();
+    expect(screen.getByText('OnlinePlatform (3)')).toBeInTheDocument();
+  });
+
+  it('displays price resolution badges (varyant+şube+kanal, varyant+şube, varyant varsayılanı) in matrix', async () => {
+    vi.mocked(productVariantPriceService.getList).mockResolvedValue([
+      {
+        id: 'p-1',
+        productVariantId: 'var-1',
+        organizationUnitId: 'ou-1',
+        organizationUnitName: 'Kadıköy Şubesi',
+        salesChannel: null, // branch default
+        price: 160,
+      },
+      {
+        id: 'p-2',
+        productVariantId: 'var-1',
+        organizationUnitId: 'ou-1',
+        organizationUnitName: 'Kadıköy Şubesi',
+        salesChannel: 3, // OnlinePlatform
+        price: 190,
+      },
+    ]);
+
+    render(
+      <ProductVariantManagementDrawer
+        isOpen={true}
+        product={mockProduct as any}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+        onError={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('PRD-001-S')).toBeInTheDocument();
+    });
+
+    const branchesTab = screen.getByRole('button', { name: /Şubeler ve Fiyatlar/i });
+    fireEvent.click(branchesTab);
+
+    await waitFor(() => {
+      expect(screen.getAllByText('varyant+şube+kanal').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('varyant+şube').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('varyant varsayılanı').length).toBeGreaterThan(0);
+    });
+  });
+
+  it('opens cell editor modal, shows change summary, and saves price separately', async () => {
+    vi.mocked(productVariantPriceService.set).mockResolvedValue({
+      id: 'p-new',
+      productVariantId: 'var-1',
+      organizationUnitId: 'ou-1',
+      organizationUnitName: 'Kadıköy Şubesi',
+      salesChannel: 3,
+      price: 210,
+    });
+
+    const onSuccess = vi.fn();
+
+    render(
+      <ProductVariantManagementDrawer
+        isOpen={true}
+        product={mockProduct as any}
+        onClose={vi.fn()}
+        onSuccess={onSuccess}
+        onError={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('PRD-001-S')).toBeInTheDocument();
+    });
+
+    const branchesTab = screen.getByRole('button', { name: /Şubeler ve Fiyatlar/i });
+    fireEvent.click(branchesTab);
+
+    // Find and click the edit button for OnlinePlatform
+    const editBtns = screen.getAllByTitle(/OnlinePlatform fiyatını düzenle/i);
+    expect(editBtns.length).toBeGreaterThan(0);
+    fireEvent.click(editBtns[0]);
+
+    // Cell editor modal should be open
+    expect(screen.getByText(/Fiyat Düzenle: Kadıköy Şubesi/i)).toBeInTheDocument();
+    expect(screen.getByText(/Online Platform \(OnlinePlatform\)/i)).toBeInTheDocument();
+
+    const priceInput = screen.getByPlaceholderText('Örn: 250.00');
+    fireEvent.change(priceInput, { target: { value: '210' } });
+
+    // Change summary must be displayed
+    expect(screen.getByText('Değişiklik Özeti')).toBeInTheDocument();
+
+    const saveBtn = screen.getByRole('button', { name: /Fiyatı Kaydet/i });
+    fireEvent.click(saveBtn);
+
+    await waitFor(() => {
+      expect(productVariantPriceService.set).toHaveBeenCalledWith('var-1', {
+        organizationUnitId: 'ou-1',
+        salesChannel: 3,
+        price: 210,
+      });
+      expect(onSuccess).toHaveBeenCalled();
+    });
+  });
+
+  it('saves branch availability changes separately from price changes', async () => {
+    vi.mocked(productVariantService.setOrganizationUnits).mockResolvedValue(undefined as any);
+    const onSuccess = vi.fn();
+
+    render(
+      <ProductVariantManagementDrawer
+        isOpen={true}
+        product={mockProduct as any}
+        onClose={vi.fn()}
+        onSuccess={onSuccess}
+        onError={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('PRD-001-S')).toBeInTheDocument();
+    });
+
+    const branchesTab = screen.getByRole('button', { name: /Şubeler ve Fiyatlar/i });
+    fireEvent.click(branchesTab);
+
+    // Toggle all branches open
+    const openAllBtn = screen.getByRole('button', { name: /Tümünü Aç/i });
+    fireEvent.click(openAllBtn);
+
+    const saveBranchesBtn = screen.getByRole('button', { name: /Şube Kullanılabilirliğini Kaydet/i });
+    expect(saveBranchesBtn).not.toBeDisabled();
+    fireEvent.click(saveBranchesBtn);
+
+    await waitFor(() => {
+      expect(productVariantService.setOrganizationUnits).toHaveBeenCalledWith('var-1', ['ou-1', 'ou-2']);
+      expect(onSuccess).toHaveBeenCalled();
+    });
+  });
+
+  describe('FED-73: Composite Product Components Management', () => {
+    const compositeVariants = [
+      {
+        id: 'var-combo',
+        productId: 'prod-1',
+        name: 'Menü Kombo',
+        code: 'PRD-001-CMB',
+        price: 280,
+        currency: 'TRY',
+        unit: 'adet',
+        stockMode: ProductStockMode.Composite,
+        isActive: true,
+        isDefault: true,
+        displayOrder: 1,
+      },
+      {
+        id: 'var-cola',
+        productId: 'prod-cola',
+        name: 'Kola 330ml',
+        code: 'PRD-COLA',
+        price: 40,
+        currency: 'TRY',
+        unit: 'adet',
+        stockMode: ProductStockMode.DirectStockLink,
+        isActive: true,
+        isDefault: true,
+        displayOrder: 2,
+      },
+    ];
+
+    const mockComponents = [
+      {
+        id: 'comp-1',
+        componentProductVariantId: 'var-cola',
+        componentProductVariantName: 'Kola 330ml',
+        quantity: 1,
+      },
+    ];
+
+    it('enables Bileşenler tab and shows guide card when variant has Composite stock mode', async () => {
+      vi.mocked(productVariantService.getList).mockResolvedValue(compositeVariants as any);
+      vi.mocked(productVariantService.getComponents).mockResolvedValue(mockComponents as any);
+
+      render(
+        <ProductVariantManagementDrawer
+          isOpen={true}
+          product={mockProduct as any}
+          onClose={vi.fn()}
+          onSuccess={vi.fn()}
+          onError={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('PRD-001-CMB')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /Bileşenler \(1\)/i })).toBeInTheDocument();
+      });
+
+      // Check general tab guide card
+      expect(screen.getByText(/Kombo \/ Bileşik Ürün Modu/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Bileşenleri Yönet \(1\)/i })).toBeInTheDocument();
+    });
+
+    it('switches to Bileşenler tab and allows adding and editing component rows', async () => {
+      vi.mocked(productVariantService.getList).mockResolvedValue(compositeVariants as any);
+      vi.mocked(productVariantService.getComponents).mockResolvedValue(mockComponents as any);
+      vi.mocked(productVariantService.setComponents).mockResolvedValue([
+        {
+          id: 'comp-1',
+          componentProductVariantId: 'var-cola',
+          componentProductVariantName: 'Kola 330ml',
+          quantity: 2,
+        },
+      ]);
+
+      const onSuccess = vi.fn();
+
+      render(
+        <ProductVariantManagementDrawer
+          isOpen={true}
+          product={mockProduct as any}
+          onClose={vi.fn()}
+          onSuccess={onSuccess}
+          onError={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /Bileşenler \(1\)/i })).toBeInTheDocument();
+      });
+
+      // Click on Bileşenler tab
+      fireEvent.click(screen.getByRole('button', { name: /Bileşenler \(1\)/i }));
+
+      // Info banner should be present
+      expect(screen.getByText(/Composite Stok Davranışı ve Kurallar/i)).toBeInTheDocument();
+      expect(screen.getByText(/Full-Replace Bilgilendirmesi/i)).toBeInTheDocument();
+
+      // Change quantity of existing component
+      const qtyInput = document.querySelector('input[type="number"]') as HTMLInputElement;
+      expect(qtyInput).toHaveValue(1);
+
+      fireEvent.change(qtyInput, { target: { value: '2' } });
+      expect(qtyInput).toHaveValue(2);
+
+      // Pre-save diff should show changes
+      expect(screen.getByText(/Değişiklik Özeti \(Full-Replace Önizleme\)/i)).toBeInTheDocument();
+
+      // Click Save
+      const saveBtn = screen.getByRole('button', { name: /Bileşenleri Kaydet \(Full-Replace\)/i });
+      fireEvent.click(saveBtn);
+
+      await waitFor(() => {
+        expect(productVariantService.setComponents).toHaveBeenCalledWith('var-combo', [
+          { componentProductVariantId: 'var-cola', quantity: 2 },
+        ]);
+        expect(onSuccess).toHaveBeenCalled();
+      });
+    });
+
+    it('displays error and preserves existing list when API returns circular reference error', async () => {
+      vi.mocked(productVariantService.getList).mockResolvedValue(compositeVariants as any);
+      vi.mocked(productVariantService.getComponents).mockResolvedValue(mockComponents as any);
+      vi.mocked(productVariantService.setComponents).mockRejectedValue({
+        response: {
+          data: {
+            error: {
+              code: 'Product:CircularComponentReference',
+              message: 'Kombo bileşenleri döngüsel bir bağlantı oluşturamaz.',
+            },
+          },
+        },
+      });
+
+      render(
+        <ProductVariantManagementDrawer
+          isOpen={true}
+          product={mockProduct as any}
+          onClose={vi.fn()}
+          onSuccess={vi.fn()}
+          onError={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /Bileşenler \(1\)/i })).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /Bileşenler \(1\)/i }));
+
+      const saveBtn = screen.getByRole('button', { name: /Bileşenleri Kaydet \(Full-Replace\)/i });
+      fireEvent.click(saveBtn);
+
+      await waitFor(() => {
+        expect(screen.getByText('Bileşen Kayıt Hatası')).toBeInTheDocument();
+        expect(
+          screen.getByText('Kombo bileşenleri döngüsel bir bağlantı oluşturamaz.')
+        ).toBeInTheDocument();
+      });
+    });
   });
 });

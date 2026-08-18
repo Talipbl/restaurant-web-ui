@@ -1,5 +1,9 @@
 import apiClient from '../../apiClient';
-import { ProductStockMode } from '../../models/commerce';
+import { ProductStockMode, SalesChannel } from '../../models/commerce';
+import type { ProductVariantPriceDto, CreateOrUpdateProductVariantPriceDto } from './productVariantPriceService';
+
+export { SalesChannel };
+export type { ProductVariantPriceDto, CreateOrUpdateProductVariantPriceDto };
 
 export interface ProductVariantDto {
   id: string;
@@ -114,6 +118,20 @@ export const productVariantService = {
   async setComponents(id: string, components: SetProductComponentDto[]): Promise<ProductComponentDto[]> {
     const { data } = await apiClient.put<ProductComponentDto[]>(`${PRODUCTS_ENDPOINT}/variants/${id}/components`, components);
     return data;
+  },
+  async getPrices(id: string): Promise<ProductVariantPriceDto[]> {
+    const { data } = await apiClient.get<ProductVariantPriceDto[]>(`${PRODUCTS_ENDPOINT}/variants/${id}/prices`);
+    return data;
+  },
+  async setPrice(
+    id: string,
+    input: { organizationUnitId: string; salesChannel?: SalesChannel | null; price: number }
+  ): Promise<ProductVariantPriceDto> {
+    const { data } = await apiClient.post<ProductVariantPriceDto>(`${PRODUCTS_ENDPOINT}/variants/${id}/prices`, input);
+    return data;
+  },
+  async deletePrice(priceId: string): Promise<void> {
+    await apiClient.delete(`${PRODUCTS_ENDPOINT}/variants/prices/${priceId}`);
   },
 };
 

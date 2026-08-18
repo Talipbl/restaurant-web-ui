@@ -23,7 +23,7 @@ export function parseApiError(
   if (
     error.code === 'ERR_NETWORK' ||
     error.message === 'Network Error' ||
-    error.name === 'AxiosError' && !error.response
+    (error.name === 'AxiosError' && !error.response)
   ) {
     return {
       title: 'Ağ Bağlantı Hatası',
@@ -45,21 +45,63 @@ export function parseApiError(
   // Extract ABP Error details if present
   const abpError = data?.error;
   const abpCode = abpError?.code || data?.code || error?.code;
-  const abpMessage = abpError?.message || data?.message;
-  const abpDetails = abpError?.details || data?.details;
+  const rawMessage = abpError?.message || data?.message || (typeof data === 'string' ? data : undefined);
+  const rawDetails = abpError?.details || data?.details;
 
-  const catalogMessage = getApiErrorMessage(abpCode);
-  if (catalogMessage) {
+  // Extract validation errors from backend if present
+  let validationMessage: string | undefined;
+  if (abpError?.validationErrors && Array.isArray(abpError.validationErrors) && abpError.validationErrors.length > 0) {
+    const fieldErrors = abpError.validationErrors
+      .map((v: any) => v.message || (Array.isArray(v.members) ? v.members.join(', ') : ''))
+      .filter(Boolean);
+    if (fieldErrors.length > 0) {
+      validationMessage = fieldErrors.join(' • ');
+    }
+  }
+
+  // Determine title based on error code or status code
+  const getTitle = (defaultTitle: string): string => {
+    if (abpCode === 'DuplicateProductCode' || abpCode === 'App:Product:DuplicateCode') {
+      return 'Mükerrer Ürün Kodu';
+    }
+    if (abpCode === 'DuplicateCategoryCode' || abpCode === 'App:Category:DuplicateCode') {
+      return 'Mükerrer Kategori Kodu';
+    }
+    if (abpCode === 'DuplicateSupplierCode' || abpCode === 'App:Supplier:DuplicateCode') {
+      return 'Mükerrer Tedarikçi Kodu';
+    }
+    if (abpCode === 'DuplicateSupplierTaxNumber' || abpCode === 'App:Supplier:DuplicateTaxNumber') {
+      return 'Mükerrer VKN';
+    }
+    if (abpCode === 'DuplicateSupplierIdentityNumber' || abpCode === 'App:Supplier:DuplicateIdentityNumber') {
+      return 'Mükerrer TCKN';
+    }
+    if (statusCode === 401) return 'Oturum Süresi Doldu';
+    if (statusCode === 403) return 'Yetkisiz Erişim';
+    if (statusCode === 404) return 'Kayıt Bulunamadı';
+    if (statusCode === 400 || statusCode === 422) return 'Geçersiz İstek';
+    if (statusCode === 409) return 'Çakışma Hatası';
+    if (typeof statusCode === 'number' && statusCode >= 500) return 'Sunucu Hatası (5xx)';
+    return defaultTitle;
+  };
+
+  // 1. Prioritize backend-provided localized error messages
+  const backendMessage =
+    validationMessage ||
+    (rawMessage && typeof rawMessage === 'string' && rawMessage.trim() ? rawMessage.trim() : undefined) ||
+    (rawDetails && typeof rawDetails === 'string' && rawDetails.trim() ? rawDetails.trim() : undefined);
+
+  if (backendMessage) {
     return {
-      title: 'İşlem Tamamlanamadı',
-      message: catalogMessage,
+      title: getTitle('İşlem Tamamlanamadı'),
+      message: backendMessage,
       statusCode,
       code: abpCode,
       validationErrors: abpError?.validationErrors,
     };
   }
 
-  // Known ABP Business error codes
+  // 2. Fallback to known business codes when backend did not send a specific localized message
   if (abpCode === 'DuplicateProductCode' || abpCode === 'App:Product:DuplicateCode') {
     return {
       title: 'Mükerrer Ürün Kodu',
@@ -78,97 +120,19 @@ export function parseApiError(
     };
   }
 
-  if (
-    abpCode === 'DuplicateSupplierCode' ||
-    abpCode === 'App:Supplier:DuplicateCode' ||
-    (typeof abpCode === 'string' && abpCode.toLowerCase().includes('supplier') && abpCode.toLowerCase().includes('code'))
-  ) {
+  // 3. Fallback to catalog error message if code exists in catalog
+  const catalogMessage = getApiErrorMessage(abpCode);
+  if (catalogMessage) {
     return {
-      title: 'Mükerrer Tedarikçi Kodu',
-      message: 'Bu tedarikçi kodu zaten kullanılmaktadır. Lütfen farklı bir kod girin.',
+      title: getTitle('İşlem Tamamlanamadı'),
+      message: catalogMessage,
       statusCode,
       code: abpCode,
+      validationErrors: abpError?.validationErrors,
     };
   }
 
-  if (
-    abpCode === 'DuplicateSupplierTaxNumber' ||
-    abpCode === 'App:Supplier:DuplicateTaxNumber' ||
-    (typeof abpCode === 'string' && abpCode.toLowerCase().includes('taxnumber'))
-  ) {
-    return {
-      title: 'Mükerrer VKN',
-      message: 'Bu VKN başka bir tedarikçi tarafından kullanılmaktadır.',
-      statusCode,
-      code: abpCode,
-    };
-  }
-
-  if (
-    abpCode === 'DuplicateSupplierIdentityNumber' ||
-    abpCode === 'App:Supplier:DuplicateIdentityNumber' ||
-    (typeof abpCode === 'string' && abpCode.toLowerCase().includes('identitynumber'))
-  ) {
-    return {
-      title: 'Mükerrer TCKN',
-      message: 'Bu TCKN başka bir tedarikçi tarafından kullanılmaktadır.',
-      statusCode,
-      code: abpCode,
-    };
-  }
-
-  if (
-    abpCode === 'Supplier:HasRelatedRecords' ||
-    abpCode === 'App:Supplier:CannotDelete' ||
-    (typeof abpCode === 'string' && abpCode.toLowerCase().includes('supplier') && abpCode.toLowerCase().includes('delete'))
-  ) {
-    return {
-      title: 'Tedarikçi Silinemez',
-      message: abpMessage || 'Bu tedarikçiye bağlı fiyat listesi veya sipariş kaydı bulunmaktadır. Silmeden önce ilgili kayıtları temizleyiniz.',
-      statusCode,
-      code: abpCode,
-    };
-  }
-
-  if (
-    abpCode === 'SupplierIngredient:OverlappingValidityPeriod' ||
-    abpCode === 'App:SupplierIngredient:OverlappingPeriod' ||
-    abpCode === 'App:SupplierIngredient:DateOverlap' ||
-    (typeof abpCode === 'string' && abpCode.toLowerCase().includes('overlap'))
-  ) {
-    return {
-      title: 'Geçerlilik Tarihi Çakışması',
-      message: abpMessage || 'Bu tedarikçi ve malzeme için girilen tarih aralığı mevcut başka bir fiyat tanımıyla çakışmaktadır.',
-      statusCode,
-      code: abpCode,
-    };
-  }
-
-  if (
-    abpCode === 'SupplierIngredient:InvalidPurchaseUnit' ||
-    abpCode === 'App:SupplierIngredient:UnitNotAllowed'
-  ) {
-    return {
-      title: 'Geçersiz Alış Birimi',
-      message: abpMessage || 'Seçilen alış birimi malzemenin ana birimi veya satın almada kullanılabilir birim dönüşümü olmalıdır.',
-      statusCode,
-      code: abpCode,
-    };
-  }
-
-  if (
-    abpCode === 'SupplierIngredient:CurrencyMismatch' ||
-    abpCode === 'App:SupplierIngredient:CurrencyMismatch'
-  ) {
-    return {
-      title: 'Para Birimi Uyumsuzluğu',
-      message: abpMessage || 'Farklı para birimleri arasında doğrudan karşılaştırma yapılamamaktadır.',
-      statusCode,
-      code: abpCode,
-    };
-  }
-
-  // Map by HTTP status code
+  // 4. Fallback by HTTP status code
   switch (statusCode) {
     case 401:
       return {
@@ -187,34 +151,24 @@ export function parseApiError(
     case 404:
       return {
         title: 'Kayıt Bulunamadı',
-        message: abpMessage || 'İstediğiniz kayıt veya kaynak sunucuda bulunamadı.',
+        message: 'İstediğiniz kayıt veya kaynak sunucuda bulunamadı.',
         statusCode: 404,
       };
 
     case 400:
-    case 422: {
-      let validationMsg = abpDetails || abpMessage;
-      if (abpError?.validationErrors && Array.isArray(abpError.validationErrors)) {
-        const fieldErrors = abpError.validationErrors
-          .map((v: any) => v.message || v.members?.join(', '))
-          .filter(Boolean);
-        if (fieldErrors.length > 0) {
-          validationMsg = fieldErrors.join(' • ');
-        }
-      }
+    case 422:
       return {
         title: 'Geçersiz İstek',
-        message: validationMsg || 'Gönderilen veriler doğrulanamadı. Lütfen alanları kontrol edin.',
+        message: 'Gönderilen veriler doğrulanamadı. Lütfen alanları kontrol edin.',
         statusCode,
         code: abpCode,
         validationErrors: abpError?.validationErrors,
       };
-    }
 
     case 409:
       return {
         title: 'Çakışma Hatası',
-        message: abpMessage || 'Bu işlem başka bir kayıtla çakışmaktadır.',
+        message: 'Bu işlem başka bir kayıtla çakışmaktadır.',
         statusCode: 409,
         code: abpCode,
       };
@@ -232,8 +186,8 @@ export function parseApiError(
   }
 
   return {
-    title: 'Hata Oluştu',
-    message: abpMessage || error?.message || fallbackMessage,
+    title: getTitle('Hata Oluştu'),
+    message: error?.message || fallbackMessage,
     statusCode,
     code: abpCode,
   };

@@ -18,7 +18,7 @@ import Breadcrumbs from './components/common/Breadcrumbs';
 import ComingSoonView from './views/common/ComingSoonView';
 import ForbiddenView from './views/common/ForbiddenView';
 import { ROUTE_REGISTRY } from './config/navigation';
-import { Bell } from 'lucide-react';
+import { Bell, PanelLeft } from 'lucide-react';
 import LanguageSelector from './components/common/LanguageSelector';
 import OrganizationUnitSelector from './components/common/OrganizationUnitSelector';
 
@@ -33,6 +33,9 @@ const TableManagementView = React.lazy(() => import('./views/order/TableManageme
 const OrderListView = React.lazy(() => import('./views/order/OrderListView'));
 const OrderDetailView = React.lazy(() => import('./views/order/OrderDetailView'));
 const CategoryManagementView = React.lazy(() => import('./views/product/CategoryManagementView'));
+const ModifierGroupManagementView = React.lazy(() => import('./views/product/ModifierGroupManagementView'));
+const MenuManagementView = React.lazy(() => import('./views/product/MenuManagementView'));
+const CampaignManagementView = React.lazy(() => import('./views/product/CampaignManagementView'));
 const ProductManagementView = React.lazy(() => import('./views/product/ProductManagementView'));
 const RecipeManagementView = React.lazy(() => import('./views/product/RecipeManagementView'));
 const RecipeFormView = React.lazy(() => import('./views/product/RecipeFormView'));
@@ -84,6 +87,24 @@ const ProtectedLayout: React.FC = () => {
   const { l, currentLanguage } = useLocalization();
   const { can } = usePermission();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('gusto_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleSidebarCollapse = () => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('gusto_sidebar_collapsed', String(next));
+      } catch {}
+      return next;
+    });
+  };
+
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const meta = ROUTE_REGISTRY[pathname];
@@ -104,16 +125,36 @@ const ProtectedLayout: React.FC = () => {
 
   return (
     <RestaurantProvider>
-      <div className="app-container">
+      <div className={`app-container ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
         <Sidebar
           isOpen={isSidebarOpen}
           setIsOpen={setIsSidebarOpen}
           user={user}
+          isCollapsed={isSidebarCollapsed}
+          setIsCollapsed={setIsSidebarCollapsed}
         />
         <div className="app-main-wrapper">
           {/* Top Header Bar matching mockup */}
           <header className="top-header" style={{ height: 'auto', minHeight: '64px', padding: '0.75rem 1.25rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <button
+                type="button"
+                className="btn btn-outline btn-icon desktop-header-sidebar-toggle"
+                onClick={handleToggleSidebarCollapse}
+                title={isSidebarCollapsed ? l('ExpandSidebar', 'Menüyü Genişlet') : l('CollapseSidebar', 'Menüyü Daralt')}
+                aria-label="Toggle Sidebar"
+                style={{
+                  borderRadius: '8px',
+                  width: '36px',
+                  height: '36px',
+                  padding: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <PanelLeft size={18} color="#64748B" />
+              </button>
               <Breadcrumbs />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
@@ -341,6 +382,24 @@ const productionOrdersRoute = createRoute({
   component: ProductionOrderView,
 });
 
+const modifierGroupsRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/modifier-groups',
+  component: ModifierGroupManagementView,
+});
+
+const menusRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/menus',
+  component: MenuManagementView,
+});
+
+const campaignsRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/campaigns',
+  component: CampaignManagementView,
+});
+
 const productsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: '/products',
@@ -420,6 +479,9 @@ const routeTree = rootRoute.addChildren([
     stockCountsRoute,
     stockTransactionsRoute,
     productionOrdersRoute,
+    modifierGroupsRoute,
+    menusRoute,
+    campaignsRoute,
     productsRoute,
     recipesRoute,
     recipeNewRoute,

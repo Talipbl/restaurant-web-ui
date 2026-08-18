@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useRouterState } from '@tanstack/react-router';
-import { Bell } from 'lucide-react';
+import { Bell, PanelLeft } from 'lucide-react';
 import { useAuthSnapshot } from '../../auth/authService';
 import { useLocalization } from '../../context/AbpContext';
 import { RestaurantProvider } from '../../context/RestaurantContext';
@@ -19,6 +19,24 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const { user } = useAuthSnapshot();
   const { l, currentLanguage } = useLocalization();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('gusto_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleSidebarCollapse = () => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('gusto_sidebar_collapsed', String(next));
+      } catch {}
+      return next;
+    });
+  };
+
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const meta = ROUTE_REGISTRY[pathname];
@@ -39,15 +57,39 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
 
   return (
     <RestaurantProvider>
-      <div className="app-container">
-        <Sidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} user={user} />
+      <div className={`app-container ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+        <Sidebar
+          isOpen={isSidebarOpen}
+          setIsOpen={setIsSidebarOpen}
+          user={user}
+          isCollapsed={isSidebarCollapsed}
+          setIsCollapsed={setIsSidebarCollapsed}
+        />
         <div className="app-main-wrapper">
           {/* Top Header Bar */}
           <header
             className="top-header"
             style={{ height: 'auto', minHeight: '64px', padding: '0.75rem 1.25rem' }}
           >
-            <div style={{ display: 'flex', alignItems: 'center' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <button
+                type="button"
+                className="btn btn-outline btn-icon desktop-header-sidebar-toggle"
+                onClick={handleToggleSidebarCollapse}
+                title={isSidebarCollapsed ? l('ExpandSidebar', 'Menüyü Genişlet') : l('CollapseSidebar', 'Menüyü Daralt')}
+                aria-label="Toggle Sidebar"
+                style={{
+                  borderRadius: '8px',
+                  width: '36px',
+                  height: '36px',
+                  padding: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <PanelLeft size={18} color="#64748B" />
+              </button>
               <Breadcrumbs />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>

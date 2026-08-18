@@ -9,8 +9,11 @@ import {
   UtensilsCrossed,
   ChevronDown,
   ChevronRight,
+  ChevronLeft,
   Circle,
   Lock,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import type { User } from 'oidc-client-ts';
 import { logout } from '../auth/authService';
@@ -23,16 +26,24 @@ interface SidebarProps {
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
   user?: User | null;
+  isCollapsed?: boolean;
+  setIsCollapsed?: (collapsed: boolean | ((prev: boolean) => boolean)) => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
   isOpen,
   setIsOpen,
   user,
+  isCollapsed = false,
+  setIsCollapsed,
 }) => {
   const { l } = useLocalization();
   const { isGranted } = usePermission();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [isHovered, setIsHovered] = useState(false);
+
+  // Effective expanded state: fully open or temporarily opened on hover
+  const isExpanded = !isCollapsed || isHovered;
 
   // ── FILTER MODULES & SUB-ITEMS BY USER PERMISSIONS ───────────────────────
   const modules = useMemo(() => {
@@ -138,19 +149,54 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* 3-TIER VERTICAL SIDEBAR */}
-      <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
-        {/* ── 1. TOP SECTION (Üst Kısım: Marka & Şube Bilgisi) ───────────────── */}
+      <aside
+        className={`sidebar ${isOpen ? 'open' : ''} ${isCollapsed ? 'collapsed' : ''} ${isCollapsed && isHovered ? 'hover-expanded' : ''}`}
+        onMouseEnter={() => {
+          if (isCollapsed) setIsHovered(true);
+        }}
+        onMouseLeave={() => {
+          if (isCollapsed) setIsHovered(false);
+        }}
+        data-testid="app-sidebar"
+      >
+        {/* ── 1. TOP SECTION (Üst Kısım: Marka, Şube & Daraltma Butonu) ─────── */}
         <div className="sidebar-top">
-          {/* Desktop/Tablet Logo & Business Name */}
-          <Link to="/dashboard" className="sidebar-logo" style={{ textDecoration: 'none' }}>
-            <div className="sidebar-logo-icon-wrapper">
-              <ChefHat size={20} />
-            </div>
-            <span className="sidebar-logo-text">Gusto<span>ERP</span></span>
-          </Link>
+          <div className="sidebar-header-row">
+            {/* Desktop/Tablet Logo & Business Name */}
+            <Link
+              to="/dashboard"
+              className="sidebar-logo"
+              style={{ textDecoration: 'none' }}
+              title={!isExpanded ? 'GustoERP' : undefined}
+            >
+              <div className="sidebar-logo-icon-wrapper">
+                <ChefHat size={20} />
+              </div>
+              {isExpanded && (
+                <span className="sidebar-logo-text">Gusto<span>ERP</span></span>
+              )}
+            </Link>
 
-          {/* Functional Sidebar Branch Selector Dropdown */}
-          <OrganizationUnitSelector variant="sidebar" />
+            {/* Desktop Collapse / Expand Pin Toggle Button */}
+            {setIsCollapsed && (
+              <button
+                type="button"
+                className="sidebar-collapse-btn"
+                onClick={() => setIsCollapsed((prev) => !prev)}
+                title={isCollapsed ? l('ExpandSidebar', 'Menüyü Sabitle (Genişlet)') : l('CollapseSidebar', 'Menüyü Daralt')}
+                aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              >
+                {isCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+              </button>
+            )}
+          </div>
+
+          {/* Functional Sidebar Branch Selector Dropdown (Shown when expanded) */}
+          {isExpanded && (
+            <div className="sidebar-branch-wrapper">
+              <OrganizationUnitSelector variant="sidebar" />
+            </div>
+          )}
         </div>
 
         <div className="sidebar-divider" />
@@ -158,11 +204,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* ── 2. MIDDLE SECTION (Orta Kısım: Öncelikli Operasyonel Navigasyon) ── */}
         <div className="sidebar-middle" style={{ flex: 1, overflowY: 'auto' }}>
           {/* Vibrant Quick Action POS & KDS Buttons */}
-          <div className="sidebar-quick-actions">
+          <div className={`sidebar-quick-actions ${!isExpanded ? 'collapsed-actions' : ''}`}>
             <Link
               to="/pos"
               className={`sidebar-quick-btn primary ${pathname === '/pos' ? 'active' : ''}`}
               onClick={() => setIsOpen(false)}
+              title={l('QuickPosSale', 'Hızlı POS Satış')}
               style={{
                 background: 'linear-gradient(135deg, #0284C7 0%, #0369A1 100%)',
                 color: '#FFFFFF',
@@ -171,12 +218,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
             >
               <Monitor size={18} />
-              <span>Hızlı POS Satış</span>
+              {isExpanded && <span>Hızlı POS Satış</span>}
             </Link>
             <Link
               to="/kds"
               className={`sidebar-quick-btn secondary ${pathname === '/kds' ? 'active' : ''}`}
               onClick={() => setIsOpen(false)}
+              title={l('KitchenDisplayKds', 'Mutfak Ekranı KDS')}
               style={{
                 background: 'linear-gradient(135deg, #D97706 0%, #B45309 100%)',
                 color: '#FFFFFF',
@@ -186,7 +234,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
             >
               <UtensilsCrossed size={18} />
-              <span>Mutfak Ekranı KDS</span>
+              {isExpanded && <span>Mutfak Ekranı KDS</span>}
             </Link>
           </div>
 
@@ -200,9 +248,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 const isParentActive = hasSub
                   ? mod.subItems?.some((sub) => sub.path === pathname)
                   : pathname === mod.path;
-                const isExpanded = !!expandedModules[mod.id];
+                const isItemExpanded = !!expandedModules[mod.id];
                 const displayName = l(mod.nameKey, mod.defaultName);
 
+                // When collapsed and not hovered, show ONLY top-level menu icon
+                if (!isExpanded) {
+                  const targetPath = mod.path || (hasSub && mod.subItems ? mod.subItems[0].path : '#');
+                  return (
+                    <li key={mod.id}>
+                      <Link
+                        to={targetPath}
+                        className={`sidebar-item sidebar-item-collapsed ${isParentActive ? 'active' : ''}`}
+                        onClick={() => setIsOpen(false)}
+                        title={displayName}
+                        aria-label={displayName}
+                      >
+                        <Icon className="sidebar-item-icon" />
+                      </Link>
+                    </li>
+                  );
+                }
+
+                // When expanded (pinned or hover-expanded), show full menu with sub-items
                 return (
                   <li key={mod.id}>
                     {hasSub ? (
@@ -211,19 +278,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           className={`sidebar-item ${isParentActive ? 'active' : ''}`}
                           style={{ cursor: 'pointer', justifyContent: 'space-between' }}
                           onClick={() => toggleModule(mod.id)}
+                          title={displayName}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                             <Icon className="sidebar-item-icon" />
                             <span>{displayName}</span>
                           </div>
-                          {isExpanded ? (
+                          {isItemExpanded ? (
                             <ChevronDown size={14} color={isParentActive ? '#012130' : '#94A3B8'} />
                           ) : (
                             <ChevronRight size={14} color={isParentActive ? '#012130' : '#94A3B8'} />
                           )}
                         </div>
 
-                        {isExpanded && (
+                        {isItemExpanded && (
                           <ul className="sidebar-submenu">
                             {mod.subItems?.map((sub) => {
                               const isSubActive = pathname === sub.path;
@@ -249,6 +317,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         to={mod.path!}
                         className={`sidebar-item ${isParentActive ? 'active' : ''}`}
                         onClick={() => setIsOpen(false)}
+                        title={displayName}
                       >
                         <Icon className="sidebar-item-icon" />
                         <span>{displayName}</span>
@@ -269,7 +338,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={handleLogout}
-            className="btn"
+            className={`btn ${!isExpanded ? 'btn-icon sidebar-bottom-compact-btn' : ''}`}
             style={{
               width: '100%',
               justifyContent: 'center',
@@ -278,55 +347,64 @@ export const Sidebar: React.FC<SidebarProps> = ({
               color: '#FCA5A5',
               border: '1px solid rgba(239, 68, 68, 0.25)',
               fontSize: '0.8rem',
-              padding: '0.55rem 0.75rem',
+              padding: isExpanded ? '0.55rem 0.75rem' : '0.55rem',
               marginBottom: '0.65rem',
               borderRadius: '10px',
               fontWeight: 600,
               cursor: 'pointer',
               transition: 'all 0.2s ease',
             }}
-            title="Vardiya Kapat / Kasa Kilitle"
+            title={l('LockShift', 'Vardiya Kapat / Kasa Kilitle')}
+            aria-label={l('LockShift', 'Vardiya Kapat / Kasa Kilitle')}
           >
-            <Lock size={15} />
-            <span>Vardiya / Kasa Kilitle</span>
+            <Lock size={16} />
+            {isExpanded && <span>Vardiya / Kasa Kilitle</span>}
           </button>
 
           {/* Active Employee User Profile Box */}
-          <div className="user-profile-box">
+          <div
+            className={`user-profile-box ${!isExpanded ? 'user-profile-box-collapsed' : ''}`}
+            title={!isExpanded ? `${username} (${roleName})` : undefined}
+          >
             <div className="user-avatar-container">
               <div className="user-avatar-badge">
                 {username.charAt(0).toUpperCase()}
               </div>
               <div className="user-status-dot" title="Çevrimiçi" />
             </div>
-            <div style={{ overflow: 'hidden', flex: 1 }}>
-              <div style={{ fontWeight: 700, fontSize: '0.825rem', color: '#FFFFFF', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {username}
-              </div>
-              <div style={{ fontSize: '0.725rem', color: '#94A3B8' }}>
-                {roleName}
-              </div>
-            </div>
-            <button
-              onClick={handleLogout}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: '#94A3B8',
-                cursor: 'pointer',
-                padding: '0.25rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: '6px',
-                transition: 'color 0.2s ease',
-              }}
-              title="Çıkış Yap"
-              onMouseEnter={(e) => (e.currentTarget.style.color = '#EF4444')}
-              onMouseLeave={(e) => (e.currentTarget.style.color = '#94A3B8')}
-            >
-              <LogOut size={16} />
-            </button>
+
+            {isExpanded && (
+              <>
+                <div style={{ overflow: 'hidden', flex: 1 }}>
+                  <div style={{ fontWeight: 700, fontSize: '0.825rem', color: '#FFFFFF', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {username}
+                  </div>
+                  <div style={{ fontSize: '0.725rem', color: '#94A3B8' }}>
+                    {roleName}
+                  </div>
+                </div>
+                <button
+                  onClick={handleLogout}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: '#94A3B8',
+                    cursor: 'pointer',
+                    padding: '0.25rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: '6px',
+                    transition: 'color 0.2s ease',
+                  }}
+                  title="Çıkış Yap"
+                  onMouseEnter={(e) => (e.currentTarget.style.color = '#EF4444')}
+                  onMouseLeave={(e) => (e.currentTarget.style.color = '#94A3B8')}
+                >
+                  <LogOut size={16} />
+                </button>
+              </>
+            )}
           </div>
         </div>
       </aside>

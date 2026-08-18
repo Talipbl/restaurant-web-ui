@@ -16,6 +16,13 @@ import {
   Utensils,
   Sparkles,
   ShoppingBag,
+  Trash2,
+  Power,
+  Tag,
+  ArrowUp,
+  ArrowDown,
+  ExternalLink,
+  Link2,
 } from 'lucide-react';
 import {
   productService,
@@ -33,6 +40,17 @@ import {
   type UpdateProductDto,
 } from '../../../api/services';
 import { ProductStockMode } from '../../../api/services/product/productService';
+import { productVariantService, type ProductVariantDto } from '../../../api/services/product/productVariantService';
+import {
+  modifierGroupService,
+  type ModifierGroupDto,
+  type ProductModifierGroupDto,
+} from '../../../api/services/product/modifierGroupService';
+import ProductVariantManagementDrawer from './ProductVariantManagementDrawer';
+import StatusBadge from '../../../components/common/StatusBadge';
+import ConfirmDialog from '../../../components/common/ConfirmDialog';
+import { useLocalization, usePermission } from '../../../context/AbpContext';
+import { parseApiError } from '../../../utils/apiErrorHandler';
 import { buildHierarchicalCategoryOptions, type HierarchicalCategoryOption } from './CategoryFormDrawer';
 import { productSchema } from '../../../schemas/product';
 import Drawer from '../../../components/common/Drawer';
@@ -48,7 +66,7 @@ export interface ProductFormDrawerProps {
   onErrorToast?: (message: string) => void;
 }
 
-type TabType = 'basic' | 'pricing' | 'stock' | 'branches';
+type TabType = 'basic' | 'pricing' | 'stock' | 'branches' | 'variants' | 'modifiers';
 
 interface FormState {
   name: string;
@@ -99,6 +117,9 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
   onSuccess,
   onErrorToast,
 }) => {
+  const { l } = useLocalization();
+  const { isGranted } = usePermission();
+
   const [activeTab, setActiveTab] = useState<TabType>('basic');
 
   // Loading states
@@ -117,6 +138,13 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
   const [orgUnits, setOrgUnits] = useState<OrganizationUnitLookupDto[]>([]);
   const [currentOuId, setCurrentOuId] = useState<string | null>(null);
 
+  // Variant States for Product Detail / Edit Mode
+  const [variants, setVariants] = useState<ProductVariantDto[]>([]);
+  const [variantsLoading, setVariantsLoading] = useState(false);
+  const [isVariantDrawerOpen, setIsVariantDrawerOpen] = useState(false);
+  const [deleteVariantTarget, setDeleteVariantTarget] = useState<ProductVariantDto | null>(null);
+  const [variantActionError, setVariantActionError] = useState<string | null>(null);
+
   // Initial branch availability map for Edit mode
   const [, setInitialAvailabilityMap] = useState<Record<string, boolean>>({});
 
@@ -126,7 +154,165 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
 
   const nameInputRef = useRef<HTMLInputElement>(null);
 
+  // Modifier Group States for Product Detail / Edit Mode
+  const [allModifierGroups, setAllModifierGroups] = useState<ModifierGroupDto[]>([]);
+  const [assignedModifierGroups, setAssignedModifierGroups] = useState<ProductModifierGroupDto[]>([]);
+  const [initialAssignedModifierGroups, setInitialAssignedModifierGroups] = useState<ProductModifierGroupDto[]>([]);
+  const [modifiersLoading, setModifiersLoading] = useState(false);
+  const [savingModifiers, setSavingModifiers] = useState(false);
+  const [selectedUnassignedGroupId, setSelectedUnassignedGroupId] = useState('');
+  const [modifierFeedback, setModifierFeedback] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  // Branch preview for effective modifiers in selected branch
+  const [previewBranchOuId, setPreviewBranchOuId] = useState('');
+  const [branchPreviewGroups, setBranchPreviewGroups] = useState<ModifierGroupDto[]>([]);
+  const [loadingBranchPreview, setLoadingBranchPreview] = useState(false);
+
   const activeProductId = productId || product?.id || null;
+
+  const loadVariants = useCallback(async () => {
+    if (!activeProductId) return;
+    setVariantsLoading(true);
+    setVariantActionError(null);
+    try {
+      const list = await productVariantService.getList(activeProductId);
+      setVariants(list || []);
+    } catch (e) {
+      console.warn('Could not load product variants:', e);
+    } finally {
+      setVariantsLoading(false);
+    }
+  }, [activeProductId]);
+
+  const loadModifierAssignments = useCallback(async () => {
+    if (!activeProductId) return;
+    setModifiersLoading(true);
+    setModifierFeedback(null);
+    try {
+      const [allGroups, assigned] = await Promise.all([
+        modifierGroupService.getList().catch(() => []),
+        modifierGroupService.getProductAssignments(activeProductId).catch(() => []),
+      ]);
+      setAllModifierGroups(allGroups || []);
+      const sortedAssigned = (assigned || []).sort((a, b) => a.displayOrder - b.displayOrder);
+      setAssignedModifierGroups(sortedAssigned);
+      setInitialAssignedModifierGroups(sortedAssigned);
+    } catch (e) {
+      console.warn('Could not load modifier assignments:', e);
+    } finally {
+      setModifiersLoading(false);
+    }
+  }, [activeProductId]);
+
+  const loadBranchPreview = useCallback(async (ouId: string) => {
+    setPreviewBranchOuId(ouId);
+    if (!activeProductId || !ouId) {
+      setBranchPreviewGroups([]);
+      return;
+    }
+    setLoadingBranchPreview(true);
+    try {
+      const groups = await modifierGroupService.getProductGroupsForBranch(activeProductId, ouId);
+      setBranchPreviewGroups(groups || []);
+    } catch (e) {
+      console.warn('Could not load branch preview groups:', e);
+      setBranchPreviewGroups([]);
+    } finally {
+      setLoadingBranchPreview(false);
+    }
+  }, [activeProductId]);
+
+  const handleAddModifierGroup = (groupId: string) => {
+    if (!groupId) return;
+    const exists = assignedModifierGroups.some((g) => g.modifierGroupId === groupId);
+    if (exists) return;
+
+    const nextOrder =
+      assignedModifierGroups.length > 0
+        ? Math.max(...assignedModifierGroups.map((g) => g.displayOrder)) + 1
+        : 1;
+
+    const updated = [...assignedModifierGroups, { modifierGroupId: groupId, displayOrder: nextOrder }];
+    setAssignedModifierGroups(updated);
+    setSelectedUnassignedGroupId('');
+  };
+
+  const handleRemoveModifierGroup = (groupId: string) => {
+    const updated = assignedModifierGroups
+      .filter((g) => g.modifierGroupId !== groupId)
+      .map((g, idx) => ({ ...g, displayOrder: idx + 1 }));
+    setAssignedModifierGroups(updated);
+  };
+
+  const handleMoveModifierGroup = (index: number, direction: 'up' | 'down') => {
+    if ((direction === 'up' && index === 0) || (direction === 'down' && index === assignedModifierGroups.length - 1)) {
+      return;
+    }
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    const next = [...assignedModifierGroups];
+    const temp = next[index];
+    next[index] = next[targetIndex];
+    next[targetIndex] = temp;
+
+    const reordered = next.map((item, idx) => ({
+      ...item,
+      displayOrder: idx + 1,
+    }));
+    setAssignedModifierGroups(reordered);
+  };
+
+  const handleSaveModifierAssignments = async () => {
+    if (!activeProductId) return;
+    setSavingModifiers(true);
+    setModifierFeedback(null);
+    try {
+      await modifierGroupService.setProductAssignments(activeProductId, assignedModifierGroups);
+      setInitialAssignedModifierGroups(assignedModifierGroups);
+      setModifierFeedback({
+        message: 'Modifier grubu atamaları başarıyla kaydedildi.',
+        type: 'success',
+      });
+      if (previewBranchOuId) {
+        await loadBranchPreview(previewBranchOuId);
+      }
+    } catch (err: any) {
+      const parsed = parseApiError(err, 'Modifier grubu atamaları kaydedilemedi.');
+      setModifierFeedback({
+        message: parsed.message,
+        type: 'error',
+      });
+    } finally {
+      setSavingModifiers(false);
+    }
+  };
+
+  // Pre-save Full Replace Diff calculation
+  const modifierAssignmentDiff = useMemo(() => {
+    const initialIds = initialAssignedModifierGroups.map((g) => g.modifierGroupId);
+    const currentIds = assignedModifierGroups.map((g) => g.modifierGroupId);
+
+    const added = assignedModifierGroups
+      .filter((g) => !initialIds.includes(g.modifierGroupId))
+      .map((g) => allModifierGroups.find((mg) => mg.id === g.modifierGroupId)?.name || g.modifierGroupId);
+
+    const removed = initialAssignedModifierGroups
+      .filter((g) => !currentIds.includes(g.modifierGroupId))
+      .map((g) => allModifierGroups.find((mg) => mg.id === g.modifierGroupId)?.name || g.modifierGroupId);
+
+    const reordered = assignedModifierGroups
+      .filter((g) => {
+        const initial = initialAssignedModifierGroups.find((ig) => ig.modifierGroupId === g.modifierGroupId);
+        return initial && initial.displayOrder !== g.displayOrder;
+      })
+      .map((g) => {
+        const initial = initialAssignedModifierGroups.find((ig) => ig.modifierGroupId === g.modifierGroupId);
+        const groupName = allModifierGroups.find((mg) => mg.id === g.modifierGroupId)?.name || g.modifierGroupId;
+        return `${groupName} (${initial?.displayOrder} ➔ ${g.displayOrder})`;
+      });
+
+    const hasChanges = added.length > 0 || removed.length > 0 || reordered.length > 0;
+    return { added, removed, reordered, hasChanges };
+  }, [assignedModifierGroups, initialAssignedModifierGroups, allModifierGroups]);
 
   // Check if form has unsaved changes
   const isDirty = useCallback((): boolean => {
@@ -203,16 +389,18 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
       setCurrentOuId(ouCtx.currentOrganizationUnitId || null);
 
       if (mode === 'edit' && activeProductId) {
-        // Fetch fresh product details and branch availabilities in parallel
+        // Fetch fresh product details, branch availabilities and variants in parallel
         let freshProduct = product;
         let assignedOuIds: string[] = [];
 
         try {
-          const [pRes, availList] = await Promise.all([
+          const [pRes, availList, varList] = await Promise.all([
             productService.get(activeProductId).catch(() => null),
             productAvailabilityService.getByProduct(activeProductId).catch(() => null),
+            productVariantService.getList(activeProductId).catch(() => []),
           ]);
           if (pRes) freshProduct = pRes;
+          if (Array.isArray(varList)) setVariants(varList);
 
           assignedOuIds = extractOrganizationUnitIds(availList);
           if (assignedOuIds.length === 0) {
@@ -253,6 +441,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
 
           setForm(editState);
           setInitialForm(editState);
+          void loadModifierAssignments();
         }
       } else {
         // Create Mode Initialization
@@ -367,6 +556,41 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
         : [...current, ouId];
       return { ...prev, selectedOuIds: next };
     });
+  };
+
+  // Variant Action Handlers
+  const handleToggleVariantActive = async (variant: ProductVariantDto) => {
+    setVariantActionError(null);
+    try {
+      if (variant.isActive) {
+        await productVariantService.deactivate(variant.id);
+      } else {
+        await productVariantService.activate(variant.id);
+      }
+      await loadVariants();
+    } catch (err: any) {
+      setVariantActionError(parseApiError(err, 'Varyant durumu güncellenemedi.').message);
+    }
+  };
+
+  const handleDeleteVariantClick = (variant: ProductVariantDto) => {
+    setVariantActionError(null);
+    if (variants.length <= 1) {
+      setVariantActionError('Ürünün en az bir varyantı bulunmalıdır. Son varyant silinemez.');
+      return;
+    }
+    setDeleteVariantTarget(variant);
+  };
+
+  const handleConfirmDeleteVariant = async () => {
+    if (!deleteVariantTarget) return;
+    try {
+      await productVariantService.delete(deleteVariantTarget.id);
+      setDeleteVariantTarget(null);
+      await loadVariants();
+    } catch (err: any) {
+      setVariantActionError(parseApiError(err, 'Varyant silinemedi.').message);
+    }
   };
 
   // Client-side Validation
@@ -649,6 +873,22 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
       icon: Building2,
       badge: form.selectedOuIds.length,
     },
+    ...(mode === 'edit'
+      ? [
+          {
+            id: 'variants' as TabType,
+            label: 'Varyantlar',
+            icon: Layers,
+            badge: variants.length,
+          },
+          {
+            id: 'modifiers' as TabType,
+            label: 'Modifier Grupları',
+            icon: Sparkles,
+            badge: assignedModifierGroups.length,
+          },
+        ]
+      : []),
   ];
 
   const drawerFooter = (
@@ -738,7 +978,8 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
   if (!isOpen) return null;
 
   return (
-    <Drawer
+    <>
+      <Drawer
       isOpen={isOpen}
       onClose={handleRequestClose}
       title={isCreate ? 'Yeni Ürün Ekle' : 'Ürünü Düzenle'}
@@ -1489,9 +1730,548 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
               )}
             </div>
           )}
+
+          {/* Tab 5: Ürün Varyantları */}
+          {activeTab === 'variants' && mode === 'edit' && (
+            <div className="space-y-4 animate-in fade-in duration-150">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900">Satışa Konu Varyantlar</h4>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Bu ürünün satış kanallarında ve menüde kullanılan tüm varyantları.
+                  </p>
+                </div>
+
+                {isGranted('Product.Products.Create') && (
+                  <button
+                    type="button"
+                    onClick={() => setIsVariantDrawerOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-500 transition-colors shadow-xs cursor-pointer"
+                  >
+                    <Plus size={14} />
+                    <span>Yeni Varyant Ekle</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Variant Name Preview Info Banner */}
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Tag size={15} className="text-emerald-600 shrink-0" />
+                  <span className="text-slate-500 font-medium shrink-0">Katalog İsim Formatı:</span>
+                  <span className="text-slate-900 font-bold truncate">
+                    {variants.length <= 1
+                      ? `${form.name || 'Ürün Adı'} (Tek Varyant · Sade İsim)`
+                      : `${form.name || 'Ürün Adı'} - [Varyant Adı] (${variants.length} Varyant · Ürün - Varyant Önizlemesi)`}
+                  </span>
+                </div>
+                <span className="text-[11px] text-slate-500 font-medium shrink-0">
+                  Toplam {variants.length} varyant
+                </span>
+              </div>
+
+              {variantActionError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <AlertCircle size={15} className="shrink-0" />
+                    <span>{variantActionError}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setVariantActionError(null)}
+                    className="text-rose-500 hover:text-rose-700 text-xs font-bold cursor-pointer"
+                  >
+                    Kapat
+                  </button>
+                </div>
+              )}
+
+              {/* Variants Table */}
+              <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
+                      <tr>
+                        <th className="py-3 px-3.5">Ad</th>
+                        <th className="py-3 px-3">Kod</th>
+                        <th className="py-3 px-3 text-center">Varsayılan</th>
+                        <th className="py-3 px-3">Birim</th>
+                        <th className="py-3 px-3">Stok Modu</th>
+                        <th className="py-3 px-3 text-right">Varsayılan Fiyat</th>
+                        <th className="py-3 px-3 text-center">Durum</th>
+                        <th className="py-3 px-3 text-right">Aksiyonlar</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-slate-700">
+                      {variants.map((v) => {
+                        const previewName =
+                          variants.length <= 1
+                            ? (v.name || form.name || 'Varsayılan')
+                            : `${form.name || 'Ürün'} - ${v.name || v.code}`;
+
+                        const stockModeLabel =
+                          v.stockMode === ProductStockMode.DirectStockLink
+                            ? 'Doğrudan Stok'
+                            : v.stockMode === ProductStockMode.None
+                              ? 'Stoksuz / Hizmet'
+                              : v.stockMode === ProductStockMode.Composite
+                                ? 'Kombo / Paket'
+                                : 'Reçeteli';
+
+                        return (
+                          <tr key={v.id} className="hover:bg-slate-50/70 transition-colors">
+                            <td className="py-3 px-3.5">
+                              <div className="font-bold text-slate-900">{v.name || v.code}</div>
+                              <div className="text-[10px] text-slate-500 mt-0.5">{previewName}</div>
+                            </td>
+                            <td className="py-3 px-3 font-mono text-[11px] text-slate-600 font-semibold">
+                              {v.code}
+                            </td>
+                            <td className="py-3 px-3 text-center">
+                              {v.isDefault ? (
+                                <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                  Varsayılan
+                                </span>
+                              ) : (
+                                <span className="text-slate-400 text-xs">—</span>
+                              )}
+                            </td>
+                            <td className="py-3 px-3">{v.unit || form.unit || 'adet'}</td>
+                            <td className="py-3 px-3">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                                {stockModeLabel}
+                              </span>
+                            </td>
+                            <td className="py-3 px-3 text-right font-bold text-slate-900">
+                              ₺{v.price.toFixed(2)}
+                            </td>
+                            <td className="py-3 px-3 text-center">
+                              <StatusBadge
+                                status={v.isActive ? 'active' : 'passive'}
+                                label={v.isActive ? 'Aktif' : 'Pasif'}
+                              />
+                            </td>
+                            <td className="py-3 px-3 text-right">
+                              <div className="flex items-center justify-end gap-1">
+                                {isGranted('Product.Products.Update') && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleVariantActive(v)}
+                                    title={v.isActive ? 'Pasife Al' : 'Aktifleştir'}
+                                    className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                                  >
+                                    <Power size={14} className={v.isActive ? 'text-amber-600' : 'text-emerald-600'} />
+                                  </button>
+                                )}
+                                {isGranted('Product.Products.Update') && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setIsVariantDrawerOpen(true)}
+                                    title="Düzenle"
+                                    className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                                  >
+                                    <Edit size={14} />
+                                  </button>
+                                )}
+                                {isGranted('Product.Products.Delete') && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteVariantClick(v)}
+                                    disabled={variants.length <= 1}
+                                    title={variants.length <= 1 ? 'Son kalan varyant silinemez' : 'Sil'}
+                                    className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                                      variants.length <= 1
+                                        ? 'text-slate-300 cursor-not-allowed'
+                                        : 'text-rose-500 hover:text-rose-700 hover:bg-rose-50'
+                                    }`}
+                                  >
+                                    <Trash2 size={14} />
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {variantsLoading && (
+                  <div className="p-6 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+                    <Loader2 size={16} className="animate-spin text-emerald-600" />
+                    <span>Varyantlar yükleniyor...</span>
+                  </div>
+                )}
+
+                {!variantsLoading && variants.length === 0 && (
+                  <div className="p-8 text-center text-xs text-slate-500">
+                    <Layers size={24} className="mx-auto text-slate-400 mb-2" />
+                    <p className="font-semibold text-slate-700">Kayıtlı varyant bulunamadı.</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">Ürün oluşturulduğunda varsayılan varyant otomatik tanımlanır.</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 6: Modifiers (Product Modifier Group Assignments) */}
+          {activeTab === 'modifiers' && mode === 'edit' && (
+            <div className="space-y-5">
+              {/* Header Bar */}
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 flex-wrap gap-2">
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <Sparkles size={14} className="text-emerald-600" />
+                    <span>Ürüne Bağlı Modifier Grupları</span>
+                  </h4>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    POS sipariş ekranında bu ürün sepete eklenirken müşteriye sorulacak özelleştirme grupları ve öncelik sırası.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <a
+                    href="/modifier-groups"
+                    className="btn btn-secondary text-xs py-1.5 px-2.5 flex items-center gap-1 text-slate-600 hover:text-slate-900"
+                    title="Modifier grupları tanımlama sayfasına git"
+                  >
+                    <ExternalLink size={13} />
+                    <span>Modifier Yönetimi</span>
+                  </a>
+                  {isGranted('Product.Products.Update') && (
+                    <button
+                      type="button"
+                      onClick={handleSaveModifierAssignments}
+                      disabled={savingModifiers}
+                      className="btn btn-primary text-xs py-1.5 px-3 flex items-center gap-1"
+                    >
+                      <Check size={13} />
+                      <span>{savingModifiers ? 'Kaydediliyor...' : 'Atamaları Kaydet'}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Feedback Alert */}
+              {modifierFeedback && (
+                <div
+                  className={`flex items-start gap-2 p-3 rounded-xl border text-xs ${
+                    modifierFeedback.type === 'success'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                      : 'bg-rose-50 border-rose-200 text-rose-900'
+                  }`}
+                >
+                  {modifierFeedback.type === 'success' ? (
+                    <CheckCircle2 size={15} className="text-emerald-600 shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertCircle size={15} className="text-rose-600 shrink-0 mt-0.5" />
+                  )}
+                  <p className="font-medium">{modifierFeedback.message}</p>
+                </div>
+              )}
+
+              {/* Pre-save Full Replace Diff Summary Box */}
+              {modifierAssignmentDiff.hasChanges ? (
+                <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs space-y-1.5 text-sky-900">
+                  <div className="font-bold flex items-center gap-1.5">
+                    <Info size={14} className="text-sky-600" />
+                    <span>Kaydetme Öncesi Değişiklik Özeti (Full-Replace)</span>
+                  </div>
+                  <div className="text-[11px] text-sky-800 space-y-1 pl-5 list-disc">
+                    {modifierAssignmentDiff.added.length > 0 && (
+                      <p>
+                        <strong className="text-emerald-700">+ Eklenecek Gruplar:</strong>{' '}
+                        {modifierAssignmentDiff.added.join(', ')}
+                      </p>
+                    )}
+                    {modifierAssignmentDiff.removed.length > 0 && (
+                      <p>
+                        <strong className="text-rose-700">- Kaldırılacak Gruplar:</strong>{' '}
+                        {modifierAssignmentDiff.removed.join(', ')}
+                      </p>
+                    )}
+                    {modifierAssignmentDiff.reordered.length > 0 && (
+                      <p>
+                        <strong className="text-indigo-700">⇅ Sırası Değişen Gruplar:</strong>{' '}
+                        {modifierAssignmentDiff.reordered.join(', ')}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500 flex items-center gap-2">
+                  <Check size={14} className="text-emerald-600" />
+                  <span>Kayıtlı atamalar günceldir (Bekleyen değişiklik bulunmuyor).</span>
+                </div>
+              )}
+
+              {/* Add Unassigned Group Selector */}
+              {isGranted('Product.Products.Update') && (
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
+                    Yeni Modifier Grubu Ata
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={selectedUnassignedGroupId}
+                      onChange={(e) => setSelectedUnassignedGroupId(e.target.value)}
+                      className="form-select text-xs flex-1"
+                    >
+                      <option value="">Modifier grubu seçin...</option>
+                      {allModifierGroups
+                        .filter(
+                          (g) => !assignedModifierGroups.some((ag) => ag.modifierGroupId === g.id)
+                        )
+                        .map((g) => (
+                          <option key={g.id} value={g.id}>
+                            {g.name} ({g.code}) — {g.selectionType === 1 ? 'Tekli' : 'Çoklu'} /{' '}
+                            {g.isRequired ? 'Zorunlu' : 'İsteğe Bağlı'} ({g.options?.length || 0} Seçenek)
+                          </option>
+                        ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => handleAddModifierGroup(selectedUnassignedGroupId)}
+                      disabled={!selectedUnassignedGroupId}
+                      className="btn btn-secondary text-xs shrink-0 py-2 px-3 flex items-center gap-1"
+                    >
+                      <Plus size={13} />
+                      <span>Grubu Ekle</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Assigned Groups List Table */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-900">
+                    Atanmış Gruplar ({assignedModifierGroups.length})
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    Grupları yukarı/aşağı butonları ile POS sorgu sırasına göre dizin.
+                  </span>
+                </div>
+
+                {assignedModifierGroups.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-slate-500 border border-dashed rounded-xl bg-slate-50/50 flex flex-col items-center gap-2">
+                    <Layers size={22} className="text-slate-400" />
+                    <p className="font-semibold text-slate-700">Bu ürüne atanmış modifier grubu bulunmuyor.</p>
+                    <p className="text-[11px] text-slate-400">
+                      Yukarıdaki seçiciden modifier grubu ekleyerek ürünü özelleştirilebilir yapabilirsiniz.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                    <table className="w-full text-xs text-left border-collapse">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px] tracking-wider">
+                        <tr>
+                          <th className="py-2.5 px-3 text-center w-12">Sıra</th>
+                          <th className="py-2.5 px-3">Grup Adı & Kodu</th>
+                          <th className="py-2.5 px-3 text-center">Seçim Tipi</th>
+                          <th className="py-2.5 px-3 text-center">Zorunluluk</th>
+                          <th className="py-2.5 px-3">Seçenekler</th>
+                          <th className="py-2.5 px-3 text-right">İşlem</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {assignedModifierGroups.map((assigned, idx) => {
+                          const group = allModifierGroups.find((g) => g.id === assigned.modifierGroupId);
+                          const isFirst = idx === 0;
+                          const isLast = idx === assignedModifierGroups.length - 1;
+
+                          return (
+                            <tr key={assigned.modifierGroupId} className="hover:bg-slate-50/75 transition-colors">
+                              <td className="py-2.5 px-3 text-center">
+                                <span className="w-6 h-6 rounded-full bg-slate-100 text-slate-700 font-bold text-[11px] inline-flex items-center justify-center">
+                                  {assigned.displayOrder}
+                                </span>
+                              </td>
+                              <td className="py-2.5 px-3">
+                                <div className="font-bold text-slate-900">{group?.name || 'Yükleniyor...'}</div>
+                                <div className="text-[10px] font-mono text-slate-500 font-semibold">{group?.code}</div>
+                              </td>
+                              <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                                <span
+                                  className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border ${
+                                    group?.selectionType === 1
+                                      ? 'bg-sky-50 text-sky-700 border-sky-200'
+                                      : 'bg-purple-50 text-purple-700 border-purple-200'
+                                  }`}
+                                >
+                                  {group?.selectionType === 1 ? 'Tekli' : 'Çoklu'}
+                                </span>
+                              </td>
+                              <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                                <span
+                                  className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border ${
+                                    group?.isRequired
+                                      ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                      : 'bg-slate-100 text-slate-600 border-slate-200'
+                                  }`}
+                                >
+                                  {group?.isRequired ? 'Zorunlu' : 'İsteğe Bağlı'}
+                                </span>
+                              </td>
+                              <td className="py-2.5 px-3">
+                                <div className="text-[11px] text-slate-600 max-w-xs truncate" title={(group?.options || []).map((o) => o.name).join(', ')}>
+                                  {(group?.options || []).length} Seçenek:{' '}
+                                  {(group?.options || []).map((o) => o.name).join(', ') || '—'}
+                                </div>
+                              </td>
+                              <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                                <div className="flex items-center justify-end gap-1">
+                                  {isGranted('Product.Products.Update') && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleMoveModifierGroup(idx, 'up')}
+                                        disabled={isFirst}
+                                        className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 rounded hover:bg-slate-100 cursor-pointer"
+                                        title="Yukarı Taşı"
+                                      >
+                                        <ArrowUp size={13} />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleMoveModifierGroup(idx, 'down')}
+                                        disabled={isLast}
+                                        className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 rounded hover:bg-slate-100 cursor-pointer"
+                                        title="Aşağı Taşı"
+                                      >
+                                        <ArrowDown size={13} />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleRemoveModifierGroup(assigned.modifierGroupId)}
+                                        className="p-1 text-rose-500 hover:text-rose-700 rounded hover:bg-rose-50 cursor-pointer ml-1"
+                                        title="Atamayı Kaldır"
+                                      >
+                                        <Trash2 size={13} />
+                                      </button>
+                                    </>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              {/* Branch Context Preview Section (FED-71 & FED-11) */}
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div>
+                    <h5 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                      <Building2 size={14} className="text-indigo-600" />
+                      <span>Şube Bazlı POS Efektif Önizleme</span>
+                    </h5>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Seçilen şubede geçerli olan (şubeye açık ve atanmış) modifier gruplarını test edin.
+                    </p>
+                  </div>
+
+                  <div className="w-64">
+                    <select
+                      value={previewBranchOuId}
+                      onChange={(e) => loadBranchPreview(e.target.value)}
+                      className="form-select text-xs w-full font-medium"
+                    >
+                      <option value="">Önizleme için şube seçin...</option>
+                      {orgUnits.map((ou) => (
+                        <option key={ou.id} value={ou.id}>
+                          {ou.displayName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {loadingBranchPreview && (
+                  <div className="p-4 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+                    <Loader2 size={14} className="animate-spin text-indigo-600" />
+                    <span>Şube modifier grupları yükleniyor...</span>
+                  </div>
+                )}
+
+                {previewBranchOuId && !loadingBranchPreview && (
+                  <div className="space-y-2 pt-2 border-t border-slate-200/80">
+                    {branchPreviewGroups.length === 0 ? (
+                      <p className="text-xs text-slate-500 italic p-2">
+                        Seçili şubede bu ürün için aktif modifier grubu bulunmuyor.
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {branchPreviewGroups.map((bg) => (
+                          <div
+                            key={bg.id}
+                            className="p-3 bg-white rounded-lg border border-slate-200 text-xs space-y-1.5"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="font-bold text-slate-900">{bg.name}</span>
+                              <span className="text-[10px] font-mono px-1 rounded bg-slate-100 text-slate-600">
+                                {bg.code}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
+                              <span>{bg.selectionType === 1 ? 'Tekli Seçim' : 'Çoklu Seçim'}</span>
+                              <span>•</span>
+                              <span>{bg.isRequired ? 'Zorunlu' : 'İsteğe Bağlı'}</span>
+                            </div>
+                            <div className="pt-1 border-t border-slate-100 flex flex-wrap gap-1">
+                              {(bg.options || []).map((bo) => (
+                                <span
+                                  key={bo.id}
+                                  className="px-1.5 py-0.5 rounded text-[10px] bg-slate-50 border border-slate-200 text-slate-700"
+                                >
+                                  {bo.name} {bo.extraCharge > 0 ? `(+₺${bo.extraCharge.toFixed(2)})` : ''}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </Drawer>
+
+    {/* Product Variant Management Sub-Drawer */}
+    {mode === 'edit' && (
+      <ProductVariantManagementDrawer
+        isOpen={isVariantDrawerOpen}
+        product={
+          product || (activeProductId ? ({ ...form, id: activeProductId, isActive: true } as any) : null)
+        }
+        onClose={() => setIsVariantDrawerOpen(false)}
+        onSuccess={() => {
+          void loadVariants();
+        }}
+        onError={(msg) => setVariantActionError(msg)}
+      />
+    )}
+
+    {/* Delete Confirmation Dialog */}
+    <ConfirmDialog
+      isOpen={Boolean(deleteVariantTarget)}
+      onClose={() => setDeleteVariantTarget(null)}
+      onConfirm={handleConfirmDeleteVariant}
+      title="Varyantı Sil"
+      message={`"${deleteVariantTarget?.name || deleteVariantTarget?.code}" varyantını silmek istediğinize emin misiniz?`}
+      confirmText="Evet, Sil"
+      cancelText="Vazgeç"
+      variant="danger"
+    />
+  </>
   );
 };
 

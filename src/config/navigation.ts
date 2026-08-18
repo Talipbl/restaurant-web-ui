@@ -22,6 +22,7 @@ import {
   PackageCheck,
   AlertTriangle,
   CalendarDays,
+  Percent,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -117,6 +118,24 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         path: '/categories',
         nameKey: 'ProductCategories',
         defaultName: 'Kategori Yönetimi',
+      },
+      {
+        id: 'modifier-groups',
+        path: '/modifier-groups',
+        nameKey: 'ModifierGroups',
+        defaultName: 'Modifier Grupları',
+      },
+      {
+        id: 'menus',
+        path: '/menus',
+        nameKey: 'Menus',
+        defaultName: 'Menü Yönetimi',
+      },
+      {
+        id: 'campaigns',
+        path: '/campaigns',
+        nameKey: 'Campaigns',
+        defaultName: 'Kampanyalar & İndirimler',
       },
       {
         id: 'recipes',
@@ -306,6 +325,33 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     parentTitleKey: 'Products',
     parentDefaultTitle: 'Ürün - Fiyat Yönetimi',
     icon: FileText,
+  },
+  '/modifier-groups': {
+    path: '/modifier-groups',
+    titleKey: 'ModifierGroups',
+    defaultTitle: 'Modifier Grupları',
+    parentPath: '/products',
+    parentTitleKey: 'Products',
+    parentDefaultTitle: 'Ürün - Fiyat Yönetimi',
+    icon: Grid,
+  },
+  '/menus': {
+    path: '/menus',
+    titleKey: 'Menus',
+    defaultTitle: 'Menü Yönetimi',
+    parentPath: '/products',
+    parentTitleKey: 'Products',
+    parentDefaultTitle: 'Ürün - Fiyat Yönetimi',
+    icon: Grid,
+  },
+  '/campaigns': {
+    path: '/campaigns',
+    titleKey: 'Campaigns',
+    defaultTitle: 'Kampanyalar & İndirimler',
+    parentPath: '/products',
+    parentTitleKey: 'Products',
+    parentDefaultTitle: 'Ürün - Fiyat Yönetimi',
+    icon: Percent,
   },
   '/recipes': {
     path: '/recipes',

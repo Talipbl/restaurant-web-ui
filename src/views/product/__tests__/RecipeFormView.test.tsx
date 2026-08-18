@@ -323,4 +323,121 @@ describe('RecipeFormView Advanced Editor & Drawer Integrations', () => {
     const compareBtn = screen.getByRole('button', { name: /Seçili Sürümleri Karşılaştır/i });
     expect(compareBtn).toBeEnabled();
   });
+
+  it('handles single-variant product with auto-selection and multi-variant product selection', async () => {
+    const multiVariantProducts = [
+      { id: 'var-1a', productId: 'prod-multi', name: 'Pizza - Küçük', code: 'PIZ-S', price: 200, stockMode: 0 },
+      { id: 'var-1b', productId: 'prod-multi', name: 'Pizza - Büyük', code: 'PIZ-L', price: 350, stockMode: 0 },
+      { id: 'var-single', productId: 'prod-single', name: 'Ayran', code: 'AYR', price: 40, stockMode: 0 },
+    ];
+    (productService.getLookup as any).mockResolvedValue(multiVariantProducts);
+
+    render(<RecipeFormView mode="create" />);
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('-- Ürün Seçiniz --')).toBeInTheDocument();
+    });
+
+    // Select single-variant product
+    const productSelect = screen.getByDisplayValue('-- Ürün Seçiniz --');
+    fireEvent.change(productSelect, { target: { value: 'prod-single' } });
+
+    // Should show single variant summary banner
+    await waitFor(() => {
+      expect(screen.getByText(/Tek Varyant: Ayran/i)).toBeInTheDocument();
+    });
+
+    // Switch to multi-variant product
+    fireEvent.change(productSelect, { target: { value: 'prod-multi' } });
+
+    // Should render variant dropdown
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('-- Varyant Seçiniz --')).toBeInTheDocument();
+    });
+
+    const variantSelect = screen.getByDisplayValue('-- Varyant Seçiniz --');
+    fireEvent.change(variantSelect, { target: { value: 'var-1b' } });
+
+    await waitFor(() => {
+      expect((variantSelect as HTMLSelectElement).value).toBe('var-1b');
+    });
+  });
+
+  it('prompts confirmation dialog when output is changed in edit mode', async () => {
+    render(<RecipeFormView mode="edit" recipeId="rec-001" />);
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Dana Antrikot Izgara').length).toBeGreaterThanOrEqual(1);
+    });
+
+    // Try switching output type to intermediate
+    const intermediateBtn = screen.getByText('Ara Ürün / Yarı Mamul');
+    fireEvent.click(intermediateBtn);
+
+    // Confirmation dialog should appear
+    await waitFor(() => {
+      expect(screen.getByText('Reçete Çıktısını Değiştir')).toBeInTheDocument();
+      expect(screen.getByText(/Reçetenin çıktısını değiştirmek, bağlı olduğu ürün/i)).toBeInTheDocument();
+    });
+
+    // Confirm change
+    fireEvent.click(screen.getByRole('button', { name: 'Evet, Değiştir' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('-- Ara Ürün / Hammadde Seçiniz --')).toBeInTheDocument();
+    });
+  });
+
+  it('maps server validation errors to respective form fields without resetting form state', async () => {
+    (recipeService.create as any).mockRejectedValue({
+      response: {
+        status: 400,
+        data: {
+          error: {
+            message: 'Doğrulama hatası oluştu.',
+            validationErrors: [
+              { message: 'Reçete adı çok kısa.', members: ['Name'] },
+              { message: 'Geçersiz ürün varyantı.', members: ['OutputProductVariantId'] },
+            ],
+          },
+        },
+      },
+    });
+
+    render(<RecipeFormView mode="create" />);
+
+    // Fill valid client data
+    const nameInput = screen.getByPlaceholderText('Örn: Dana Antrikot Izgara Reçetesi');
+    fireEvent.change(nameInput, { target: { value: 'Test' } });
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('-- Ürün Seçiniz --')).toBeInTheDocument();
+    });
+    const prodSelect = screen.getByDisplayValue('-- Ürün Seçiniz --');
+    fireEvent.change(prodSelect, { target: { value: 'prod-1' } });
+
+    // Open drawer and add item so client validation passes
+    const addBtn = screen.getByRole('button', { name: /Malzeme Ekle/i });
+    fireEvent.click(addBtn);
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('-- Malzeme Seçiniz --')).toBeInTheDocument();
+    });
+    fireEvent.change(screen.getByDisplayValue('-- Malzeme Seçiniz --'), { target: { value: 'ingdef-1' } });
+    fireEvent.click(screen.getByRole('button', { name: /Satırı Ekle/i }));
+
+    // Click Save
+    const saveBtn = screen.getByRole('button', { name: /Reçeteyi Kaydet/i });
+    fireEvent.click(saveBtn);
+
+    // Form should preserve user input and display mapped server errors
+    await waitFor(() => {
+      expect(screen.getByText('Reçete adı çok kısa.')).toBeInTheDocument();
+      expect(screen.getByText('Geçersiz ürün varyantı.')).toBeInTheDocument();
+      expect((nameInput as HTMLInputElement).value).toBe('Test');
+    });
+
+    // Saving does not automatically invoke updateProductCost
+    expect(recipeService.updateProductCost).not.toHaveBeenCalled();
+  });
 });
+
