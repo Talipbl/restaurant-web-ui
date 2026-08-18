@@ -407,13 +407,13 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
           <div className="p-5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3">
             <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
               <Info size={15} className="text-indigo-600" />
-              <span>Alerjen & Besin Değerleri (100g / 100ml)</span>
+              <span>Alerjen & Besin Değerleri (Baz Birim Başına: {currentIngredient.baseUnitCode})</span>
             </h4>
 
-            {currentIngredient.allergens && currentIngredient.allergens.length > 0 ? (
+            {(currentIngredient.allergenNames || currentIngredient.allergens) && (currentIngredient.allergenNames || currentIngredient.allergens)!.length > 0 ? (
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="text-xs text-slate-500">Alerjenler:</span>
-                {currentIngredient.allergens.map((alg) => (
+                {(currentIngredient.allergenNames || currentIngredient.allergens)!.map((alg) => (
                   <span
                     key={alg}
                     className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-bold"
@@ -429,19 +429,19 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
             <div className="grid grid-cols-4 gap-2 pt-2 border-t border-slate-200 text-center">
               <div className="p-2 rounded-lg bg-white border border-slate-200">
                 <span className="text-[10px] text-slate-400 block">Kalori</span>
-                <span className="text-xs font-bold text-slate-800">{currentIngredient.calories ?? '-'} kcal</span>
+                <span className="text-xs font-bold text-slate-800">{currentIngredient.caloriesPerBaseUnit ?? currentIngredient.calories ?? '-'} kcal</span>
               </div>
               <div className="p-2 rounded-lg bg-white border border-slate-200">
                 <span className="text-[10px] text-slate-400 block">Protein</span>
-                <span className="text-xs font-bold text-slate-800">{currentIngredient.protein ?? '-'} g</span>
+                <span className="text-xs font-bold text-slate-800">{currentIngredient.proteinPerBaseUnit ?? currentIngredient.protein ?? '-'} g</span>
               </div>
               <div className="p-2 rounded-lg bg-white border border-slate-200">
                 <span className="text-[10px] text-slate-400 block">Karb.</span>
-                <span className="text-xs font-bold text-slate-800">{currentIngredient.carbohydrates ?? '-'} g</span>
+                <span className="text-xs font-bold text-slate-800">{currentIngredient.carbsPerBaseUnit ?? currentIngredient.carbohydrates ?? '-'} g</span>
               </div>
               <div className="p-2 rounded-lg bg-white border border-slate-200">
                 <span className="text-[10px] text-slate-400 block">Yağ</span>
-                <span className="text-xs font-bold text-slate-800">{currentIngredient.fat ?? '-'} g</span>
+                <span className="text-xs font-bold text-slate-800">{currentIngredient.fatPerBaseUnit ?? currentIngredient.fat ?? '-'} g</span>
               </div>
             </div>
           </div>

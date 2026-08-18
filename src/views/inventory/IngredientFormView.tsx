@@ -534,10 +534,10 @@ export const IngredientFormView: React.FC = () => {
               </div>
             </div>
 
-            {/* Besin Değerleri (100g/100ml) */}
+            {/* Besin Değerleri (Baz Birim Başına) */}
             <div>
               <label className="text-xs font-bold text-slate-800 uppercase tracking-wider block mb-2.5">
-                Besin Değerleri (100g veya 100ml için)
+                Besin Değerleri (Baz Birim Başına: {baseUnitCode})
               </label>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <FormField label="Kalori (kcal)" htmlFor="calories">

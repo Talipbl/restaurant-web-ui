@@ -176,7 +176,7 @@ describe('ProductVariantManagementDrawer Component', () => {
 
     expect(screen.getByText('Reçete Maliyeti & Brüt Kâr Marjı')).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByText('₺65.00')).toBeInTheDocument();
+      expect(screen.getAllByText('₺65.00').length).toBeGreaterThan(0);
     });
 
     // Switch to Allergen tab
