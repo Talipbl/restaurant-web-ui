@@ -221,13 +221,13 @@ export const ProductManagementView: React.FC = () => {
       },
     },
     {
-      key: 'isActive',
+      key: 'isAvailableInMenu',
       title: l('Status', 'Durum', 'Shared'),
       sortable: true,
       render: (p) => (
         <StatusBadge
-          status={p.isActive ? 'active' : 'passive'}
-          label={p.isActive ? 'Satışta' : 'Pasif'}
+          status={p.isAvailableInMenu ? 'active' : 'passive'}
+          label={p.isAvailableInMenu ? 'Satışta' : 'Pasif'}
         />
       ),
     },
