@@ -236,6 +236,7 @@ export default function ProductVariantManagementDrawer({
 
   // Load Sub-Resources for Selected Variant
   const loadVariantDetails = useCallback(async (variant: ProductVariantDto) => {
+    if (!product) return;
     setSubResourceLoading(true);
     setForm({
       name: variant.name ?? '',
@@ -253,7 +254,7 @@ export default function ProductVariantManagementDrawer({
         productVariantPriceService.getList(variant.id).catch(() => []),
         productVariantService.getOrganizationUnitIds(variant.id).catch(() => []),
         productVariantService.getCostHistory(variant.id).catch(() => []),
-        canViewAllergens ? productAllergenService.get(variant.id).catch(() => null) : Promise.resolve(null),
+        canViewAllergens ? productAllergenService.get(product.id).catch(() => null) : Promise.resolve(null),
         variant.stockMode === ProductStockMode.Composite ? productVariantService.getComponents(variant.id).catch(() => []) : Promise.resolve([]),
       ]);
 
@@ -280,7 +281,7 @@ export default function ProductVariantManagementDrawer({
     } finally {
       setSubResourceLoading(false);
     }
-  }, [canViewAllergens]);
+  }, [canViewAllergens, product]);
 
   // Load Available Product Variants for Component Selection
   const loadLookupVariants = useCallback(async () => {
@@ -297,10 +298,10 @@ export default function ProductVariantManagementDrawer({
                 productId: p.id,
                 productName: p.name,
                 variantName: v.name || v.code,
-                variantCode: v.code,
+                variantCode: v.code || '',
                 price: v.price,
-                unit: v.unit,
-                stockMode: v.stockMode,
+                unit: v.unit || '',
+                stockMode: v.stockMode ?? ProductStockMode.Recipe,
               }));
             }
             return [
@@ -309,10 +310,10 @@ export default function ProductVariantManagementDrawer({
                 productId: p.id,
                 productName: p.name,
                 variantName: p.name,
-                variantCode: p.code,
+                variantCode: p.code || '',
                 price: p.price,
-                unit: p.unit,
-                stockMode: p.stockMode,
+                unit: p.unit || '',
+                stockMode: p.stockMode ?? ProductStockMode.Recipe,
               },
             ];
           } catch {
@@ -322,10 +323,10 @@ export default function ProductVariantManagementDrawer({
                 productId: p.id,
                 productName: p.name,
                 variantName: p.name,
-                variantCode: p.code,
+                variantCode: p.code || '',
                 price: p.price,
-                unit: p.unit,
-                stockMode: p.stockMode,
+                unit: p.unit || '',
+                stockMode: p.stockMode ?? ProductStockMode.Recipe,
               },
             ];
           }
@@ -419,7 +420,7 @@ export default function ProductVariantManagementDrawer({
   };
 
   const handleSaveComponents = async () => {
-    if (!selected) return;
+    if (!selected || !product) return;
     setComponentsError(null);
     setComponentsSuccess(null);
 
@@ -759,11 +760,11 @@ export default function ProductVariantManagementDrawer({
   const handleSaveAllergenOverride = async () => {
     if (!selected) return;
     try {
-      await productAllergenService.updateManualInfo(selected.id, {
+      await productAllergenService.updateManualInfo(product.id, {
         allergenNames: manualAllergens.split(',').map((x) => x.trim()).filter(Boolean),
         crossContaminationNote: crossContaminationNote.trim() || null,
       });
-      const updated = await productAllergenService.get(selected.id).catch(() => null);
+      const updated = await productAllergenService.get(product.id).catch(() => null);
       setAllergenInfo(updated);
       onSuccess();
     } catch (error) {
@@ -1575,17 +1576,29 @@ export default function ProductVariantManagementDrawer({
                   <div>
                     <h4 className="text-xs font-bold text-slate-900">Alerjen ve Besin Değerleri</h4>
                     <p className="text-[11px] text-slate-500">
-                      Reçete malzemelerinden otomatik hesaplanan ve manuel ezilebilen bilgiler.
+                      Reçete/ingredient bilgisinden hesaplanır; manuel uyarılar bu kaynağa eklenir, onu gizlemez.
                     </p>
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                    <div className="text-xs text-slate-700">
-                      <strong>Tespit Edilen Alerjenler:</strong>{' '}
-                      {allergenInfo?.allergenNames && allergenInfo.allergenNames.length > 0
-                        ? allergenInfo.allergenNames.join(', ')
-                        : 'Bildirilen alerjen bulunamadı.'}
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <strong className="text-slate-700">Alerjenler</strong>
+                      <span className={`px-2 py-0.5 rounded-full font-bold ${allergenInfo?.isUnknown ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                        {allergenInfo?.isUnknown ? 'Bilinmiyor' : 'Reçeteden hesaplandı'}
+                      </span>
                     </div>
+                    {allergenInfo?.isUnknown ? (
+                      <div role="alert" className="text-xs text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-200">
+                        Aktif reçete bulunamadığı için alerjen ve besin bilgisi kesin değildir; boş liste “alerjen yok” anlamına gelmez.
+                      </div>
+                    ) : allergenInfo?.allergenNames?.length ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {allergenInfo.allergenNames.map((name) => <span key={name} className="px-2 py-1 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">{name}</span>)}
+                      </div>
+                    ) : (
+                      <div className="text-xs text-slate-600">Reçete kaynaklarında alerjen bildirimi bulunamadı.</div>
+                    )}
+                    <div className="text-[11px] text-slate-500">Kaynak: reçete/ingredient hesabı + varsa şube manuel uyarıları.</div>
 
                     {allergenInfo?.crossContaminationNote && (
                       <div className="text-xs text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-200">
@@ -1617,7 +1630,8 @@ export default function ProductVariantManagementDrawer({
 
                   {canManageAllergenOverride && (
                     <div className="p-3.5 rounded-xl border border-slate-200 space-y-3">
-                      <span className="text-xs font-bold text-slate-800">Manuel Alerjen Ezme / Not Ekleme</span>
+                      <span className="text-xs font-bold text-slate-800">Manuel Alerjen Uyarısı / Not Ekleme</span>
+                      <p className="text-[11px] text-slate-500">Girilen bilgi türetilen alerjenleri silmez; şube uyarısı olarak eklenir.</p>
                       <div>
                         <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                           Alerjenler (virgülle ayırın)

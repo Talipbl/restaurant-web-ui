@@ -39,25 +39,29 @@ export const RecipeVersionDetailModal: React.FC<RecipeVersionDetailModalProps> =
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<RecipeVersionDetailDto | null>(null);
 
+  const loadDetail = async () => {
+    if (!recipeId || !versionSummary) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const asOfDate = new Date(versionSummary.validFrom).toISOString();
+
+      const data = await recipeService.getVersionAtDate(
+        recipeId,
+        asOfDate
+      );
+      setDetail(data);
+
+    } catch (err: any) {
+      const parsed = parseApiError(err, 'Sürüm detayları alınamadı.');
+      setError(`${parsed.title}: ${parsed.message}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (isOpen && recipeId && versionSummary) {
-      const loadDetail = async () => {
-        setLoading(true);
-        setError(null);
-        try {
-          const data = await recipeService.getVersionAtDate(
-            recipeId,
-            versionSummary.validFrom
-          );
-          setDetail(data);
-        } catch (err: any) {
-          const parsed = parseApiError(err, 'Sürüm detayları alınamadı.');
-          setError(`${parsed.title}: ${parsed.message}`);
-        } finally {
-          setLoading(false);
-        }
-      };
-
       loadDetail();
     }
   }, [isOpen, recipeId, versionSummary]);
@@ -84,14 +88,24 @@ export const RecipeVersionDetailModal: React.FC<RecipeVersionDetailModalProps> =
             <p className="text-sm">Sürüm içeriği yükleniyor...</p>
           </div>
         ) : error ? (
-          <div className="p-4 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-800 flex items-start gap-2.5">
-            <AlertCircle className="size-4 text-rose-600 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-bold">Detay Yüklenemedi</p>
-              <p className="mt-0.5 text-rose-700">{error}</p>
+          <div className="p-4 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-800 flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="size-4 text-rose-600 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold">Detay Yüklenemedi</p>
+                <p className="mt-0.5 text-rose-700">{error}</p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={loadDetail}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 bg-rose-100 hover:bg-rose-200 transition-colors cursor-pointer shrink-0"
+            >
+              Tekrar Dene
+            </button>
           </div>
         ) : (
+
           <>
             {/* Header info */}
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">

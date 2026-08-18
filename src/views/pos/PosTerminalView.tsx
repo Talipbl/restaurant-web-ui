@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   ShoppingBag,
   Plus,
@@ -35,6 +35,9 @@ import {
   productService,
   tableService,
   orderService,
+  modifierGroupService,
+  ModifierSelectionType,
+  ProductStockMode,
   OrderStatus,
   OrderLineStatus,
   ServiceType,
@@ -48,6 +51,9 @@ import {
   type TableDto,
   type OrderDto,
   type OrderLineDto,
+  type ModifierGroupDto,
+  type ModifierOptionDto,
+  type OrderLineModifierSelectionDto,
 } from '../../api/services';
 
 export interface OrderItem {
@@ -62,6 +68,15 @@ export interface OrderItem {
   notes?: string;
   extras?: string[];
   status: OrderLineStatus;
+  modifierChargeAmount?: number;
+  selectedModifiers?: OrderLineModifierSelectionDto[];
+  selectedModifierOptionIds?: string[];
+  discountAmount?: number;
+  campaignId?: string | null;
+  taxRate?: number;
+  taxAmount?: number;
+  firedAt?: string;
+  stockMode?: ProductStockMode;
 }
 
 export interface ActiveOrder {
@@ -77,6 +92,7 @@ export interface ActiveOrder {
   items: OrderItem[];
   status: OrderStatus;
   creationTime?: string;
+  salesChannel?: SalesChannel;
 }
 
 const DEFAULT_DRAFT_ID = 'draft-default';
@@ -120,6 +136,7 @@ export const PosTerminalView: React.FC = () => {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTableId, setSelectedTableId] = useState<string>('');
+  const [selectedSalesChannel, setSelectedSalesChannel] = useState<SalesChannel>(SalesChannel.InStore);
 
   // Category Drawer Open State (Desktop starts open >= 1280px, narrow starts closed)
   const [isCategoryDrawerOpen, setIsCategoryDrawerOpen] = useState<boolean>(() => {
@@ -131,6 +148,7 @@ export const PosTerminalView: React.FC = () => {
 
   // Debouncing / Row-level loading states
   const [addingProductIds, setAddingProductIds] = useState<Set<string>>(new Set());
+  const addingProductIdsRef = useRef<Set<string>>(new Set());
   const [isProcessingAction, setIsProcessingAction] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -153,6 +171,20 @@ export const PosTerminalView: React.FC = () => {
 
   const [voidModalItem, setVoidModalItem] = useState<OrderItem | null>(null);
   const [voidReasonNote, setVoidReasonNote] = useState('');
+  const [directDeliveryModalItem, setDirectDeliveryModalItem] = useState<OrderItem | null>(null);
+
+  // Modifier Selection Modal State
+  const [modifierModalData, setModifierModalData] = useState<{
+    product: ProductLookupDto;
+    groups: ModifierGroupDto[];
+    selectedOptionIds: string[];
+    quantity: number;
+  } | null>(null);
+  const [modifierValidationError, setModifierValidationError] = useState<string | null>(null);
+  const [variantModalData, setVariantModalData] = useState<{
+    productName: string;
+    variants: ProductLookupDto[];
+  } | null>(null);
 
   const [notification, setNotification] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
 
@@ -160,6 +192,32 @@ export const PosTerminalView: React.FC = () => {
     setNotification({ type, message });
     setTimeout(() => setNotification(null), 3000);
   };
+
+  // Modifier Modal Validation & Calculation
+  const isModifierModalValid = useMemo(() => {
+    if (!modifierModalData) return true;
+    for (const group of modifierModalData.groups) {
+      if (group.isRequired) {
+        const groupOptionIds = group.options.map((o) => o.id);
+        const hasSelection = modifierModalData.selectedOptionIds.some((id) => groupOptionIds.includes(id));
+        if (!hasSelection) return false;
+      }
+    }
+    return true;
+  }, [modifierModalData]);
+
+  const calculatedModifierCharge = useMemo(() => {
+    if (!modifierModalData) return 0;
+    let charge = 0;
+    for (const group of modifierModalData.groups) {
+      for (const opt of group.options) {
+        if (modifierModalData.selectedOptionIds.includes(opt.id)) {
+          charge += opt.extraCharge || 0;
+        }
+      }
+    }
+    return charge;
+  }, [modifierModalData]);
 
   // Window Resize Listener for 1280px drawer layout
   useEffect(() => {
@@ -184,6 +242,7 @@ export const PosTerminalView: React.FC = () => {
     if (currentOrder) {
       setSelectedServiceType(currentOrder.serviceType);
       setSelectedTableId(currentOrder.tableId || '');
+      setSelectedSalesChannel(currentOrder.salesChannel ?? SalesChannel.InStore);
     }
   }, [currentOrder?.id]);
 
@@ -219,6 +278,14 @@ export const PosTerminalView: React.FC = () => {
           totalPrice: l.lineTotal || l.unitPrice * l.quantity,
           lineTotal: l.lineTotal || l.unitPrice * l.quantity,
           status: l.status,
+          modifierChargeAmount: l.modifierChargeAmount,
+          selectedModifiers: l.selectedModifiers,
+          discountAmount: l.discountAmount,
+          campaignId: l.campaignId,
+          taxRate: l.taxRate,
+          taxAmount: l.taxAmount,
+          firedAt: l.firedAt,
+          stockMode: prodsRes.items.find((product) => product.id === l.productVariantId)?.stockMode,
           notes: l.wasteReason != null ? String(l.wasteReason) : undefined,
         }));
 
@@ -238,6 +305,7 @@ export const PosTerminalView: React.FC = () => {
           items,
           status: o.status,
           creationTime: o.creationTime,
+          salesChannel: o.salesChannel,
         };
       });
 
@@ -301,12 +369,14 @@ export const PosTerminalView: React.FC = () => {
       items: [],
       status: OrderStatus.Open,
       creationTime: new Date().toISOString(),
+      salesChannel: SalesChannel.InStore,
     };
 
     setActiveOrders((prev) => [newDraft, ...prev]);
     setSelectedOrderId(draftId);
     setSelectedServiceType(ServiceType.Table);
     setSelectedTableId('');
+    setSelectedSalesChannel(SalesChannel.InStore);
     showNotification(l('NewDraftOpened', 'Yeni taslak sipariş açıldı.'), 'info');
   };
 
@@ -390,27 +460,117 @@ export const PosTerminalView: React.FC = () => {
     }
   };
 
-  // ── 3. ÜRÜN EKLEME (EN FAZLA 3 ETKİLEŞİM) ──
-  const handleAddProductToCart = async (product: ProductLookupDto) => {
-    if (!currentOrder || addingProductIds.has(product.id)) return;
+  // ── 3. ÜRÜN VE MODIFIER YÖNETİMİ ──
+  const handleProductVariantClick = async (product: ProductLookupDto) => {
+    if (!currentOrder || addingProductIdsRef.current.has(product.id)) return;
+    if (currentOuId) {
+      try {
+        const groups = await modifierGroupService.getProductGroupsForBranch(product.productId, currentOuId);
+        if (groups && groups.length > 0) {
+          setModifierValidationError(null);
+          setModifierModalData({
+            product,
+            groups,
+            selectedOptionIds: [],
+            quantity: 1,
+          });
+          return;
+        }
+      } catch {
+        // Direct addition fallback
+      }
+    }
+    await handleAddProductToCart(product, [], []);
+  };
 
-    // Prevent duplicate rapid taps
+  const handleProductCardClick = (productName: string, variants: ProductLookupDto[]) => {
+    if (variants.length === 1) {
+      void handleProductVariantClick(variants[0]);
+      return;
+    }
+    setVariantModalData({ productName, variants });
+  };
+
+  const handleConfirmModifierModal = async () => {
+    if (!modifierModalData || !isModifierModalValid) return;
+    const { product, selectedOptionIds, groups, quantity } = modifierModalData;
+    const selectedModifiers: OrderLineModifierSelectionDto[] = [];
+    for (const g of groups) {
+      for (const opt of g.options) {
+        if (selectedOptionIds.includes(opt.id)) {
+          selectedModifiers.push({
+            modifierGroupId: g.id,
+            modifierOptionId: opt.id,
+            name: opt.name,
+            extraCharge: opt.extraCharge || 0,
+          });
+        }
+      }
+    }
+    const didAdd = await handleAddProductToCart(product, selectedOptionIds, selectedModifiers, quantity);
+    if (didAdd) {
+      setModifierModalData(null);
+      setModifierValidationError(null);
+    }
+  };
+
+  const handleToggleModifierOption = (group: ModifierGroupDto, option: ModifierOptionDto) => {
+    setModifierModalData((prev) => {
+      if (!prev) return prev;
+
+      const groupOptionIds = new Set(group.options.map((item) => item.id));
+      const isSelected = prev.selectedOptionIds.includes(option.id);
+      let selectedOptionIds: string[];
+
+      if (group.selectionType === ModifierSelectionType.Single) {
+        selectedOptionIds = isSelected
+          ? prev.selectedOptionIds.filter((id) => id !== option.id)
+          : [...prev.selectedOptionIds.filter((id) => !groupOptionIds.has(id)), option.id];
+      } else {
+        selectedOptionIds = isSelected
+          ? prev.selectedOptionIds.filter((id) => id !== option.id)
+          : [...prev.selectedOptionIds, option.id];
+      }
+
+      return { ...prev, selectedOptionIds };
+    });
+    setModifierValidationError(null);
+  };
+
+  const handleAddProductToCart = async (
+    product: ProductLookupDto,
+    selectedModifierOptionIds: string[] = [],
+    selectedModifiers: OrderLineModifierSelectionDto[] = [],
+    qtyToAdd: number = 1
+  ): Promise<boolean> => {
+    if (!currentOrder || addingProductIdsRef.current.has(product.id)) return false;
+
+    // State alone is asynchronous; the ref makes rapid double taps and retries idempotent client-side.
+    addingProductIdsRef.current.add(product.id);
     setAddingProductIds((prev) => new Set(prev).add(product.id));
 
     try {
+      // Lookup prices are indicative only until the order line snapshot arrives from the server.
+      const extraCharge = selectedModifiers.reduce((s, m) => s + (m.extraCharge || 0), 0);
+      const unitPrice = product.price + extraCharge;
+
       if (currentOrder.isDraft) {
         // Local Draft Order: Append or increase quantity
         setActiveOrders((prev) =>
           prev.map((o) => {
             if (o.id !== currentOrder.id) return o;
+            const modKey = [...selectedModifierOptionIds].sort().join(',');
             const existingIdx = o.items.findIndex(
-              (i) => i.productVariantId === product.id && i.status === OrderLineStatus.New
+              (i) =>
+                i.productVariantId === product.id &&
+                i.status === OrderLineStatus.New &&
+                (i.selectedModifierOptionIds || []).sort().join(',') === modKey
             );
             let updatedItems: OrderItem[];
             if (existingIdx > -1) {
               updatedItems = [...o.items];
               const item = updatedItems[existingIdx];
-              const newQty = item.quantity + 1;
+              const newQty = item.quantity + qtyToAdd;
               updatedItems[existingIdx] = {
                 ...item,
                 quantity: newQty,
@@ -421,11 +581,14 @@ export const PosTerminalView: React.FC = () => {
               const newItem: OrderItem = {
                 productVariantId: product.id,
                 name: product.name,
-                unitPrice: product.price,
-                quantity: 1,
-                lineTotal: product.price,
-                totalPrice: product.price,
+                unitPrice: unitPrice,
+                quantity: qtyToAdd,
+                lineTotal: unitPrice * qtyToAdd,
+                totalPrice: unitPrice * qtyToAdd,
                 status: OrderLineStatus.New,
+                modifierChargeAmount: extraCharge,
+                selectedModifiers,
+                selectedModifierOptionIds,
               };
               updatedItems = [...o.items, newItem];
             }
@@ -438,23 +601,33 @@ export const PosTerminalView: React.FC = () => {
             };
           })
         );
+        return true;
       } else {
         // Backend Open Order: Call POST /api/order/orders/{id}/lines
         const updated = await orderService.addLine(currentOrder.id, {
           productVariantId: product.id,
-          quantity: 1,
-          selectedModifierOptionIds: [],
+          quantity: qtyToAdd,
+          selectedModifierOptionIds,
         });
 
         const rawLines = updated.lines || (updated as any).OrderLines || [];
         const items: OrderItem[] = rawLines.map((l: OrderLineDto) => ({
           id: l.id,
           productVariantId: l.productVariantId,
-          name: products.find((product) => product.id === l.productVariantId)?.name || 'Ürün',
+          name: products.find((p) => p.id === l.productVariantId)?.name || 'Ürün',
           unitPrice: l.unitPrice,
           quantity: l.quantity,
+          totalPrice: l.lineTotal || l.unitPrice * l.quantity,
           lineTotal: l.lineTotal || l.unitPrice * l.quantity,
           status: l.status,
+          modifierChargeAmount: l.modifierChargeAmount,
+          selectedModifiers: l.selectedModifiers,
+          discountAmount: l.discountAmount,
+          campaignId: l.campaignId,
+          taxRate: l.taxRate,
+          taxAmount: l.taxAmount,
+          firedAt: l.firedAt,
+          stockMode: products.find((product) => product.id === l.productVariantId)?.stockMode,
         }));
 
         setActiveOrders((prev) =>
@@ -470,10 +643,23 @@ export const PosTerminalView: React.FC = () => {
               : o
           )
         );
+        return true;
       }
     } catch (err: any) {
-      showNotification(err?.message || l('OperationFailed', 'Ürün eklenemedi.'), 'error');
+      const code = err?.response?.data?.error?.code || err?.response?.data?.code || err?.code;
+      const modifierErrorMessages: Record<string, string> = {
+        ProductNotAvailableOnActiveMenu: l('ProductNotAvailableOnActiveMenu', 'Ürün aktif menüde satışa açık değil.'),
+        RequiredModifierGroupNotSelected: l('RequiredModifierGroupNotSelected', 'Zorunlu modifier grubundan seçim yapın.'),
+        MultipleOptionsSelectedForSingleSelectGroup: l('MultipleOptionsSelectedForSingleSelectGroup', 'Tek seçimli modifier grubunda yalnız bir seçenek seçilebilir.'),
+        ModifierOptionInactive: l('ModifierOptionInactive', 'Seçilen modifier seçeneği artık aktif değil.'),
+        ModifierOptionNotApplicableToProduct: l('ModifierOptionNotApplicableToProduct', 'Seçilen modifier bu ürüne ait değil.'),
+      };
+      const message = modifierErrorMessages[code] || err?.message || l('OperationFailed', 'Ürün eklenemedi.');
+      if (modifierModalData) setModifierValidationError(message);
+      showNotification(message, 'error');
+      return false;
     } finally {
+      addingProductIdsRef.current.delete(product.id);
       setAddingProductIds((prev) => {
         const next = new Set(prev);
         next.delete(product.id);
@@ -505,7 +691,6 @@ export const PosTerminalView: React.FC = () => {
       );
     }
   };
-
   // ── 4. SATIR BAZLI OPERASYONEL AKSİYONLAR (TESLİM, İKRAM, ZAYİ, İPTAL) ──
 
   // Teslim Et (Mark Delivered)
@@ -582,25 +767,39 @@ export const PosTerminalView: React.FC = () => {
           const newTotal = updatedItems.reduce((s, i) => s + (i.lineTotal || 0), 0);
           return { ...o, items: updatedItems, totalAmount: newTotal, remainingAmount: newTotal - (o.paidAmount || 0) };
         })
+
       );
       return;
     }
 
-    // If New status on backend: DELETE /lines/{lineId}
+    // Kalıcı siparişte New satır void endpoint'i ile, kısa bir onaydan sonra
+    // iptal edilir. Taslak satırlar ise yalnızca yerelden çıkarılır.
     if (item.status === OrderLineStatus.New) {
-      setIsProcessingAction(true);
-      try {
-        await orderService.removeLine(currentOrder.id, item.id);
-        await fetchPosData();
-        showNotification(l('LineVoidSuccess', `${item.name} iptal edildi.`), 'info');
-      } catch (err: any) {
-        showNotification(err?.message || l('OperationFailed', 'Satır iptal edilemedi.'), 'error');
-      } finally {
-        setIsProcessingAction(false);
-      }
-    } else {
-      // Non-new line: Open void reason modal
       setVoidModalItem(item);
+    } else {
+      showNotification(l('OnlyNewLineCanBeModified', 'Yalnızca yeni satırlar iptal edilebilir.'), 'info');
+    }
+  };
+
+  const handleDeliverLineDirectly = async (item: OrderItem) => {
+    if (!currentOrder || !item.id || currentOrder.isDraft) return;
+
+    if (item.status !== OrderLineStatus.New || item.stockMode == null || item.stockMode === ProductStockMode.Recipe) {
+      showNotification(l('ProductRequiresKitchen', 'Bu varyant mutfak hazırlığı gerektirir; mutfağa gönderin.'), 'info');
+      setDirectDeliveryModalItem(null);
+      return;
+    }
+
+    setIsProcessingAction(true);
+    try {
+      await orderService.deliverLinesDirectly(currentOrder.id, { lineIds: [item.id] });
+      await fetchPosData();
+      setDirectDeliveryModalItem(null);
+      showNotification(l('LineDeliveredSuccess', `${item.name} teslim edildi.`), 'success');
+    } catch (err: any) {
+      showNotification(err?.message || l('OperationFailed', 'Teslim işlemi başarısız.'), 'error');
+    } finally {
+      setIsProcessingAction(false);
     }
   };
 
@@ -647,7 +846,7 @@ export const PosTerminalView: React.FC = () => {
       const created = await orderService.create({
         serviceType: selectedServiceType,
         tableId: selectedServiceType === ServiceType.Table ? effectiveTableId : undefined,
-        salesChannel: SalesChannel.InStore,
+        salesChannel: currentOrder.salesChannel ?? selectedSalesChannel,
       });
 
       // Add each item in draft
@@ -655,7 +854,7 @@ export const PosTerminalView: React.FC = () => {
         await orderService.addLine(created.id, {
           productVariantId: item.productVariantId,
           quantity: item.quantity,
-          selectedModifierOptionIds: [],
+          selectedModifierOptionIds: item.selectedModifierOptionIds || [],
         });
       }
 
@@ -712,6 +911,20 @@ export const PosTerminalView: React.FC = () => {
     });
   }, [products, selectedCategoryId, searchTerm]);
 
+  const productCards = useMemo(() => {
+    const groups = new Map<string, ProductLookupDto[]>();
+    for (const product of filteredProducts) {
+      const variants = groups.get(product.productId) || [];
+      variants.push(product);
+      groups.set(product.productId, variants);
+    }
+    return Array.from(groups.values()).map((variants) => {
+      const first = variants[0];
+      const productName = variants.length > 1 ? first.name.split(' - ')[0] : first.name;
+      return { productId: first.productId, productName, variants };
+    });
+  }, [filteredProducts]);
+
   // Status Badge Helper
   const getLineStatusBadge = (status: OrderLineStatus) => {
     switch (status) {
@@ -747,7 +960,7 @@ export const PosTerminalView: React.FC = () => {
       status: currentOrder.status,
       totalAmount: currentOrder.totalAmount,
       totalTaxAmount: 0,
-      salesChannel: SalesChannel.InStore,
+      salesChannel: currentOrder.salesChannel ?? SalesChannel.InStore,
       paidAmount: currentOrder.paidAmount || 0,
       remainingAmount: currentOrder.remainingAmount || 0,
       lines: currentOrder.items.map((i) => ({
@@ -756,13 +969,13 @@ export const PosTerminalView: React.FC = () => {
         quantity: i.quantity,
         unitPrice: i.unitPrice,
         lineTotal: i.lineTotal || i.unitPrice * i.quantity,
-        modifierChargeAmount: 0,
-        selectedModifiers: [],
+        modifierChargeAmount: i.modifierChargeAmount || 0,
+        selectedModifiers: i.selectedModifiers || [],
         unitCost: null,
-        discountAmount: 0,
-        campaignId: null,
-        taxRate: 0,
-        taxAmount: 0,
+        discountAmount: i.discountAmount || 0,
+        campaignId: i.campaignId || null,
+        taxRate: i.taxRate || 0,
+        taxAmount: i.taxAmount || 0,
         status: i.status,
       })),
       payments: [],
@@ -975,6 +1188,36 @@ export const PosTerminalView: React.FC = () => {
               })}
             </div>
 
+            <div style={{ marginBottom: '0.5rem' }}>
+              <label style={{ display: 'block', marginBottom: '0.25rem', color: '#475569', fontSize: '0.72rem', fontWeight: 800 }}>
+                {l('SalesChannel', 'Satış Kanalı')}
+              </label>
+              <select
+                className="form-input"
+                value={selectedSalesChannel}
+                disabled={!currentOrder?.isDraft}
+                data-testid="pos-sales-channel-select"
+                onChange={(event) => {
+                  const salesChannel = Number(event.target.value) as SalesChannel;
+                  setSelectedSalesChannel(salesChannel);
+                  setActiveOrders((previous) => previous.map((order) =>
+                    order.id === currentOrder?.id ? { ...order, salesChannel } : order
+                  ));
+                }}
+                style={{ minHeight: '34px', width: '100%', borderRadius: '8px', fontSize: '0.78rem', fontWeight: 600 }}
+                title={currentOrder?.isDraft ? undefined : l('SalesChannelImmutable', 'Satış kanalı sipariş açıldıktan sonra değiştirilemez.')}
+              >
+                <option value={SalesChannel.InStore}>{l('SalesChannelInStore', 'Mağaza içi')}</option>
+                <option value={SalesChannel.Phone}>{l('SalesChannelPhone', 'Telefon')}</option>
+                <option value={SalesChannel.OnlinePlatform}>{l('SalesChannelOnline', 'Online platform')}</option>
+              </select>
+              {!currentOrder?.isDraft && (
+                <span style={{ display: 'block', marginTop: '0.2rem', color: '#64748b', fontSize: '0.68rem' }}>
+                  {l('SalesChannelImmutable', 'Satış kanalı sipariş açıldıktan sonra değiştirilemez.')}
+                </span>
+              )}
+            </div>
+
             {/* Masa Seçimi (Yalnız Salon servisinde) */}
             {selectedServiceType === ServiceType.Table && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -1029,6 +1272,13 @@ export const PosTerminalView: React.FC = () => {
                 const isNew = item.status === OrderLineStatus.New;
                 const isReady = item.status === OrderLineStatus.Ready;
                 const isDelivered = item.status === OrderLineStatus.Delivered;
+                const canCompOrWaste =
+                  item.status === OrderLineStatus.InKitchen ||
+                  item.status === OrderLineStatus.Ready ||
+                  item.status === OrderLineStatus.Delivered;
+                const canDeliverDirectly = isNew
+                  && item.stockMode != null
+                  && item.stockMode !== ProductStockMode.Recipe;
 
                 return (
                   <div
@@ -1065,6 +1315,21 @@ export const PosTerminalView: React.FC = () => {
                         {(item.lineTotal || item.unitPrice * item.quantity).toFixed(2)} ₺
                       </span>
                     </div>
+
+                    {(item.selectedModifiers?.length || item.modifierChargeAmount || item.campaignId || item.discountAmount || item.taxAmount != null) && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', color: '#64748b', fontSize: '0.72rem' }}>
+                        <span>{l('GrossAmount', 'Brüt')}: {(item.unitPrice * item.quantity).toFixed(2)} ₺</span>
+                        {!!item.modifierChargeAmount && <span>{l('ModifierCharge', 'Modifier farkı')}: +{(item.modifierChargeAmount * item.quantity).toFixed(2)} ₺</span>}
+                        {item.selectedModifiers?.map((modifier) => (
+                          <span key={modifier.modifierOptionId} style={{ backgroundColor: '#f1f5f9', borderRadius: '4px', padding: '0.1rem 0.35rem' }}>
+                            {modifier.name}{modifier.extraCharge ? ` +${modifier.extraCharge.toFixed(2)} ₺` : ''}
+                          </span>
+                        ))}
+                        {!!item.campaignId && <span style={{ backgroundColor: '#ecfdf5', color: '#047857', borderRadius: '4px', padding: '0.1rem 0.35rem' }}>{l('CampaignApplied', 'Kampanya uygulandı')}</span>}
+                        {!!item.discountAmount && <span>{l('Discount', 'İndirim')}: -{item.discountAmount.toFixed(2)} ₺</span>}
+                        {item.taxAmount != null && <span>{l('Tax', 'KDV')} %{item.taxRate ?? 0}: {item.taxAmount.toFixed(2)} ₺</span>}
+                      </div>
+                    )}
 
                     {/* Miktar Kontrolleri ve Satır Aksiyonları */}
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -1145,7 +1410,7 @@ export const PosTerminalView: React.FC = () => {
                           </button>
                         )}
 
-                        {!currentOrder.isDraft && item.id && !isDelivered && (
+                        {!currentOrder.isDraft && item.id && canCompOrWaste && (
                           <>
                             <button
                               type="button"
@@ -1191,27 +1456,53 @@ export const PosTerminalView: React.FC = () => {
                           </>
                         )}
 
-                        {/* İptal / Sil Butonu */}
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveOrVoidLine(item)}
-                          title={l('VoidLine', 'İptal')}
-                          data-testid={`remove-line-btn-${item.id || idx}`}
-                          style={{
-                            width: '28px',
-                            height: '28px',
-                            borderRadius: '6px',
-                            border: '1px solid #fecaca',
-                            backgroundColor: '#fee2e2',
-                            color: '#991b1b',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          <Trash2 size={13} />
-                        </button>
+                        {(currentOrder.isDraft || isNew) && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveOrVoidLine(item)}
+                            title={l('VoidLine', 'İptal')}
+                            data-testid={`remove-line-btn-${item.id || idx}`}
+                            style={{
+                              width: '28px',
+                              height: '28px',
+                              borderRadius: '6px',
+                              border: '1px solid #fecaca',
+                              backgroundColor: '#fee2e2',
+                              color: '#991b1b',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        )}
+
+                        {canDeliverDirectly && !currentOrder.isDraft && item.id && (
+                          <button
+                            type="button"
+                            onClick={() => setDirectDeliveryModalItem(item)}
+                            title={l('DeliverDirectly', 'Doğrudan Teslim Et')}
+                            data-testid={`deliver-directly-${item.id}`}
+                            style={{
+                              padding: '0.25rem 0.5rem',
+                              borderRadius: '6px',
+                              border: '1px solid #bbf7d0',
+                              backgroundColor: '#f0fdf4',
+                              color: '#15803d',
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.2rem',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <Check size={12} />
+                            <span>{l('DeliverDirectly', 'Doğrudan Teslim')}</span>
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1432,20 +1723,22 @@ export const PosTerminalView: React.FC = () => {
               alignContent: 'start',
             }}
           >
-            {filteredProducts.length === 0 ? (
+            {productCards.length === 0 ? (
               <div style={{ gridColumn: '1 / -1', textAlign: 'center', color: '#94a3b8', padding: '3rem 0', fontSize: '0.9rem' }}>
                 {l('NoProductsFound', 'Aramaya uygun ürün bulunamadı.')}
               </div>
             ) : (
-              filteredProducts.map((p) => {
-                const isAdding = addingProductIds.has(p.id);
+              productCards.map((card) => {
+                const hasMultipleVariants = card.variants.length > 1;
+                const isAdding = card.variants.some((variant) => addingProductIds.has(variant.id));
+                const lowestPrice = Math.min(...card.variants.map((variant) => variant.price));
                 return (
                   <button
-                    key={p.id}
+                    key={card.productId}
                     type="button"
-                    onClick={() => handleAddProductToCart(p)}
+                    onClick={() => handleProductCardClick(card.productName, card.variants)}
                     disabled={isAdding}
-                    data-testid={`product-card-${p.id}`}
+                    data-testid={`product-card-${hasMultipleVariants ? card.productId : card.variants[0].id}`}
                     style={{
                       height: '110px',
                       borderRadius: '12px',
@@ -1474,13 +1767,15 @@ export const PosTerminalView: React.FC = () => {
                           overflow: 'hidden',
                         }}
                       >
-                        {p.name}
+                        {card.productName}
                       </div>
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <span style={{ fontSize: '0.95rem', fontWeight: 800, color: '#059669' }}>
-                        {p.price.toFixed(2)} ₺
+                        {hasMultipleVariants
+                          ? `${l('From', 'Liste fiyatı başlangıç')} ${lowestPrice.toFixed(2)} ₺`
+                          : `${l('ListedPrice', 'Liste fiyatı')} ${lowestPrice.toFixed(2)} ₺`}
                       </span>
                       {isAdding ? (
                         <Loader2 size={16} className="animate-spin" color="#059669" />
@@ -1497,7 +1792,7 @@ export const PosTerminalView: React.FC = () => {
                             color: '#059669',
                           }}
                         >
-                          <Plus size={14} />
+                          {hasMultipleVariants ? <ChevronRight size={14} /> : <Plus size={14} />}
                         </div>
                       )}
                     </div>
@@ -1622,6 +1917,123 @@ export const PosTerminalView: React.FC = () => {
           onConfirm={handleConfirmServiceContextChange}
           onClose={() => setPendingServiceContext(null)}
         />
+      )}
+
+      {directDeliveryModalItem && (
+        <ConfirmDialog
+          isOpen={true}
+          title={l('ConfirmDirectDeliveryTitle', 'Doğrudan Teslim Onayı')}
+          message={
+            <span>
+              <strong>{directDeliveryModalItem.name}</strong>{' '}
+              {l('ConfirmDirectDeliveryMessage', 'mutfağa gönderilmeden Teslim Edildi durumuna alınacak. Onaylıyor musunuz?')}
+            </span>
+          }
+          confirmText={l('DeliverDirectly', 'Doğrudan Teslim')}
+          cancelText={l('Cancel', 'Vazgeç')}
+          variant="warning"
+          loading={isProcessingAction}
+          onConfirm={() => handleDeliverLineDirectly(directDeliveryModalItem)}
+          onClose={() => setDirectDeliveryModalItem(null)}
+        />
+      )}
+
+      {variantModalData && (
+        <div
+          className="modal-backdrop"
+          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}
+        >
+          <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', width: '500px', maxWidth: '92vw', padding: '1.5rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.4rem' }}>
+              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>{variantModalData.productName}</h3>
+              <button type="button" onClick={() => setVariantModalData(null)} aria-label={l('Close', 'Kapat')} style={{ border: 'none', background: 'transparent', color: '#64748b', cursor: 'pointer' }}><X size={20} /></button>
+            </div>
+            <p style={{ margin: '0 0 1rem', color: '#64748b', fontSize: '0.85rem' }}>{l('ChooseVariant', 'Devam etmek için bir varyant seçin.')}</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '0.65rem' }}>
+              {variantModalData.variants.map((variant) => {
+                const suffix = variant.name.startsWith(`${variantModalData.productName} - `)
+                  ? variant.name.slice(variantModalData.productName.length + 3)
+                  : variant.name;
+                return (
+                  <button
+                    key={variant.id}
+                    type="button"
+                    data-testid={`variant-card-${variant.id}`}
+                    onClick={() => {
+                      setVariantModalData(null);
+                      void handleProductVariantClick(variant);
+                    }}
+                    style={{ minHeight: '74px', borderRadius: '10px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', padding: '0.7rem', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.35rem' }}
+                  >
+                    <span style={{ color: '#0f172a', fontSize: '0.86rem', fontWeight: 800 }}>{suffix}</span>
+                    <span style={{ color: '#059669', fontSize: '0.9rem', fontWeight: 800 }}>{l('ListedPrice', 'Liste fiyatı')} {variant.price.toFixed(2)} ₺</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {modifierModalData && (
+        <div
+          className="modal-backdrop"
+          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}
+        >
+          <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', width: '520px', maxWidth: '92vw', maxHeight: '85vh', overflowY: 'auto', padding: '1.5rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)' }}>
+            <h3 style={{ margin: '0 0 0.4rem', fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>
+              {modifierModalData.product.name}
+            </h3>
+            <p style={{ margin: '0 0 1rem', color: '#64748b', fontSize: '0.85rem' }}>
+              {l('ChooseModifiers', 'Ürün seçeneklerini belirleyin. Zorunlu gruplar tamamlanmadan ürün eklenemez.')}
+            </p>
+            {modifierValidationError && (
+              <div role="alert" style={{ margin: '0 0 1rem', padding: '0.7rem 0.8rem', borderRadius: '8px', border: '1px solid #fecaca', background: '#fef2f2', color: '#b91c1c', fontSize: '0.8rem', fontWeight: 700 }}>
+                {modifierValidationError}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              {modifierModalData.groups.map((group) => (
+                <section key={group.id}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem', fontSize: '0.82rem', fontWeight: 800, color: '#334155' }}>
+                    <span>{group.name}{group.isRequired ? ' *' : ''}</span>
+                    <span style={{ color: '#94a3b8', fontWeight: 600 }}>{group.selectionType === ModifierSelectionType.Single ? l('SingleChoice', 'Tek seçim') : l('MultipleChoice', 'Çoklu seçim')}</span>
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                    {group.options.map((option) => {
+                      const selected = modifierModalData.selectedOptionIds.includes(option.id);
+                      const unavailable = option.isAvailableForSale === false || option.isActive === false;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          onClick={() => handleToggleModifierOption(group, option)}
+                          disabled={unavailable}
+                          aria-pressed={selected}
+                          title={unavailable ? l('ModifierOptionUnavailable', 'Bu seçenek aktif şubede satışa kapalıdır.') : undefined}
+                          style={{ minHeight: '36px', borderRadius: '8px', border: selected ? '2px solid #059669' : '1px solid #cbd5e1', backgroundColor: selected ? '#ecfdf5' : '#ffffff', color: unavailable ? '#94a3b8' : selected ? '#047857' : '#334155', opacity: unavailable ? 0.6 : 1, padding: '0.35rem 0.65rem', fontSize: '0.8rem', fontWeight: 700, cursor: unavailable ? 'not-allowed' : 'pointer' }}
+                        >
+                          {option.name}{option.extraCharge ? ` (+${option.extraCharge.toFixed(2)} ₺)` : ''}{unavailable ? ` — ${l('Unavailable', 'Satışa kapalı')}` : ''}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginTop: '1.5rem' }}>
+              <strong style={{ color: '#0f172a' }}>{l('ModifierAdditionalCharge', 'Ek ücret')}: {calculatedModifierCharge.toFixed(2)} ₺</strong>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <button type="button" className="btn btn-secondary" onClick={() => setModifierModalData(null)}>{l('Cancel', 'Vazgeç')}</button>
+                <button type="button" disabled={!isModifierModalValid || isProcessingAction} onClick={handleConfirmModifierModal} data-testid="confirm-modifiers-btn" className="btn btn-primary">
+                  {l('AddToCart', 'Sepete Ekle')}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* ══════════════════════════════════════════════════════

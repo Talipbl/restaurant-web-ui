@@ -29,6 +29,7 @@ import { useLocalization, usePermission } from '../../context/AbpContext';
 import { useRestaurant } from '../../context/RestaurantContext';
 import BranchRequiredNotice from '../../components/common/BranchRequiredNotice';
 import Drawer from '../../components/common/Drawer';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import PaymentDrawer from '../../components/pos/PaymentDrawer';
 import {
   orderService,
@@ -39,6 +40,7 @@ import {
   ServiceType,
   PaymentType,
   WasteReason,
+  ProductStockMode,
   getOrderPaidAmount,
   getOrderRemainingAmount,
   getOrderTotalTip,
@@ -75,6 +77,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
 
   // Modals & Action States
   const [isServiceContextModalOpen, setIsServiceContextModalOpen] = useState(false);
+  const [isServiceContextConfirmOpen, setIsServiceContextConfirmOpen] = useState(false);
   const [newServiceType, setNewServiceType] = useState<ServiceType>(ServiceType.Table);
   const [newTableId, setNewTableId] = useState<string>('');
 
@@ -88,6 +91,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
   const [wasteModalLine, setWasteModalLine] = useState<OrderLineDto | null>(null);
   const [wasteReason, setWasteReason] = useState<WasteReason>(WasteReason.CookingError);
   const [wasteNote, setWasteNote] = useState('');
+  const [directDeliveryLine, setDirectDeliveryLine] = useState<OrderLineDto | null>(null);
 
   const [isCancelOrderModalOpen, setIsCancelOrderModalOpen] = useState(false);
   const [cancelOrderNote, setCancelOrderNote] = useState('');
@@ -148,11 +152,21 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
 
   useEffect(() => {
     if (effectiveOrderId) {
-      fetchOrderDetail(effectiveOrderId);
-    } else if (recentOrders.length > 0 && !order) {
-      fetchOrderDetail(recentOrders[0].id);
+      void fetchOrderDetail(effectiveOrderId);
     }
-  }, [effectiveOrderId, fetchOrderDetail, recentOrders, order]);
+    // `fetchOrderDetail` yerelleştirme fonksiyonunu da kullandığından referansı
+    // her render'da değişebilir. Detay isteği yalnız URL/prop sipariş kimliği
+    // değiştiğinde başlatılmalıdır; aksi halde yanıtın setOrder'ı istek döngüsü
+    // oluşturur ve açık form bağlamını sıfırlar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effectiveOrderId]);
+
+  useEffect(() => {
+    if (!effectiveOrderId && recentOrders.length > 0) {
+      void fetchOrderDetail(recentOrders[0].id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effectiveOrderId, recentOrders]);
 
   // Read-Only check
   const isReadOnly = useMemo(() => {
@@ -211,12 +225,44 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
   }, [order]);
 
   const isReadyToClose = closureEligibility.isEligible;
-  const taxAmount = order?.totalTaxAmount ?? 0;
-  const subTotal = totalAmount - taxAmount;
+  const financialSummary = useMemo(() => {
+    const lines = order?.lines || [];
+    const grossAmount = lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
+    const modifierAmount = lines.reduce((sum, line) => sum + (line.modifierChargeAmount || 0) * line.quantity, 0);
+    const campaignDiscountAmount = lines.reduce((sum, line) => sum + (line.campaignId ? line.discountAmount || 0 : 0), 0);
+    const manualDiscountAmount = lines.reduce((sum, line) => sum + (!line.campaignId ? line.discountAmount || 0 : 0), 0);
+    return {
+      grossAmount,
+      modifierAmount,
+      campaignDiscountAmount,
+      manualDiscountAmount,
+      taxAmount: order?.totalTaxAmount ?? 0,
+    };
+  }, [order]);
 
   const getProductName = useCallback(
     (line: OrderLineDto) => products.find((product) => product.id === line.productVariantId)?.name || l('SelectedProduct', 'Seçili ürün'),
     [l, products]
+  );
+
+  const renderLineFinancialSnapshot = (line: OrderLineDto) => (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', marginTop: '0.25rem', color: '#64748b', fontSize: '0.68rem' }}>
+      <span>{l('GrossAmount', 'Brüt')}: {(line.unitPrice * line.quantity).toFixed(2)} ₺</span>
+      {!!line.modifierChargeAmount && <span>{l('ModifierCharge', 'Modifier farkı')}: +{(line.modifierChargeAmount * line.quantity).toFixed(2)} ₺</span>}
+      {!!line.campaignId && <span style={{ color: '#047857', fontWeight: 700 }}>{l('CampaignApplied', 'Kampanya')}</span>}
+      {!!line.discountAmount && <span>{l('Discount', 'İndirim')}: -{line.discountAmount.toFixed(2)} ₺</span>}
+      {line.taxAmount != null && <span>{l('Tax', 'KDV')} %{line.taxRate ?? 0}: {line.taxAmount.toFixed(2)} ₺</span>}
+    </div>
+  );
+
+  const isDirectDeliveryEligible = useCallback(
+    (line: OrderLineDto): boolean => {
+      const stockMode = products.find((product) => product.id === line.productVariantId)?.stockMode;
+      // Lookup yoksa varyantın stok modelini bilemeyiz; güvenli varsayım olarak
+      // doğrudan teslim aksiyonunu göstermeyip mutfak akışını koruruz.
+      return stockMode != null && stockMode !== ProductStockMode.Recipe;
+    },
+    [products]
   );
 
   // ── OPERATIONAL ACTIONS ──
@@ -337,6 +383,37 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
     }
   };
 
+  // New + Recipe olmayan varyantlar için mutfağı atlayarak teslim. Backend
+  // başarılı yanıtı kaynak gerçektir; hata halinde mevcut satır state'i ve
+  // onay diyaloğu korunur, kullanıcı aynı işlemi yeniden deneyebilir.
+  const handleConfirmDirectDelivery = async () => {
+    if (!order || !directDeliveryLine || isReadOnly) return;
+
+    const currentLine = order.lines.find((line) => line.id === directDeliveryLine.id);
+    if (!currentLine || currentLine.status !== OrderLineStatus.New) {
+      setDirectDeliveryLine(null);
+      return;
+    }
+
+    if (!isDirectDeliveryEligible(currentLine)) {
+      showNotification(l('ProductRequiresKitchen', 'Bu varyant mutfak hazırlığı gerektirir; mutfağa gönderin.'), 'info');
+      setDirectDeliveryLine(null);
+      return;
+    }
+
+    setIsActionLoading(true);
+    try {
+      const updated = await orderService.deliverLinesDirectly(order.id, { lineIds: [currentLine.id] });
+      setOrder(updated);
+      setDirectDeliveryLine(null);
+      showNotification(l('LineDeliveredSuccess', 'Satır mutfağa gönderilmeden teslim edildi.'), 'success');
+    } catch (err: any) {
+      showNotification(err?.message || l('OperationFailed', 'Doğrudan teslim işlemi başarısız. Tekrar deneyin.'), 'error');
+    } finally {
+      setIsActionLoading(false);
+    }
+  };
+
   // 7. Comp Line (POST /api/order/orders/{id}/lines/{lineId}/comp)
   const handleCompLine = async (lineId: number) => {
     if (!order || isReadOnly) return;
@@ -357,6 +434,10 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
   // 8. Waste Line (POST /api/order/orders/{id}/lines/{lineId}/waste)
   const handleWasteLine = async () => {
     if (!order || !wasteModalLine || isReadOnly) return;
+    if (wasteReason === WasteReason.Other && !wasteNote.trim()) {
+      showNotification(l('WasteReasonNoteRequired', 'Diğer zayi nedeni için açıklama giriniz.'), 'error');
+      return;
+    }
     setIsActionLoading(true);
     try {
       const updated = await orderService.wasteLine(order.id, wasteModalLine.id, {
@@ -411,6 +492,10 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
     const hasFiredLines = linesByGroup.kitchenLines.length + linesByGroup.readyLines.length + linesByGroup.deliveredLines.length > 0;
     if (hasFiredLines && cancelWasteReason === '') {
       showNotification(l('CancelOrderWasteReasonRequired', 'Mutfağa gönderilmiş satırlar için zayi nedeni seçilmelidir.'), 'error');
+      return;
+    }
+    if (cancelWasteReason === WasteReason.Other && !cancelOrderNote.trim()) {
+      showNotification(l('WasteReasonNoteRequired', 'Diğer zayi nedeni için açıklama giriniz.'), 'error');
       return;
     }
     setIsActionLoading(true);
@@ -820,7 +905,9 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
               </div>
 
               <div style={{ padding: '0.75rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                {linesByGroup.newLines.map((line) => (
+                {linesByGroup.newLines.map((line) => {
+                  const canDeliverDirectly = isDirectDeliveryEligible(line);
+                  return (
                   <div
                     key={line.id}
                     style={{
@@ -841,6 +928,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
                         {line.quantity} adet × {line.unitPrice.toFixed(2)} ₺ ={' '}
                         <strong style={{ color: '#0f172a' }}>{(line.lineTotal || 0).toFixed(2)} ₺</strong>
                       </div>
+                      {renderLineFinancialSnapshot(line)}
                     </div>
 
                     {!isReadOnly && (
@@ -869,6 +957,20 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
                           <span>{l('FireToKitchen', 'Gönder')}</span>
                         </button>
 
+                        {canDeliverDirectly && (
+                          <button
+                            type="button"
+                            onClick={() => setDirectDeliveryLine(line)}
+                            disabled={isActionLoading}
+                            title={l('DeliverDirectly', 'Mutfağa gönderilmeden teslim et')}
+                            data-testid={`deliver-directly-line-${line.id}`}
+                            style={{ padding: '0.35rem 0.65rem', borderRadius: '6px', border: '1px solid #bbf7d0', backgroundColor: '#f0fdf4', color: '#15803d', fontSize: '0.75rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.25rem', cursor: 'pointer' }}
+                          >
+                            <Check size={13} />
+                            <span>{l('DeliverDirectly', 'Doğrudan Teslim')}</span>
+                          </button>
+                        )}
+
                         <button
                           type="button"
                           onClick={() => handleRemoveLine(line.id, getProductName(line))}
@@ -895,7 +997,8 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
                       </div>
                     )}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -951,6 +1054,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
                         {line.quantity} adet × {line.unitPrice.toFixed(2)} ₺ ={' '}
                         <strong style={{ color: '#0f172a' }}>{(line.lineTotal || 0).toFixed(2)} ₺</strong>
                       </div>
+                      {renderLineFinancialSnapshot(line)}
                     </div>
 
                     {!isReadOnly && (
@@ -1074,6 +1178,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
                         {line.quantity} adet × {line.unitPrice.toFixed(2)} ₺ ={' '}
                         <strong style={{ color: '#0f172a' }}>{(line.lineTotal || 0).toFixed(2)} ₺</strong>
                       </div>
+                      {renderLineFinancialSnapshot(line)}
                     </div>
 
                     {!isReadOnly && (
@@ -1197,6 +1302,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
                         {line.quantity} adet × {line.unitPrice.toFixed(2)} ₺ ={' '}
                         <strong style={{ color: '#0f172a' }}>{(line.lineTotal || 0).toFixed(2)} ₺</strong>
                       </div>
+                      {renderLineFinancialSnapshot(line)}
                     </div>
 
                     {!isReadOnly && (
@@ -1303,6 +1409,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
                           {line.quantity} adet × {line.unitPrice.toFixed(2)} ₺
                           {line.wasteReason && <span style={{ marginLeft: '0.5rem', color: '#dc2626' }}>({line.wasteReason})</span>}
                         </div>
+                        {renderLineFinancialSnapshot(line)}
                       </div>
 
                       <div>
@@ -1350,11 +1457,23 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.85rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b' }}>
                 <span>{l('Subtotal', 'Ara Toplam')}</span>
-                <span>{subTotal.toFixed(2)} ₺</span>
+                <span>{financialSummary.grossAmount.toFixed(2)} ₺</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b' }}>
+                <span>{l('ModifierCharge', 'Modifier farkı')}</span>
+                <span>{financialSummary.modifierAmount.toFixed(2)} ₺</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b' }}>
+                <span>{l('CampaignDiscount', 'Kampanya indirimi')}</span>
+                <span>-{financialSummary.campaignDiscountAmount.toFixed(2)} ₺</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b' }}>
+                <span>{l('ManualDiscount', 'Manuel indirim')}</span>
+                <span>-{financialSummary.manualDiscountAmount.toFixed(2)} ₺</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b' }}>
                 <span>{l('Tax', 'KDV (%10)')}</span>
-                <span>{taxAmount.toFixed(2)} ₺</span>
+                <span>{financialSummary.taxAmount.toFixed(2)} ₺</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: '#0f172a', paddingTop: '0.5rem', borderTop: '1px solid #e2e8f0' }}>
                 <span>{l('Total', 'Genel Toplam')}</span>
@@ -1698,7 +1817,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
               <button
                 type="button"
                 disabled={isActionLoading || (newServiceType === ServiceType.Table && !newTableId)}
-                onClick={handleUpdateServiceContext}
+                onClick={() => setIsServiceContextConfirmOpen(true)}
                 data-testid="save-service-context-btn"
                 style={{
                   minHeight: '38px',
@@ -1717,6 +1836,40 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={isServiceContextConfirmOpen}
+        title={l('ConfirmServiceContextChangeTitle', 'Servis Bağlamı Değişikliği')}
+        message={l(
+          'ConfirmServiceContextChangeMessage',
+          'Servis türü veya masa değişikliği, masa doluluk durumunu da güncelleyecektir. Onaylıyor musunuz?'
+        )}
+        confirmText={l('Confirm', 'Onayla')}
+        cancelText={l('Cancel', 'Vazgeç')}
+        loading={isActionLoading}
+        onConfirm={async () => {
+          setIsServiceContextConfirmOpen(false);
+          await handleUpdateServiceContext();
+        }}
+        onClose={() => setIsServiceContextConfirmOpen(false)}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(directDeliveryLine)}
+        title={l('ConfirmDirectDeliveryTitle', 'Doğrudan Teslim Onayı')}
+        message={
+          <span>
+            <strong>{directDeliveryLine ? getProductName(directDeliveryLine) : ''}</strong>{' '}
+            {l('ConfirmDirectDeliveryMessage', 'mutfağa gönderilmeden Teslim Edildi durumuna alınacak. Onaylıyor musunuz?')}
+          </span>
+        }
+        confirmText={l('DeliverDirectly', 'Doğrudan Teslim')}
+        cancelText={l('Cancel', 'Vazgeç')}
+        variant="warning"
+        loading={isActionLoading}
+        onConfirm={handleConfirmDirectDelivery}
+        onClose={() => setDirectDeliveryLine(null)}
+      />
 
       {/* ══════════════════════════════════════════════════════
           MODAL 2: Ürün Satırı Ekle (Add Order Line)

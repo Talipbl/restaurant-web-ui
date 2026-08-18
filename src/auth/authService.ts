@@ -12,6 +12,23 @@ const POST_LOGOUT_REDIRECT_URI = import.meta.env.VITE_POST_LOGOUT_REDIRECT_URI
 // https://abp.io/docs/latest/framework/ui/react/authorization
 const SILENT_REDIRECT_URI = `${window.location.origin}/silent-renew.html`;
 
+/**
+ * Sessiz yenileme iframe'i kimlik sunucusuna ulaşamadığında oidc-client bu
+ * hataları da "silent renew" hatası olarak yayımlar. Bu durumda eldeki access
+ * token'ı silmek, geçici bağlantı kesintisini kalıcı bir yetkilendirme
+ * problemine çevirir.
+ */
+export function isTransientAuthNetworkError(error: unknown): boolean {
+  const candidate = error as { code?: unknown; message?: unknown; name?: unknown } | undefined;
+  const code = typeof candidate?.code === 'string' ? candidate.code : '';
+  const message = typeof candidate?.message === 'string' ? candidate.message : String(error ?? '');
+
+  return code === 'ERR_NETWORK'
+    || code === 'ECONNABORTED'
+    || code === 'ETIMEDOUT'
+    || /network error|failed to fetch|load failed|timed? ?out|connection (?:reset|refused)/i.test(message);
+}
+
 /** Yalnızca window.location.hostname'in subdomain'ine bakar; localStorage'a düşmez. */
 function detectSubdomainTenant(): string | null {
   const hostname = window.location.hostname;
@@ -79,6 +96,11 @@ export const userManager = new UserManager({
 // Sınırlı deneme sayısı da tükenirse (silentRenewError), kullanıcıyı sonsuz döngüde
 // bekletmek yerine oturumu kapatıp login ekranına düşürüyoruz (devre kesici).
 userManager.events.addSilentRenewError((err) => {
+  if (isTransientAuthNetworkError(err)) {
+    console.warn('Sessiz token yenileme ağ hatası nedeniyle ertelendi; mevcut oturum korunuyor.', err);
+    return;
+  }
+
   console.error('Sessiz token yenileme başarısız, oturum kapatılıyor:', err);
   localStorage.removeItem('__tenant');
   void userManager.removeUser();

@@ -27,6 +27,7 @@ import {
   Eye,
   Calendar,
   ArrowRight,
+  AlertCircle,
 } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 import { useLocalization } from '../../context/AbpContext';
@@ -156,7 +157,9 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
   const [activeMainTab, setActiveMainTab] = useState<'editor' | 'versions'>('editor');
   const [versionHistory, setVersionHistory] = useState<RecipeVersionSummaryDto[]>([]);
   const [loadingVersions, setLoadingVersions] = useState(false);
+  const [versionHistoryError, setVersionHistoryError] = useState<string | null>(null);
   const [selectedFromVersion, setSelectedFromVersion] = useState<number | null>(null);
+
   const [selectedToVersion, setSelectedToVersion] = useState<number | null>(null);
   const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
@@ -678,6 +681,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
   const handleFetchVersions = async () => {
     if (!recipeId) return;
     setLoadingVersions(true);
+    setVersionHistoryError(null);
     try {
       const vers = await recipeService.getVersions(recipeId);
       setVersionHistory(vers || []);
@@ -692,12 +696,14 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
         setSelectedFromVersion(vers[0].versionNumber);
         setSelectedToVersion(vers[0].versionNumber);
       }
-    } catch (err) {
-      console.warn('Versiyon geçmişi alınamadı:', err);
+    } catch (err: any) {
+      const parsed = parseApiError(err, 'Versiyon geçmişi alınamadı.');
+      setVersionHistoryError(`${parsed.title}: ${parsed.message}`);
     } finally {
       setLoadingVersions(false);
     }
   };
+
 
   // ── 11. Standalone Cost Refresh ──────────────────────────────────────────
   const handleRefreshCostOnly = async () => {
@@ -1808,6 +1814,11 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
             costData={backendCost}
             localItemsFallback={localCostItemsFallback}
             salePrice={selectedVariant?.price ?? null}
+            branchName={
+              branchScope === 'specific' && selectedBranchIds.length === 1
+                ? branches.find((b) => b.id === selectedBranchIds[0])?.displayName
+                : undefined
+            }
             portionSize={portionSize}
             portionUnit={portionUnit}
             loading={loadingCost}
@@ -1816,6 +1827,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
             onRefresh={mode === 'edit' && recipeId ? handleRefreshCostOnly : undefined}
             recipeId={recipeId}
           />
+
 
 
           {/* BİRİNCİL KAYDET BUTONU */}
@@ -1999,12 +2011,30 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                 <Loader2 className="size-6 animate-spin mx-auto text-blue-600" />
                 <p className="text-xs">Sürüm geçmişi yükleniyor...</p>
               </div>
+            ) : versionHistoryError ? (
+              <div className="p-4 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-800 flex items-start justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <AlertCircle className="size-4 text-rose-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold">Sürüm Geçmişi Yüklenemedi</p>
+                    <p className="mt-0.5 text-rose-700">{versionHistoryError}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleFetchVersions}
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 bg-rose-100 hover:bg-rose-200 transition-colors cursor-pointer shrink-0"
+                >
+                  Tekrar Dene
+                </button>
+              </div>
             ) : versionHistory.length === 0 ? (
               <div className="py-12 text-center text-slate-400 space-y-1">
                 <History className="size-8 mx-auto stroke-1 text-slate-300" />
                 <p className="text-xs font-medium">Bu reçeteye ait geçmiş sürüm kaydı bulunamadı.</p>
               </div>
             ) : (
+
               <div className="overflow-x-auto rounded-xl border border-slate-200">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
@@ -2273,17 +2303,28 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
           recipeId={recipeId}
           recipeName={name}
           productName={selectedVariant?.name || 'Ana Ürün'}
+          variantName={selectedVariant?.name}
+          recipeVersion={currentVersionNumber}
+          branchScopeName={
+            branchScope === 'tenant-wide'
+              ? 'Tüm Şubeler (Genel)'
+              : branches
+                  .filter((b) => selectedBranchIds.includes(b.id))
+                  .map((b) => b.displayName)
+                  .join(', ') || 'Seçili Şube'
+          }
           currentProductCost={backendCost?.costPerPortion ?? costPerPortion}
           newCalculatedCost={backendCost?.costPerPortion ?? costPerPortion}
           salePrice={selectedVariant?.price ?? 0}
           onSuccess={() => {
             setToast({
-              message: `"${selectedVariant?.name || 'Ürün'}" maliyeti başarıyla güncellendi.`,
+              message: `"${selectedVariant?.name || 'Ürün'}" varyant maliyeti başarıyla güncellendi.`,
               type: 'success',
             });
           }}
         />
       )}
+
 
 
       {/* ── RECIPE BRANCH SCOPE DRAWER ─────────────────────────────────── */}

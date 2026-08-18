@@ -13,7 +13,8 @@ import {
   Clock,
   Sparkles,
 } from 'lucide-react';
-import { useLocalization } from '../../context/AbpContext';
+import { useLocalization, usePermission } from '../../context/AbpContext';
+import ConfirmDialog from '../common/ConfirmDialog';
 import {
   orderService,
   PaymentType,
@@ -40,6 +41,7 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
   onOrderClosed,
 }) => {
   const { l } = useLocalization();
+  const { isGranted } = usePermission();
 
   // Local Action States
   const [paymentType, setPaymentType] = useState<PaymentType>(PaymentType.CreditCard);
@@ -49,12 +51,22 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [discountInput, setDiscountInput] = useState<string>('');
+  const [isDiscountConfirmOpen, setIsDiscountConfirmOpen] = useState(false);
 
   // Financial & Eligibility Computations
   const totalAmount = order ? order.totalAmount : 0;
   const paidAmount = order ? getOrderPaidAmount(order) : 0;
   const remainingAmount = order ? getOrderRemainingAmount(order) : 0;
   const totalTip = order ? getOrderTotalTip(order) : 0;
+  const campaignDiscountAmount = order?.lines.reduce((sum, line) => sum + (line.campaignId ? line.discountAmount ?? 0 : 0), 0) ?? 0;
+  const manualDiscountAmount = order?.lines.reduce((sum, line) => sum + (!line.campaignId ? line.discountAmount ?? 0 : 0), 0) ?? 0;
+  const grossAmount = order?.lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0) ?? 0;
+  const modifierAmount = order?.lines.reduce((sum, line) => sum + (line.modifierChargeAmount ?? 0) * line.quantity, 0) ?? 0;
+  const taxAmount = order?.totalTaxAmount ?? 0;
+  const canManageManualDiscount = Boolean(order) && isGranted('Order.Orders.ApplyDiscount');
+  const hasStartedPayment = (order?.payments.length ?? 0) > 0;
+  const canApplyManualDiscount = canManageManualDiscount && !hasStartedPayment && remainingAmount > 0;
   const eligibility = order
     ? getOrderClosureEligibility(order)
     : { isEligible: false, remainingAmount: 0, hasUnpaidBalance: true, hasNonTerminalLines: false, pendingLinesCount: 0 };
@@ -156,6 +168,36 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleApplyDiscount = async () => {
+    if (!order || isSubmitting) return;
+    const amount = Number(discountInput.replace(',', '.'));
+    if (!Number.isFinite(amount) || amount < 0 || amount > totalAmount) {
+      showToast(l('DiscountAmountInvalid', 'İndirim tutarı 0 ile sipariş toplamı arasında olmalıdır.'), true);
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const updatedOrder = await orderService.applyDiscount(order.id, { amount });
+      setDiscountInput('');
+      onPaymentAdded?.(updatedOrder);
+      showToast(l('DiscountAppliedSuccess', 'Manuel indirim backend tarafından satırlara dağıtıldı.'));
+    } catch (err: any) {
+      showToast(err?.message || l('DiscountApplyFailed', 'İndirim uygulanamadı.'), true);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleRequestDiscount = () => {
+    const amount = Number(discountInput.replace(',', '.'));
+    if (!Number.isFinite(amount) || amount < 0 || amount > totalAmount) {
+      showToast(l('DiscountAmountInvalid', 'İndirim tutarı 0 ile sipariş toplamı arasında olmalıdır.'), true);
+      return;
+    }
+    setIsDiscountConfirmOpen(true);
   };
 
   // 2. Close Order Action
@@ -373,8 +415,28 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#64748b' }}>
-              <span>{l('TotalAmount', 'Toplam Sipariş Tutarı')}</span>
-              <strong style={{ color: '#0f172a' }}>{totalAmount.toFixed(2)} ₺</strong>
+              <span>{l('GrossAmount', 'Brüt Toplam')}</span>
+              <strong style={{ color: '#0f172a' }}>{grossAmount.toFixed(2)} ₺</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#64748b' }}>
+              <span>{l('ModifierCharge', 'Modifier farkı')}</span>
+              <strong style={{ color: '#0f172a' }}>{modifierAmount.toFixed(2)} ₺</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#64748b' }}>
+              <span>{l('CampaignDiscount', 'Otomatik kampanya')}</span>
+              <strong style={{ color: '#047857' }}>-{campaignDiscountAmount.toFixed(2)} ₺</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#64748b' }}>
+              <span>{l('ManualDiscount', 'Manuel indirim')}</span>
+              <strong style={{ color: '#047857' }}>-{manualDiscountAmount.toFixed(2)} ₺</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#64748b' }}>
+              <span>{l('Tax', 'KDV')}</span>
+              <strong style={{ color: '#0f172a' }}>{taxAmount.toFixed(2)} ₺</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#0f172a' }}>
+              <span>{l('TotalAmount', 'Ödenecek Net Tutar')}</span>
+              <strong>{totalAmount.toFixed(2)} ₺</strong>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#047857' }}>
@@ -405,6 +467,37 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
               <span>{remainingAmount.toFixed(2)} ₺</span>
             </div>
           </div>
+
+          {canManageManualDiscount && (
+            <div style={{ border: '1px solid #bfdbfe', backgroundColor: '#eff6ff', borderRadius: '12px', padding: '0.9rem' }}>
+              <label style={{ display: 'block', marginBottom: '0.4rem', color: '#1e3a8a', fontSize: '0.82rem', fontWeight: 800 }}>
+                {l('ApplyDiscount', 'Manuel Sipariş İndirimi')}
+              </label>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <input
+                  type="number"
+                  min="0"
+                  max={totalAmount}
+                  step="0.01"
+                  value={discountInput}
+                  onChange={(event) => setDiscountInput(event.target.value)}
+                  disabled={!canApplyManualDiscount || isSubmitting}
+                  data-testid="manual-discount-input"
+                  className="form-input"
+                  placeholder="0,00"
+                  style={{ minHeight: '40px', flex: 1 }}
+                />
+                <button type="button" onClick={handleRequestDiscount} disabled={!canApplyManualDiscount || isSubmitting} data-testid="apply-discount-btn" className="btn btn-primary">
+                  {l('Apply', 'Uygula')}
+                </button>
+              </div>
+              <p style={{ margin: '0.45rem 0 0', color: hasStartedPayment ? '#b45309' : '#475569', fontSize: '0.72rem' }}>
+                {hasStartedPayment
+                  ? l('DiscountLockedAfterPayment', 'Ödeme başladığı için manuel indirim değiştirilemez.')
+                  : l('DiscountBeforePaymentOnly', 'İndirim yalnız ilk ödeme alınmadan önce uygulanabilir.')}
+              </p>
+            </div>
+          )}
 
           {/* 2. ÖDEME TÜRÜ SEÇİMİ */}
           {remainingAmount > 0.01 && (
@@ -861,6 +954,19 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
           </button>
         </div>
       </div>
+      <ConfirmDialog
+        isOpen={isDiscountConfirmOpen}
+        title={l('ConfirmDiscount', 'Manuel İndirim Onayı')}
+        message={l('DiscountEffectPreview', `${Number(discountInput.replace(',', '.')).toFixed(2)} ₺ indirim backend'e gönderilecek; satır dağılımı, kampanya ve vergi tutarları sunucu snapshot'ına göre yenilenecek.`)}
+        confirmText={l('ApplyDiscount', 'İndirimi Uygula')}
+        cancelText={l('Cancel', 'Vazgeç')}
+        loading={isSubmitting}
+        onClose={() => setIsDiscountConfirmOpen(false)}
+        onConfirm={async () => {
+          setIsDiscountConfirmOpen(false);
+          await handleApplyDiscount();
+        }}
+      />
     </div>
   );
 };

@@ -193,11 +193,11 @@ export const CampaignFormDrawer: React.FC<Props> = ({
                   id: p.id,
                   productId: p.id,
                   name: p.name,
-                  code: p.code,
+                  code: p.code || '',
                   price: p.price,
                   currency: p.currency,
-                  unit: p.unit,
-                  stockMode: p.stockMode,
+                  unit: p.unit || '',
+                  stockMode: p.stockMode ?? 0,
                   isActive: p.isActive,
                   isDefault: true,
                   displayOrder: 0,
@@ -295,7 +295,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
         }
         if (!variantSearch.trim()) return true;
         const q = variantSearch.toLowerCase();
-        const matchProd = p.product.name.toLowerCase().includes(q) || p.product.code.toLowerCase().includes(q);
+        const matchProd = p.product.name.toLowerCase().includes(q) || (p.product.code || '').toLowerCase().includes(q);
         const matchVar = p.variants.some(
           (v) => (v.name && v.name.toLowerCase().includes(q)) || v.code.toLowerCase().includes(q)
         );
@@ -308,7 +308,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
           const q = variantSearch.toLowerCase();
           return (
             p.product.name.toLowerCase().includes(q) ||
-            p.product.code.toLowerCase().includes(q) ||
+            (p.product.code || '').toLowerCase().includes(q) ||
             (v.name && v.name.toLowerCase().includes(q)) ||
             v.code.toLowerCase().includes(q)
           );

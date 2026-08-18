@@ -51,12 +51,18 @@ const mockVariants = [
   },
 ];
 
+const permissionState = vi.hoisted(() => ({ viewAllergens: true, manageOverride: true }));
+
 vi.mock('../../../../context/AbpContext', () => ({
   useLocalization: () => ({
     l: (key: string, def?: string) => def || key,
   }),
   usePermission: () => ({
-    isGranted: () => true,
+    isGranted: (permission: string) => {
+      if (permission === 'Inventory.Allergens.View') return permissionState.viewAllergens;
+      if (permission === 'Inventory.Allergens.ManageManualOverride') return permissionState.manageOverride;
+      return true;
+    },
   }),
 }));
 
@@ -111,6 +117,8 @@ vi.mock('../../../../api/services', () => ({
 describe('ProductVariantManagementDrawer Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    permissionState.viewAllergens = true;
+    permissionState.manageOverride = true;
     vi.mocked(productVariantService.getList).mockResolvedValue(mockVariants as any);
     vi.mocked(productVariantService.getOrganizationUnitIds).mockResolvedValue(['ou-1']);
     vi.mocked(productVariantService.getCostHistory).mockResolvedValue([
@@ -186,8 +194,25 @@ describe('ProductVariantManagementDrawer Component', () => {
 
     expect(screen.getByText('Alerjen ve Besin Değerleri')).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByText(/Gluten, Süt/i)).toBeInTheDocument();
+      expect(screen.getByText('Gluten')).toBeInTheDocument();
+      expect(screen.getByText('Süt')).toBeInTheDocument();
     });
+  });
+
+  it('hides the allergen tab without the view permission', async () => {
+    permissionState.viewAllergens = false;
+    render(<ProductVariantManagementDrawer isOpen={true} product={mockProduct as any} onClose={vi.fn()} onSuccess={vi.fn()} onError={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('Tek Köfteli')).toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: /Alerjen & Besin/i })).not.toBeInTheDocument();
+  });
+
+  it('keeps allergen information read-only without the manual override permission', async () => {
+    permissionState.manageOverride = false;
+    render(<ProductVariantManagementDrawer isOpen={true} product={mockProduct as any} onClose={vi.fn()} onSuccess={vi.fn()} onError={vi.fn()} />);
+    const allergenTab = await screen.findByRole('button', { name: /Alerjen & Besin/i });
+    fireEvent.click(allergenTab);
+    expect(await screen.findByText('Alerjen ve Besin Değerleri')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Alerjen Bilgisini Kaydet/i })).not.toBeInTheDocument();
   });
 
   it('allows starting creation of a new variant and switches to empty form', async () => {

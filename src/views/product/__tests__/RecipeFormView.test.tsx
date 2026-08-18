@@ -278,9 +278,10 @@ describe('RecipeFormView Advanced Editor & Drawer Integrations', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Maliyet Değişim Özeti')).toBeInTheDocument();
-      expect(screen.getByText(/Güvenli Senkronizasyon Uyarısı/i)).toBeInTheDocument();
+      expect(screen.getByText(/Hedef Şube Maliyet Senkronizasyonu/i)).toBeInTheDocument();
     });
   });
+
 
   it('switches to Sürüm Geçmişi tab and shows version list', async () => {
     (recipeService.getVersions as any).mockResolvedValue([

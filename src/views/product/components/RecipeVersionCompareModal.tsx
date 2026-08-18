@@ -42,25 +42,26 @@ export const RecipeVersionCompareModal: React.FC<RecipeVersionCompareModalProps>
   const [error, setError] = useState<string | null>(null);
   const [compareData, setCompareData] = useState<RecipeVersionCompareDto | null>(null);
 
+  const loadDiff = async () => {
+    if (!recipeId) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await recipeService.compareVersions(recipeId, {
+        fromVersionNumber,
+        toVersionNumber,
+      });
+      setCompareData(data);
+    } catch (err: any) {
+      const parsed = parseApiError(err, 'Sürümler karşılaştırılırken hata oluştu.');
+      setError(`${parsed.title}: ${parsed.message}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (isOpen && recipeId) {
-      const loadDiff = async () => {
-        setLoading(true);
-        setError(null);
-        try {
-          const data = await recipeService.compareVersions(recipeId, {
-            fromVersionNumber,
-            toVersionNumber,
-          });
-          setCompareData(data);
-        } catch (err: any) {
-          const parsed = parseApiError(err, 'Sürümler karşılaştırılırken hata oluştu.');
-          setError(`${parsed.title}: ${parsed.message}`);
-        } finally {
-          setLoading(false);
-        }
-      };
-
       loadDiff();
     }
   }, [isOpen, recipeId, fromVersionNumber, toVersionNumber]);
@@ -99,14 +100,24 @@ export const RecipeVersionCompareModal: React.FC<RecipeVersionCompareModalProps>
             <p className="text-sm">Sürüm farkları hesaplanıyor...</p>
           </div>
         ) : error ? (
-          <div className="p-4 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-800 flex items-start gap-2.5">
-            <AlertCircle className="size-4 text-rose-600 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-bold">Karşılaştırma Hatası</p>
-              <p className="mt-0.5 text-rose-700">{error}</p>
+          <div className="p-4 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-800 flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="size-4 text-rose-600 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold">Karşılaştırma Hatası</p>
+                <p className="mt-0.5 text-rose-700">{error}</p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={loadDiff}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 bg-rose-100 hover:bg-rose-200 transition-colors cursor-pointer shrink-0"
+            >
+              Tekrar Dene
+            </button>
           </div>
         ) : compareData ? (
+
           <>
             {/* ── 1. KARŞILAŞTIRMA ÖZET KARTI ──────────────────────────────── */}
             <div className="p-5 rounded-2xl bg-gradient-to-r from-slate-900 to-indigo-950 text-white shadow-md space-y-4">

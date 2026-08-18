@@ -760,17 +760,43 @@ export const recipeService = {
   },
 
   async getVersionAtDate(id: string, asOf: string): Promise<RecipeVersionDetailDto> {
-    const { data } = await apiClient.get<RecipeVersionDetailDto>(`${ENDPOINT}/${id}/versions/at-date`, {
-      params: { asOf },
-    });
-    return data;
+    try {
+      const cleanAsOf = new Date(asOf).toISOString();
+      const { data } = await apiClient.get<RecipeVersionDetailDto>(`${ENDPOINT}/${id}/versions/at-date`, {
+        params: { asOf: cleanAsOf },
+      });
+      return data;
+    } catch (error) {
+      if (!MOCK_FALLBACK_ENABLED) throw error;
+      const all = getStoredMockRecipes();
+      const rec = all.find((r) => r.id === id);
+      if (!rec) throw new Error('Reçete bulunamadı.');
+
+      return {
+        recipeId: id,
+        versionNumber: rec.currentVersionNumber || 1,
+        validFrom: rec.currentVersionValidFrom || new Date().toISOString(),
+        validTo: null,
+        isCurrent: true,
+        portionSize: rec.portionSize || 1,
+        portionUnit: rec.portionUnit || 'portion',
+        outputIngredientDefinitionId: rec.outputIngredientDefinitionId,
+        outputIngredientDefinitionName: rec.outputIngredientDefinitionName,
+        items: rec.items || [],
+        subRecipes: rec.subRecipes || [],
+      };
+    }
   },
 
   async compareVersions(id: string, input: CompareRecipeVersionsDto): Promise<RecipeVersionCompareDto> {
     try {
-      const { data } = await apiClient.post<RecipeVersionCompareDto>(`${ENDPOINT}/${id}/versions/compare`, input);
+      const { data } = await apiClient.post<RecipeVersionCompareDto>(`${ENDPOINT}/${id}/versions/compare`, {
+        fromVersionNumber: input.fromVersionNumber ?? null,
+        toVersionNumber: input.toVersionNumber ?? null,
+      });
       return data;
     } catch (error) {
+
       if (!MOCK_FALLBACK_ENABLED) throw error;
       const all = getStoredMockRecipes();
       const rec = all.find((r) => r.id === id);

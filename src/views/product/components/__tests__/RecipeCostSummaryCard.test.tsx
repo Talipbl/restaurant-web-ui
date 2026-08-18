@@ -141,8 +141,45 @@ describe('RecipeCostSummaryCard Component', () => {
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     });
 
-    expect(screen.getByText('Maliyet Analiz Raporu')).toBeInTheDocument();
-    expect(screen.getByText('Fiyat & Kâr Simülatörü')).toBeInTheDocument();
-    expect(screen.getByText('Menü Mühendisliği Matrisi')).toBeInTheDocument();
+    expect(screen.getByText(/Maliyet Analiz Raporu \(FED-39\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Fiyat & Kâr Simülatörü \(FED-40\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Menü Mühendisliği Matrisi \(FED-41\)/i)).toBeInTheDocument();
+  });
+
+  it('handles branch-specific pricing, minimum margin threshold alert, and channel pricing with missing data sources', () => {
+    render(
+      <RecipeCostSummaryCard
+        costData={mockCostData}
+        salePrice={300} // variant default price -> margin ((300-220)/300)*100 = 26.67%
+        branchPrice={260} // branch specific price -> margin ((260-220)/260)*100 = 15.38%
+        branchName="Kadıköy Şubesi"
+        minMarginThreshold={50} // 50% threshold -> below threshold
+        channelPrices={[
+          { channelName: 'Restoran / Masada', price: 280 },
+          { channelName: 'Yemeksepeti', price: null }, // missing data source
+        ]}
+      />
+    );
+
+    // Variant default price & branch specific price
+    expect(screen.getByText('₺300.00')).toBeInTheDocument();
+    expect(screen.getByText('₺260.00')).toBeInTheDocument();
+    expect(screen.getByText('(Kadıköy Şubesi)')).toBeInTheDocument();
+
+    // Minimum margin threshold alert
+    expect(screen.getByText('Eşik Altında!')).toBeInTheDocument();
+
+    // Open channel pricing accordion
+    const channelBtn = screen.getByRole('button', { name: /Kanal Bazlı Fiyat ve Marjlar/i });
+    fireEvent.click(channelBtn);
+
+    // Restoran channel has price 280
+    expect(screen.getByText('Restoran / Masada')).toBeInTheDocument();
+    expect(screen.getByText('₺280.00')).toBeInTheDocument();
+
+    // Yemeksepeti channel has missing price -> shows 'Veri kaynağı eksik' badge
+    expect(screen.getByText('Yemeksepeti')).toBeInTheDocument();
+    expect(screen.getByText('Veri kaynağı eksik')).toBeInTheDocument();
   });
 });
+

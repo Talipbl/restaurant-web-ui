@@ -28,11 +28,13 @@ import ErrorState from './ErrorState';
 
 export interface Column<T> {
   key: string;
-  title: string;
+  title?: string;
+  header?: string;
   render?: (item: T) => React.ReactNode;
   sortable?: boolean;
   align?: 'left' | 'center' | 'right';
   width?: string;
+  className?: string;
 }
 
 export interface DataTableProps<T> {
@@ -52,6 +54,7 @@ export interface DataTableProps<T> {
   emptyText?: string;
   emptySubtext?: string;
   emptyAction?: React.ReactNode;
+  emptyMessage?: string;
 }
 
 export function DataTable<T extends Record<string, any>>({
@@ -71,6 +74,7 @@ export function DataTable<T extends Record<string, any>>({
   emptyText,
   emptySubtext,
   emptyAction,
+  emptyMessage,
 }: DataTableProps<T>) {
   const { l } = useLocalization();
 
@@ -194,7 +198,7 @@ export function DataTable<T extends Record<string, any>>({
         <ErrorState title={error.title} message={error.message} onRetry={onRetry} />
       ) : normalizedData.length === 0 ? (
         <EmptyState
-          title={emptyText || l('NoDataFound', 'Henüz Kayıt Eklenmedi', 'Shared')}
+          title={emptyText || emptyMessage || l('NoDataFound', 'Henüz Kayıt Eklenmedi', 'Shared')}
           description={emptySubtext || l('NoDataDescription', 'Sistemde henüz kayıtlı veri bulunmuyor.', 'Shared')}
           action={emptyAction}
         />
@@ -226,10 +230,10 @@ export function DataTable<T extends Record<string, any>>({
                       key={col.key}
                       onClick={() => handleSort(col.key, col.sortable)}
                       style={{ width: col.width }}
-                      className={col.sortable ? 'cursor-pointer select-none hover:text-slate-900 transition-colors' : ''}
+                      className={`${col.sortable ? 'cursor-pointer select-none hover:text-slate-900 transition-colors' : ''} ${col.className || ''}`}
                     >
                       <div className="flex items-center gap-1.5">
-                        <span>{col.title}</span>
+                        <span>{col.title || col.header}</span>
                         {col.sortable && (
                           <span className={isSorted ? 'opacity-100' : 'opacity-40'}>
                             {isSorted ? (

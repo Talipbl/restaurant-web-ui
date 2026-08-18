@@ -110,11 +110,11 @@ export const IngredientFormView: React.FC = () => {
         setPreferredSupplierId(data.preferredSupplierId || '');
         setLeadTimeDays(data.leadTimeDays ?? '');
         setWastePercentage(data.wastePercentage ?? '');
-        setSelectedAllergens(data.allergens || []);
-        setCalories(data.calories ?? '');
-        setProtein(data.protein ?? '');
-        setCarbohydrates(data.carbohydrates ?? '');
-        setFat(data.fat ?? '');
+        setSelectedAllergens(data.allergenNames || data.allergens || []);
+        setCalories(data.caloriesPerBaseUnit ?? data.calories ?? '');
+        setProtein(data.proteinPerBaseUnit ?? data.protein ?? '');
+        setCarbohydrates(data.carbsPerBaseUnit ?? data.carbohydrates ?? '');
+        setFat(data.fatPerBaseUnit ?? data.fat ?? '');
         setSelectedOuIds(data.organizationUnitIds || (currentOu ? [currentOu.id] : []));
       } else {
         // Create mode default branch
@@ -153,6 +153,10 @@ export const IngredientFormView: React.FC = () => {
     const parsedTarget = targetStockLevel === '' ? undefined : Number(targetStockLevel);
     const parsedLead = leadTimeDays === '' ? undefined : Number(leadTimeDays);
     const parsedWaste = wastePercentage === '' ? undefined : Number(wastePercentage);
+    const parsedCalories = calories === '' ? undefined : Number(calories);
+    const parsedProtein = protein === '' ? undefined : Number(protein);
+    const parsedCarbs = carbohydrates === '' ? undefined : Number(carbohydrates);
+    const parsedFat = fat === '' ? undefined : Number(fat);
 
     const validationResult = ingredientSchema.safeParse({
       name: name.trim(),
@@ -166,11 +170,16 @@ export const IngredientFormView: React.FC = () => {
       preferredSupplierId: preferredSupplierId || undefined,
       leadTimeDays: parsedLead,
       wastePercentage: parsedWaste,
+      allergenNames: selectedAllergens,
+      caloriesPerBaseUnit: parsedCalories,
+      proteinPerBaseUnit: parsedProtein,
+      carbsPerBaseUnit: parsedCarbs,
+      fatPerBaseUnit: parsedFat,
       allergens: selectedAllergens,
-      calories: calories === '' ? undefined : Number(calories),
-      protein: protein === '' ? undefined : Number(protein),
-      carbohydrates: carbohydrates === '' ? undefined : Number(carbohydrates),
-      fat: fat === '' ? undefined : Number(fat),
+      calories: parsedCalories,
+      protein: parsedProtein,
+      carbohydrates: parsedCarbs,
+      fat: parsedFat,
       organizationUnitIds: selectedOuIds.length > 0 ? selectedOuIds : undefined,
     });
 
@@ -188,7 +197,7 @@ export const IngredientFormView: React.FC = () => {
     setSubmitting(true);
     try {
       if (isEditMode && ingredientId) {
-        // IMPORTANT: In UpdateIngredientDto, DO NOT send unitConversions (conversions are managed separately)
+        // IMPORTANT: In UpdateIngredientDto, DO NOT send unitConversions (conversions are managed separately via dedicated sub-endpoints)
         const updatePayload: UpdateIngredientDto = {
           name: name.trim(),
           description: description.trim() || undefined,
@@ -199,11 +208,11 @@ export const IngredientFormView: React.FC = () => {
           preferredSupplierId: preferredSupplierId || undefined,
           leadTimeDays: parsedLead,
           wastePercentage: parsedWaste,
-          allergens: selectedAllergens,
-          calories: calories === '' ? undefined : Number(calories),
-          protein: protein === '' ? undefined : Number(protein),
-          carbohydrates: carbohydrates === '' ? undefined : Number(carbohydrates),
-          fat: fat === '' ? undefined : Number(fat),
+          allergenNames: selectedAllergens,
+          caloriesPerBaseUnit: parsedCalories,
+          proteinPerBaseUnit: parsedProtein,
+          carbsPerBaseUnit: parsedCarbs,
+          fatPerBaseUnit: parsedFat,
           organizationUnitIds: selectedOuIds,
         };
 
@@ -222,11 +231,11 @@ export const IngredientFormView: React.FC = () => {
           preferredSupplierId: preferredSupplierId || undefined,
           leadTimeDays: parsedLead,
           wastePercentage: parsedWaste,
-          allergens: selectedAllergens,
-          calories: calories === '' ? undefined : Number(calories),
-          protein: protein === '' ? undefined : Number(protein),
-          carbohydrates: carbohydrates === '' ? undefined : Number(carbohydrates),
-          fat: fat === '' ? undefined : Number(fat),
+          allergenNames: selectedAllergens,
+          caloriesPerBaseUnit: parsedCalories,
+          proteinPerBaseUnit: parsedProtein,
+          carbsPerBaseUnit: parsedCarbs,
+          fatPerBaseUnit: parsedFat,
           organizationUnitIds: selectedOuIds.length > 0 ? selectedOuIds : (currentOu ? [currentOu.id] : undefined),
         };
 
@@ -240,9 +249,18 @@ export const IngredientFormView: React.FC = () => {
     } catch (err: any) {
       const parsed = parseApiError(err, isEditMode ? 'Hammadde güncellenemedi.' : 'Hammadde oluşturulamadı.');
       setError(`${parsed.title}: ${parsed.message}`);
+      if (parsed.validationErrors && Object.keys(parsed.validationErrors).length > 0) {
+        setFieldErrors(
+          parsed.validationErrors.reduce<Record<string, string>>((errors, validationError) => {
+            for (const member of validationError.members) errors[member] = validationError.message;
+            return errors;
+          }, {})
+        );
+      }
     } finally {
       setSubmitting(false);
     }
+
   };
 
   return (

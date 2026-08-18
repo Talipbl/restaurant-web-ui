@@ -88,7 +88,20 @@ describe('KitchenDisplayView', () => {
         status: OrderStatus.Open,
         totalAmount: 200,
         lines: [
-          { id: 10, productVariantId: 'product-1', quantity: 1, unitPrice: 100, lineTotal: 100, status: OrderLineStatus.InKitchen },
+          {
+            id: 10,
+            productVariantId: 'product-1',
+            quantity: 1,
+            unitPrice: 100,
+            lineTotal: 100,
+            status: OrderLineStatus.InKitchen,
+            selectedModifiers: [
+              { modifierGroupId: 'g-1', modifierOptionId: 'o-1', name: 'Soğansız', extraCharge: 0 },
+              { modifierGroupId: 'g-2', modifierOptionId: 'o-2', name: 'Ekstra peynir', extraCharge: 0 },
+              { modifierGroupId: 'g-3', modifierOptionId: 'o-3', name: 'Az tuzlu', extraCharge: 0 },
+              { modifierGroupId: 'g-4', modifierOptionId: 'o-4', name: 'Acı sos', extraCharge: 0 },
+            ],
+          },
           { id: 11, productVariantId: 'product-1', quantity: 1, unitPrice: 100, lineTotal: 100, status: OrderLineStatus.Ready },
           { id: 12, productVariantId: 'product-1', quantity: 1, unitPrice: 100, lineTotal: 100, status: OrderLineStatus.New },
         ],
@@ -101,6 +114,11 @@ describe('KitchenDisplayView', () => {
 
     await waitFor(() => expect(screen.getAllByText('Hamburger')).toHaveLength(2));
     expect(screen.queryByText('KdsUnknownProduct')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText(/Soğansız/)).toBeInTheDocument());
+    expect(screen.queryByText(/Acı sos/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'KdsShowMoreModifiers' }));
+    expect(screen.getByText(/Acı sos/)).toBeInTheDocument();
   });
 
   it('marks only InKitchen line ids as ready', async () => {

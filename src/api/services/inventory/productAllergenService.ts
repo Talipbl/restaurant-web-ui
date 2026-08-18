@@ -22,12 +22,12 @@ export interface UpdateManualAllergenInfoDto {
 const ENDPOINT = '/inventory/allergens/products';
 
 export const productAllergenService = {
-  async get(productVariantId: string): Promise<ProductAllergenInfoDto> {
-    const { data } = await apiClient.get<ProductAllergenInfoDto>(`${ENDPOINT}/${productVariantId}`);
+  async get(productId: string): Promise<ProductAllergenInfoDto> {
+    const { data } = await apiClient.get<ProductAllergenInfoDto>(`${ENDPOINT}/${productId}`);
     return data;
   },
-  async updateManualInfo(productVariantId: string, input: UpdateManualAllergenInfoDto): Promise<void> {
-    await apiClient.put(`${ENDPOINT}/${productVariantId}/manual-info`, input);
+  async updateManualInfo(productId: string, input: UpdateManualAllergenInfoDto): Promise<void> {
+    await apiClient.put(`${ENDPOINT}/${productId}/manual-info`, input);
   },
 };
 

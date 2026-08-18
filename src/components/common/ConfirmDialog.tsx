@@ -4,35 +4,45 @@ import { useLocalization } from '../../context/AbpContext';
 
 export interface ConfirmDialogProps {
   isOpen: boolean;
-  onClose: () => void;
+  onClose?: () => void;
+  onCancel?: () => void;
   onConfirm: () => void | Promise<void>;
   title?: string;
   message?: React.ReactNode;
   confirmText?: string;
   cancelText?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
   variant?: 'danger' | 'warning' | 'info';
   loading?: boolean;
+  isLoading?: boolean;
   hideConfirm?: boolean;
 }
 
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   isOpen,
   onClose,
+  onCancel,
   onConfirm,
   title,
   message,
   confirmText,
   cancelText,
+  confirmLabel,
+  cancelLabel,
   variant = 'danger',
   loading = false,
+  isLoading,
   hideConfirm = false,
 }) => {
   const { l } = useLocalization();
 
   if (!isOpen) return null;
+  const resolvedLoading = isLoading ?? loading;
+  const close = onClose ?? onCancel ?? (() => undefined);
 
   const handleConfirm = async () => {
-    if (loading) return;
+    if (resolvedLoading) return;
     await onConfirm();
   };
 
@@ -42,12 +52,12 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       : l('ConfirmTitle', 'İşlemi Onaylayın', 'Shared');
 
   const defaultConfirmText =
-    confirmText ||
+    confirmText || confirmLabel ||
     (variant === 'danger'
       ? l('Delete', 'Evet, Sil', 'Shared')
       : l('Confirm', 'Onayla', 'Shared'));
 
-  const defaultCancelText = cancelText || l('Cancel', 'Vazgeç', 'Shared');
+  const defaultCancelText = cancelText || cancelLabel || l('Cancel', 'Vazgeç', 'Shared');
 
   const iconVariants = {
     danger: {
@@ -81,7 +91,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       {/* Backdrop overlay */}
       <div
         className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"
-        onClick={loading ? undefined : onClose}
+        onClick={resolvedLoading ? undefined : close}
       />
 
       {/* Dialog box */}
@@ -106,10 +116,10 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             </div>
           </div>
 
-          {!loading && (
+          {!resolvedLoading && (
             <button
               type="button"
-              onClick={onClose}
+              onClick={close}
               className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
               title="Kapat"
             >
@@ -122,8 +132,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         <div className="mt-6 flex items-center justify-end gap-3">
           <button
             type="button"
-            onClick={onClose}
-            disabled={loading}
+            onClick={close}
+            disabled={resolvedLoading}
             className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {defaultCancelText}
@@ -132,10 +142,10 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             <button
               type="button"
               onClick={handleConfirm}
-              disabled={loading}
+              disabled={resolvedLoading}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow-xs transition-colors focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${currentVariant.btnClass}`}
             >
-              {loading && <Loader2 size={16} className="animate-spin" />}
+              {resolvedLoading && <Loader2 size={16} className="animate-spin" />}
               <span>{defaultConfirmText}</span>
             </button>
           )}

@@ -9,6 +9,7 @@ export interface DrawerProps {
   icon?: LucideIcon;
   placement?: 'right' | 'left';
   widthClass?: string;
+  width?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
 }
@@ -21,6 +22,7 @@ export const Drawer: React.FC<DrawerProps> = ({
   icon: Icon,
   placement = 'right',
   widthClass = 'max-w-md',
+  width,
   children,
   footer,
 }) => {
@@ -60,6 +62,7 @@ export const Drawer: React.FC<DrawerProps> = ({
           role="dialog"
           aria-modal="true"
           className={`pointer-events-auto w-screen ${widthClass} sm:w-full bg-white shadow-2xl flex flex-col fixed top-0 bottom-0 ${placementClass}`}
+          style={width ? { width, maxWidth: '100vw' } : undefined}
         >
           {/* Drawer Header */}
           <div className="px-6 py-4.5 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0 bg-slate-50/50">

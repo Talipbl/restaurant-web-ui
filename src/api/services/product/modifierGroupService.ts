@@ -14,6 +14,9 @@ export interface ModifierOptionDto {
   displayOrder: number;
   ingredientDeltas: ModifierIngredientDeltaDto[];
   extraCharge: number;
+  /** Branch projection returns false when this option cannot be sold at the active branch. */
+  isAvailableForSale?: boolean;
+  isActive?: boolean;
 }
 
 export interface ModifierGroupDto {

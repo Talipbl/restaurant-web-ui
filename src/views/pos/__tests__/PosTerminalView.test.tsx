@@ -7,9 +7,12 @@ import {
   productService,
   tableService,
   orderService,
+  modifierGroupService,
   OrderStatus,
   OrderLineStatus,
   ServiceType,
+  SalesChannel,
+  ModifierSelectionType,
   WasteReason,
 } from '../../../api/services';
 
@@ -52,6 +55,9 @@ vi.mock('../../../api/services', async (importOriginal) => {
     },
     tableService: {
       getList: vi.fn(),
+    },
+    modifierGroupService: {
+      getProductGroupsForBranch: vi.fn(),
     },
     orderService: {
       getList: vi.fn(),
@@ -127,6 +133,7 @@ describe('PosTerminalView Component', () => {
       items: [...mockProducts] as any,
     });
     vi.mocked(tableService.getList).mockResolvedValue([...mockTables] as any);
+    vi.mocked(modifierGroupService.getProductGroupsForBranch).mockResolvedValue([]);
     vi.mocked(orderService.getList).mockResolvedValue({
       totalCount: 0,
       items: [],
@@ -294,6 +301,35 @@ describe('PosTerminalView Component', () => {
     });
   });
 
+  it('requires a modifier selection before adding a variant to the draft cart', async () => {
+    vi.mocked(modifierGroupService.getProductGroupsForBranch).mockResolvedValue([
+      {
+        id: 'grp-size',
+        name: 'Pişirme tercihi',
+        code: 'cook',
+        isRequired: true,
+        isActive: true,
+        selectionType: ModifierSelectionType.Single,
+        displayOrder: 1,
+        options: [{ id: 'opt-well', name: 'İyi pişmiş', displayOrder: 1, extraCharge: 0, ingredientDeltas: [] }],
+      },
+    ] as any);
+
+    render(<PosTerminalView />);
+    await waitFor(() => expect(screen.getByText('Burger Menü')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByTestId('product-card-variant-1'));
+    await waitFor(() => expect(screen.getByText('Pişirme tercihi *')).toBeInTheDocument());
+    expect(screen.getByTestId('confirm-modifiers-btn')).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: /İyi pişmiş/i }));
+    expect(screen.getByTestId('confirm-modifiers-btn')).toBeEnabled();
+    fireEvent.click(screen.getByTestId('confirm-modifiers-btn'));
+
+    await waitFor(() => expect(screen.queryByText('Pişirme tercihi *')).not.toBeInTheDocument());
+    expect(screen.getByText('İyi pişmiş')).toBeInTheDocument();
+  });
+
   it('allows marking ready lines as delivered', async () => {
     vi.mocked(orderService.getList).mockResolvedValue({
       totalCount: 1,
@@ -365,6 +401,7 @@ describe('PosTerminalView Component', () => {
     // Select table
     const tableSelect = screen.getByTestId('pos-table-select');
     fireEvent.change(tableSelect, { target: { value: 'tbl-1' } });
+    fireEvent.change(screen.getByTestId('pos-sales-channel-select'), { target: { value: String(SalesChannel.Phone) } });
 
     // Add item
     fireEvent.click(screen.getByTestId('product-card-variant-1'));
@@ -381,7 +418,7 @@ describe('PosTerminalView Component', () => {
       expect(orderService.create).toHaveBeenCalledWith({
         serviceType: ServiceType.Table,
         tableId: 'tbl-1',
-        salesChannel: 1,
+        salesChannel: SalesChannel.Phone,
       });
       expect(orderService.addLine).toHaveBeenCalledWith('ord-created-1', {
         productVariantId: 'variant-1',

@@ -6,8 +6,10 @@ export interface StatCardProps {
   icon: React.ComponentType<{ className?: string; size?: number }>;
   iconColor?: string;
   iconBgClass?: string;
+  color?: string;
   subtext?: string;
   subtitle?: string;
+  description?: string;
   trend?: {
     value: string;
     isPositive?: boolean;
@@ -20,11 +22,13 @@ export const StatCard: React.FC<StatCardProps> = ({
   icon: Icon,
   iconColor = 'text-emerald-600',
   iconBgClass = 'bg-emerald-50',
+  color,
   subtext,
   subtitle,
+  description,
   trend,
 }) => {
-  const displaySubtext = subtext ?? subtitle;
+  const displaySubtext = subtext ?? subtitle ?? description;
   return (
     <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center justify-between transition-all hover:shadow-md hover:border-slate-300">
       <div className="space-y-1">
@@ -52,6 +56,7 @@ export const StatCard: React.FC<StatCardProps> = ({
 
       <div
         className={`w-12 h-12 rounded-xl ${iconBgClass} ${iconColor} flex items-center justify-center shrink-0 shadow-2xs`}
+        style={color ? { color } : undefined}
       >
         <Icon size={24} />
       </div>

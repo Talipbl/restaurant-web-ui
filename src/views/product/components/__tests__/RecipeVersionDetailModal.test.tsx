@@ -87,6 +87,30 @@ describe('RecipeVersionDetailModal Component', () => {
       expect(screen.getByText('Demi Glace Sos')).toBeInTheDocument();
     });
 
-    expect(recipeService.getVersionAtDate).toHaveBeenCalledWith('rec-001', '2024-01-01T00:00:00Z');
+    expect(recipeService.getVersionAtDate).toHaveBeenCalledWith(
+      'rec-001',
+      expect.stringContaining('2024-01-01')
+    );
+  });
+
+  it('renders error message and retry button on failure', async () => {
+    (recipeService.getVersionAtDate as any).mockRejectedValueOnce(new Error('Sürüm sunucu hatası'));
+    const handleClose = vi.fn();
+
+    render(
+      <RecipeVersionDetailModal
+        isOpen={true}
+        onClose={handleClose}
+        recipeId="rec-001"
+        recipeName="Dana Antrikot Izgara"
+        versionSummary={mockVersionSummary}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Detay Yüklenemedi')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Tekrar Dene/i })).toBeInTheDocument();
+    });
   });
 });
+

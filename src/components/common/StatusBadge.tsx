@@ -8,6 +8,8 @@ export interface StatusBadgeProps {
   label?: string;
   showIcon?: boolean;
   size?: 'sm' | 'md';
+  activeText?: string;
+  passiveText?: string;
 }
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({
@@ -15,6 +17,8 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   label,
   showIcon = true,
   size = 'md',
+  activeText,
+  passiveText,
 }) => {
   const normStatus = String(status).toLowerCase();
 
@@ -25,11 +29,11 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   if (normStatus === 'active' || normStatus === 'true' || normStatus === 'aktif' || normStatus === 'satışta' || normStatus === 'completed') {
     badgeStyle = 'bg-emerald-50 text-emerald-700 border-emerald-200/80';
     IconComponent = CheckCircle2;
-    if (!label) defaultLabel = 'Aktif';
+    if (!label) defaultLabel = activeText || 'Aktif';
   } else if (normStatus === 'passive' || normStatus === 'false' || normStatus === 'pasif' || normStatus === 'satışa kapalı') {
     badgeStyle = 'bg-slate-100 text-slate-600 border-slate-200';
     IconComponent = XCircle;
-    if (!label) defaultLabel = 'Pasif';
+    if (!label) defaultLabel = passiveText || 'Pasif';
   } else if (normStatus === 'warning' || normStatus === 'kritik' || normStatus === 'low_stock' || normStatus === 'azaldı') {
     badgeStyle = 'bg-amber-50 text-amber-700 border-amber-200/80';
     IconComponent = AlertTriangle;

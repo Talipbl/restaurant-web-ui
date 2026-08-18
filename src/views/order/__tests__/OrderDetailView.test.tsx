@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import OrderDetailView from '../OrderDetailView';
 import {
@@ -55,6 +55,7 @@ vi.mock('../../../api/services', async (importOriginal) => {
       fireLines: vi.fn(),
       markLinesReady: vi.fn(),
       markLinesDelivered: vi.fn(),
+      deliverLinesDirectly: vi.fn(),
       compLine: vi.fn(),
       voidLine: vi.fn(),
       wasteLine: vi.fn(),
@@ -251,6 +252,11 @@ describe('OrderDetailView Component', () => {
     const saveBtn = screen.getByTestId('save-service-context-btn');
     fireEvent.click(saveBtn);
 
+    // Servis bağlamı değişimi, masa doluluk durumunu etkileyebileceği için
+    // ikinci bir onay olmadan API'ye gönderilmemelidir.
+    const confirmDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Onayla' }));
+
     await waitFor(() => {
       expect(orderService.updateServiceContext).toHaveBeenCalledWith('ord-101', {
         serviceType: ServiceType.Takeout,
@@ -345,6 +351,26 @@ describe('OrderDetailView Component', () => {
     await waitFor(() => {
       expect(orderService.fireLines).toHaveBeenCalledWith('ord-101', { lineIds: [1] });
     });
+  });
+
+  it('directly delivers only a New non-recipe variant after confirmation', async () => {
+    vi.mocked(productService.getAvailableProducts).mockResolvedValue({
+      totalCount: mockProducts.length,
+      items: mockProducts.map((product) => product.id === 'variant-1' ? { ...product, stockMode: 1 } : product) as any,
+    });
+    vi.mocked(orderService.deliverLinesDirectly).mockResolvedValue({
+      ...mockSampleOrder,
+      lines: mockSampleOrder.lines.map((line) => line.id === 1 ? { ...line, status: OrderLineStatus.Delivered } : line),
+    });
+
+    render(<OrderDetailView orderId="ord-101" />);
+    await waitFor(() => expect(screen.getByTestId('deliver-directly-line-1')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByTestId('deliver-directly-line-1'));
+    const confirmDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Doğrudan Teslim' }));
+
+    await waitFor(() => expect(orderService.deliverLinesDirectly).toHaveBeenCalledWith('ord-101', { lineIds: [1] }));
   });
 
   it('marks InKitchen line as Ready and Ready line as Delivered', async () => {

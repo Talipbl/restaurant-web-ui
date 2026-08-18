@@ -267,6 +267,7 @@ interface KdsOrderCardProps {
 
 function KdsOrderCard({ order, productNames, isKitchen, isSubmitting, onMarkReady }: KdsOrderCardProps) {
   const { t } = useTranslation();
+  const [expandedModifierLines, setExpandedModifierLines] = useState<Set<number>>(() => new Set());
   const startedAt = order.lines.reduce(
     (earliest, line) => {
       const candidate = line.firedAt ?? order.creationTime;
@@ -291,12 +292,46 @@ function KdsOrderCard({ order, productNames, isKitchen, isSubmitting, onMarkRead
       </CardHeader>
       <CardContent className="p-4 pt-0">
         <ul className="space-y-2 border-y border-slate-700 py-3">
-          {order.lines.map((line) => (
-            <li key={line.id} className="flex items-center justify-between gap-3 text-base font-bold">
-              <span>{productNames.get(line.productVariantId) ?? t('KdsUnknownProduct')}</span>
-              <span className="rounded-md bg-slate-700 px-2 py-1 text-sm tabular-nums">×{line.quantity}</span>
-            </li>
-          ))}
+          {order.lines.map((line) => {
+            // SelectedModifiers satıra eklenirken backend tarafından dondurulur.
+            // KDS, canlı modifier kataloğunu değil bu snapshot'ı gösterir; böylece
+            // geçmişteki üretim talimatı bir katalog değişikliğinden etkilenmez.
+            const modifiers = line.selectedModifiers ?? [];
+            const isExpanded = expandedModifierLines.has(line.id);
+            const visibleModifiers = isExpanded ? modifiers : modifiers.slice(0, 3);
+            const hasHiddenModifiers = modifiers.length > visibleModifiers.length;
+
+            return (
+              <li key={line.id} className="rounded-lg bg-slate-800/60 p-3">
+                <div className="flex items-center justify-between gap-3 text-base font-bold">
+                  <span>{productNames.get(line.productVariantId) ?? t('KdsUnknownProduct')}</span>
+                  <span className="shrink-0 rounded-md bg-slate-700 px-2 py-1 text-sm tabular-nums">×{line.quantity}</span>
+                </div>
+                {modifiers.length > 0 && (
+                  <div className="mt-2 border-l-2 border-amber-400 pl-3 text-sm font-semibold leading-6 text-amber-100">
+                    {visibleModifiers.map((modifier) => (
+                      <div key={`${modifier.modifierGroupId}-${modifier.modifierOptionId}`}>• {modifier.name}</div>
+                    ))}
+                    {(hasHiddenModifiers || isExpanded) && (
+                      <button
+                        type="button"
+                        className="mt-1 min-h-10 rounded-md bg-slate-700 px-3 text-sm font-black text-white hover:bg-slate-600"
+                        onClick={() => setExpandedModifierLines((current) => {
+                          const next = new Set(current);
+                          if (next.has(line.id)) next.delete(line.id);
+                          else next.add(line.id);
+                          return next;
+                        })}
+                        aria-expanded={isExpanded}
+                      >
+                        {isExpanded ? t('KdsHideModifiers', 'Talimatları gizle') : t('KdsShowMoreModifiers', { count: modifiers.length - visibleModifiers.length })}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
         {isKitchen && (
           <Button

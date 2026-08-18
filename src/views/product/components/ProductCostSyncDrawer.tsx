@@ -10,7 +10,8 @@ import {
   Package,
   ShieldAlert,
   Save,
-  X,
+  Building2,
+  History,
 } from 'lucide-react';
 import { Drawer } from '../../../components/common/Drawer';
 import { recipeService } from '../../../api/services/product/recipeService';
@@ -22,6 +23,9 @@ export interface ProductCostSyncDrawerProps {
   recipeId: string;
   recipeName: string;
   productName: string;
+  variantName?: string;
+  recipeVersion?: number;
+  branchScopeName?: string;
   currentProductCost?: number;
   newCalculatedCost: number;
   salePrice?: number | null;
@@ -37,6 +41,9 @@ export const ProductCostSyncDrawer: React.FC<ProductCostSyncDrawerProps> = ({
   recipeId,
   recipeName,
   productName,
+  variantName,
+  recipeVersion,
+  branchScopeName = 'Tüm Şubeler (Genel)',
   currentProductCost = 0,
   newCalculatedCost = 0,
   salePrice = 0,
@@ -92,7 +99,7 @@ export const ProductCostSyncDrawer: React.FC<ProductCostSyncDrawerProps> = ({
         onClose();
       }, 1000);
     } catch (err: any) {
-      const parsed = parseApiError(err, 'Ürün maliyeti güncellenirken bir hata oluştu.');
+      const parsed = parseApiError(err, 'Ürün varyant maliyeti güncellenirken bir hata oluştu.');
       setStatus('error');
       setErrorMessage(`${parsed.title}: ${parsed.message}`);
     }
@@ -103,7 +110,7 @@ export const ProductCostSyncDrawer: React.FC<ProductCostSyncDrawerProps> = ({
       isOpen={isOpen}
       onClose={status === 'processing' ? () => {} : onClose}
       title="Ürün Maliyetini Güncelle"
-      subtitle="Reçete maliyetini ana menü ürününe resmi baz maliyet olarak aktarın"
+      subtitle="Reçete maliyetini hedef ürün varyantının şube maliyetine resmi taban olarak yazın"
       icon={DollarSign}
       widthClass="max-w-lg"
       footer={
@@ -135,7 +142,7 @@ export const ProductCostSyncDrawer: React.FC<ProductCostSyncDrawerProps> = ({
             ) : (
               <>
                 <Save className="size-4" />
-                <span>Maliyeti Ürüne Yaz</span>
+                <span>Varyant Maliyetini Güncelle</span>
               </>
             )}
           </button>
@@ -143,17 +150,34 @@ export const ProductCostSyncDrawer: React.FC<ProductCostSyncDrawerProps> = ({
       }
     >
       <div className="p-6 space-y-5">
-        {/* 1. ÜRÜN BİLGİ KARTI */}
-        <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-3">
-          <div className="p-2.5 rounded-xl bg-blue-100/80 text-blue-700 shrink-0 mt-0.5">
-            <Package className="size-5" />
+        {/* 1. ÜRÜN VARYANTI VE ŞUBE BİLGİ KARTI */}
+        <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
+          <div className="flex items-start gap-3">
+            <div className="p-2.5 rounded-xl bg-blue-100/80 text-blue-700 shrink-0 mt-0.5">
+              <Package className="size-5" />
+            </div>
+            <div className="space-y-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 block">
+                Hedef Ürün Varyantı
+              </span>
+              <h3 className="text-sm font-bold text-slate-900">
+                {variantName ? `${productName} (${variantName})` : productName}
+              </h3>
+              <p className="text-xs text-slate-500">Kaynak: {recipeName}</p>
+            </div>
           </div>
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 block">
-              Hedef Menü Ürünü
-            </span>
-            <h3 className="text-sm font-bold text-slate-900 mt-0.5">{productName}</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Kaynak Reçete: {recipeName}</p>
+
+          <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-slate-200/80 text-xs">
+            <div className="flex items-center gap-1.5 text-slate-600">
+              <Building2 className="size-3.5 text-indigo-600 shrink-0" />
+              <span className="truncate">Şube: <strong>{branchScopeName}</strong></span>
+            </div>
+            {recipeVersion && (
+              <div className="flex items-center gap-1.5 text-slate-600 justify-end">
+                <History className="size-3.5 text-blue-600 shrink-0" />
+                <span>Reçete Sürümü: <strong>v{recipeVersion}</strong></span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -167,7 +191,7 @@ export const ProductCostSyncDrawer: React.FC<ProductCostSyncDrawerProps> = ({
             {/* Eski Maliyet */}
             <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-center">
               <span className="text-[11px] text-slate-500 font-medium block">
-                Mevcut Ürün Maliyeti
+                Mevcut Varyant Maliyeti
               </span>
               <strong className="text-base font-extrabold font-mono text-slate-700 block mt-1">
                 ₺{currentProductCost.toFixed(2)}
@@ -234,10 +258,10 @@ export const ProductCostSyncDrawer: React.FC<ProductCostSyncDrawerProps> = ({
         <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/80 space-y-2 text-xs text-amber-900">
           <div className="flex items-center gap-2 font-bold text-amber-950">
             <ShieldAlert className="size-4 text-amber-600" />
-            <span>Güvenli Senkronizasyon Uyarısı</span>
+            <span>Hedef Şube Maliyet Senkronizasyonu</span>
           </div>
           <p className="leading-relaxed text-amber-800">
-            Bu işlem menü ürününün resmi maliyet tabanını güncelleyecektir. POS kârlılık raporları ve menü analitiği doğrudan etkilenecektir.
+            Bu işlem, hedef ürün varyantının <strong>{branchScopeName}</strong> şube maliyet tabanını güncelleyecektir. Ürünün diğer şubelerdeki veya genel varyant maliyetleri etkilenmez.
           </p>
         </div>
 
@@ -255,7 +279,7 @@ export const ProductCostSyncDrawer: React.FC<ProductCostSyncDrawerProps> = ({
         {status === 'success' && (
           <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-xs text-emerald-800 flex items-center gap-2.5">
             <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-            <p className="font-bold">Ürün maliyeti başarıyla güncellendi!</p>
+            <p className="font-bold">Varyant şube maliyeti başarıyla güncellendi!</p>
           </div>
         )}
 
@@ -269,7 +293,7 @@ export const ProductCostSyncDrawer: React.FC<ProductCostSyncDrawerProps> = ({
             className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 size-4 mt-0.5 shrink-0"
           />
           <span>
-            Yukarıdaki maliyet farkını ve kâr marjı etkisini inceledim. <strong>{productName}</strong> ürününün resmi maliyetinin <strong>₺{newCalculatedCost.toFixed(2)}</strong> olarak güncellenmesini onaylıyorum.
+            Maliyet farkını ve marj etkisini inceledim. <strong>{variantName ? `${productName} (${variantName})` : productName}</strong> varyantının <strong>{branchScopeName}</strong> şubesi için resmi maliyetinin <strong>₺{newCalculatedCost.toFixed(2)}</strong> olarak güncellenmesini onaylıyorum.
           </span>
         </label>
       </div>
@@ -278,3 +302,4 @@ export const ProductCostSyncDrawer: React.FC<ProductCostSyncDrawerProps> = ({
 };
 
 export default ProductCostSyncDrawer;
+

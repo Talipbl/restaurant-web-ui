@@ -161,12 +161,14 @@ export interface IngredientUnitConversionDto {
 }
 
 export interface CreateIngredientUnitConversionDto {
-  fromUnitCode: string;
-  toUnitCode: string;
-  conversionFactor: number;
+  unitCode?: string;
+  fromUnitCode?: string;
+  toUnitCode?: string;
+  conversionFactor?: number | null;
   isForPurchase?: boolean;
   isForRecipe?: boolean;
 }
+
 
 export interface GetIngredientListInput {
   filter?: string;
@@ -310,14 +312,22 @@ export const ingredientService = {
     return data;
   },
 
-  async addUnitConversion(ingredientId: string, input: CreateIngredientUnitConversionDto): Promise<IngredientUnitConversionDto> {
-    const { data } = await apiClient.post<IngredientUnitConversionDto>(`${ENDPOINT}/${ingredientId}/unit-conversions`, input);
+  async addUnitConversion(ingredientId: string, input: CreateIngredientUnitConversionDto): Promise<IngredientDto> {
+    const payload = {
+      unitCode: input.unitCode || input.fromUnitCode,
+      conversionFactor: input.conversionFactor,
+      isForPurchase: input.isForPurchase ?? true,
+      isForRecipe: input.isForRecipe ?? true,
+    };
+    const { data } = await apiClient.post<IngredientDto>(`${ENDPOINT}/${ingredientId}/unit-conversions`, payload);
     return data;
   },
 
-  async deleteUnitConversion(ingredientId: string, conversionIdOrUnitCode: string): Promise<void> {
-    await apiClient.delete(`${ENDPOINT}/${ingredientId}/unit-conversions/${conversionIdOrUnitCode}`);
+  async deleteUnitConversion(ingredientId: string, unitCode: string): Promise<IngredientDto> {
+    const { data } = await apiClient.delete<IngredientDto>(`${ENDPOINT}/${ingredientId}/unit-conversions/${unitCode}`);
+    return data;
   },
+
 
   async activateUnitConversion(ingredientId: string, conversionId: string): Promise<IngredientUnitConversionDto> {
     const { data } = await apiClient.post<IngredientUnitConversionDto>(`${ENDPOINT}/${ingredientId}/unit-conversions/${conversionId}/activate`);

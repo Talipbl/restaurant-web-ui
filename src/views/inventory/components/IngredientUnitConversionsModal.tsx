@@ -82,7 +82,7 @@ export const IngredientUnitConversionsModal: React.FC<IngredientUnitConversionsM
         toUnitCode: String(ingredient.baseUnitCode),
         conversionFactor: parsed.data.conversionFactor,
       });
-      setConversions((prev) => [...prev, newConv]);
+      setConversions(newConv.unitConversions || []);
       setFromUnitCode('');
       setConversionFactor('');
       if (onUpdated) onUpdated();

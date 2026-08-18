@@ -1,5 +1,5 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { getAccessToken, login, userManager } from '../auth/authService';
+import { getAccessToken, isTransientAuthNetworkError, login, userManager } from '../auth/authService';
 import { getStoredCulture } from './abpConfigService';
 import i18n from '../lib/i18n/i18n';
 import { getApiErrorMessage } from './apiErrorCatalog';
@@ -80,7 +80,14 @@ apiClient.interceptors.response.use(
           originalRequest.headers['Authorization'] = `Bearer ${user.access_token}`;
           return apiClient(originalRequest);
         }
-      } catch {
+      } catch (renewError) {
+        // Bir ağ/sertifika kesintisi oturumun geçersiz olduğu anlamına gelmez.
+        // Özellikle sipariş detayının paralel yardımcı istekleri sırasında
+        // login'e yönlendirmek mevcut bearer token'ın silinmesine yol açıyordu.
+        if (isTransientAuthNetworkError(renewError)) {
+          return Promise.reject(error);
+        }
+
         // Sessiz yenileme başarısız → login sayfasına yönlendir
         await login();
         return Promise.reject(error);

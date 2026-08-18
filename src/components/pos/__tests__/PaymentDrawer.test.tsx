@@ -17,6 +17,7 @@ vi.mock('../../../context/AbpContext', () => ({
     l: (key: string, defaultVal: string) => defaultVal,
     currentLanguage: 'tr',
   }),
+  usePermission: () => ({ isGranted: () => false }),
 }));
 
 // Mock orderService
@@ -26,6 +27,7 @@ vi.mock('../../../api/services', async (importOriginal) => {
     ...actual,
     orderService: {
       addPayment: vi.fn(),
+      applyDiscount: vi.fn(),
       close: vi.fn(),
     },
   };
@@ -151,7 +153,7 @@ describe('PaymentDrawer Component', () => {
     );
 
     expect(screen.getByText('Ödeme & Tahsilat')).toBeInTheDocument();
-    expect(screen.getByText('360.00 ₺')).toBeInTheDocument();
+    expect(screen.getAllByText('360.00 ₺').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('180.00 ₺').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByTestId('payment-amount-input')).toHaveValue(180);
   });

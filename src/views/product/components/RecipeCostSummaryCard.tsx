@@ -10,9 +10,11 @@ import {
   Layers,
   GitBranch,
   DollarSign,
-  Info,
   Clock,
   Sparkles,
+  ShieldAlert,
+  Building2,
+  Globe,
 } from 'lucide-react';
 import type { RecipeCostDto } from '../../../api/services/product/recipeService';
 import { getUnitLabel } from '../../../constants/units';
@@ -28,10 +30,19 @@ export interface LocalCostItem {
   type: 'ingredient' | 'sub_recipe';
 }
 
+export interface ChannelPriceInfo {
+  channelName: string;
+  price?: number | null;
+}
+
 export interface RecipeCostSummaryCardProps {
   costData?: RecipeCostDto | null;
   localItemsFallback?: LocalCostItem[];
-  salePrice?: number | null;
+  salePrice?: number | null; // Variant default price (FED-17)
+  branchPrice?: number | null; // Branch-specific price if any
+  branchName?: string;
+  channelPrices?: ChannelPriceInfo[]; // Sales channel pricing (e.g. Paket, Yemeksepeti)
+  minMarginThreshold?: number; // Minimum acceptable gross margin (default: 50%)
   portionSize?: number;
   portionUnit?: string;
   loading?: boolean;
@@ -44,6 +55,10 @@ export interface RecipeCostSummaryCardProps {
 export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
   costData,
   salePrice = null,
+  branchPrice = null,
+  branchName,
+  channelPrices = [],
+  minMarginThreshold = 50,
   portionSize = 1,
   portionUnit = 'portion',
   loading = false,
@@ -53,11 +68,12 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
   recipeId,
 }) => {
   const [isTableExpanded, setIsTableExpanded] = useState<boolean>(true);
+  const [isChannelsExpanded, setIsChannelsExpanded] = useState<boolean>(false);
 
   // Maliyet yalnızca backend hesap sonucu ile gösterilir; istemci taslak satırlardan maliyet üretmez.
   const isApiCostAvailable = !!costData && costData.totalCost !== undefined;
 
-  // Normalized items list
+  // Normalized items list from backend
   const normalizedItems = useMemo(() => {
     if (isApiCostAvailable && costData) {
       const ingItems: LocalCostItem[] = (costData.itemCosts || (costData as any).ItemCosts || []).map((it: any) => ({
@@ -102,18 +118,41 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
     return 0;
   }, [isApiCostAvailable, costData]);
 
-  // Effective Selling Price
-  const effectiveSalePrice = useMemo(() => {
-    if (salePrice && salePrice > 0) return salePrice;
-    return 0;
-  }, [salePrice, costPerPortion]);
+  // Effective Selling Price (Prefer branch price if set, fallback to variant default price)
+  const variantDefaultPrice = useMemo(() => {
+    return salePrice && salePrice > 0 ? salePrice : 0;
+  }, [salePrice]);
 
-  // Gross Profit Margin (%)
+  const effectiveSalePrice = useMemo(() => {
+    if (branchPrice && branchPrice > 0) return branchPrice;
+    if (variantDefaultPrice > 0) return variantDefaultPrice;
+    return 0;
+  }, [branchPrice, variantDefaultPrice]);
+
+  // Gross Profit Margin (%) based on effective selling price
   const grossMargin = useMemo(() => {
     if (effectiveSalePrice <= 0 || costPerPortion <= 0) return 0;
     const margin = ((effectiveSalePrice - costPerPortion) / effectiveSalePrice) * 100;
     return Math.max(0, Math.min(100, margin));
   }, [effectiveSalePrice, costPerPortion]);
+
+  const isBelowMinThreshold = effectiveSalePrice > 0 && costPerPortion > 0 && grossMargin < minMarginThreshold;
+
+  // Channel margins calculation (with "data source missing" handling when price cannot be obtained)
+  const channelMargins = useMemo(() => {
+    return channelPrices.map((ch) => {
+      const price = ch.price;
+      const hasValidPrice = typeof price === 'number' && price > 0;
+      const margin = hasValidPrice && costPerPortion > 0 ? Math.max(0, Math.min(100, ((price - costPerPortion) / price) * 100)) : null;
+
+      return {
+        channelName: ch.channelName,
+        price: hasValidPrice ? price : null,
+        margin,
+        isMissing: !hasValidPrice,
+      };
+    });
+  }, [channelPrices, costPerPortion]);
 
   // Missing cost verification
   const itemsWithMissingCost = useMemo(() => {
@@ -124,13 +163,19 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
 
   // Margin Health Styling
   const marginBadge = useMemo(() => {
+    if (effectiveSalePrice <= 0 || costPerPortion <= 0) {
+      return {
+        label: 'Hesaplanamadı',
+        bgClass: 'bg-slate-100 text-slate-600 border-slate-200',
+      };
+    }
     if (grossMargin >= 65) {
       return {
         label: `%${grossMargin.toFixed(1)} (Çok İyi)`,
         bgClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
       };
     }
-    if (grossMargin >= 50) {
+    if (grossMargin >= minMarginThreshold) {
       return {
         label: `%${grossMargin.toFixed(1)} (İyi)`,
         bgClass: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -146,7 +191,7 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
       label: `%${grossMargin.toFixed(1)} (Düşük)`,
       bgClass: 'bg-red-50 text-red-700 border-red-200',
     };
-  }, [grossMargin]);
+  }, [grossMargin, minMarginThreshold, effectiveSalePrice, costPerPortion]);
 
   // Format Calculation Time
   const formattedTime = useMemo(() => {
@@ -183,11 +228,16 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
           )}
         </div>
 
-        {/* Big Porsiyon Maliyeti */}
+        {/* Big Porsiyon Maliyeti - Backend kaynak gerçek */}
         {error ? (
           <div className="py-2 text-rose-200 text-sm font-semibold flex items-center gap-2">
             <AlertTriangle className="size-5 shrink-0" />
             <span>Maliyet bilgisi alınamadı</span>
+          </div>
+        ) : !isApiCostAvailable && !loading ? (
+          <div className="py-2 text-blue-100 text-sm font-semibold flex items-center gap-2">
+            <Clock className="size-5 shrink-0" />
+            <span>Maliyet hesaplama bekleniyor...</span>
           </div>
         ) : (
           <div>
@@ -233,31 +283,44 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
           <div>
             <span className="font-bold">Eksik Maliyet Uyarısı: </span>
             <span>
-              {itemsWithMissingCost.length} malzeme kaleminin birim fiyatı (₺0.00) eksik. Hesaplanan toplam maliyet gerçek maliyetten düşük olabilir.
+              {itemsWithMissingCost.length} malzeme kaleminin birim fiyatı (₺0.00) eksik. Hesaplanan toplam maliyet gerçeği yansıtmayabilir.
             </span>
           </div>
         </div>
       )}
 
-      {/* ── 3. KEY METRICS GRID (SATIŞ, MARJ, MALİYET) ────────────────────── */}
+      {/* ── 3. KEY METRICS GRID (VARYANT, ŞUBE, MARJ & EŞİK) ──────────────── */}
       <div className="p-5 space-y-3.5 text-xs text-slate-600">
         <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
           <span className="font-medium text-slate-600">Toplam Reçete Maliyeti:</span>
-          <strong className="text-slate-900 font-mono text-sm">₺{totalCost.toFixed(2)}</strong>
+          {error || (!isApiCostAvailable && !loading) ? (
+            <span className="text-slate-400 italic">Veri yok</span>
+          ) : (
+            <strong className="text-slate-900 font-mono text-sm">₺{totalCost.toFixed(2)}</strong>
+          )}
         </div>
 
+        {/* Varyant Varsayılan Fiyatı (FED-17) */}
         <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-          <div className="flex items-center gap-1">
-            <span className="font-medium text-slate-600">Ürün Satış Fiyatı:</span>
-            {salePrice ? (
-              <span className="text-[10px] text-emerald-600 font-semibold">(Menü Fiyatı)</span>
-            ) : (
-              <span className="text-[10px] text-slate-400">(x3 Referans)</span>
-            )}
-          </div>
-          <strong className="text-slate-900 font-mono text-sm">₺{effectiveSalePrice.toFixed(2)}</strong>
+          <span className="font-medium text-slate-600">Varyant Varsayılan Fiyatı:</span>
+          <strong className="text-slate-900 font-mono text-sm">
+            {variantDefaultPrice > 0 ? `₺${variantDefaultPrice.toFixed(2)}` : 'Belirlenmedi'}
+          </strong>
         </div>
 
+        {/* Şube Fiyatı (Varsa) */}
+        {branchPrice !== null && branchPrice !== undefined && (
+          <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
+            <div className="flex items-center gap-1">
+              <Building2 className="size-3.5 text-indigo-600" />
+              <span className="font-medium text-slate-600">Şube Özel Fiyatı:</span>
+              {branchName && <span className="text-[10px] text-slate-400">({branchName})</span>}
+            </div>
+            <strong className="text-indigo-900 font-mono text-sm">₺{branchPrice.toFixed(2)}</strong>
+          </div>
+        )}
+
+        {/* Brüt Kâr Marjı */}
         <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
           <span className="font-medium text-slate-600">Brüt Kâr Marjı:</span>
           <span className={`px-2 py-0.5 rounded-md font-bold text-xs border ${marginBadge.bgClass}`}>
@@ -265,7 +328,72 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
           </span>
         </div>
 
-        {/* ── 4. MALİYET KALEMLERİ TABLOSU (EXPANDABLE) ─────────────────────── */}
+        {/* Minimum Marj Eşiği Uyarısı / Rozeti */}
+        <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
+          <span className="font-medium text-slate-600">Min. Marj Eşiği (%{minMarginThreshold}):</span>
+          {isBelowMinThreshold ? (
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[11px]">
+              <ShieldAlert className="size-3.5 text-rose-600" />
+              <span>Eşik Altında!</span>
+            </div>
+          ) : effectiveSalePrice > 0 ? (
+            <span className="text-emerald-700 font-semibold text-[11px]">Eşik Üzerinde (Güvenli)</span>
+          ) : (
+            <span className="text-slate-400 text-[11px]">-</span>
+          )}
+        </div>
+
+        {/* ── 4. KANAL BAZLI FİYAT VE MARJLAR (VARSA) ───────────────────────── */}
+        {channelMargins.length > 0 && (
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => setIsChannelsExpanded(!isChannelsExpanded)}
+              className="w-full flex items-center justify-between p-2 rounded-xl bg-indigo-50/60 hover:bg-indigo-50 text-indigo-900 font-bold transition-colors cursor-pointer text-xs"
+            >
+              <div className="flex items-center gap-1.5">
+                <Globe className="size-3.5 text-indigo-600" />
+                <span>Kanal Bazlı Fiyat ve Marjlar ({channelMargins.length})</span>
+              </div>
+              {isChannelsExpanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+            </button>
+
+            {isChannelsExpanded && (
+              <div className="mt-2 space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                {channelMargins.map((ch, idx) => (
+                  <div
+                    key={`${ch.channelName}-${idx}`}
+                    className="p-2 rounded-lg border border-indigo-100 bg-white flex items-center justify-between text-[11px]"
+                  >
+                    <span className="font-semibold text-slate-800">{ch.channelName}</span>
+                    <div className="flex items-center gap-2">
+                      {ch.price !== null ? (
+                        <>
+                          <span className="font-mono text-slate-700">₺{ch.price.toFixed(2)}</span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                              (ch.margin ?? 0) >= minMarginThreshold
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-amber-50 text-amber-700'
+                            }`}
+                          >
+                            %{ch.margin?.toFixed(1)}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-medium">
+                          Veri kaynağı eksik
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── 5. MALİYET KALEMLERİ TABLOSU (EXPANDABLE) ─────────────────────── */}
         <div className="pt-2">
           <button
             type="button"
@@ -291,12 +419,13 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
                   return (
                     <div
                       key={`${item.name}-${i}`}
-                      className={`p-2 rounded-lg border text-[11px] transition-colors ${isMissing
-                        ? 'bg-amber-50/70 border-amber-200 text-amber-950'
-                        : item.type === 'sub_recipe'
+                      className={`p-2 rounded-lg border text-[11px] transition-colors ${
+                        isMissing
+                          ? 'bg-amber-50/70 border-amber-200 text-amber-950'
+                          : item.type === 'sub_recipe'
                           ? 'bg-indigo-50/50 border-indigo-100 text-slate-800'
                           : 'bg-slate-50/70 border-slate-200 text-slate-800'
-                        }`}
+                      }`}
                     >
                       <div className="flex items-center justify-between font-semibold">
                         <div className="flex items-center gap-1 truncate max-w-[170px]">
@@ -327,7 +456,7 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
           )}
         </div>
 
-        {/* ── 5. ANALYTICAL DECISION SUPPORT LINKS ────────── */}
+        {/* ── 6. ANALYTICAL DECISION SUPPORT LINKS (FED-39, FED-40, FED-41) ─── */}
         <div className="pt-3 border-t border-slate-200 space-y-1.5">
           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
             Analitik & Karar Destek
@@ -341,7 +470,7 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
           >
             <div className="flex items-center gap-2">
               <TrendingUp className="size-3.5 text-blue-600" />
-              <span>Maliyet Analiz Raporu</span>
+              <span>Maliyet Analiz Raporu (FED-39)</span>
             </div>
             <ArrowUpRight className="size-3.5 text-slate-400 group-hover:text-blue-600" />
           </a>
@@ -354,7 +483,7 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
           >
             <div className="flex items-center gap-2">
               <DollarSign className="size-3.5 text-emerald-600" />
-              <span>Fiyat & Kâr Simülatörü</span>
+              <span>Fiyat & Kâr Simülatörü (FED-40)</span>
             </div>
             <ArrowUpRight className="size-3.5 text-slate-400 group-hover:text-blue-600" />
           </a>
@@ -367,7 +496,7 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
           >
             <div className="flex items-center gap-2">
               <Sparkles className="size-3.5 text-indigo-600" />
-              <span>Menü Mühendisliği Matrisi</span>
+              <span>Menü Mühendisliği Matrisi (FED-41)</span>
             </div>
             <ArrowUpRight className="size-3.5 text-slate-400 group-hover:text-blue-600" />
           </a>
@@ -378,3 +507,4 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
 };
 
 export default RecipeCostSummaryCard;
+

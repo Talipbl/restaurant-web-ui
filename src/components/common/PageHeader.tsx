@@ -3,6 +3,7 @@ import React from 'react';
 export interface PageHeaderProps {
   title: string;
   description?: string;
+  subtitle?: string;
   icon: React.ComponentType<{ className?: string; size?: number }>;
   iconColor?: string;
   badgeBgClass?: string;
@@ -13,6 +14,7 @@ export interface PageHeaderProps {
 export const PageHeader: React.FC<PageHeaderProps> = ({
   title,
   description,
+  subtitle,
   icon: Icon,
   iconColor = 'text-emerald-600',
   badgeBgClass = 'bg-emerald-500/10',
@@ -31,9 +33,9 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
             <span>{title}</span>
           </h1>
-          {description && (
+          {(description || subtitle) && (
             <p className="text-sm text-slate-500 mt-0.5 font-normal">
-              {description}
+              {description || subtitle}
             </p>
           )}
         </div>

@@ -59,7 +59,7 @@ const { mockBranches, mockCategories, mockMenus, mockProducts, mockVariants, moc
     discountValue: 15,
     startTime: '12:00:00',
     endTime: '16:00:00',
-    applicableDays: 96, // Saturday | Sunday
+    applicableDays: 96 as MenuDaysOfWeek, // Saturday | Sunday
     validFrom: '2026-08-01T00:00:00Z',
     validTo: '2026-08-31T23:59:59Z',
     isActive: true,
