@@ -11,7 +11,8 @@ import {
   X,
 } from 'lucide-react';
 import { Drawer } from '../../../components/common/Drawer';
-import { UNIT_OPTIONS, type UnitCode } from '../../../constants/units';
+import { UnitSelect } from '../../../components/common/UnitSelect';
+import { UNIT_OPTIONS, type UnitCode, getUnitLabel } from '../../../constants/units';
 import type { IngredientDefinitionLookupDto, IngredientDto } from '../../../api/services/inventory/ingredientService';
 
 export interface RecipeLineItemState {
@@ -98,6 +99,52 @@ export const RecipeItemDrawer: React.FC<RecipeItemDrawerProps> = ({
     );
   }, [ingredientDefs, searchTerm]);
 
+  // Strictly compute compatible units defined for this selected ingredient
+  const compatibleUnits = useMemo(() => {
+    if (!selectedIngDefId) return [];
+    const unitsSet = new Set<string>();
+
+    if (selectedDef?.baseUnitCode) {
+      unitsSet.add(selectedDef.baseUnitCode);
+    }
+    if (selectedIng?.baseUnitCode) {
+      unitsSet.add(selectedIng.baseUnitCode);
+    }
+    if (Array.isArray(selectedDef?.recipeUnitCodes)) {
+      selectedDef.recipeUnitCodes.forEach((u) => u && unitsSet.add(u));
+    }
+    if (Array.isArray(selectedIng?.recipeUnitCodes)) {
+      selectedIng.recipeUnitCodes.forEach((u) => u && unitsSet.add(u));
+    }
+    if (Array.isArray(selectedIng?.unitConversions)) {
+      selectedIng.unitConversions.forEach((c) => {
+        if (c.isActive !== false && c.isForRecipe !== false) {
+          if (c.unitCode) unitsSet.add(c.unitCode);
+          if (c.fromUnitCode) unitsSet.add(c.fromUnitCode);
+          if (c.toUnitCode) unitsSet.add(c.toUnitCode);
+        }
+      });
+    }
+
+    const arr = Array.from(unitsSet).filter(Boolean);
+    if (arr.length === 0 && (selectedDef || selectedIng)) {
+      const base = selectedDef?.baseUnitCode || selectedIng?.baseUnitCode;
+      if (base) arr.push(base);
+    }
+    return arr;
+  }, [selectedIngDefId, selectedDef, selectedIng]);
+
+  const unitOptions = useMemo(() => {
+    if (!selectedIngDefId) return [];
+    if (compatibleUnits.length > 0) {
+      return compatibleUnits.map((u) => ({
+        value: u,
+        label: getUnitLabel(u),
+      }));
+    }
+    return [];
+  }, [selectedIngDefId, compatibleUnits]);
+
   // When ingredient selection changes, auto-set base unit & cost
   const handleSelectDef = (defId: string) => {
     setSelectedIngDefId(defId);
@@ -106,13 +153,32 @@ export const RecipeItemDrawer: React.FC<RecipeItemDrawerProps> = ({
       (i) => i.ingredientDefinitionId === defId || i.id === defId
     );
 
-    if (def?.baseUnitCode) {
-      setUnitCode((def.baseUnitCode as UnitCode) || 'kg');
+    const firstUnit =
+      def?.baseUnitCode ||
+      ing?.baseUnitCode ||
+      (def?.recipeUnitCodes && def.recipeUnitCodes[0]) ||
+      (ing?.recipeUnitCodes && ing.recipeUnitCodes[0]) ||
+      '';
+
+    if (firstUnit) {
+      setUnitCode(firstUnit as UnitCode);
     }
     if (ing?.wastePercentage && (wastePercentage === 0 || wastePercentage === '')) {
       setWastePercentage(ing.wastePercentage);
     }
   };
+
+  // Ensure current unitCode matches compatible units when an ingredient is chosen
+  useEffect(() => {
+    if (selectedIngDefId && compatibleUnits.length > 0) {
+      const match = compatibleUnits.some(
+        (u) => u.toLowerCase() === unitCode.toLowerCase()
+      );
+      if (!match) {
+        setUnitCode(compatibleUnits[0] as UnitCode);
+      }
+    }
+  }, [selectedIngDefId, compatibleUnits, unitCode]);
 
   // Cost calculations
   const unitCost = useMemo(() => {
@@ -155,6 +221,11 @@ export const RecipeItemDrawer: React.FC<RecipeItemDrawerProps> = ({
 
     if (!unitCode) {
       errs.unitCode = 'Birim seçimi zorunludur.';
+    } else if (
+      compatibleUnits.length > 0 &&
+      !compatibleUnits.some((u) => u.toLowerCase() === unitCode.toLowerCase())
+    ) {
+      errs.unitCode = `Seçilen '${unitCode}' birimi bu malzeme için tanımlı reçete birimleri arasında değil.`;
     }
 
     if (wastePercentage !== '' && (wastePercentage < 0 || wastePercentage > 100)) {
@@ -254,7 +325,7 @@ export const RecipeItemDrawer: React.FC<RecipeItemDrawerProps> = ({
             <option value="">-- Malzeme Seçiniz --</option>
             {filteredDefs.map((def) => (
               <option key={def.id} value={def.id}>
-                {def.name} {def.code ? `(${def.code})` : ''} - Birim: {def.baseUnitCode}
+                {def.name} {def.code ? `(${def.code})` : ''} - Birim: {getUnitLabel(def.baseUnitCode)}
               </option>
             ))}
           </select>
@@ -284,21 +355,24 @@ export const RecipeItemDrawer: React.FC<RecipeItemDrawerProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
+            <label htmlFor="recipe-item-unit-select" className="text-xs font-bold uppercase tracking-wider text-slate-700">
               Ölçü Birimi <span className="text-red-500">*</span>
             </label>
-            <select
+            <UnitSelect
+              id="recipe-item-unit-select"
+              aria-label="Ölçü Birimi"
               value={unitCode}
-              onChange={(e) => setUnitCode(e.target.value as UnitCode)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-            >
-              {UNIT_OPTIONS.map((u) => (
-                <option key={u.value} value={u.value}>
-                  {u.label}
-                </option>
-              ))}
-            </select>
-            {errors.unitCode && <p className="text-xs text-red-500">{errors.unitCode}</p>}
+              onChange={(val) => setUnitCode(val as UnitCode)}
+              options={unitOptions}
+              disabled={!selectedIngDefId}
+              placeholder={!selectedIngDefId ? 'Önce malzeme seçiniz...' : 'Birim seçiniz...'}
+              error={errors.unitCode}
+            />
+            {selectedIngDefId && compatibleUnits.length > 0 && (
+              <p className="text-[11px] text-slate-500 font-medium">
+                Tanımlı reçete birimleri: {compatibleUnits.map((u) => getUnitLabel(u)).join(', ')}
+              </p>
+            )}
           </div>
         </div>
 

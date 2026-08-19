@@ -54,6 +54,7 @@ import { parseApiError } from '../../../utils/apiErrorHandler';
 import { buildHierarchicalCategoryOptions, type HierarchicalCategoryOption } from './CategoryFormDrawer';
 import { productSchema } from '../../../schemas/product';
 import Drawer from '../../../components/common/Drawer';
+import UnitSelect from '../../../components/common/UnitSelect';
 import { useUnsavedChangesWarning } from '../../../hooks/useUnsavedChangesWarning';
 
 export interface ProductFormDrawerProps {
@@ -105,8 +106,6 @@ const DEFAULT_FORM_STATE: FormState = {
   selectedOuIds: [],
   taxRate: '',
 };
-
-const COMMON_UNITS = ['adet', 'porsiyon', 'kg', 'g', 'lt', 'ml', 'kutu', 'şişe', 'paket'];
 
 export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
   isOpen,
@@ -1294,41 +1293,13 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                   >
                     Satış Birimi <span className="text-rose-500">*</span>
                   </label>
-                  <div className="space-y-2">
-                    <input
-                      id="product-unit"
-                      type="text"
-                      maxLength={20}
-                      value={form.unit}
-                      onChange={(e) => handleFieldChange('unit', e.target.value)}
-                      disabled={submitting}
-                      placeholder="Örn: adet, porsiyon"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all disabled:bg-slate-100 disabled:text-slate-500"
-                    />
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {COMMON_UNITS.slice(0, 6).map((u) => (
-                        <button
-                          key={u}
-                          type="button"
-                          disabled={submitting}
-                          onClick={() => handleFieldChange('unit', u)}
-                          className={`text-[11px] px-2 py-0.5 rounded-md border transition-all cursor-pointer ${
-                            form.unit === u
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-300 font-semibold'
-                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                          }`}
-                        >
-                          {u}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  {fieldErrors.unit && (
-                    <p className="mt-1 text-xs text-rose-500 font-medium flex items-center gap-1">
-                      <AlertCircle className="w-3.5 h-3.5" />
-                      <span>{fieldErrors.unit}</span>
-                    </p>
-                  )}
+                  <UnitSelect
+                    id="product-unit"
+                    value={form.unit}
+                    onChange={(val) => handleFieldChange('unit', val)}
+                    disabled={submitting}
+                    error={fieldErrors.unit}
+                  />
                 </div>
               </div>
 

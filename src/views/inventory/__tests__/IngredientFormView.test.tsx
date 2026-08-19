@@ -109,6 +109,30 @@ describe('IngredientFormView Component', () => {
     });
   });
 
+  it('submits backend allergen enum values while displaying Turkish labels', async () => {
+    vi.mocked(ingredientService.create).mockResolvedValue({ id: 'new-ing-1' } as any);
+
+    render(
+      <AbpProvider>
+        <RestaurantContext.Provider value={defaultRestaurantContext}>
+          <IngredientFormView />
+        </RestaurantContext.Provider>
+      </AbpProvider>
+    );
+
+    await screen.findByText('Yeni Hammadde Ekle');
+    fireEvent.change(screen.getByLabelText(/Hammadde Adı/i), { target: { value: 'Süt' } });
+    fireEvent.change(screen.getByLabelText(/Birim Alış Maliyeti/i), { target: { value: '25' } });
+    fireEvent.click(screen.getByText('Süt ve Süt Ürünleri (Laktoz)'));
+    fireEvent.click(screen.getAllByText('Hammaddeyi Kaydet')[0]);
+
+    await waitFor(() => {
+      expect(ingredientService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ allergenNames: ['Milk'] })
+      );
+    });
+  });
+
   it('renders edit form and updates ingredient without sending unitConversions payload', async () => {
     mockParams = { id: 'ing-1' };
     vi.mocked(ingredientService.get).mockResolvedValue(mockIngredient as any);

@@ -107,4 +107,43 @@ describe('RecipeItemDrawer Component', () => {
 
     expect(screen.getByText(/Lütfen bir hammadde malzemesi seçin/i)).toBeInTheDocument();
   });
+
+  it('restricts unit selection to only defined/compatible recipe units of the selected ingredient', () => {
+    const customIngredientDefs = [
+      {
+        id: 'ingdef-cheese',
+        name: 'Cheddar Peyniri',
+        code: 'PEY-01',
+        baseUnitCode: 'pcs',
+        recipeUnitCodes: ['pcs', 'package'],
+      },
+    ];
+
+    render(
+      <RecipeItemDrawer
+        isOpen={true}
+        onClose={vi.fn()}
+        mode="create"
+        ingredientDefs={customIngredientDefs}
+        ingredients={[]}
+        onSave={vi.fn()}
+      />
+    );
+
+    // Before selecting ingredient, UnitSelect should be disabled
+    const unitSelect = screen.getByRole('combobox', { name: /Ölçü Birimi/i });
+    expect(unitSelect).toBeDisabled();
+
+    // Select Cheddar Peyniri
+    const select = screen.getByDisplayValue('-- Malzeme Seçiniz --');
+    fireEvent.change(select, { target: { value: 'ingdef-cheese' } });
+
+    // Now UnitSelect should be enabled
+    expect(unitSelect).not.toBeDisabled();
+    expect(screen.getByText(/Tanımlı reçete birimleri:/i)).toBeInTheDocument();
+    expect(screen.getByText('Adet')).toBeInTheDocument();
+    expect(screen.getByText('Paket')).toBeInTheDocument();
+    // Incompatible units like 'Kilogram' should NOT be present in options
+    expect(screen.queryByText('Kilogram')).not.toBeInTheDocument();
+  });
 });

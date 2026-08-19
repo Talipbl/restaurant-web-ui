@@ -6,18 +6,8 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'https://localhost:44361';
 const REDIRECT_URI = import.meta.env.VITE_REDIRECT_URI ?? 'http://localhost:5173/auth/callback';
 const POST_LOGOUT_REDIRECT_URI = import.meta.env.VITE_POST_LOGOUT_REDIRECT_URI
   ?? `${window.location.origin}/auth/logout-callback`;
-// ABP React OIDC dokümantasyonundaki önerilen desen: sessiz yenileme ayrı, minimal bir
-// sayfa (silent-renew.html) üzerinden yapılır — tüm SPA'yı (router + config fetch) gizli
-// bir iframe içinde tekrar mount etmek istemeyiz.
-// https://abp.io/docs/latest/framework/ui/react/authorization
 const SILENT_REDIRECT_URI = `${window.location.origin}/silent-renew.html`;
 
-/**
- * Sessiz yenileme iframe'i kimlik sunucusuna ulaşamadığında oidc-client bu
- * hataları da "silent renew" hatası olarak yayımlar. Bu durumda eldeki access
- * token'ı silmek, geçici bağlantı kesintisini kalıcı bir yetkilendirme
- * problemine çevirir.
- */
 export function isTransientAuthNetworkError(error: unknown): boolean {
   const candidate = error as { code?: unknown; message?: unknown; name?: unknown } | undefined;
   const code = typeof candidate?.code === 'string' ? candidate.code : '';
@@ -29,7 +19,6 @@ export function isTransientAuthNetworkError(error: unknown): boolean {
     || /network error|failed to fetch|load failed|timed? ?out|connection (?:reset|refused)/i.test(message);
 }
 
-/** Yalnızca window.location.hostname'in subdomain'ine bakar; localStorage'a düşmez. */
 function detectSubdomainTenant(): string | null {
   const hostname = window.location.hostname;
   if (!hostname) return null;
@@ -64,18 +53,10 @@ function buildAuthority(baseUrl: string, tenant: string | null): string {
   }
 }
 
-// Uygulama talip.localhost:5173 gibi bir subdomain üzerinden açıldıysa, OIDC authority'yi
-// de aynı subdomain'e taşıyoruz: backend'deki AddDomainTenantResolver("{0}.localhost")
 // Host header'dan tenant'ı otomatik çözer — __tenant parametresi göndermeye gerek kalmaz.
 const SUBDOMAIN_TENANT = detectSubdomainTenant();
 const AUTHORITY = buildAuthority(BASE_URL, SUBDOMAIN_TENANT);
 
-// @volo/abp-oidc-auth'un dahili createSettings() fonksiyonu maxSilentRenewTimeoutRetries /
-// silentRequestTimeoutInSeconds değerlerini UserManager'a aktarmıyor. Authority erişilemez
-// olduğunda (yanlış/güvenilmeyen sertifika, backend kapalı vb.) signinSilent() süresiz olarak
-// her 5 saniyede bir yeniden denenip her seferinde yeni bir gizli iframe açıyor; bu da
-// tarayıcı belleğinin/CPU'sunun tükenip sekmenin çökmesine yol açıyor. Bu yüzden UserManager'ı
-// burada elle oluşturup deneme sayısına ve iframe zaman aşımına sınır koyuyoruz.
 export const userManager = new UserManager({
   authority: AUTHORITY,
   client_id: CLIENT_ID,
@@ -93,8 +74,6 @@ export const userManager = new UserManager({
   maxSilentRenewTimeoutRetries: 3,
 });
 
-// Sınırlı deneme sayısı da tükenirse (silentRenewError), kullanıcıyı sonsuz döngüde
-// bekletmek yerine oturumu kapatıp login ekranına düşürüyoruz (devre kesici).
 userManager.events.addSilentRenewError((err) => {
   if (isTransientAuthNetworkError(err)) {
     console.warn('Sessiz token yenileme ağ hatası nedeniyle ertelendi; mevcut oturum korunuyor.', err);
@@ -120,7 +99,6 @@ export function getTenantFromSubdomain(): string | null {
   return detectSubdomainTenant() ?? localStorage.getItem('__tenant') ?? null;
 }
 
-/** Tenant adını ABP'nin beklediği tenant ID (Guid) değerine çevirir */
 async function resolveTenantId(tenantName: string): Promise<string> {
   const response = await fetch(`${BASE_URL}/api/abp/multi-tenancy/tenants/by-name/${encodeURIComponent(tenantName)}`);
   const data = await response.json();
@@ -130,11 +108,8 @@ async function resolveTenantId(tenantName: string): Promise<string> {
   return data.tenantId as string;
 }
 
-/** PKCE Authorization Code akışı ile login başlatır */
 export async function loginRedirect(tenant?: string): Promise<void> {
   if (SUBDOMAIN_TENANT) {
-    // Authority zaten SUBDOMAIN_TENANT'a göre kuruldu (bkz. AUTHORITY); backend'in domain
-    // resolver'ı Host header'dan tenant'ı otomatik çözer, __tenant parametresi gerekmez.
     localStorage.setItem('__tenant', SUBDOMAIN_TENANT);
     await abpAuth.login();
     return;
@@ -144,8 +119,6 @@ export async function loginRedirect(tenant?: string): Promise<void> {
   const extraQueryParams: Record<string, string> = {};
   if (activeTenant) {
     localStorage.setItem('__tenant', activeTenant);
-    // OpenIddictSupportedLoginModel.OnGetAsync __tenant parametresini doğrudan
-    // Guid.Parse ile okuyor; tenant adı değil, tenant ID'si gönderilmeli.
     extraQueryParams['__tenant'] = await resolveTenantId(activeTenant);
   }
   await abpAuth.login({
@@ -155,7 +128,6 @@ export async function loginRedirect(tenant?: string): Promise<void> {
 
 export const login = loginRedirect;
 
-/** Merkezi OIDC oturumunu kapatır ve logout callback rotasına yönlendirir. */
 export async function logout(): Promise<void> {
   localStorage.removeItem('__tenant');
   await abpAuth.logout();

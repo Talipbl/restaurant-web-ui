@@ -21,7 +21,7 @@ export const Drawer: React.FC<DrawerProps> = ({
   subtitle,
   icon: Icon,
   placement = 'right',
-  widthClass = 'max-w-md',
+  widthClass,
   width,
   children,
   footer,
@@ -49,6 +49,15 @@ export const Drawer: React.FC<DrawerProps> = ({
       ? 'left-0 animate-in slide-in-from-left duration-200'
       : 'right-0 animate-in slide-in-from-right duration-200';
 
+  const effectiveWidthClass =
+    widthClass ||
+    (width && (width.startsWith('max-w-') || width.startsWith('w-')) ? width : 'max-w-md');
+
+  const inlineStyle =
+    width && !width.startsWith('max-w-') && !width.startsWith('w-')
+      ? { width, maxWidth: '100vw' }
+      : undefined;
+
   return (
     <div className="fixed inset-0 z-50 overflow-hidden">
       {/* Backdrop */}
@@ -61,8 +70,8 @@ export const Drawer: React.FC<DrawerProps> = ({
         <div
           role="dialog"
           aria-modal="true"
-          className={`pointer-events-auto w-screen ${widthClass} sm:w-full bg-white shadow-2xl flex flex-col fixed top-0 bottom-0 ${placementClass}`}
-          style={width ? { width, maxWidth: '100vw' } : undefined}
+          className={`pointer-events-auto w-screen ${effectiveWidthClass} sm:w-full bg-white shadow-2xl flex flex-col fixed top-0 bottom-0 ${placementClass}`}
+          style={inlineStyle}
         >
           {/* Drawer Header */}
           <div className="px-6 py-4.5 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0 bg-slate-50/50">

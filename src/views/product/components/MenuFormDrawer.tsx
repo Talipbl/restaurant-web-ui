@@ -395,7 +395,8 @@ export const MenuFormDrawer: React.FC<Props> = ({
       onClose={onClose}
       title={mode === 'create' ? 'Yeni Menü Tanımla' : `Menüyü Düzenle: ${menu?.name || ''}`}
       subtitle="Zaman, gün, şube ve satış kanalına göre ürün varyantlarının sunulacağı menüyü yapılandırın."
-      width="max-w-3xl"
+      placement="right"
+      widthClass="max-w-3xl"
       footer={
         <div className="flex items-center justify-between w-full">
           <button

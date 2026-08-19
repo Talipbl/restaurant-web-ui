@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Scale, Plus, Trash2, Power, AlertCircle, Loader2 } from 'lucide-react';
 import Modal, { ModalHeader, ModalBody, ModalFooter } from '../../../components/common/Modal';
 import StatusBadge from '../../../components/common/StatusBadge';
+import UnitSelect from '../../../components/common/UnitSelect';
 import {
   ingredientService,
   type IngredientDto,
@@ -150,13 +151,10 @@ export const IngredientUnitConversionsModal: React.FC<IngredientUnitConversionsM
                 <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                   Kaynak Birim
                 </label>
-                <input
-                  type="text"
-                  maxLength={10}
+                <UnitSelect
                   value={fromUnitCode}
-                  onChange={(e) => setFromUnitCode(e.target.value)}
-                  placeholder="Örn: g, kutu"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:border-emerald-500"
+                  onChange={(val) => setFromUnitCode(val)}
+                  selectClassName="py-2 text-xs rounded-lg"
                   required
                 />
               </div>

@@ -25,3 +25,5 @@ export { PermissionGuard } from './PermissionGuard';
 export { OrganizationUnitSelector } from './OrganizationUnitSelector';
 export { BranchRequiredNotice } from './BranchRequiredNotice';
 export { ErrorBoundary } from './ErrorBoundary';
+export { UnitSelect } from './UnitSelect';
+export type { UnitSelectProps } from './UnitSelect';

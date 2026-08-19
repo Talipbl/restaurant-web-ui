@@ -114,11 +114,17 @@ export const modifierGroupService = {
     await apiClient.delete(`${ENDPOINT}/options/branch-settings/${id}`);
   },
   async getProductAssignments(productId: string): Promise<ProductModifierGroupDto[]> {
-    const { data } = await apiClient.get<ProductModifierGroupDto[]>(`/products/${productId}/modifier-groups`);
-    return data;
+    const { data } = await apiClient.get<string[]>(`/products/${productId}/modifier-groups`);
+    return (data ?? []).map((modifierGroupId, index) => ({
+      modifierGroupId,
+      displayOrder: index + 1,
+    }));
   },
   async setProductAssignments(productId: string, assignments: ProductModifierGroupDto[]): Promise<void> {
-    await apiClient.put(`/products/${productId}/modifier-groups`, assignments);
+    await apiClient.put(
+      `/products/${productId}/modifier-groups`,
+      assignments.map((assignment) => assignment.modifierGroupId)
+    );
   },
   async getProductGroupsForBranch(productId: string, organizationUnitId: string): Promise<ModifierGroupDto[]> {
     const { data } = await apiClient.get<ModifierGroupDto[]>(`/products/${productId}/modifier-groups-for-branch`, { params: { organizationUnitId } });

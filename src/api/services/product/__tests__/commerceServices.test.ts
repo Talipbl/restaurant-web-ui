@@ -37,12 +37,32 @@ describe('backend dönüşümü commerce services', () => {
   });
 
   it('ürün modifier atamalarını full-replace ile kaydeder', async () => {
-    const assignments = [{ modifierGroupId: 'group-1', displayOrder: 0 }];
+    const groupIds = [
+      '69cb9a03-76f7-4ae2-a76e-c76df59b20aa',
+      'b52988dd-14b2-41af-b973-c74932e0b39e',
+    ];
+    const assignments = groupIds.map((modifierGroupId, displayOrder) => ({
+      modifierGroupId,
+      displayOrder,
+    }));
     vi.mocked(apiClient.put).mockResolvedValueOnce({ data: undefined });
 
     await modifierGroupService.setProductAssignments('product-1', assignments);
 
-    expect(apiClient.put).toHaveBeenCalledWith('/products/product-1/modifier-groups', assignments);
+    expect(apiClient.put).toHaveBeenCalledWith('/products/product-1/modifier-groups', groupIds);
+  });
+
+  it('backend modifier grup kimliklerini ürün formu modeline dönüştürür', async () => {
+    const groupIds = [
+      '69cb9a03-76f7-4ae2-a76e-c76df59b20aa',
+      'b52988dd-14b2-41af-b973-c74932e0b39e',
+    ];
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: groupIds });
+
+    await expect(modifierGroupService.getProductAssignments('product-1')).resolves.toEqual([
+      { modifierGroupId: groupIds[0], displayOrder: 1 },
+      { modifierGroupId: groupIds[1], displayOrder: 2 },
+    ]);
   });
 
   it('varyant CRUD, durum ve maliyet geçmişi için variant kimliğini kullanır', async () => {

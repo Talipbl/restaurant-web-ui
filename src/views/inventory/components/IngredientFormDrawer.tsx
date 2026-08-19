@@ -30,8 +30,10 @@ import {
 } from '../../../api/services';
 import { ingredientSchema, ingredientUnitConversionSchema } from '../../../schemas/inventory';
 import Drawer from '../../../components/common/Drawer';
+import UnitSelect from '../../../components/common/UnitSelect';
 import { useUnsavedChangesWarning } from '../../../hooks/useUnsavedChangesWarning';
 import { parseApiError } from '../../../utils/apiErrorHandler';
+import { ALLERGEN_OPTIONS } from '../../../constants/allergens';
 
 export interface IngredientFormDrawerProps {
   isOpen: boolean;
@@ -84,34 +86,6 @@ const DEFAULT_FORM_STATE: FormState = {
   fat: '',
   selectedOuIds: [],
 };
-
-const COMMON_ALLERGENS = [
-  'Gluten',
-  'Süt ve Süt Ürünleri (Laktoz)',
-  'Yumurta',
-  'Yer Fıstığı',
-  'Ağaç Fıstığı (Ceviz, Fındık vb.)',
-  'Soya',
-  'Balık',
-  'Kabuklu Deniz Ürünleri',
-  'Susam',
-  'Kereviz',
-  'Hardal',
-  'Kükürt Dioksit / Sülfitler',
-];
-
-const STANDARD_UNITS = [
-  { code: 'kg', name: 'Kilogram (kg)' },
-  { code: 'g', name: 'Gram (g)' },
-  { code: 'litre', name: 'Litre (lt)' },
-  { code: 'ml', name: 'Mililitre (ml)' },
-  { code: 'adet', name: 'Adet' },
-  { code: 'porsiyon', name: 'Porsiyon' },
-  { code: 'paket', name: 'Paket' },
-  { code: 'kutu', name: 'Kutu' },
-  { code: 'şişe', name: 'Şişe' },
-  { code: 'teneke', name: 'Teneke' },
-];
 
 export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
   isOpen,
@@ -231,7 +205,7 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
             leadTimeDays: freshIngredient.leadTimeDays ?? '',
             wastePercentage: freshIngredient.wastePercentage ?? 0,
             preferredSupplierId: freshIngredient.preferredSupplierId || '',
-            allergens: freshIngredient.allergens || [],
+            allergens: freshIngredient.allergenNames || freshIngredient.allergens || [],
             calories: freshIngredient.calories ?? '',
             protein: freshIngredient.protein ?? '',
             carbohydrates: freshIngredient.carbohydrates ?? '',
@@ -1092,19 +1066,12 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
                   Temel / Ana Stok Birimi <span className="text-rose-500">*</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <select
+                  <UnitSelect
                     id="ingredient-base-unit"
                     value={form.baseUnitCode}
-                    onChange={(e) => handleFieldChange('baseUnitCode', e.target.value)}
+                    onChange={(val) => handleFieldChange('baseUnitCode', val)}
                     disabled={submitting || (mode === 'edit' && Boolean(ingredient?.baseUnitCode))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500 cursor-pointer disabled:bg-slate-100"
-                  >
-                    {STANDARD_UNITS.map((u) => (
-                      <option key={u.code} value={u.code}>
-                        {u.name}
-                      </option>
-                    ))}
-                  </select>
+                  />
                   <input
                     type="text"
                     maxLength={10}
@@ -1247,13 +1214,13 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
                   İçerdiği Alerjenler ({form.allergens.length} Seçili)
                 </label>
                 <div className="flex flex-wrap gap-2">
-                  {COMMON_ALLERGENS.map((allergen) => {
-                    const isSelected = form.allergens.includes(allergen);
+                  {ALLERGEN_OPTIONS.map((allergen) => {
+                    const isSelected = form.allergens.includes(allergen.value);
                     return (
                       <button
-                        key={allergen}
+                        key={allergen.value}
                         type="button"
-                        onClick={() => toggleAllergen(allergen)}
+                        onClick={() => toggleAllergen(allergen.value)}
                         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
                           isSelected
                             ? 'bg-amber-500/15 text-amber-900 border-amber-400 font-semibold shadow-xs'
@@ -1261,7 +1228,7 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
                         }`}
                       >
                         {isSelected && <Check className="w-3.5 h-3.5 text-amber-700" />}
-                        <span>{allergen}</span>
+                        <span>{allergen.label}</span>
                       </button>
                     );
                   })}

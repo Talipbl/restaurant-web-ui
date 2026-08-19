@@ -397,10 +397,12 @@ export const ModifierGroupFormDrawer: React.FC<Props> = ({
     <>
       <Drawer
         isOpen={isOpen}
-      onClose={onClose}
-      title={mode === 'create' ? 'Yeni Modifier Grubu Oluştur' : `Modifier Grubu Düzenle: ${group?.name || ''}`}
-      subtitle="POS ürün özelleştirmeleri için grup ve malzeme stok etkili seçenekleri tanımlayın."
-      width="max-w-2xl"
+        onClose={onClose}
+        title={mode === 'create' ? 'Yeni Modifier Grubu Oluştur' : `Modifier Grubu Düzenle: ${group?.name || ''}`}
+        subtitle="POS ürün özelleştirmeleri için grup ve malzeme stok etkili seçenekleri tanımlayın."
+        icon={Layers}
+        placement="right"
+        widthClass="max-w-2xl"
       footer={
         <div className="flex items-center justify-between w-full">
           <button

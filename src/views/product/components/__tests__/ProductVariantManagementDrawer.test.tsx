@@ -122,12 +122,12 @@ describe('ProductVariantManagementDrawer Component', () => {
     vi.mocked(productVariantService.getList).mockResolvedValue(mockVariants as any);
     vi.mocked(productVariantService.getOrganizationUnitIds).mockResolvedValue(['ou-1']);
     vi.mocked(productVariantService.getCostHistory).mockResolvedValue([
-      { snapshotTime: '2026-08-10T12:00:00Z', cost: 65, currency: 'TRY' },
+      { changedAt: '2026-08-10T12:00:00Z', cost: 65, currency: 'TRY' },
     ]);
     vi.mocked(productVariantPriceService.getList).mockResolvedValue([]);
     vi.mocked(productAllergenService.get).mockResolvedValue({
       isUnknown: false,
-      allergenNames: ['Gluten', 'Süt'],
+      allergenNames: ['Gluten', 'Milk'],
       crossContaminationNote: 'Susam içerebilir',
       nutrition: { calories: 550, protein: 32, fat: 28, carbs: 45 },
     });
@@ -187,6 +187,8 @@ describe('ProductVariantManagementDrawer Component', () => {
     await waitFor(() => {
       expect(screen.getAllByText('₺65.00').length).toBeGreaterThan(0);
     });
+    expect(document.querySelector('time[datetime="2026-08-10T12:00:00Z"]')).toBeInTheDocument();
+    expect(screen.queryByText('Tarih belirtilmedi')).not.toBeInTheDocument();
 
     // Switch to Allergen tab
     const allergenTab = await screen.findByRole('button', { name: /Alerjen & Besin/i });
@@ -194,8 +196,33 @@ describe('ProductVariantManagementDrawer Component', () => {
 
     expect(screen.getByText('Alerjen ve Besin Değerleri')).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByText('Gluten')).toBeInTheDocument();
-      expect(screen.getByText('Süt')).toBeInTheDocument();
+      expect(screen.getAllByText('Gluten').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Süt ve Süt Ürünleri (Laktoz)').length).toBeGreaterThan(0);
+    });
+  });
+
+  it('submits localized allergen selections with backend enum values', async () => {
+    vi.mocked(productAllergenService.updateManualInfo).mockResolvedValue(undefined);
+
+    render(
+      <ProductVariantManagementDrawer
+        isOpen={true}
+        product={mockProduct as any}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+        onError={vi.fn()}
+      />
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: /Alerjen & Besin/i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Yumurta' }));
+    fireEvent.click(screen.getByRole('button', { name: /Alerjen Bilgisini Kaydet/i }));
+
+    await waitFor(() => {
+      expect(productAllergenService.updateManualInfo).toHaveBeenCalledWith('prod-1', {
+        allergenNames: ['Gluten', 'Milk', 'Eggs'],
+        crossContaminationNote: 'Susam içerebilir',
+      });
     });
   });
 

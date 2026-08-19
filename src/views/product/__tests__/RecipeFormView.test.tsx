@@ -440,5 +440,47 @@ describe('RecipeFormView Advanced Editor & Drawer Integrations', () => {
     // Saving does not automatically invoke updateProductCost
     expect(recipeService.updateProductCost).not.toHaveBeenCalled();
   });
+
+  it('correctly duplicates recipe: switches to create mode, resets recipeId and invokes create on save', async () => {
+    (recipeService.create as any).mockResolvedValue({ id: 'rec-new-copy' });
+
+    render(<RecipeFormView mode="edit" recipeId="rec-001" />);
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Dana Antrikot Izgara Reçetesi')).toBeInTheDocument();
+    });
+
+    // Verify initial button is "Reçeteyi Güncelle"
+    expect(screen.getByRole('button', { name: /Reçeteyi Güncelle/i })).toBeInTheDocument();
+
+    // Click "Benzerini Oluştur"
+    const duplicateBtn = screen.getByRole('button', { name: /Benzerini Oluştur/i });
+    fireEvent.click(duplicateBtn);
+
+    // Verify name has (Kopya)
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Dana Antrikot Izgara Reçetesi (Kopya)')).toBeInTheDocument();
+    });
+
+    // Verify button switched to "Reçeteyi Kaydet" (create mode)
+    const saveBtn = screen.getByRole('button', { name: /Reçeteyi Kaydet/i });
+    expect(saveBtn).toBeInTheDocument();
+
+    // Submit the cloned recipe
+    fireEvent.click(saveBtn);
+
+    await waitFor(() => {
+      expect(recipeService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'Dana Antrikot Izgara Reçetesi (Kopya)',
+          items: expect.arrayContaining([
+            expect.objectContaining({ ingredientDefinitionId: 'ingdef-1', quantity: 0.25 }),
+          ]),
+        })
+      );
+      // update must NOT be called
+      expect(recipeService.update).not.toHaveBeenCalled();
+    });
+  });
 });
 

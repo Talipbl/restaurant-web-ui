@@ -26,6 +26,7 @@ import {
 import Drawer from '../../../components/common/Drawer';
 import StatusBadge from '../../../components/common/StatusBadge';
 import ConfirmDialog from '../../../components/common/ConfirmDialog';
+import UnitSelect from '../../../components/common/UnitSelect';
 import {
   ingredientService,
   organizationUnitService,
@@ -49,6 +50,7 @@ import { ProductStockMode, SalesChannel } from '../../../api/models/commerce';
 import { parseApiError } from '../../../utils/apiErrorHandler';
 import { productAllergenService, type ProductAllergenInfoDto } from '../../../api/services/inventory/productAllergenService';
 import { useLocalization, usePermission } from '../../../context/AbpContext';
+import { ALLERGEN_OPTIONS, getAllergenLabel } from '../../../constants/allergens';
 
 interface Props {
   isOpen: boolean;
@@ -170,7 +172,7 @@ export default function ProductVariantManagementDrawer({
 
   // Form Controls
   const [costBranchId, setCostBranchId] = useState('');
-  const [manualAllergens, setManualAllergens] = useState('');
+  const [manualAllergens, setManualAllergens] = useState<string[]>([]);
   const [crossContaminationNote, setCrossContaminationNote] = useState('');
 
   // Cell Editing State (Matrix Drawer / Modal)
@@ -274,7 +276,7 @@ export default function ProductVariantManagementDrawer({
       );
       setComponentsError(null);
       setComponentsSuccess(null);
-      setManualAllergens(nextAllergens?.allergenNames?.join(', ') ?? '');
+      setManualAllergens(nextAllergens?.allergenNames ?? []);
       setCrossContaminationNote(nextAllergens?.crossContaminationNote ?? '');
     } catch {
       // Sub-resource failures are caught gracefully and do not block variant editing
@@ -359,7 +361,7 @@ export default function ProductVariantManagementDrawer({
       setComponentRows([]);
       setComponentsError(null);
       setComponentsSuccess(null);
-      setManualAllergens('');
+      setManualAllergens([]);
       setCrossContaminationNote('');
     }
   }, [selected, isCreatingNew, product, loadVariantDetails]);
@@ -583,7 +585,7 @@ export default function ProductVariantManagementDrawer({
       : undefined;
     const salePrice = branchPrice?.price ?? selected?.price ?? 0;
     const latestCost = [...history].sort(
-      (a, b) => new Date(b.snapshotTime ?? 0).getTime() - new Date(a.snapshotTime ?? 0).getTime()
+      (a, b) => new Date(b.changedAt ?? 0).getTime() - new Date(a.changedAt ?? 0).getTime()
     )[0];
     const cost = latestCost?.cost;
     return {
@@ -761,7 +763,7 @@ export default function ProductVariantManagementDrawer({
     if (!selected) return;
     try {
       await productAllergenService.updateManualInfo(product.id, {
-        allergenNames: manualAllergens.split(',').map((x) => x.trim()).filter(Boolean),
+        allergenNames: manualAllergens,
         crossContaminationNote: crossContaminationNote.trim() || null,
       });
       const updated = await productAllergenService.get(product.id).catch(() => null);
@@ -772,6 +774,14 @@ export default function ProductVariantManagementDrawer({
     }
   };
 
+  const handleToggleManualAllergen = (allergen: string) => {
+    setManualAllergens((current) =>
+      current.includes(allergen)
+        ? current.filter((item) => item !== allergen)
+        : [...current, allergen]
+    );
+  };
+
   return (
     <>
       <Drawer
@@ -780,7 +790,7 @@ export default function ProductVariantManagementDrawer({
         title={`${product.name} · Varyant Yönetimi`}
         subtitle="Ürün varyantları, şube/kanal fiyat matrisi ve stok bağlantıları"
         icon={Package}
-        widthClass="max-w-4xl"
+        widthClass="max-w-6xl 2xl:max-w-7xl"
       >
         {loading ? (
           <div className="flex flex-col items-center justify-center p-12 text-slate-500">
@@ -788,7 +798,7 @@ export default function ProductVariantManagementDrawer({
             <p className="text-sm font-medium">Varyantlar yükleniyor...</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] lg:grid-cols-[310px_1fr] gap-6">
             {/* Left Sidebar: Variant Selector */}
             <aside className="space-y-3">
               <div className="flex items-center justify-between">
@@ -799,19 +809,19 @@ export default function ProductVariantManagementDrawer({
                   <button
                     type="button"
                     onClick={handleStartNewVariant}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${
                       isCreatingNew
-                        ? 'bg-emerald-600 text-white'
+                        ? 'bg-emerald-600 text-white shadow-xs'
                         : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
                     }`}
                   >
-                    <Plus size={14} />
+                    <Plus size={15} />
                     <span>Yeni</span>
                   </button>
                 )}
               </div>
 
-              <div className="space-y-2 max-h-[70vh] overflow-y-auto pr-1">
+              <div className="space-y-2.5 max-h-[75vh] overflow-y-auto pr-1">
                 {variants.map((variant) => {
                   const isSelected = selected?.id === variant.id && !isCreatingNew;
                   return (
@@ -819,36 +829,36 @@ export default function ProductVariantManagementDrawer({
                       key={variant.id}
                       type="button"
                       onClick={() => handleSelectVariant(variant)}
-                      className={`w-full text-left p-3 rounded-xl border transition-all cursor-pointer ${
+                      className={`w-full text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
                         isSelected
                           ? 'border-emerald-600 bg-emerald-50/70 shadow-xs ring-1 ring-emerald-500'
                           : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-1.5 mb-1">
-                        <span className="text-xs font-bold text-slate-900 truncate">
+                      <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                        <span className="text-sm font-bold text-slate-900 truncate">
                           {variant.name || variant.code}
                         </span>
                         {variant.isDefault && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                          <span className="px-2 py-0.5 rounded text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
                             Varsayılan
                           </span>
                         )}
                       </div>
 
-                      <div className="flex items-center justify-between text-[11px] text-slate-500">
-                        <span>{variant.code}</span>
-                        <span className="font-bold text-slate-900">
+                      <div className="flex items-center justify-between text-xs text-slate-500">
+                        <span className="font-mono">{variant.code}</span>
+                        <span className="text-sm font-bold text-slate-900">
                           ₺{variant.price.toFixed(2)}
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-1.5 mt-2 pt-2 border-t border-slate-100 text-[10px]">
+                      <div className="flex items-center gap-2 mt-2.5 pt-2 border-t border-slate-100 text-xs">
                         <StatusBadge
                           status={variant.isActive ? 'success' : 'neutral'}
                           label={variant.isActive ? 'Aktif' : 'Pasif'}
                         />
-                        <span className="text-slate-400">•</span>
+                        <span className="text-slate-300">•</span>
                         <span className="text-slate-600 font-medium truncate">
                           {ProductStockMode[variant.stockMode] || 'Reçeteli'}
                         </span>
@@ -858,7 +868,7 @@ export default function ProductVariantManagementDrawer({
                 })}
 
                 {variants.length === 0 && !isCreatingNew && (
-                  <div className="p-4 text-center text-xs text-slate-500 border border-dashed rounded-xl">
+                  <div className="p-5 text-center text-xs text-slate-500 border border-dashed rounded-xl">
                     Kayıtlı varyant bulunamadı.
                   </div>
                 )}
@@ -866,31 +876,31 @@ export default function ProductVariantManagementDrawer({
             </aside>
 
             {/* Right Pane: Variant Editor & Sub-Panels */}
-            <main className="space-y-5">
+            <main className="space-y-6 min-w-0">
               {/* Product - Variant Name Preview Banner */}
               {(selected || isCreatingNew) && (
-                <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Tag size={15} className="text-emerald-600 shrink-0" />
-                    <span className="text-slate-500 font-medium shrink-0">Katalog Önizlemesi:</span>
-                    <strong className="text-slate-900 truncate" data-testid="variant-preview-name">
+                <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Tag size={16} className="text-emerald-600 shrink-0" />
+                    <span className="text-slate-500 font-medium text-xs shrink-0">Katalog Önizlemesi:</span>
+                    <strong className="text-slate-900 font-bold truncate" data-testid="variant-preview-name">
                       {currentVariantPreview}
                     </strong>
                   </div>
-                  <span className="text-[11px] text-slate-500 shrink-0 hidden sm:inline-block">
+                  <span className="text-xs text-slate-500 shrink-0 hidden sm:inline-block">
                     {variants.length <= 1 ? 'Tek Varyant (Sade Ad)' : `${variants.length} Varyant (Ürün - Varyant)`}
                   </span>
                 </div>
               )}
 
               {/* Navigation Tabs */}
-              <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-2.5">
+              <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
                 <button
                   type="button"
                   onClick={() => setActiveTab('general')}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                  className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer ${
                     activeTab === 'general'
-                      ? 'bg-slate-900 text-white'
+                      ? 'bg-slate-900 text-white shadow-xs'
                       : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -902,9 +912,9 @@ export default function ProductVariantManagementDrawer({
                     <button
                       type="button"
                       onClick={() => setActiveTab('branches_pricing')}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                      className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer ${
                         activeTab === 'branches_pricing'
-                          ? 'bg-slate-900 text-white'
+                          ? 'bg-slate-900 text-white shadow-xs'
                           : 'text-slate-600 hover:bg-slate-100'
                       }`}
                     >
@@ -914,9 +924,9 @@ export default function ProductVariantManagementDrawer({
                     <button
                       type="button"
                       onClick={() => setActiveTab('cost')}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                      className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer ${
                         activeTab === 'cost'
-                          ? 'bg-slate-900 text-white'
+                          ? 'bg-slate-900 text-white shadow-xs'
                           : 'text-slate-600 hover:bg-slate-100'
                       }`}
                     >
@@ -927,9 +937,9 @@ export default function ProductVariantManagementDrawer({
                       <button
                         type="button"
                         onClick={() => setActiveTab('allergens')}
-                        className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                        className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer ${
                           activeTab === 'allergens'
-                            ? 'bg-slate-900 text-white'
+                            ? 'bg-slate-900 text-white shadow-xs'
                             : 'text-slate-600 hover:bg-slate-100'
                         }`}
                       >
@@ -941,13 +951,13 @@ export default function ProductVariantManagementDrawer({
                       <button
                         type="button"
                         onClick={() => setActiveTab('components')}
-                        className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1 ${
+                        className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
                           activeTab === 'components'
-                            ? 'bg-slate-900 text-white'
+                            ? 'bg-slate-900 text-white shadow-xs'
                             : 'text-slate-600 hover:bg-slate-100'
                         }`}
                       >
-                        <Layers size={13} />
+                        <Layers size={15} />
                         <span>Bileşenler ({components.length})</span>
                       </button>
                     )}
@@ -957,11 +967,11 @@ export default function ProductVariantManagementDrawer({
 
               {/* TAB 1: General Form */}
               {activeTab === 'general' && (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     {isCreatingNew && (
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                           Varyant Kodu *
                         </label>
                         <input
@@ -969,14 +979,14 @@ export default function ProductVariantManagementDrawer({
                           value={newVariantCode}
                           onChange={(e) => setNewVariantCode(e.target.value.toUpperCase())}
                           placeholder="Örn: BURGER-S"
-                          className="form-input text-xs w-full font-mono"
+                          className="form-input text-sm w-full font-mono py-2.5 px-3.5 rounded-xl"
                           disabled={!canCreateVariants}
                         />
                       </div>
                     )}
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                         Varyant Adı
                       </label>
                       <input
@@ -984,13 +994,13 @@ export default function ProductVariantManagementDrawer({
                         value={form.name ?? ''}
                         onChange={(e) => setForm({ ...form, name: e.target.value || null })}
                         placeholder="Örn: Küçük Boy / 200g"
-                        className="form-input text-xs w-full"
+                        className="form-input text-sm w-full py-2.5 px-3.5 rounded-xl"
                         disabled={selected ? !canUpdateVariants : !canCreateVariants}
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                         Standart Satış Fiyatı (₺) *
                       </label>
                       <input
@@ -999,26 +1009,25 @@ export default function ProductVariantManagementDrawer({
                         step="0.01"
                         value={form.price}
                         onChange={(e) => setForm({ ...form, price: Number(e.target.value) })}
-                        className="form-input text-xs w-full font-bold text-slate-900"
+                        className="form-input text-sm w-full font-bold text-slate-900 py-2.5 px-3.5 rounded-xl"
                         disabled={selected ? !canUpdateVariants : !canCreateVariants}
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                         Birim *
                       </label>
-                      <input
-                        type="text"
+                      <UnitSelect
                         value={form.unit}
-                        onChange={(e) => setForm({ ...form, unit: e.target.value })}
-                        className="form-input text-xs w-full"
+                        onChange={(val) => setForm({ ...form, unit: val })}
                         disabled={selected ? !canUpdateVariants : !canCreateVariants}
+                        selectClassName="py-2.5 text-sm rounded-xl"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                         Stok Modu
                       </label>
                       <select
@@ -1033,7 +1042,7 @@ export default function ProductVariantManagementDrawer({
                             stockUnitCode: val === ProductStockMode.DirectStockLink ? curr.stockUnitCode : null,
                           }));
                         }}
-                        className="form-select text-xs w-full"
+                        className="form-select text-sm w-full py-2.5 px-3.5 rounded-xl"
                         disabled={selected ? !canUpdateVariants : !canCreateVariants}
                       >
                         <option value={ProductStockMode.Recipe}>Reçeteli Üretim (Mutfak / Hazırlık)</option>
@@ -1044,7 +1053,7 @@ export default function ProductVariantManagementDrawer({
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                         Görüntüleme Sırası
                       </label>
                       <input
@@ -1052,7 +1061,7 @@ export default function ProductVariantManagementDrawer({
                         min="0"
                         value={form.displayOrder}
                         onChange={(e) => setForm({ ...form, displayOrder: Number(e.target.value) })}
-                        className="form-input text-xs w-full"
+                        className="form-input text-sm w-full py-2.5 px-3.5 rounded-xl"
                         disabled={selected ? !canUpdateVariants : !canCreateVariants}
                       />
                     </div>
@@ -1060,12 +1069,12 @@ export default function ProductVariantManagementDrawer({
 
                   {/* Composite Guide Card */}
                   {form.stockMode === ProductStockMode.Composite && (
-                    <div className="p-3.5 rounded-xl border border-violet-200 bg-violet-50 text-violet-900 text-xs flex items-center justify-between gap-3 flex-wrap">
-                      <div className="flex items-start gap-2.5 min-w-0">
-                        <Layers size={16} className="text-violet-600 shrink-0 mt-0.5" />
+                    <div className="p-4 rounded-xl border border-violet-200 bg-violet-50 text-violet-900 text-sm flex items-center justify-between gap-4 flex-wrap">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <Layers size={18} className="text-violet-600 shrink-0 mt-0.5" />
                         <div>
                           <span className="font-bold block">Kombo / Bileşik Ürün Modu</span>
-                          <span className="text-[11px] text-violet-700 leading-relaxed">
+                          <span className="text-xs text-violet-700 leading-relaxed">
                             Bu varyant alt ürün varyantlarından (kombo menü) oluşmaktadır. Alt bileşenleri ve miktarlarını 'Bileşenler' sekmesinden ekleyin ve yönetin.
                           </span>
                         </div>
@@ -1074,7 +1083,7 @@ export default function ProductVariantManagementDrawer({
                         <button
                           type="button"
                           onClick={() => setActiveTab('components')}
-                          className="px-2.5 py-1 rounded-lg text-xs font-bold bg-violet-600 text-white hover:bg-violet-700 transition-colors shrink-0"
+                          className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-violet-600 text-white hover:bg-violet-700 transition-colors shrink-0 shadow-xs cursor-pointer"
                         >
                           Bileşenleri Yönet ({components.length})
                         </button>
@@ -1084,14 +1093,14 @@ export default function ProductVariantManagementDrawer({
 
                   {/* Direct Stock Link Configuration Box */}
                   {form.stockMode === ProductStockMode.DirectStockLink && (
-                    <div className="p-4 rounded-xl border border-sky-200 bg-sky-50/50 space-y-3">
-                      <div className="flex items-center gap-2 text-xs font-bold text-sky-900">
-                        <Scale size={16} className="text-sky-600" />
+                    <div className="p-5 rounded-xl border border-sky-200 bg-sky-50/50 space-y-4">
+                      <div className="flex items-center gap-2 text-sm font-bold text-sky-900">
+                        <Scale size={18} className="text-sky-600" />
                         <span>Doğrudan Stok Malzemesi & Tüketim Birimi</span>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                             Malzeme *
                           </label>
                           <select
@@ -1103,7 +1112,7 @@ export default function ProductVariantManagementDrawer({
                                 stockUnitCode: '',
                               })
                             }
-                            className="form-select text-xs w-full"
+                            className="form-select text-sm w-full py-2.5 px-3.5 rounded-xl"
                           >
                             <option value="">Malzeme seçin</option>
                             {ingredientDefinitions.map((ing) => (
@@ -1115,7 +1124,7 @@ export default function ProductVariantManagementDrawer({
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                             Tüketim Miktarı *
                           </label>
                           <input
@@ -1130,18 +1139,18 @@ export default function ProductVariantManagementDrawer({
                               })
                             }
                             placeholder="Örn: 1.0"
-                            className="form-input text-xs w-full"
+                            className="form-input text-sm w-full py-2.5 px-3.5 rounded-xl"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                             Uyumlu Birim *
                           </label>
                           <select
                             value={form.stockUnitCode ?? ''}
                             onChange={(e) => setForm({ ...form, stockUnitCode: e.target.value || null })}
-                            className="form-select text-xs w-full"
+                            className="form-select text-sm w-full py-2.5 px-3.5 rounded-xl"
                           >
                             <option value="">Birim seçin</option>
                             {compatibleStockUnits.map((u) => (
@@ -1156,16 +1165,16 @@ export default function ProductVariantManagementDrawer({
                   )}
 
                   {/* Actions Bar */}
-                  <div className="flex items-center justify-between pt-4 border-t border-slate-100 flex-wrap gap-2">
-                    <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-between pt-5 border-t border-slate-100 flex-wrap gap-3">
+                    <div className="flex items-center gap-3">
                       {((selected && canUpdateVariants) || (isCreatingNew && canCreateVariants)) && (
                         <button
                           type="button"
                           onClick={handleSaveVariant}
                           disabled={saving}
-                          className="btn btn-primary text-xs"
+                          className="btn btn-primary text-sm py-2.5 px-4 rounded-xl cursor-pointer"
                         >
-                          <Save size={14} />
+                          <Save size={16} />
                           <span>{saving ? 'Kaydediliyor...' : isCreatingNew ? 'Varyant Oluştur' : 'Değişiklikleri Kaydet'}</span>
                         </button>
                       )}
@@ -1174,7 +1183,7 @@ export default function ProductVariantManagementDrawer({
                         <button
                           type="button"
                           onClick={handleToggleActive}
-                          className="btn btn-secondary text-xs"
+                          className="btn btn-secondary text-sm py-2.5 px-4 rounded-xl cursor-pointer"
                         >
                           {selected.isActive ? 'Pasifleştir' : 'Aktifleştir'}
                         </button>
@@ -1186,10 +1195,10 @@ export default function ProductVariantManagementDrawer({
                         type="button"
                         onClick={handleDeleteVariant}
                         disabled={variants.length <= 1}
-                        className="btn btn-danger text-xs"
+                        className="btn btn-danger text-sm py-2.5 px-4 rounded-xl cursor-pointer"
                         title={variants.length <= 1 ? 'Son kalan varyant silinemez' : 'Varyantı sil'}
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={16} />
                         <span>Varyantı Sil</span>
                       </button>
                     )}
@@ -1199,13 +1208,13 @@ export default function ProductVariantManagementDrawer({
 
               {/* TAB 2: Branches & Channel Pricing Matrix */}
               {activeTab === 'branches_pricing' && selected && !isCreatingNew && (
-                <div className="space-y-4">
+                <div className="space-y-5">
                   {/* Top Bar: Title & Batch Actions */}
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-100 flex-wrap gap-2">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-100 flex-wrap gap-3">
                     <div>
-                      <h4 className="text-xs font-bold text-slate-900">Şube ve Satış Kanalı Fiyat Matrisi</h4>
-                      <p className="text-[11px] text-slate-500">
-                        Varyant standart satış fiyatı: <strong>₺{selected.price.toFixed(2)}</strong>. Şube bazında aç/kapa yapabilir veya kanala özel fiyat tanımlayabilirsiniz.
+                      <h4 className="text-sm font-bold text-slate-900">Şube ve Satış Kanalı Fiyat Matrisi</h4>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Varyant standart satış fiyatı: <strong className="text-slate-800">₺{selected.price.toFixed(2)}</strong>. Şube bazında aç/kapa yapabilir veya kanala özel fiyat tanımlayabilirsiniz.
                       </p>
                     </div>
                     {canUpdateVariants && (
@@ -1213,14 +1222,14 @@ export default function ProductVariantManagementDrawer({
                         <button
                           type="button"
                           onClick={() => setBranchIds(branches.map((b) => b.id))}
-                          className="btn btn-secondary text-xs py-1 px-2.5"
+                          className="btn btn-secondary text-xs py-1.5 px-3 rounded-xl cursor-pointer"
                         >
                           Tümünü Aç
                         </button>
                         <button
                           type="button"
                           onClick={() => setBranchIds([])}
-                          className="btn btn-secondary text-xs py-1 px-2.5"
+                          className="btn btn-secondary text-xs py-1.5 px-3 rounded-xl cursor-pointer"
                         >
                           Tümünü Kapat
                         </button>
@@ -1229,11 +1238,11 @@ export default function ProductVariantManagementDrawer({
                   </div>
 
                   {/* Backend Dependency / POS Notice Banner */}
-                  <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-900">
-                    <Info size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-3 p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-900">
+                    <Info size={18} className="text-amber-600 shrink-0 mt-0.5" />
                     <div>
-                      <p className="font-semibold">Backend Bağımlılığı & Efektif Fiyat Çözümleme</p>
-                      <p className="text-[11px] text-amber-800 mt-0.5">
+                      <p className="font-bold text-sm text-amber-950">Backend Bağımlılığı & Efektif Fiyat Çözümleme</p>
+                      <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">
                         Satış kanalı bazlı fiyatlar (Hiyerarşi: <code>şube+kanal ➔ şube/genel ➔ varyant varsayılanı</code>) sipariş ve ödeme aşamalarında backend tarafından doğrulanır. POS önizleme ekranı şube genel fiyatını baz alır.
                       </p>
                     </div>
@@ -1241,44 +1250,44 @@ export default function ProductVariantManagementDrawer({
 
                   {/* Save Branch Availability Changes Banner */}
                   {canUpdateVariants && (
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-                      <span className="text-slate-600 font-medium">
-                        Şube Durum Değişikliği: Açılacak {branchChanges.opened} · Kapanacak {branchChanges.closed}
+                    <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                      <span className="text-slate-700 font-semibold text-xs">
+                        Şube Durum Değişikliği: Açılacak <strong className="text-emerald-700">{branchChanges.opened}</strong> · Kapanacak <strong className="text-rose-700">{branchChanges.closed}</strong>
                       </span>
                       <button
                         type="button"
                         onClick={handleSaveBranches}
                         disabled={branchChanges.opened + branchChanges.closed === 0}
-                        className="btn btn-primary text-xs"
+                        className="btn btn-primary text-xs py-2 px-3.5 rounded-xl cursor-pointer"
                       >
-                        <Save size={13} />
+                        <Save size={14} />
                         <span>Şube Kullanılabilirliğini Kaydet</span>
                       </button>
                     </div>
                   )}
 
                   {/* Matrix Table */}
-                  <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-                    <table className="w-full text-xs text-left border-collapse min-w-[700px]">
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-2xs">
+                    <table className="w-full text-xs text-left border-collapse min-w-[750px]">
                       <thead>
-                        <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px] tracking-wider">
-                          <th className="py-2.5 px-3">Şube</th>
-                          <th className="py-2.5 px-2 text-center">Durum</th>
-                          <th className="py-2.5 px-3 text-right">
+                        <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-700 font-bold uppercase text-xs tracking-wider">
+                          <th className="py-3 px-4">Şube</th>
+                          <th className="py-3 px-3 text-center">Durum</th>
+                          <th className="py-3 px-4 text-right">
                             <div>Varsayılan Şube Fiyatı</div>
-                            <div className="text-[9px] font-normal text-slate-500 lowercase">Tüm kanallar (null)</div>
+                            <div className="text-[10px] font-normal text-slate-500 lowercase">Tüm kanallar (null)</div>
                           </th>
-                          <th className="py-2.5 px-3 text-right">
+                          <th className="py-3 px-4 text-right">
                             <div>Restoran / Masada</div>
-                            <div className="text-[9px] font-normal text-slate-500">InStore (1)</div>
+                            <div className="text-[10px] font-normal text-slate-500">InStore (1)</div>
                           </th>
-                          <th className="py-2.5 px-3 text-right">
+                          <th className="py-3 px-4 text-right">
                             <div>Telefon / Gel-Al</div>
-                            <div className="text-[9px] font-normal text-slate-500">Phone (2)</div>
+                            <div className="text-[10px] font-normal text-slate-500">Phone (2)</div>
                           </th>
-                          <th className="py-2.5 px-3 text-right">
+                          <th className="py-3 px-4 text-right">
                             <div>Online Platform</div>
-                            <div className="text-[9px] font-normal text-slate-500">OnlinePlatform (3)</div>
+                            <div className="text-[10px] font-normal text-slate-500">OnlinePlatform (3)</div>
                           </th>
                         </tr>
                       </thead>
@@ -1292,21 +1301,21 @@ export default function ProductVariantManagementDrawer({
 
                           return (
                             <tr key={branch.id} className="hover:bg-slate-50/75 transition-colors">
-                              <td className="py-2.5 px-3 font-semibold text-slate-900">
-                                <div className="flex items-center gap-2">
+                              <td className="py-3.5 px-4 font-semibold text-slate-900 text-sm">
+                                <div className="flex items-center gap-2.5">
                                   <input
                                     type="checkbox"
                                     checked={isOpen}
                                     onChange={() => handleToggleBranch(branch.id)}
                                     disabled={!canUpdateVariants}
-                                    className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                                    className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                                   />
                                   <span>{branch.displayName}</span>
                                 </div>
                               </td>
-                              <td className="py-2.5 px-2 text-center whitespace-nowrap">
+                              <td className="py-3.5 px-3 text-center whitespace-nowrap">
                                 <span
-                                  className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border ${
+                                  className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border ${
                                     isOpen
                                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                       : 'bg-slate-100 text-slate-500 border-slate-200'
@@ -1316,10 +1325,10 @@ export default function ProductVariantManagementDrawer({
                                 </span>
                               </td>
                               {/* Cell: Null (All channels) */}
-                              <td className="py-2.5 px-3 text-right">
-                                <div className="flex flex-col items-end gap-0.5">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="font-bold text-slate-900">
+                              <td className="py-3.5 px-4 text-right">
+                                <div className="flex flex-col items-end gap-1">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-bold text-slate-900 text-sm font-mono">
                                       ₺{defaultPriceRes.price.toFixed(2)}
                                     </span>
                                     {canUpdateVariants && (
@@ -1327,14 +1336,14 @@ export default function ProductVariantManagementDrawer({
                                         type="button"
                                         onClick={() => handleOpenCellEditor(branch, null)}
                                         title="Varsayılan şube fiyatını düzenle"
-                                        className="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                                       >
-                                        <SquarePen size={13} />
+                                        <SquarePen size={15} />
                                       </button>
                                     )}
                                   </div>
                                   <span
-                                    className={`px-1.5 py-0.2 rounded text-[9px] font-semibold border ${
+                                    className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
                                       defaultPriceRes.badge === 'varyant+şube'
                                         ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
                                         : 'bg-slate-50 text-slate-500 border-slate-200'
@@ -1346,10 +1355,10 @@ export default function ProductVariantManagementDrawer({
                                 </div>
                               </td>
                               {/* Cell: InStore */}
-                              <td className="py-2.5 px-3 text-right">
-                                <div className="flex flex-col items-end gap-0.5">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="font-bold text-slate-900">
+                              <td className="py-3.5 px-4 text-right">
+                                <div className="flex flex-col items-end gap-1">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-bold text-slate-900 text-sm font-mono">
                                       ₺{inStorePriceRes.price.toFixed(2)}
                                     </span>
                                     {canUpdateVariants && (
@@ -1357,14 +1366,14 @@ export default function ProductVariantManagementDrawer({
                                         type="button"
                                         onClick={() => handleOpenCellEditor(branch, SalesChannel.InStore)}
                                         title="InStore fiyatını düzenle"
-                                        className="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                                       >
-                                        <SquarePen size={13} />
+                                        <SquarePen size={15} />
                                       </button>
                                     )}
                                   </div>
                                   <span
-                                    className={`px-1.5 py-0.2 rounded text-[9px] font-semibold border ${
+                                    className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
                                       inStorePriceRes.badge === 'varyant+şube+kanal'
                                         ? 'bg-sky-50 text-sky-700 border-sky-200'
                                         : inStorePriceRes.badge === 'varyant+şube'
@@ -1378,10 +1387,10 @@ export default function ProductVariantManagementDrawer({
                                 </div>
                               </td>
                               {/* Cell: Phone */}
-                              <td className="py-2.5 px-3 text-right">
-                                <div className="flex flex-col items-end gap-0.5">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="font-bold text-slate-900">
+                              <td className="py-3.5 px-4 text-right">
+                                <div className="flex flex-col items-end gap-1">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-bold text-slate-900 text-sm font-mono">
                                       ₺{phonePriceRes.price.toFixed(2)}
                                     </span>
                                     {canUpdateVariants && (
@@ -1389,14 +1398,14 @@ export default function ProductVariantManagementDrawer({
                                         type="button"
                                         onClick={() => handleOpenCellEditor(branch, SalesChannel.Phone)}
                                         title="Phone fiyatını düzenle"
-                                        className="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                                       >
-                                        <SquarePen size={13} />
+                                        <SquarePen size={15} />
                                       </button>
                                     )}
                                   </div>
                                   <span
-                                    className={`px-1.5 py-0.2 rounded text-[9px] font-semibold border ${
+                                    className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
                                       phonePriceRes.badge === 'varyant+şube+kanal'
                                         ? 'bg-sky-50 text-sky-700 border-sky-200'
                                         : phonePriceRes.badge === 'varyant+şube'
@@ -1410,10 +1419,10 @@ export default function ProductVariantManagementDrawer({
                                 </div>
                               </td>
                               {/* Cell: OnlinePlatform */}
-                              <td className="py-2.5 px-3 text-right">
-                                <div className="flex flex-col items-end gap-0.5">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="font-bold text-slate-900">
+                              <td className="py-3.5 px-4 text-right">
+                                <div className="flex flex-col items-end gap-1">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-bold text-slate-900 text-sm font-mono">
                                       ₺{onlinePriceRes.price.toFixed(2)}
                                     </span>
                                     {canUpdateVariants && (
@@ -1421,14 +1430,14 @@ export default function ProductVariantManagementDrawer({
                                         type="button"
                                         onClick={() => handleOpenCellEditor(branch, SalesChannel.OnlinePlatform)}
                                         title="OnlinePlatform fiyatını düzenle"
-                                        className="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                                       >
-                                        <SquarePen size={13} />
+                                        <SquarePen size={15} />
                                       </button>
                                     )}
                                   </div>
                                   <span
-                                    className={`px-1.5 py-0.2 rounded text-[9px] font-semibold border ${
+                                    className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
                                       onlinePriceRes.badge === 'varyant+şube+kanal'
                                         ? 'bg-sky-50 text-sky-700 border-sky-200'
                                         : onlinePriceRes.badge === 'varyant+şube'
@@ -1450,18 +1459,23 @@ export default function ProductVariantManagementDrawer({
                 </div>
               )}
 
-              {/* TAB 4: Cost History & Margins */}
+              {/* TAB 3: Cost History & Margins */}
               {activeTab === 'cost' && selected && !isCreatingNew && (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                      <History size={16} className="text-emerald-600" />
-                      <span>Reçete Maliyeti & Brüt Kâr Marjı</span>
-                    </h4>
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-slate-100">
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <History size={18} className="text-emerald-600" />
+                        <span>Reçete Maliyeti & Brüt Kâr Marjı</span>
+                      </h4>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Şube veya standart satış fiyatı bazında anlık kâr marjı ve geçmiş reçete maliyeti hareketleri
+                      </p>
+                    </div>
                     <select
                       value={costBranchId}
                       onChange={(e) => setCostBranchId(e.target.value)}
-                      className="form-select text-xs"
+                      className="form-select text-sm py-2 px-3.5 rounded-xl"
                     >
                       <option value="">Standart Satış Fiyatı</option>
                       {branches.map((b) => (
@@ -1472,26 +1486,27 @@ export default function ProductVariantManagementDrawer({
                     </select>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                      <div className="text-[11px] font-semibold text-slate-500">Satış Fiyatı</div>
-                      <div className="text-lg font-black text-slate-900">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 shadow-2xs">
+                      <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Satış Fiyatı</div>
+                      <div className="text-xl font-extrabold text-slate-900 mt-1 font-mono">
                         ₺{costSummary.salePrice.toFixed(2)}
                       </div>
-                      <div className="text-[10px] text-sky-700 mt-0.5">{costSummary.priceSource}</div>
+                      <div className="text-xs text-sky-700 mt-1 font-medium">{costSummary.priceSource}</div>
                     </div>
 
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                      <div className="text-[11px] font-semibold text-slate-500">Son Reçete Maliyeti</div>
-                      <div className="text-lg font-black text-slate-900">
+                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 shadow-2xs">
+                      <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Son Reçete Maliyeti</div>
+                      <div className="text-xl font-extrabold text-slate-900 mt-1 font-mono">
                         {costSummary.cost == null ? '—' : `₺${costSummary.cost.toFixed(2)}`}
                       </div>
+                      <div className="text-xs text-slate-500 mt-1">Reçete hesaplama çıktısı</div>
                     </div>
 
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                      <div className="text-[11px] font-semibold text-slate-500">Brüt Marj</div>
+                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 shadow-2xs">
+                      <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Brüt Marj</div>
                       <div
-                        className={`text-lg font-black ${
+                        className={`text-xl font-extrabold mt-1 font-mono ${
                           costSummary.margin != null && costSummary.margin >= 30
                             ? 'text-emerald-700'
                             : 'text-amber-700'
@@ -1499,13 +1514,16 @@ export default function ProductVariantManagementDrawer({
                       >
                         {costSummary.margin == null ? '—' : `%${costSummary.margin.toFixed(1)}`}
                       </div>
+                      <div className="text-xs text-slate-500 mt-1">
+                        {costSummary.margin != null && costSummary.margin >= 30 ? 'Hedef marj aralığında' : 'Düşük marj uyarısı'}
+                      </div>
                     </div>
                   </div>
 
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                        <TrendingUp size={14} className="text-emerald-600" />
+                      <span className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                        <TrendingUp size={16} className="text-emerald-600" />
                         <span>Maliyet Geçmişi Zaman Çizgisi ({history.length})</span>
                       </span>
                     </div>
@@ -1518,22 +1536,22 @@ export default function ProductVariantManagementDrawer({
                           return (
                             <div key={idx} className="relative group">
                               {/* Timeline dot */}
-                              <div className="absolute -left-6 top-1.5 w-3 h-3 rounded-full bg-white border-2 border-emerald-600 group-hover:scale-125 transition-transform" />
+                              <div className="absolute -left-6 top-2 w-3 h-3 rounded-full bg-white border-2 border-emerald-600 group-hover:scale-125 transition-transform" />
 
-                              <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs hover:border-emerald-300 transition-colors">
-                                <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
-                                  <span className="font-bold text-slate-800">
-                                    {item.snapshotTime ? new Date(item.snapshotTime).toLocaleString('tr-TR', {
+                              <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs hover:border-emerald-300 transition-colors">
+                                <div className="flex items-center justify-between gap-3 flex-wrap text-sm">
+                                  <time dateTime={item.changedAt} className="font-bold text-slate-800">
+                                    {item.changedAt ? new Date(item.changedAt).toLocaleString('tr-TR', {
                                       dateStyle: 'medium',
                                       timeStyle: 'short',
                                     }) : 'Tarih belirtilmedi'}
-                                  </span>
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-sm font-black text-slate-900">
+                                  </time>
+                                  <div className="flex items-center gap-2.5">
+                                    <span className="text-base font-extrabold text-slate-900 font-mono">
                                       {item.cost == null ? '—' : `₺${item.cost.toFixed(2)}`}
                                     </span>
                                     {diff != null && diff !== 0 && (
-                                      <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                      <span className={`text-xs font-bold px-2 py-0.5 rounded-md ${
                                         diff > 0 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'
                                       }`}>
                                         {diff > 0 ? `+₺${diff.toFixed(2)}` : `-₺${Math.abs(diff).toFixed(2)}`}
@@ -1543,14 +1561,14 @@ export default function ProductVariantManagementDrawer({
                                 </div>
 
                                 {(item.recipeVersionName || item.sourceRecipeVersion || item.organizationUnitName) && (
-                                  <div className="mt-1.5 pt-1.5 border-t border-slate-100 flex items-center gap-2 text-[11px] text-slate-500">
+                                  <div className="mt-2 pt-2 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-500">
                                     {(item.recipeVersionName || item.sourceRecipeVersion) && (
-                                      <span>Reçete: {item.recipeVersionName || item.sourceRecipeVersion}</span>
+                                      <span>Reçete: <strong>{item.recipeVersionName || item.sourceRecipeVersion}</strong></span>
                                     )}
                                     {item.organizationUnitName && (
                                       <>
                                         <span>•</span>
-                                        <span>Şube: {item.organizationUnitName}</span>
+                                        <span>Şube: <strong>{item.organizationUnitName}</strong></span>
                                       </>
                                     )}
                                   </div>
@@ -1561,91 +1579,109 @@ export default function ProductVariantManagementDrawer({
                         })}
                       </div>
                     ) : (
-                      <div className="text-xs text-slate-500 p-4 rounded-xl bg-slate-50 border border-dashed text-center flex flex-col items-center gap-1.5">
-                        <History size={20} className="text-slate-400" />
-                        <p>Bu varyanta ait geçmiş maliyet kaydı bulunmamaktadır.</p>
+                      <div className="text-sm text-slate-500 p-6 rounded-2xl bg-slate-50 border border-dashed text-center flex flex-col items-center gap-2">
+                        <History size={24} className="text-slate-400" />
+                        <p className="font-medium">Bu varyanta ait geçmiş maliyet kaydı bulunmamaktadır.</p>
                       </div>
                     )}
                   </div>
                 </div>
               )}
 
-              {/* TAB 5: Allergens & Nutrition */}
+              {/* TAB 4: Allergens & Nutrition */}
               {activeTab === 'allergens' && selected && !isCreatingNew && canViewAllergens && (
-                <div className="space-y-4">
+                <div className="space-y-6">
                   <div>
-                    <h4 className="text-xs font-bold text-slate-900">Alerjen ve Besin Değerleri</h4>
-                    <p className="text-[11px] text-slate-500">
-                      Reçete/ingredient bilgisinden hesaplanır; manuel uyarılar bu kaynağa eklenir, onu gizlemez.
+                    <h4 className="text-sm font-bold text-slate-900">Alerjen ve Besin Değerleri</h4>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Reçete ve hammadde tanımlarından otomatik hesaplanır; manuel uyarılar bu kaynağa eklenir.
                     </p>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <strong className="text-slate-700">Alerjenler</strong>
-                      <span className={`px-2 py-0.5 rounded-full font-bold ${allergenInfo?.isUnknown ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                      <strong className="text-slate-700 uppercase tracking-wider">Alerjenler</strong>
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${allergenInfo?.isUnknown ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
                         {allergenInfo?.isUnknown ? 'Bilinmiyor' : 'Reçeteden hesaplandı'}
                       </span>
                     </div>
                     {allergenInfo?.isUnknown ? (
-                      <div role="alert" className="text-xs text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-200">
+                      <div role="alert" className="text-xs text-amber-800 bg-amber-50 p-3 rounded-xl border border-amber-200">
                         Aktif reçete bulunamadığı için alerjen ve besin bilgisi kesin değildir; boş liste “alerjen yok” anlamına gelmez.
                       </div>
                     ) : allergenInfo?.allergenNames?.length ? (
-                      <div className="flex flex-wrap gap-1.5">
-                        {allergenInfo.allergenNames.map((name) => <span key={name} className="px-2 py-1 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">{name}</span>)}
+                      <div className="flex flex-wrap gap-2">
+                        {allergenInfo.allergenNames.map((name) => (
+                          <span key={name} className="px-3 py-1.5 rounded-full bg-rose-100 text-rose-800 text-xs font-bold">
+                            {getAllergenLabel(name)}
+                          </span>
+                        ))}
                       </div>
                     ) : (
                       <div className="text-xs text-slate-600">Reçete kaynaklarında alerjen bildirimi bulunamadı.</div>
                     )}
-                    <div className="text-[11px] text-slate-500">Kaynak: reçete/ingredient hesabı + varsa şube manuel uyarıları.</div>
+                    <div className="text-xs text-slate-500">Kaynak: reçete/ingredient hesabı + varsa şube manuel uyarıları.</div>
 
                     {allergenInfo?.crossContaminationNote && (
-                      <div className="text-xs text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-200">
+                      <div className="text-xs text-amber-800 bg-amber-50 p-3 rounded-xl border border-amber-200">
                         Çapraz bulaşma uyarısı: {allergenInfo.crossContaminationNote}
                       </div>
                     )}
 
                     {allergenInfo?.nutrition && (
-                      <div className="grid grid-cols-4 gap-2 text-center text-xs pt-2 border-t border-slate-200">
-                        <div className="p-2 bg-white rounded-lg border border-slate-200">
-                          <div className="text-[10px] text-slate-500">Kalori</div>
-                          <div className="font-bold">{allergenInfo.nutrition.calories ?? '—'} kcal</div>
+                      <div className="grid grid-cols-4 gap-3 text-center text-xs pt-3 border-t border-slate-200">
+                        <div className="p-3 bg-white rounded-xl border border-slate-200">
+                          <div className="text-xs text-slate-500 font-medium">Kalori</div>
+                          <div className="text-base font-bold text-slate-900 mt-0.5">{allergenInfo.nutrition.calories ?? '—'} kcal</div>
                         </div>
-                        <div className="p-2 bg-white rounded-lg border border-slate-200">
-                          <div className="text-[10px] text-slate-500">Protein</div>
-                          <div className="font-bold">{allergenInfo.nutrition.protein ?? '—'} g</div>
+                        <div className="p-3 bg-white rounded-xl border border-slate-200">
+                          <div className="text-xs text-slate-500 font-medium">Protein</div>
+                          <div className="text-base font-bold text-slate-900 mt-0.5">{allergenInfo.nutrition.protein ?? '—'} g</div>
                         </div>
-                        <div className="p-2 bg-white rounded-lg border border-slate-200">
-                          <div className="text-[10px] text-slate-500">Yağ</div>
-                          <div className="font-bold">{allergenInfo.nutrition.fat ?? '—'} g</div>
+                        <div className="p-3 bg-white rounded-xl border border-slate-200">
+                          <div className="text-xs text-slate-500 font-medium">Yağ</div>
+                          <div className="text-base font-bold text-slate-900 mt-0.5">{allergenInfo.nutrition.fat ?? '—'} g</div>
                         </div>
-                        <div className="p-2 bg-white rounded-lg border border-slate-200">
-                          <div className="text-[10px] text-slate-500">Karbonhidrat</div>
-                          <div className="font-bold">{allergenInfo.nutrition.carbs ?? '—'} g</div>
+                        <div className="p-3 bg-white rounded-xl border border-slate-200">
+                          <div className="text-xs text-slate-500 font-medium">Karbonhidrat</div>
+                          <div className="text-base font-bold text-slate-900 mt-0.5">{allergenInfo.nutrition.carbs ?? '—'} g</div>
                         </div>
                       </div>
                     )}
                   </div>
 
                   {canManageAllergenOverride && (
-                    <div className="p-3.5 rounded-xl border border-slate-200 space-y-3">
-                      <span className="text-xs font-bold text-slate-800">Manuel Alerjen Uyarısı / Not Ekleme</span>
-                      <p className="text-[11px] text-slate-500">Girilen bilgi türetilen alerjenleri silmez; şube uyarısı olarak eklenir.</p>
+                    <div className="p-4 rounded-2xl border border-slate-200 space-y-4">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-800 block">Manuel Alerjen Uyarısı / Not Ekleme</span>
+                      <p className="text-xs text-slate-500">Girilen bilgi türetilen alerjenleri silmez; şube uyarısı olarak eklenir.</p>
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                          Alerjenler (virgülle ayırın)
+                        <label className="block text-xs font-bold text-slate-700 mb-2">
+                          Alerjenler ({manualAllergens.length} seçili)
                         </label>
-                        <input
-                          type="text"
-                          value={manualAllergens}
-                          onChange={(e) => setManualAllergens(e.target.value)}
-                          placeholder="Örn: Gluten, Süt, Fıstık"
-                          className="form-input text-xs w-full"
-                        />
+                        <div className="flex flex-wrap gap-2" role="group" aria-label="Manuel alerjenler">
+                          {ALLERGEN_OPTIONS.map((allergen) => {
+                            const isSelected = manualAllergens.includes(allergen.value);
+                            return (
+                              <button
+                                key={allergen.value}
+                                type="button"
+                                aria-pressed={isSelected}
+                                onClick={() => handleToggleManualAllergen(allergen.value)}
+                                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-amber-500/15 text-amber-900 border-amber-400 font-semibold shadow-xs'
+                                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300'
+                                }`}
+                              >
+                                {isSelected && <Check className="w-4 h-4 text-amber-700" />}
+                                <span>{allergen.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        <label className="block text-xs font-bold text-slate-700 mb-1.5">
                           Çapraz Bulaşma Notu
                         </label>
                         <input
@@ -1653,13 +1689,13 @@ export default function ProductVariantManagementDrawer({
                           value={crossContaminationNote}
                           onChange={(e) => setCrossContaminationNote(e.target.value)}
                           placeholder="Örn: Eser miktarda susam içerebilir."
-                          className="form-input text-xs w-full"
+                          className="form-input text-sm w-full py-2.5 px-3.5 rounded-xl"
                         />
                       </div>
                       <button
                         type="button"
                         onClick={handleSaveAllergenOverride}
-                        className="btn btn-secondary text-xs"
+                        className="btn btn-secondary text-xs py-2 px-4 rounded-xl cursor-pointer"
                       >
                         Alerjen Bilgisini Kaydet
                       </button>
@@ -1670,33 +1706,33 @@ export default function ProductVariantManagementDrawer({
 
               {/* TAB 5: Composite Product Components */}
               {activeTab === 'components' && (
-                <div className="space-y-4 animate-in fade-in duration-150">
-                  <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-slate-200">
+                <div className="space-y-5 animate-in fade-in duration-150">
+                  <div className="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-slate-200">
                     <div>
-                      <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                        <Layers size={14} className="text-violet-600" />
+                      <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                        <Layers size={16} className="text-violet-600" />
                         <span>Bileşen Varyantları ({componentRows.length} Bileşen)</span>
                       </h4>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
+                      <p className="text-xs text-slate-500 mt-0.5">
                         Bu kombo ürünün içeriğini oluşturan alt ürün varyantlarını ve miktarlarını belirleyin.
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={handleAddComponentRow}
-                      className="btn btn-primary text-xs flex items-center gap-1.5 py-1.5 px-3 bg-violet-600 hover:bg-violet-700"
+                      className="btn btn-primary text-xs flex items-center gap-1.5 py-2 px-3.5 bg-violet-600 hover:bg-violet-700 rounded-xl cursor-pointer"
                     >
-                      <Plus size={14} />
+                      <Plus size={15} />
                       <span>Yeni Bileşen Ekle</span>
                     </button>
                   </div>
 
                   {/* Business Rules Info Banner */}
-                  <div className="p-3 rounded-xl bg-violet-50/70 border border-violet-200 text-xs text-violet-950 flex items-start gap-2.5">
-                    <Info size={16} className="text-violet-600 shrink-0 mt-0.5" />
+                  <div className="p-3.5 rounded-xl bg-violet-50/70 border border-violet-200 text-xs text-violet-950 flex items-start gap-3">
+                    <Info size={18} className="text-violet-600 shrink-0 mt-0.5" />
                     <div className="space-y-1">
-                      <p className="font-bold">Composite Stok Davranışı ve Kurallar</p>
-                      <p className="text-[11px] text-violet-800 leading-relaxed">
+                      <p className="font-bold text-sm">Composite Stok Davranışı ve Kurallar</p>
+                      <p className="text-xs text-violet-800 leading-relaxed">
                         Composite ürünler <strong>Reçete değildir</strong>; POS siparişinde doğrudan teslim edilebilir.
                         Stok tüketimi sipariş anında backend bileşen çözümleyicisi tarafından alt bileşenlerin stok moduna göre otomatik yapılır. İstemci tarafında tahmini stok hesabı yapılmaz.
                       </p>
@@ -1704,11 +1740,11 @@ export default function ProductVariantManagementDrawer({
                   </div>
 
                   {/* Full-Replace Warning Banner */}
-                  <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-950 flex items-start gap-2.5">
-                    <AlertCircle size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                  <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-950 flex items-start gap-3">
+                    <AlertCircle size={18} className="text-amber-600 shrink-0 mt-0.5" />
                     <div>
-                      <p className="font-bold">Full-Replace Bilgilendirmesi</p>
-                      <p className="text-[11px] text-amber-800 mt-0.5 leading-relaxed">
+                      <p className="font-bold text-sm">Full-Replace Bilgilendirmesi</p>
+                      <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">
                         Kaydetme işlemi sunucudaki mevcut bileşen listesini burada tanımladığınız tam liste ile tamamen değiştirecektir.
                       </p>
                     </div>
@@ -1716,46 +1752,46 @@ export default function ProductVariantManagementDrawer({
 
                   {/* Error & Success Feedback Alerts */}
                   {componentsError && (
-                    <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 flex items-start gap-2.5">
-                      <AlertCircle size={16} className="text-rose-600 shrink-0 mt-0.5" />
+                    <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 flex items-start gap-3">
+                      <AlertCircle size={18} className="text-rose-600 shrink-0 mt-0.5" />
                       <div className="flex-1">
-                        <p className="font-bold">Bileşen Kayıt Hatası</p>
-                        <p className="text-[11px] text-rose-700 mt-0.5">{componentsError}</p>
+                        <p className="font-bold text-sm">Bileşen Kayıt Hatası</p>
+                        <p className="text-xs text-rose-700 mt-0.5">{componentsError}</p>
                       </div>
                     </div>
                   )}
 
                   {componentsSuccess && (
-                    <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-2.5">
-                      <CheckCircle2 size={16} className="text-emerald-600 shrink-0 mt-0.5" />
+                    <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-3">
+                      <CheckCircle2 size={18} className="text-emerald-600 shrink-0 mt-0.5" />
                       <div className="flex-1">
-                        <p className="font-bold">Başarılı</p>
-                        <p className="text-[11px] text-emerald-700 mt-0.5">{componentsSuccess}</p>
+                        <p className="font-bold text-sm">Başarılı</p>
+                        <p className="text-xs text-emerald-700 mt-0.5">{componentsSuccess}</p>
                       </div>
                     </div>
                   )}
 
                   {/* Component Rows List */}
                   {componentRows.length === 0 ? (
-                    <div className="p-8 text-center border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/60 space-y-2">
-                      <Layers className="mx-auto text-slate-400" size={32} />
-                      <p className="text-xs font-bold text-slate-700">Henüz bileşen eklenmemiş</p>
-                      <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
+                    <div className="p-10 text-center border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/60 space-y-3">
+                      <Layers className="mx-auto text-slate-400" size={36} />
+                      <p className="text-sm font-bold text-slate-700">Henüz bileşen eklenmemiş</p>
+                      <p className="text-xs text-slate-500 max-w-sm mx-auto">
                         Bu kombo ürün için en az bir alt ürün varyantı ekleyiniz.
                       </p>
                       <button
                         type="button"
                         onClick={handleAddComponentRow}
-                        className="btn btn-secondary text-xs mt-2"
+                        className="btn btn-secondary text-xs mt-2 py-2 px-3.5 rounded-xl cursor-pointer"
                       >
-                        <Plus size={13} />
+                        <Plus size={14} />
                         <span>İlk Bileşeni Ekle</span>
                       </button>
                     </div>
                   ) : (
-                    <div className="space-y-2.5">
-                      <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
-                        <div className="grid grid-cols-12 gap-2 p-2.5 bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600">
+                    <div className="space-y-3">
+                      <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-2xs">
+                        <div className="grid grid-cols-12 gap-3 p-3 bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-700 uppercase tracking-wider">
                           <span className="col-span-1 text-center">#</span>
                           <span className="col-span-6">Bileşen Ürün Varyantı *</span>
                           <span className="col-span-2 text-center">Stok Modu</span>
@@ -1773,7 +1809,7 @@ export default function ProductVariantManagementDrawer({
                             return (
                               <div
                                 key={index}
-                                className={`grid grid-cols-12 gap-2 p-2.5 items-center transition-colors ${
+                                className={`grid grid-cols-12 gap-3 p-3 items-center transition-colors ${
                                   row.error || isSelf ? 'bg-rose-50/40' : 'hover:bg-slate-50/60'
                                 }`}
                               >
@@ -1791,7 +1827,7 @@ export default function ProductVariantManagementDrawer({
                                         e.target.value
                                       )
                                     }
-                                    className="form-select text-xs w-full font-medium"
+                                    className="form-select text-xs w-full font-medium py-2 px-3 rounded-xl"
                                   >
                                     <option value="" disabled>
                                       -- Ürün Varyantı Seçin --
@@ -1806,12 +1842,12 @@ export default function ProductVariantManagementDrawer({
                                       ))}
                                   </select>
                                   {isSelf && (
-                                    <p className="text-[10px] text-rose-600 mt-0.5 font-bold">
+                                    <p className="text-xs text-rose-600 mt-1 font-bold">
                                       Varyant kendisini bileşen olarak içeremez.
                                     </p>
                                   )}
                                   {selectedVariant && (
-                                    <div className="flex items-center gap-2 mt-1 text-[10px] text-slate-500">
+                                    <div className="flex items-center gap-2 mt-1.5 text-xs text-slate-500">
                                       <span>Birim: <strong>{selectedVariant.unit}</strong></span>
                                       <span>•</span>
                                       <span>Fiyat: <strong>₺{selectedVariant.price.toFixed(2)}</strong></span>
@@ -1823,7 +1859,7 @@ export default function ProductVariantManagementDrawer({
                                   {selectedVariant ? (
                                     getStockModeBadge(selectedVariant.stockMode)
                                   ) : (
-                                    <span className="text-[10px] text-slate-400">-</span>
+                                    <span className="text-xs text-slate-400">-</span>
                                   )}
                                 </div>
 
@@ -1840,12 +1876,12 @@ export default function ProductVariantManagementDrawer({
                                         e.target.value === '' ? '' : Number(e.target.value)
                                       )
                                     }
-                                    className={`form-input text-xs w-full text-center font-bold ${
+                                    className={`form-input text-xs w-full text-center font-bold py-2 rounded-xl ${
                                       row.error ? 'border-rose-400 bg-rose-50' : ''
                                     }`}
                                   />
                                   {row.error && (
-                                    <span className="text-[9px] text-rose-600 block text-center mt-0.5">
+                                    <span className="text-xs text-rose-600 block text-center mt-0.5 font-medium">
                                       {row.error}
                                     </span>
                                   )}
@@ -1855,10 +1891,10 @@ export default function ProductVariantManagementDrawer({
                                   <button
                                     type="button"
                                     onClick={() => handleRemoveComponentRow(index)}
-                                    className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                    className="p-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
                                     title="Satırı Sil"
                                   >
-                                    <Trash2 size={13} />
+                                    <Trash2 size={15} />
                                   </button>
                                 </div>
                               </div>
@@ -1871,12 +1907,12 @@ export default function ProductVariantManagementDrawer({
 
                   {/* Pre-save Full-Replace Diff Summary */}
                   {componentDiff.hasChanges && (
-                    <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs space-y-1.5 text-sky-900">
-                      <div className="font-bold flex items-center gap-1.5">
-                        <Info size={14} className="text-sky-600" />
+                    <div className="p-4 rounded-xl bg-sky-50 border border-sky-200 text-xs space-y-2 text-sky-900">
+                      <div className="font-bold text-sm flex items-center gap-1.5">
+                        <Info size={16} className="text-sky-600" />
                         <span>Değişiklik Özeti (Full-Replace Önizleme)</span>
                       </div>
-                      <div className="text-[11px] text-sky-800 space-y-1 pl-5">
+                      <div className="text-xs text-sky-800 space-y-1 pl-5">
                         {componentDiff.added.map((item, i) => {
                           const v = lookupVariants.find((x) => x.id === item.variantId);
                           return (
@@ -1906,12 +1942,12 @@ export default function ProductVariantManagementDrawer({
                   )}
 
                   {/* Action Bar */}
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-200 flex-wrap gap-2">
+                  <div className="flex items-center justify-between pt-4 border-t border-slate-200 flex-wrap gap-3">
                     <button
                       type="button"
                       onClick={handleResetComponents}
                       disabled={componentsSaving}
-                      className="btn btn-secondary text-xs"
+                      className="btn btn-secondary text-xs py-2 px-4 rounded-xl cursor-pointer"
                     >
                       Değişiklikleri Sıfırla
                     </button>
@@ -1920,9 +1956,9 @@ export default function ProductVariantManagementDrawer({
                       type="button"
                       onClick={handleSaveComponents}
                       disabled={componentsSaving || componentRows.length === 0}
-                      className="btn btn-primary text-xs flex items-center gap-1.5 bg-violet-600 hover:bg-violet-700"
+                      className="btn btn-primary text-xs flex items-center gap-1.5 bg-violet-600 hover:bg-violet-700 py-2 px-4 rounded-xl cursor-pointer"
                     >
-                      <Save size={14} />
+                      <Save size={15} />
                       <span>{componentsSaving ? 'Kaydediliyor...' : 'Bileşenleri Kaydet (Full-Replace)'}</span>
                     </button>
                   </div>
@@ -1940,11 +1976,11 @@ export default function ProductVariantManagementDrawer({
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4 animate-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 space-y-5 animate-in zoom-in-95 duration-150">
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="min-w-0">
-                <h4 className="text-sm font-bold text-slate-900 truncate">
+                <h4 className="text-base font-bold text-slate-900 truncate">
                   Fiyat Düzenle: {cellEditing.branchName}
                 </h4>
                 <p className="text-xs text-slate-500 mt-0.5 font-normal">
@@ -1954,24 +1990,24 @@ export default function ProductVariantManagementDrawer({
               <button
                 type="button"
                 onClick={() => setCellEditing(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
                 title="Kapat"
               >
-                <X size={16} />
+                <X size={18} />
               </button>
             </div>
 
             {/* Current Status Overview */}
-            <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div className="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200">
               <div>
-                <span className="text-slate-500 block text-[11px]">Mevcut Efektif Fiyat:</span>
-                <span className="font-black text-slate-900 text-sm">
+                <span className="text-slate-500 block text-xs">Mevcut Efektif Fiyat:</span>
+                <span className="font-black text-slate-900 text-base font-mono mt-0.5 block">
                   ₺{cellEditing.currentEffectivePrice.toFixed(2)}
                 </span>
               </div>
               <div>
-                <span className="text-slate-500 block text-[11px]">Fiyat Kaynağı:</span>
-                <span className="inline-block px-1.5 py-0.5 mt-0.5 rounded text-[10px] font-bold bg-white border border-slate-200 text-slate-700">
+                <span className="text-slate-500 block text-xs">Fiyat Kaynağı:</span>
+                <span className="inline-block px-2 py-0.5 mt-1 rounded text-xs font-bold bg-white border border-slate-200 text-slate-700">
                   {cellEditing.currentSourceBadge}
                 </span>
               </div>
@@ -1979,7 +2015,7 @@ export default function ProductVariantManagementDrawer({
 
             {/* New Price Input */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                 Yeni Satış Fiyatı (₺ / TRY) *
               </label>
               <input
@@ -1991,7 +2027,7 @@ export default function ProductVariantManagementDrawer({
                   setCellPriceInput(e.target.value === '' ? '' : Number(e.target.value))
                 }
                 placeholder="Örn: 250.00"
-                className="form-input text-xs w-full font-bold text-slate-900"
+                className="form-input text-base w-full font-bold text-slate-900 py-2.5 px-3.5 rounded-xl font-mono"
                 autoFocus
               />
               {cellPriceInput !== '' && Number(cellPriceInput) < 0 && (
@@ -2003,18 +2039,18 @@ export default function ProductVariantManagementDrawer({
 
             {/* Before-Save Change Summary */}
             {cellPriceInput !== '' && Number(cellPriceInput) >= 0 && (
-              <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs space-y-1 text-sky-900">
-                <div className="font-bold flex items-center gap-1.5">
-                  <Info size={14} className="text-sky-600" />
+              <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs space-y-1.5 text-sky-900">
+                <div className="font-bold flex items-center gap-1.5 text-xs">
+                  <Info size={15} className="text-sky-600" />
                   <span>Değişiklik Özeti</span>
                 </div>
-                <p className="text-[11px] text-sky-800 leading-relaxed">
+                <p className="text-xs text-sky-800 leading-relaxed">
                   <strong>{cellEditing.branchName}</strong> ({getChannelLabel(cellEditing.salesChannel)}):{' '}
                   <span className="line-through text-slate-500">
                     ₺{cellEditing.currentEffectivePrice.toFixed(2)} ({cellEditing.currentSourceBadge})
                   </span>{' '}
                   ➔{' '}
-                  <span className="font-bold text-sky-950">
+                  <span className="font-bold text-sky-950 font-mono">
                     ₺{Number(cellPriceInput).toFixed(2)} (
                     {cellEditing.salesChannel == null ? 'varyant+şube' : 'varyant+şube+kanal'})
                   </span>
@@ -2023,24 +2059,24 @@ export default function ProductVariantManagementDrawer({
             )}
 
             {/* Action Buttons */}
-            <div className="flex items-center justify-between pt-2 border-t border-slate-100 flex-wrap gap-2">
+            <div className="flex items-center justify-between pt-3 border-t border-slate-100 flex-wrap gap-3">
               <div>
                 {cellEditing.existingPriceId && (
                   <button
                     type="button"
                     onClick={handleDeleteCellPrice}
-                    className="btn btn-danger text-xs py-1.5 px-2.5"
+                    className="btn btn-danger text-xs py-2 px-3.5 rounded-xl cursor-pointer"
                   >
-                    <Trash2 size={13} />
+                    <Trash2 size={14} />
                     <span>Varsayılana Sıfırla</span>
                   </button>
                 )}
               </div>
-              <div className="flex items-center gap-2 ml-auto">
+              <div className="flex items-center gap-2.5 ml-auto">
                 <button
                   type="button"
                   onClick={() => setCellEditing(null)}
-                  className="btn btn-secondary text-xs"
+                  className="btn btn-secondary text-xs py-2 px-4 rounded-xl cursor-pointer"
                 >
                   İptal
                 </button>
@@ -2048,9 +2084,9 @@ export default function ProductVariantManagementDrawer({
                   type="button"
                   onClick={handleSaveCellPrice}
                   disabled={cellPriceInput === '' || Number(cellPriceInput) < 0}
-                  className="btn btn-primary text-xs"
+                  className="btn btn-primary text-xs py-2 px-4 rounded-xl cursor-pointer"
                 >
-                  <Save size={13} />
+                  <Save size={14} />
                   <span>Fiyatı Kaydet</span>
                 </button>
               </div>

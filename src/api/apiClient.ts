@@ -81,9 +81,6 @@ apiClient.interceptors.response.use(
           return apiClient(originalRequest);
         }
       } catch (renewError) {
-        // Bir ağ/sertifika kesintisi oturumun geçersiz olduğu anlamına gelmez.
-        // Özellikle sipariş detayının paralel yardımcı istekleri sırasında
-        // login'e yönlendirmek mevcut bearer token'ın silinmesine yol açıyordu.
         if (isTransientAuthNetworkError(renewError)) {
           return Promise.reject(error);
         }
@@ -94,7 +91,6 @@ apiClient.interceptors.response.use(
       }
     }
 
-    // ABP hata formatı: { error: { message, details, validationErrors, code } }
     const abpError = (error.response?.data as any)?.error;
     if (abpError?.message || error.response?.status === 403) {
       const code = abpError?.code || (error.response?.status === 403 ? 'AUTH_FORBIDDEN' : undefined);

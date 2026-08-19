@@ -53,6 +53,7 @@ import { organizationUnitService, type OrganizationUnitDto } from '../../api/ser
 import { parseApiError, type ParsedApiError } from '../../utils/apiErrorHandler';
 import { useUnsavedChangesWarning } from '../../hooks/useUnsavedChangesWarning';
 import { UNIT_OPTIONS, type UnitCode, getUnitLabel } from '../../constants/units';
+import UnitSelect from '../../components/common/UnitSelect';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import Toast from '../../components/common/Toast';
 import { Modal, ModalHeader } from '../../components/common/Modal';
@@ -81,6 +82,15 @@ export interface RecipeFormViewProps {
 export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }) => {
   const { l } = useLocalization();
   const navigate = useNavigate();
+
+  // Mode & Recipe ID local states to support duplicating/cloning in-place into create mode
+  const [currentMode, setCurrentMode] = useState<'create' | 'edit'>(mode);
+  const [currentRecipeId, setCurrentRecipeId] = useState<string | undefined>(recipeId);
+
+  useEffect(() => {
+    setCurrentMode(mode);
+    setCurrentRecipeId(recipeId);
+  }, [mode, recipeId]);
 
   // ── 1. Page & Loading State ──────────────────────────────────────────────
   const [loading, setLoading] = useState(mode === 'edit');
@@ -362,9 +372,9 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
   const requestOutputTypeChange = (newType: OutputType) => {
     if (newType === outputType) return;
     const hasConfiguredOutput = Boolean(
-      selectedProductVariantId || selectedOutputIngredientDefId || (mode === 'edit' && initialData)
+      selectedProductVariantId || selectedOutputIngredientDefId || (currentMode === 'edit' && initialData)
     );
-    if (hasConfiguredOutput && (items.length > 0 || mode === 'edit')) {
+    if (hasConfiguredOutput && (items.length > 0 || currentMode === 'edit')) {
       setPendingChange({
         type: 'outputType',
         targetOutputType: newType,
@@ -394,7 +404,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
     const matchingVariants = products.filter((p) => (p.productId || p.id) === newParentId);
     const targetVariantId = matchingVariants.length === 1 ? matchingVariants[0].id : '';
 
-    if (mode === 'edit' && selectedProductVariantId && targetVariantId !== selectedProductVariantId) {
+    if (currentMode === 'edit' && selectedProductVariantId && targetVariantId !== selectedProductVariantId) {
       setPendingChange({
         type: 'product',
         targetParentProductId: newParentId,
@@ -413,7 +423,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
   const handleSelectVariant = (newVariantId: string) => {
     if (newVariantId === selectedProductVariantId) return;
 
-    if (mode === 'edit' && selectedProductVariantId && newVariantId !== selectedProductVariantId) {
+    if (currentMode === 'edit' && selectedProductVariantId && newVariantId !== selectedProductVariantId) {
       setPendingChange({
         type: 'variant',
         targetProductVariantId: newVariantId,
@@ -679,11 +689,11 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
 
   // ── 10. Version History Fetcher ──────────────────────────────────────────
   const handleFetchVersions = async () => {
-    if (!recipeId) return;
+    if (!currentRecipeId) return;
     setLoadingVersions(true);
     setVersionHistoryError(null);
     try {
-      const vers = await recipeService.getVersions(recipeId);
+      const vers = await recipeService.getVersions(currentRecipeId);
       setVersionHistory(vers || []);
       if (vers && vers.length > 0) {
         const maxVer = Math.max(...vers.map((v) => v.versionNumber));
@@ -707,11 +717,11 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
 
   // ── 11. Standalone Cost Refresh ──────────────────────────────────────────
   const handleRefreshCostOnly = async () => {
-    if (!recipeId) return;
+    if (!currentRecipeId) return;
     setLoadingCost(true);
     setCostError(null);
     try {
-      const costData = await recipeService.calculateCost(recipeId);
+      const costData = await recipeService.calculateCost(currentRecipeId);
       setBackendCost(costData);
       setCostCalculatedAt(new Date());
       setToast({ message: 'Reçete maliyet verileri güncellendi.', type: 'success' });
@@ -761,15 +771,15 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
 
   // ── 12. Safe Status (Activate / Deactivate) Action ───────────────────────
   const handleToggleStatus = async () => {
-    if (!recipeId) return;
+    if (!currentRecipeId) return;
     setIsStatusUpdating(true);
     try {
       if (isActive) {
-        await recipeService.deactivate(recipeId);
+        await recipeService.deactivate(currentRecipeId);
         setIsActive(false);
         setToast({ message: 'Reçete başarıyla pasife alındı.', type: 'info' });
       } else {
-        await recipeService.activate(recipeId);
+        await recipeService.activate(currentRecipeId);
         setIsActive(true);
         setToast({ message: 'Reçete başarıyla aktif edildi.', type: 'success' });
       }
@@ -806,17 +816,19 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
   };
 
   const handleDuplicateRecipe = () => {
-    setName((prev) => `${prev} (Kopya)`);
+    setCurrentMode('create');
+    setCurrentRecipeId(undefined);
+    setName((prev) => (prev ? (prev.includes('(Kopya)') ? prev : `${prev} (Kopya)`) : 'Yeni Reçete (Kopya)'));
     setToast({
-      message: 'Reçete içeriği yeni bir taslak olarak kopyalandı.',
+      message: 'Reçete yeni oluşturma moduna geçirildi. Kaydettiğinizde yeni bir reçete olarak kaydedilecektir.',
       type: 'info',
     });
   };
 
   const handleDeleteRecipe = async () => {
-    if (!recipeId) return;
+    if (!currentRecipeId) return;
     try {
-      await recipeService.delete(recipeId);
+      await recipeService.delete(currentRecipeId);
       setToast({ message: 'Reçete başarıyla silindi.', type: 'success' });
       setTimeout(() => navigate({ to: '/recipes' }), 500);
     } catch (err: any) {
@@ -880,7 +892,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
         errors[`sub_${idx}_rec`] = 'Lütfen bir alt reçete seçin.';
       } else if (seenSubs.has(sr.subRecipeId)) {
         errors[`sub_${idx}_rec`] = 'Mükerrer alt reçete satırı tespit edildi.';
-      } else if (sr.subRecipeId === recipeId) {
+      } else if (currentRecipeId && sr.subRecipeId === currentRecipeId) {
         errors[`sub_${idx}_rec`] = 'Döngüsel reçete referansı: Bir reçete kendi kendisini içeremez.';
       } else {
         seenSubs.add(sr.subRecipeId);
@@ -928,7 +940,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
       }));
 
     try {
-      if (mode === 'create') {
+      if (currentMode === 'create') {
         const createPayload: CreateRecipeDto = {
           name: name.trim(),
           description: description.trim(),
@@ -943,7 +955,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
 
         await recipeService.create(createPayload);
         setToast({ message: 'Reçete başarıyla oluşturuldu.', type: 'success' });
-      } else if (mode === 'edit' && recipeId) {
+      } else if (currentMode === 'edit' && currentRecipeId) {
         const updatePayload: UpdateRecipeDto = {
           name: name.trim(),
           description: description.trim(),
@@ -954,12 +966,12 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
           subRecipes: mappedSubRecipeDtos,
         };
 
-        await recipeService.update(recipeId, updatePayload);
+        await recipeService.update(currentRecipeId, updatePayload);
 
         // Şube kapsamı güncellenmesi gerekiyorsa
         if (branchScope === 'tenant-wide' || selectedBranchIds.length > 0) {
           await recipeService.setOrganizationUnits(
-            recipeId,
+            currentRecipeId,
             branchScope === 'tenant-wide' ? [] : selectedBranchIds
           );
         }
@@ -1019,11 +1031,11 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
           <div>
             <div className="flex items-center gap-2.5">
               <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-                {mode === 'create' ? 'Yeni Reçete Oluştur' : 'Reçete Düzenle'}
+                {currentMode === 'create' ? 'Yeni Reçete Oluştur' : 'Reçete Düzenle'}
               </h1>
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <CheckCircle2 className="size-3" />
-                {mode === 'create' ? 'Yeni Taslak' : `Versiyon v${currentVersionNumber}`}
+                {currentMode === 'create' ? 'Yeni Taslak' : `Versiyon v${currentVersionNumber}`}
               </span>
 
               {/* Aktif / Pasif Canlı Rozeti */}
@@ -1043,13 +1055,13 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              {recipeId ? `Reçete ID: ${recipeId}` : 'İçerik, malzeme ve alt reçete satırları'}
+              {currentRecipeId ? `Reçete ID: ${currentRecipeId}` : 'İçerik, malzeme ve alt reçete satırları'}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          {mode === 'edit' && (
+          {currentMode === 'edit' && (
             <>
               {/* Güvenli Aktif/Pasif Değiştirme Butonu */}
               <button
@@ -1119,7 +1131,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
       </div>
 
       {/* ── SEKMELER (EDITOR vs SÜRÜM GEÇMİŞİ & KARŞILAŞTIRMA) ──────────────── */}
-      {mode === 'edit' && (
+      {currentMode === 'edit' && (
         <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
           <button
             type="button"
@@ -1380,17 +1392,10 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
                   Porsiyon Birimi <span className="text-red-500">*</span>
                 </label>
-                <select
+                <UnitSelect
                   value={portionUnit}
-                  onChange={(e) => setPortionUnit(e.target.value as UnitCode)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-                >
-                  {UNIT_OPTIONS.map((u) => (
-                    <option key={u.value} value={u.value}>
-                      {u.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setPortionUnit(val as UnitCode)}
+                />
               </div>
             </div>
 
@@ -1824,8 +1829,8 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
             loading={loadingCost}
             error={costError}
             calculatedAt={costCalculatedAt}
-            onRefresh={mode === 'edit' && recipeId ? handleRefreshCostOnly : undefined}
-            recipeId={recipeId}
+            onRefresh={currentMode === 'edit' && currentRecipeId ? handleRefreshCostOnly : undefined}
+            recipeId={currentRecipeId}
           />
 
 
@@ -1839,7 +1844,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
               className="w-full py-3.5 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-500 active:bg-blue-700 transition-all shadow-md shadow-blue-600/20 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 text-sm"
             >
               <Save className="size-4" />
-              <span>{saving ? 'Kaydediliyor...' : mode === 'create' ? 'Reçeteyi Kaydet' : 'Reçeteyi Güncelle'}</span>
+              <span>{saving ? 'Kaydediliyor...' : currentMode === 'create' ? 'Reçeteyi Kaydet' : 'Reçeteyi Güncelle'}</span>
             </button>
           </div>
 
@@ -1871,7 +1876,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
               <span>Benzerini Oluştur</span>
             </button>
 
-            {mode === 'edit' && (
+            {currentMode === 'edit' && (
               <>
                 <button
                   type="button"
@@ -2155,18 +2160,18 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
         onClose={() => setIsSubRecipeDrawerOpen(false)}
         mode={subRecipeDrawerMode}
         subRecipe={editingSubRecipe}
-        currentRecipeId={recipeId}
+        currentRecipeId={currentRecipeId}
         availableRecipes={availableRecipes}
         existingSubRecipeIds={subRecipes.map((s) => s.subRecipeId)}
         onSave={handleSaveSubRecipeFromDrawer}
       />
 
       {/* ── RECIPE VERSION COMPARE MODAL ──────────────────────────────────── */}
-      {recipeId && selectedFromVersion && selectedToVersion && (
+      {currentRecipeId && selectedFromVersion && selectedToVersion && (
         <RecipeVersionCompareModal
           isOpen={isCompareModalOpen}
           onClose={() => setIsCompareModalOpen(false)}
-          recipeId={recipeId}
+          recipeId={currentRecipeId}
           recipeName={name}
           fromVersionNumber={selectedFromVersion}
           toVersionNumber={selectedToVersion}
@@ -2174,14 +2179,14 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
       )}
 
       {/* ── RECIPE VERSION DETAIL MODAL ───────────────────────────────────── */}
-      {recipeId && selectedDetailVersion && (
+      {currentRecipeId && selectedDetailVersion && (
         <RecipeVersionDetailModal
           isOpen={isDetailModalOpen}
           onClose={() => {
             setIsDetailModalOpen(false);
             setSelectedDetailVersion(null);
           }}
-          recipeId={recipeId}
+          recipeId={currentRecipeId}
           recipeName={name}
           versionSummary={selectedDetailVersion}
         />
@@ -2296,11 +2301,11 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
       />
 
       {/* ── PRODUCT COST SYNC DRAWER ────────────────────────────────────── */}
-      {recipeId && (
+      {currentRecipeId && (
         <ProductCostSyncDrawer
           isOpen={isProductCostSyncOpen}
           onClose={() => setIsProductCostSyncOpen(false)}
-          recipeId={recipeId}
+          recipeId={currentRecipeId}
           recipeName={name}
           productName={selectedVariant?.name || 'Ana Ürün'}
           variantName={selectedVariant?.name}
@@ -2331,7 +2336,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
       <RecipeBranchScopeDrawer
         isOpen={isBranchScopeDrawerOpen}
         onClose={() => setIsBranchScopeDrawerOpen(false)}
-        recipeId={recipeId}
+        recipeId={currentRecipeId}
         recipeName={name}
         initialBranchScope={branchScope}
         initialBranchIds={selectedBranchIds}

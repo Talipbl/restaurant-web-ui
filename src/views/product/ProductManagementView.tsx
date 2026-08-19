@@ -1,16 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Utensils, Plus, Edit, Trash2, CheckCircle2, PackageCheck, Layers, Power } from 'lucide-react';
+import { Utensils, Plus, Edit, Trash2, PackageCheck, Layers, Power } from 'lucide-react';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import {
   productService,
   categoryService,
-  productAvailabilityService,
-  organizationUnitService,
   type ProductDto,
   type CategoryDto,
-  type ProductOrganizationUnitDto,
-  type OrganizationUnitLookupDto,
 } from '../../api/services';
 import { ProductStockMode } from '../../api/services/product/productService';
 import { productVariantService, type ProductVariantDto } from '../../api/services/product/productVariantService';

@@ -22,6 +22,7 @@ import { useRestaurant } from '../../context/RestaurantContext';
 import FormField from '../../components/common/FormField';
 import PageHeader from '../../components/common/PageHeader';
 import Toast from '../../components/common/Toast';
+import UnitSelect from '../../components/common/UnitSelect';
 import {
   ingredientService,
   supplierService,
@@ -31,25 +32,9 @@ import {
   type UpdateIngredientDto,
 } from '../../api/services';
 import { UNITS } from '../../constants/units';
+import { ALLERGEN_OPTIONS } from '../../constants/allergens';
 import { parseApiError } from '../../utils/apiErrorHandler';
 import { ingredientSchema } from '../../schemas/inventory';
-
-const ALLERGEN_OPTIONS = [
-  'Gluten',
-  'Süt ve Süt Ürünleri (Laktoz)',
-  'Yumurta',
-  'Fıstık / Yer Fıstığı',
-  'Ağaç Fıstıkları (Ceviz, Fındık, Badem vb.)',
-  'Soya',
-  'Balık',
-  'Kabuklular (Karides, Yengeç vb.)',
-  'Kereviz',
-  'Hardal',
-  'Susam',
-  'Kükürt Dioksit / Sülfitler',
-  'Acı Bakla',
-  'Yumuşakçalar (Ahtapot, Kalamar vb.)',
-];
 
 export const IngredientFormView: React.FC = () => {
   const { l } = useLocalization();
@@ -376,23 +361,12 @@ export const IngredientFormView: React.FC = () => {
               </FormField>
 
               <FormField label="Ana Ölçü Birimi" htmlFor="baseUnitCode" required error={fieldErrors.baseUnitCode}>
-                <select
+                <UnitSelect
                   id="baseUnitCode"
                   disabled={isEditMode}
-                  className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-medium transition-all focus:outline-none cursor-pointer ${
-                    isEditMode
-                      ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
-                      : 'bg-white text-slate-900 border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
-                  }`}
                   value={baseUnitCode}
-                  onChange={(e) => setBaseUnitCode(e.target.value)}
-                >
-                  {UNITS.map((u) => (
-                    <option key={u.code} value={u.code}>
-                      {u.name} ({u.code})
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setBaseUnitCode(val)}
+                />
               </FormField>
 
               <FormField label="Açıklama / Notlar" htmlFor="description">
@@ -528,11 +502,11 @@ export const IngredientFormView: React.FC = () => {
                 İçerdiği Alerjenler ({selectedAllergens.length} Seçili)
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-48 overflow-y-auto p-3 rounded-xl border border-slate-200 bg-slate-50/50">
-                {ALLERGEN_OPTIONS.map((alg) => {
-                  const isChecked = selectedAllergens.includes(alg);
+                {ALLERGEN_OPTIONS.map((allergen) => {
+                  const isChecked = selectedAllergens.includes(allergen.value);
                   return (
                     <label
-                      key={alg}
+                      key={allergen.value}
                       className={`flex items-center gap-2 p-2 rounded-lg cursor-pointer text-xs font-semibold transition-all ${
                         isChecked
                           ? 'bg-amber-100/80 text-amber-950 border border-amber-300 shadow-2xs'
@@ -542,10 +516,10 @@ export const IngredientFormView: React.FC = () => {
                       <input
                         type="checkbox"
                         checked={isChecked}
-                        onChange={() => handleToggleAllergen(alg)}
+                        onChange={() => handleToggleAllergen(allergen.value)}
                         className="rounded text-amber-600 focus:ring-amber-500 cursor-pointer"
                       />
-                      <span>{alg}</span>
+                      <span>{allergen.label}</span>
                     </label>
                   );
                 })}

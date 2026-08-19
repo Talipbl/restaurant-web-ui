@@ -51,7 +51,8 @@ export interface ProductCostSnapshotDto {
   id?: string;
   cost?: number;
   currency?: string;
-  snapshotTime?: string;
+  changedAt?: string;
+  sourceRecipeVersionNumber?: number;
   recipeVersionId?: string;
   recipeVersionName?: string;
   sourceRecipeVersion?: string;
