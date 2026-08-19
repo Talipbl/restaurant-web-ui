@@ -4,7 +4,6 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import PurchaseOrderLineFormDrawer from '../components/PurchaseOrderLineFormDrawer';
 import {
   supplierIngredientService,
-  ingredientService,
 } from '../../../api/services';
 import { AbpProvider } from '../../../context/AbpContext';
 
@@ -24,7 +23,8 @@ vi.mock('../../../api/services', async (importOriginal) => {
 
 const mockIngredients = [
   {
-    id: 'ing-1',
+    id: 'stock-ing-1',
+    ingredientDefinitionId: 'ing-1',
     name: 'Un (Baklavalık)',
     code: 'ING-UN',
     baseUnitCode: 'kg',
@@ -34,7 +34,8 @@ const mockIngredients = [
     ],
   },
   {
-    id: 'ing-2',
+    id: 'stock-ing-2',
+    ingredientDefinitionId: 'ing-2',
     name: 'Zeytinyağı (Riviera)',
     code: 'ING-ZYT',
     baseUnitCode: 'lt',

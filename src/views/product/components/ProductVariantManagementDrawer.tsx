@@ -32,6 +32,7 @@ import {
   organizationUnitService,
   productService,
   type IngredientDefinitionLookupDto,
+  type IngredientDto,
   type ProductDto,
 } from '../../../api/services';
 import {
@@ -51,6 +52,7 @@ import { parseApiError } from '../../../utils/apiErrorHandler';
 import { productAllergenService, type ProductAllergenInfoDto } from '../../../api/services/inventory/productAllergenService';
 import { useLocalization, usePermission } from '../../../context/AbpContext';
 import { ALLERGEN_OPTIONS, getAllergenLabel } from '../../../constants/allergens';
+import { getRecipeUnitCost } from '../../../utils/recipeCost';
 
 interface Props {
   isOpen: boolean;
@@ -147,6 +149,7 @@ export default function ProductVariantManagementDrawer({
   const [variantBranchMap, setVariantBranchMap] = useState<Record<string, string[]>>({});
   const [branches, setBranches] = useState<Array<{ id: string; displayName: string }>>([]);
   const [ingredientDefinitions, setIngredientDefinitions] = useState<IngredientDefinitionLookupDto[]>([]);
+  const [ingredients, setIngredients] = useState<IngredientDto[]>([]);
   const [history, setHistory] = useState<ProductCostSnapshotDto[]>([]);
   const [allergenInfo, setAllergenInfo] = useState<ProductAllergenInfoDto | null>(null);
   const [components, setComponents] = useState<ProductComponentDto[]>([]);
@@ -197,15 +200,17 @@ export default function ProductVariantManagementDrawer({
     if (!product) return;
     setLoading(true);
     try {
-      const [listRes, contextRes, ingredientsRes] = await Promise.all([
+      const [listRes, contextRes, ingredientDefinitionsRes, ingredientsRes] = await Promise.all([
         productVariantService.getList(product.id).catch(() => []),
         organizationUnitService.getContext(true).catch(() => ({ accessibleOrganizationUnits: [] })),
         ingredientService.getIngredientDefinitionsLookup().catch(() => []),
+        ingredientService.getList({ isActive: true, maxResultCount: 500 }).catch(() => ({ items: [] })),
       ]);
 
       setVariants(listRes);
       setBranches((contextRes.accessibleOrganizationUnits ?? []).map((x) => ({ id: x.id, displayName: x.displayName || x.id })));
-      setIngredientDefinitions(ingredientsRes);
+      setIngredientDefinitions(ingredientDefinitionsRes);
+      setIngredients(ingredientsRes.items ?? []);
 
       // Load branch maps safely without throwing on individual items
       const branchEntries = await Promise.all(
@@ -587,16 +592,41 @@ export default function ProductVariantManagementDrawer({
     const latestCost = [...history].sort(
       (a, b) => new Date(b.changedAt ?? 0).getTime() - new Date(a.changedAt ?? 0).getTime()
     )[0];
-    const cost = latestCost?.cost;
+    const directStockIngredient = selected?.stockMode === ProductStockMode.DirectStockLink
+      ? ingredients.find((ingredient) =>
+          (ingredient.ingredientDefinitionId || ingredient.id) === selected.stockIngredientDefinitionId
+        )
+      : undefined;
+    const directStockUnitCost = directStockIngredient && selected?.stockUnitCode
+      ? getRecipeUnitCost(
+          directStockIngredient.unitCost,
+          String(directStockIngredient.baseUnitCode),
+          selected.stockUnitCode,
+          directStockIngredient.unitConversions
+        )
+      : null;
+    const directStockCost = directStockUnitCost != null && selected?.stockQuantity != null
+      ? directStockUnitCost * selected.stockQuantity
+      : null;
+    const isDirectStockCost = selected?.stockMode === ProductStockMode.DirectStockLink;
+    const cost = isDirectStockCost ? directStockCost : latestCost?.cost;
     return {
       salePrice,
       cost,
-      costCurrency: latestCost?.currency || product?.currency || 'TRY',
+      costCurrency: isDirectStockCost
+        ? directStockIngredient?.currency || product?.currency || 'TRY'
+        : latestCost?.currency || product?.currency || 'TRY',
       currency: branchPrice ? selected?.currency ?? 'TRY' : selected?.currency ?? 'TRY',
       priceSource: branchPrice ? 'Varyant + şube fiyatı' : 'Varyant standart satış fiyatı',
+      isDirectStockCost,
+      costSource: isDirectStockCost
+        ? directStockIngredient
+          ? `Bağlı malzeme: ${directStockIngredient.name}`
+          : 'Bağlı malzemenin şube maliyeti bulunamadı'
+        : 'Reçete hesaplama çıktısı',
       margin: typeof cost === 'number' && salePrice > 0 ? ((salePrice - cost) / salePrice) * 100 : null,
     };
-  }, [costBranchId, prices, selected, history, product?.currency]);
+  }, [costBranchId, prices, selected, history, ingredients, product?.currency]);
 
   // Preview display name: single variant -> plain name, multi variant -> Product - Variant
   const currentVariantPreview = useMemo(() => {
@@ -1466,10 +1496,12 @@ export default function ProductVariantManagementDrawer({
                     <div>
                       <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                         <History size={18} className="text-emerald-600" />
-                        <span>Reçete Maliyeti & Brüt Kâr Marjı</span>
+                        <span>{costSummary.isDirectStockCost ? 'Doğrudan Stok Maliyeti & Brüt Kâr Marjı' : 'Reçete Maliyeti & Brüt Kâr Marjı'}</span>
                       </h4>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        Şube veya standart satış fiyatı bazında anlık kâr marjı ve geçmiş reçete maliyeti hareketleri
+                        {costSummary.isDirectStockCost
+                          ? 'Bağlı malzemenin mevcut şube birim maliyetiyle anlık kâr marjı'
+                          : 'Şube veya standart satış fiyatı bazında anlık kâr marjı ve geçmiş reçete maliyeti hareketleri'}
                       </p>
                     </div>
                     <select
@@ -1496,11 +1528,13 @@ export default function ProductVariantManagementDrawer({
                     </div>
 
                     <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 shadow-2xs">
-                      <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Son Reçete Maliyeti</div>
+                      <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        {costSummary.isDirectStockCost ? 'Güncel Stok Maliyeti' : 'Son Reçete Maliyeti'}
+                      </div>
                       <div className="text-xl font-extrabold text-slate-900 mt-1 font-mono">
                         {costSummary.cost == null ? '—' : `₺${costSummary.cost.toFixed(2)}`}
                       </div>
-                      <div className="text-xs text-slate-500 mt-1">Reçete hesaplama çıktısı</div>
+                      <div className="text-xs text-slate-500 mt-1">{costSummary.costSource}</div>
                     </div>
 
                     <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 shadow-2xs">

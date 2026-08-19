@@ -257,6 +257,7 @@ export const PosTerminalView: React.FC = () => {
           maxResultCount: 500,
           isActive: true,
           categoryId: selectedCategoryId || undefined,
+          salesChannel: selectedSalesChannel,
         }).catch(() => ({ items: [], totalCount: 0 })),
         tableService.getList().catch(() => []),
         orderService.getList({ status: OrderStatus.Open, maxResultCount: 50 }).catch(() => ({ items: [], totalCount: 0 })),
@@ -346,7 +347,7 @@ export const PosTerminalView: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [currentOuId, l, selectedCategoryId, selectedOrderId]);
+  }, [currentOuId, l, selectedCategoryId, selectedOrderId, selectedSalesChannel]);
 
   useEffect(() => {
     if (isBranchSelected) {

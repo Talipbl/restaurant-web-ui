@@ -78,8 +78,10 @@ export const supplierSchema = z.object({
     .or(z.literal('')),
 });
 
-/** Düzenleme formunda kod alanı salt-okunur olduğu için kodu opsiyonel bırakır. */
-export const supplierUpdateSchema = supplierSchema.omit({ code: true });
+/** Düzenleme formunda kod alanı salt-okunurdur; mevcut kod gönderilebilir veya opsiyonel kalabilir. */
+export const supplierUpdateSchema = supplierSchema.extend({
+  code: z.string().optional().nullable().or(z.literal('')),
+});
 
 export type SupplierFormValues = z.infer<typeof supplierSchema>;
 export type SupplierUpdateFormValues = z.infer<typeof supplierUpdateSchema>;

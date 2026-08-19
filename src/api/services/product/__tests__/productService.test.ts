@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import apiClient from '../../../apiClient';
+import { SalesChannel } from '../../../models/commerce';
 import { productService } from '../productService';
 
 vi.mock('../../../apiClient', () => ({
-  default: { post: vi.fn() },
+  default: { get: vi.fn(), post: vi.fn() },
 }));
 
 describe('productService status actions', () => {
@@ -16,5 +17,15 @@ describe('productService status actions', () => {
 
     expect(apiClient.post).toHaveBeenNthCalledWith(1, '/products/product-1/activate');
     expect(apiClient.post).toHaveBeenNthCalledWith(2, '/products/product-1/deactivate');
+  });
+
+  it('passes the sales channel to the available-products endpoint', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: { items: [], totalCount: 0 } });
+
+    await productService.getAvailableProducts('ou-1', { salesChannel: SalesChannel.Phone });
+
+    expect(apiClient.get).toHaveBeenCalledWith('/products/available/ou-1', {
+      params: expect.objectContaining({ salesChannel: SalesChannel.Phone }),
+    });
   });
 });

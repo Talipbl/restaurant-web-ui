@@ -109,9 +109,10 @@ export interface RecipeSubRecipeCostDto {
   subRecipeId: string;
   subRecipeName: string;
   quantity: number;
-  costPerPortion: number;
+  costPerPortion?: number;
   totalCost: number;
-  currency: string;
+  isStockTracked?: boolean;
+  currency?: string;
 }
 
 export interface RecipeCostDto {

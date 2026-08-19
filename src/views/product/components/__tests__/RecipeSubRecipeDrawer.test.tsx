@@ -1,7 +1,12 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import RecipeSubRecipeDrawer from '../RecipeSubRecipeDrawer';
+import { recipeService } from '../../../../api/services/product/recipeService';
+
+vi.mock('../../../../api/services/product/recipeService', () => ({
+  recipeService: { calculateCost: vi.fn() },
+}));
 
 describe('RecipeSubRecipeDrawer Component', () => {
   const mockAvailableRecipes: any = [
@@ -23,9 +28,10 @@ describe('RecipeSubRecipeDrawer Component', () => {
     },
   ];
 
-  it('renders in create mode and calculates sub-recipe total cost', () => {
+  it('renders in create mode and calculates sub-recipe total cost', async () => {
     const handleSave = vi.fn();
     const handleClose = vi.fn();
+    vi.mocked(recipeService.calculateCost).mockResolvedValue({ costPerPortion: 42 } as any);
 
     render(
       <RecipeSubRecipeDrawer
@@ -48,8 +54,7 @@ describe('RecipeSubRecipeDrawer Component', () => {
     const qtyInput = screen.getByPlaceholderText('Örn: 1 veya 0.5');
     fireEvent.change(qtyInput, { target: { value: '2' } });
 
-    // Cost: 2 * 35 = 70.00 TL
-    expect(screen.getByText('₺70.00')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('₺84.00')).toBeInTheDocument());
 
     // Submit
     const submitBtn = screen.getByRole('button', { name: /Alt Reçeteyi Ekle/i });
@@ -59,12 +64,13 @@ describe('RecipeSubRecipeDrawer Component', () => {
       expect.objectContaining({
         subRecipeId: 'rec-sub-1',
         quantity: 2,
-        costPerPortion: 35,
+        costPerPortion: 42,
       })
     );
   });
 
   it('detects circular reference and prevents submission', () => {
+    vi.mocked(recipeService.calculateCost).mockRejectedValue(new Error('not needed'));
     const handleSave = vi.fn();
     const handleClose = vi.fn();
 

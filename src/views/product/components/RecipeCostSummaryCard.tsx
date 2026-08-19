@@ -54,6 +54,7 @@ export interface RecipeCostSummaryCardProps {
 
 export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
   costData,
+  localItemsFallback,
   salePrice = null,
   branchPrice = null,
   branchName,
@@ -70,11 +71,16 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
   const [isTableExpanded, setIsTableExpanded] = useState<boolean>(true);
   const [isChannelsExpanded, setIsChannelsExpanded] = useState<boolean>(false);
 
-  // Maliyet yalnızca backend hesap sonucu ile gösterilir; istemci taslak satırlardan maliyet üretmez.
+  // Düzenleme sırasında yerel satırlar canlı önizlemeyi, aksi halde backend sonucu maliyeti besler.
   const isApiCostAvailable = !!costData && costData.totalCost !== undefined;
+  const isLocalPreviewAvailable = localItemsFallback !== undefined;
+  const isCostAvailable = isLocalPreviewAvailable || isApiCostAvailable;
 
   // Normalized items list from backend
   const normalizedItems = useMemo(() => {
+    if (isLocalPreviewAvailable) {
+      return localItemsFallback ?? [];
+    }
     if (isApiCostAvailable && costData) {
       const ingItems: LocalCostItem[] = (costData.itemCosts || (costData as any).ItemCosts || []).map((it: any) => ({
         name: it.ingredientName || it.IngredientName || 'Malzeme',
@@ -100,23 +106,29 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
     }
 
     return [];
-  }, [isApiCostAvailable, costData]);
+  }, [isLocalPreviewAvailable, localItemsFallback, isApiCostAvailable, costData]);
 
   // Total raw cost
   const totalCost = useMemo(() => {
+    if (isLocalPreviewAvailable) {
+      return normalizedItems.reduce((sum, item) => sum + item.totalCost, 0);
+    }
     if (isApiCostAvailable && costData) {
       return Number(costData.totalCost ?? (costData as any).TotalCost ?? 0);
     }
     return 0;
-  }, [isApiCostAvailable, costData]);
+  }, [isLocalPreviewAvailable, normalizedItems, isApiCostAvailable, costData]);
 
   // Cost per portion
   const costPerPortion = useMemo(() => {
+    if (isLocalPreviewAvailable) {
+      return portionSize > 0 ? totalCost / portionSize : 0;
+    }
     if (isApiCostAvailable && costData && (costData.costPerPortion !== undefined || (costData as any).CostPerPortion !== undefined)) {
       return Number(costData.costPerPortion ?? (costData as any).CostPerPortion ?? 0);
     }
     return 0;
-  }, [isApiCostAvailable, costData]);
+  }, [isLocalPreviewAvailable, portionSize, totalCost, isApiCostAvailable, costData]);
 
   // Effective Selling Price (Prefer branch price if set, fallback to variant default price)
   const variantDefaultPrice = useMemo(() => {
@@ -234,7 +246,7 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
             <AlertTriangle className="size-5 shrink-0" />
             <span>Maliyet bilgisi alınamadı</span>
           </div>
-        ) : !isApiCostAvailable && !loading ? (
+        ) : !isCostAvailable && !loading ? (
           <div className="py-2 text-blue-100 text-sm font-semibold flex items-center gap-2">
             <Clock className="size-5 shrink-0" />
             <span>Maliyet hesaplama bekleniyor...</span>
@@ -293,7 +305,7 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
       <div className="p-5 space-y-3.5 text-xs text-slate-600">
         <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
           <span className="font-medium text-slate-600">Toplam Reçete Maliyeti:</span>
-          {error || (!isApiCostAvailable && !loading) ? (
+          {error || (!isCostAvailable && !loading) ? (
             <span className="text-slate-400 italic">Veri yok</span>
           ) : (
             <strong className="text-slate-900 font-mono text-sm">₺{totalCost.toFixed(2)}</strong>
@@ -507,4 +519,3 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
 };
 
 export default RecipeCostSummaryCard;
-

@@ -301,6 +301,34 @@ describe('PosTerminalView Component', () => {
     });
   });
 
+  it('reloads product card prices for the selected sales channel', async () => {
+    vi.mocked(productService.getAvailableProducts).mockImplementation(async (_organizationUnitId, input) => ({
+      totalCount: mockProducts.length,
+      items: mockProducts.map((product) => ({
+        ...product,
+        price: input?.salesChannel === SalesChannel.Phone && product.id === 'variant-1' ? 210 : product.price,
+      })) as any,
+    }));
+
+    render(<PosTerminalView />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Liste fiyatı 180.00 ₺')).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByTestId('pos-sales-channel-select'), {
+      target: { value: String(SalesChannel.Phone) },
+    });
+
+    await waitFor(() => {
+      expect(productService.getAvailableProducts).toHaveBeenLastCalledWith(
+        'ou-1',
+        expect.objectContaining({ salesChannel: SalesChannel.Phone })
+      );
+      expect(screen.getByText('Liste fiyatı 210.00 ₺')).toBeInTheDocument();
+    });
+  });
+
   it('requires a modifier selection before adding a variant to the draft cart', async () => {
     vi.mocked(modifierGroupService.getProductGroupsForBranch).mockResolvedValue([
       {

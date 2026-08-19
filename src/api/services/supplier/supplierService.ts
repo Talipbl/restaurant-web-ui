@@ -51,6 +51,7 @@ export interface CreateSupplierDto {
 }
 
 export interface UpdateSupplierDto {
+  code?: string;
   title: string;
   taxOffice?: string;
   taxNumber?: string;

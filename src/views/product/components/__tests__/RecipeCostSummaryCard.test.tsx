@@ -58,6 +58,21 @@ describe('RecipeCostSummaryCard Component', () => {
     expect(screen.getByText(/%66.2/)).toBeInTheDocument();
   });
 
+  it('prefers live draft rows and recalculates the portion cost immediately', () => {
+    render(
+      <RecipeCostSummaryCard
+        costData={mockCostData}
+        localItemsFallback={[
+          { id: 'draft-1', name: 'Un', quantity: 2, unitCode: 'kg', unitCost: 30, totalCost: 60, type: 'ingredient' },
+        ]}
+        portionSize={2}
+      />
+    );
+
+    expect(screen.getAllByText('₺30.00').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('₺60.00').length).toBeGreaterThanOrEqual(1);
+  });
+
   it('triggers onRefresh when independent Yenile button is clicked', () => {
     const handleRefresh = vi.fn();
 
@@ -182,4 +197,3 @@ describe('RecipeCostSummaryCard Component', () => {
     expect(screen.getByText('Veri kaynağı eksik')).toBeInTheDocument();
   });
 });
-

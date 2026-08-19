@@ -10,7 +10,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { Drawer } from '../../../components/common/Drawer';
-import type { RecipeDto } from '../../../api/services/product/recipeService';
+import { recipeService, type RecipeDto } from '../../../api/services/product/recipeService';
 
 export interface RecipeSubRecipeLineState {
   id: string;
@@ -49,6 +49,8 @@ export const RecipeSubRecipeDrawer: React.FC<RecipeSubRecipeDrawerProps> = ({
   const [notes, setNotes] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [resolvedCostPerPortion, setResolvedCostPerPortion] = useState<number | null>(null);
+  const [isCostLoading, setIsCostLoading] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -89,9 +91,35 @@ export const RecipeSubRecipeDrawer: React.FC<RecipeSubRecipeDrawerProps> = ({
     return availableRecipes.find((r) => r.id === selectedSubRecId);
   }, [availableRecipes, selectedSubRecId]);
 
+  useEffect(() => {
+    if (!isOpen || !selectedSubRecId) {
+      setResolvedCostPerPortion(null);
+      setIsCostLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setResolvedCostPerPortion(null);
+    setIsCostLoading(true);
+    recipeService.calculateCost(selectedSubRecId)
+      .then((cost) => {
+        if (!cancelled) setResolvedCostPerPortion(cost.costPerPortion);
+      })
+      .catch(() => {
+        // Liste DTO'sundaki son bilinen maliyet önizleme için kullanılmaya devam eder.
+      })
+      .finally(() => {
+        if (!cancelled) setIsCostLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, selectedSubRecId]);
+
   const costPerPortion = useMemo(() => {
-    return selectedRec?.costPerPortion || subRecipe?.costPerPortion || 0;
-  }, [selectedRec, subRecipe]);
+    return resolvedCostPerPortion ?? selectedRec?.costPerPortion ?? subRecipe?.costPerPortion ?? 0;
+  }, [resolvedCostPerPortion, selectedRec, subRecipe]);
 
   const numQuantity = typeof quantity === 'number' ? quantity : 0;
   const totalCost = useMemo(() => {
@@ -280,7 +308,7 @@ export const RecipeSubRecipeDrawer: React.FC<RecipeSubRecipeDrawerProps> = ({
             <div>
               <span>Porsiyon Maliyeti:</span>
               <strong className="block text-slate-900 font-mono">
-                ₺{costPerPortion.toFixed(2)}
+                {isCostLoading ? 'Hesaplanıyor...' : `₺${costPerPortion.toFixed(2)}`}
               </strong>
             </div>
 

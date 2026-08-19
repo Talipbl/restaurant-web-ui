@@ -5,7 +5,7 @@ import ProductVariantManagementDrawer from '../ProductVariantManagementDrawer';
 import { productVariantService } from '../../../../api/services/product/productVariantService';
 import { productVariantPriceService } from '../../../../api/services/product/productVariantPriceService';
 import { productAllergenService } from '../../../../api/services/inventory/productAllergenService';
-import { organizationUnitService } from '../../../../api/services/shared/organizationUnitService';
+import { ingredientService } from '../../../../api/services';
 import { ProductStockMode } from '../../../../api/models/commerce';
 
 const mockProduct = {
@@ -111,6 +111,7 @@ vi.mock('../../../../api/services', () => ({
   },
   ingredientService: {
     getIngredientDefinitionsLookup: vi.fn().mockResolvedValue([]),
+    getList: vi.fn().mockResolvedValue({ items: [] }),
   },
 }));
 
@@ -199,6 +200,52 @@ describe('ProductVariantManagementDrawer Component', () => {
       expect(screen.getAllByText('Gluten').length).toBeGreaterThan(0);
       expect(screen.getAllByText('Süt ve Süt Ürünleri (Laktoz)').length).toBeGreaterThan(0);
     });
+  });
+
+  it('calculates direct-stock variant cost from the linked ingredient and selected stock unit', async () => {
+    vi.mocked(productVariantService.getList).mockResolvedValue([
+      {
+        ...mockVariants[0],
+        stockMode: ProductStockMode.DirectStockLink,
+        stockIngredientDefinitionId: 'def-1',
+        stockQuantity: 250,
+        stockUnitCode: 'g',
+      },
+    ] as any);
+    vi.mocked(productVariantService.getCostHistory).mockResolvedValue([]);
+    vi.mocked(ingredientService.getList).mockResolvedValue({
+      totalCount: 1,
+      items: [
+        {
+          id: 'stock-ing-1',
+          ingredientDefinitionId: 'def-1',
+          name: 'Dana Kıyma',
+          baseUnitCode: 'kg',
+          unitCost: 80,
+          currency: 'TRY',
+          unitConversions: [
+            { unitCode: 'g', conversionFactor: 0.001, isForRecipe: true, isActive: true },
+          ],
+        },
+      ],
+    } as any);
+
+    render(
+      <ProductVariantManagementDrawer
+        isOpen={true}
+        product={mockProduct as any}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+        onError={vi.fn()}
+      />
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: /Maliyet & Marj/i }));
+
+    expect(await screen.findByText('Doğrudan Stok Maliyeti & Brüt Kâr Marjı')).toBeInTheDocument();
+    expect(screen.getByText('Güncel Stok Maliyeti')).toBeInTheDocument();
+    expect(screen.getByText('₺20.00')).toBeInTheDocument();
+    expect(screen.getByText('Bağlı malzeme: Dana Kıyma')).toBeInTheDocument();
   });
 
   it('submits localized allergen selections with backend enum values', async () => {

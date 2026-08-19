@@ -43,8 +43,8 @@ describe('RecipeItemDrawer Component', () => {
     const wasteInput = screen.getByPlaceholderText('0');
     fireEvent.change(wasteInput, { target: { value: '10' } });
 
-    // Cost: 0.5 * 800 = 400 TL + 10% (40 TL) = 440.00 TL
-    expect(screen.getByText('₺440.00')).toBeInTheDocument();
+    // Fire formülü backend ile aynıdır: 0.5 * 800 / (1 - 0.10) = 444.44 TL
+    expect(screen.getByText('₺444.44')).toBeInTheDocument();
 
     // Submit
     const submitBtn = screen.getByRole('button', { name: /Satırı Ekle/i });
@@ -58,6 +58,46 @@ describe('RecipeItemDrawer Component', () => {
         unitCost: 800,
       })
     );
+  });
+
+  it('converts base-unit cost when the selected recipe unit changes', () => {
+    const handleSave = vi.fn();
+    const ingredients = [{
+      ...mockIngredients[0],
+      unitConversions: [{ unitCode: 'g', conversionFactor: 0.001, isForRecipe: true, isActive: true }],
+    }];
+    const definitions = [{
+      ...mockIngredientDefs[0],
+      recipeUnitCodes: ['kg', 'g'],
+    }];
+
+    render(
+      <RecipeItemDrawer
+        isOpen={true}
+        onClose={vi.fn()}
+        mode="create"
+        ingredientDefs={definitions}
+        ingredients={ingredients}
+        onSave={handleSave}
+      />
+    );
+
+    fireEvent.change(screen.getByDisplayValue('-- Malzeme Seçiniz --'), {
+      target: { value: 'ingdef-1' },
+    });
+    fireEvent.change(screen.getByRole('combobox', { name: /Ölçü Birimi/i }), {
+      target: { value: 'g' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Örn: 0.25'), { target: { value: '100' } });
+
+    expect(screen.getByText('₺0.80 / g')).toBeInTheDocument();
+    expect(screen.getByText('₺84.21')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Satırı Ekle/i }));
+    expect(handleSave).toHaveBeenCalledWith(expect.objectContaining({
+      unitCode: 'g',
+      unitCost: 0.8,
+    }));
   });
 
   it('prevents adding duplicate ingredient if already exists', () => {

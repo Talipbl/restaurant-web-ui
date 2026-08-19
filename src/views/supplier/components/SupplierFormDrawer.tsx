@@ -166,11 +166,7 @@ export const SupplierFormDrawer: React.FC<SupplierFormDrawerProps> = ({
 
   const validate = (): boolean => {
     const schema = isCreate ? supplierSchema : supplierUpdateSchema;
-    const payload = isCreate
-      ? form
-      : { ...form, code: undefined };
-
-    const result = schema.safeParse(payload);
+    const result = schema.safeParse(form);
     if (result.success) {
       setFieldErrors({});
       return true;
@@ -209,6 +205,7 @@ export const SupplierFormDrawer: React.FC<SupplierFormDrawerProps> = ({
         result = await supplierService.create(payload);
       } else {
         const payload: UpdateSupplierDto = {
+          code: form.code.trim().toUpperCase() || supplier?.code || undefined,
           title: form.title.trim(),
           taxNumber: form.taxNumber.trim() || undefined,
           identityNumber: form.identityNumber.trim() || undefined,

@@ -14,6 +14,7 @@ import { Drawer } from '../../../components/common/Drawer';
 import { UnitSelect } from '../../../components/common/UnitSelect';
 import { UNIT_OPTIONS, type UnitCode, getUnitLabel } from '../../../constants/units';
 import type { IngredientDefinitionLookupDto, IngredientDto } from '../../../api/services/inventory/ingredientService';
+import { calculateRecipeLineTotal, getRecipeUnitCost } from '../../../utils/recipeCost';
 
 export interface RecipeLineItemState {
   id: string;
@@ -113,9 +114,6 @@ export const RecipeItemDrawer: React.FC<RecipeItemDrawerProps> = ({
     if (Array.isArray(selectedDef?.recipeUnitCodes)) {
       selectedDef.recipeUnitCodes.forEach((u) => u && unitsSet.add(u));
     }
-    if (Array.isArray(selectedIng?.recipeUnitCodes)) {
-      selectedIng.recipeUnitCodes.forEach((u) => u && unitsSet.add(u));
-    }
     if (Array.isArray(selectedIng?.unitConversions)) {
       selectedIng.unitConversions.forEach((c) => {
         if (c.isActive !== false && c.isForRecipe !== false) {
@@ -157,7 +155,6 @@ export const RecipeItemDrawer: React.FC<RecipeItemDrawerProps> = ({
       def?.baseUnitCode ||
       ing?.baseUnitCode ||
       (def?.recipeUnitCodes && def.recipeUnitCodes[0]) ||
-      (ing?.recipeUnitCodes && ing.recipeUnitCodes[0]) ||
       '';
 
     if (firstUnit) {
@@ -182,23 +179,28 @@ export const RecipeItemDrawer: React.FC<RecipeItemDrawerProps> = ({
 
   // Cost calculations
   const unitCost = useMemo(() => {
-    return selectedIng?.unitCost || item?.unitCost || 0;
-  }, [selectedIng, item]);
+    if (!selectedIng) return item?.unitCost || 0;
+    return getRecipeUnitCost(
+      selectedIng.unitCost,
+      String(selectedIng.baseUnitCode),
+      unitCode,
+      selectedIng.unitConversions
+    );
+  }, [selectedIng, item, unitCode]);
 
   const numQuantity = typeof quantity === 'number' ? quantity : 0;
   const numWaste = typeof wastePercentage === 'number' ? wastePercentage : 0;
 
-  const baseCost = useMemo(() => {
-    return numQuantity * unitCost;
-  }, [numQuantity, unitCost]);
-
-  const wasteExtraCost = useMemo(() => {
-    return baseCost * (numWaste / 100);
-  }, [baseCost, numWaste]);
+  const baseCost = useMemo(() => numQuantity * unitCost, [numQuantity, unitCost]);
 
   const totalItemCost = useMemo(() => {
-    return baseCost + wasteExtraCost;
-  }, [baseCost, wasteExtraCost]);
+    return calculateRecipeLineTotal(numQuantity, unitCost, numWaste);
+  }, [numQuantity, unitCost, numWaste]);
+
+  const wasteExtraCost = useMemo(
+    () => totalItemCost - baseCost,
+    [totalItemCost, baseCost]
+  );
 
   const validate = (): boolean => {
     const errs: Record<string, string> = {};
@@ -228,8 +230,8 @@ export const RecipeItemDrawer: React.FC<RecipeItemDrawerProps> = ({
       errs.unitCode = `Seçilen '${unitCode}' birimi bu malzeme için tanımlı reçete birimleri arasında değil.`;
     }
 
-    if (wastePercentage !== '' && (wastePercentage < 0 || wastePercentage > 100)) {
-      errs.wastePercentage = 'Fire oranı %0 ile %100 arasında olmalıdır.';
+    if (wastePercentage !== '' && (wastePercentage < 0 || wastePercentage >= 100)) {
+      errs.wastePercentage = 'Fire oranı %0 (dahil) ile %100 (hariç) arasında olmalıdır.';
     }
 
     setErrors(errs);

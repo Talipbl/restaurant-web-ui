@@ -205,6 +205,43 @@ describe('RecipeFormView Advanced Editor & Drawer Integrations', () => {
     });
   });
 
+  it('hydrates persisted ingredient and sub-recipe rows from the cost API', async () => {
+    (recipeService.get as any).mockResolvedValue({
+      ...mockExistingRecipe,
+      items: mockExistingRecipe.items.map(({ unitCost: _unitCost, wastePercentage: _waste, ...item }) => item),
+      subRecipes: mockExistingRecipe.subRecipes.map(({ cost: _cost, ...subRecipe }) => subRecipe),
+    });
+    (recipeService.calculateCost as any).mockResolvedValue({
+      totalCost: 236.4263157895,
+      costPerPortion: 236.4263157895,
+      currency: 'TRY',
+      itemCosts: [{
+        ingredientDefinitionId: 'ingdef-1',
+        ingredientName: 'Dana Antrikot',
+        quantity: 0.25,
+        unitCode: 'kg',
+        unitCost: 800,
+        totalCost: 210.5263157895,
+        wastePercentage: 5,
+      }],
+      subRecipeCosts: [{
+        subRecipeId: 'rec-sub-1',
+        subRecipeName: 'Özel Demi-Glace Sos',
+        quantity: 1,
+        totalCost: 25.9,
+      }],
+    });
+
+    render(<RecipeFormView mode="edit" recipeId="rec-001" />);
+
+    await waitFor(() => {
+      expect(screen.getAllByText('₺800.00').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText('₺210.53').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText('₺25.90').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText('₺236.43').length).toBeGreaterThanOrEqual(1);
+    });
+  });
+
   it('supports deleting row and restoring it with undo action', async () => {
     render(<RecipeFormView mode="edit" recipeId="rec-001" />);
 
@@ -483,4 +520,3 @@ describe('RecipeFormView Advanced Editor & Drawer Integrations', () => {
     });
   });
 });
-

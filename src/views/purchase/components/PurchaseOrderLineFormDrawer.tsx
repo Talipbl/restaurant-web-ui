@@ -1,18 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Package,
-  DollarSign,
   AlertCircle,
   Sparkles,
   Loader2,
-  Percent,
-  Check,
-  Info,
 } from 'lucide-react';
 import Drawer from '../../../components/common/Drawer';
 import {
   supplierIngredientService,
-  ingredientService,
   type IngredientDto,
   type PurchaseOrderLineDto,
   type PurchaseOrderLineInput,
@@ -35,6 +30,9 @@ interface AllowedUnitOption {
   label: string;
   conversionFactor: number;
 }
+
+const getIngredientDefinitionId = (ingredient: IngredientDto): string =>
+  ingredient.ingredientDefinitionId || ingredient.id;
 
 export const PurchaseOrderLineFormDrawer: React.FC<PurchaseOrderLineFormDrawerProps> = ({
   isOpen,
@@ -139,9 +137,7 @@ export const PurchaseOrderLineFormDrawer: React.FC<PurchaseOrderLineFormDrawerPr
     setIngredientDefinitionId(newIngId);
     setSuggestedPriceInfo(null);
 
-    const found = ingredients.find(
-      (i) => i.id === newIngId || i.ingredientDefinitionId === newIngId
-    );
+    const found = ingredients.find((i) => getIngredientDefinitionId(i) === newIngId);
     setSelectedIngredient(found || null);
 
     if (!newIngId) {
@@ -304,7 +300,7 @@ export const PurchaseOrderLineFormDrawer: React.FC<PurchaseOrderLineFormDrawerPr
               >
                 <option value="">-- Malzeme Seçiniz --</option>
                 {ingredients.map((i) => (
-                  <option key={i.id} value={i.id}>
+                  <option key={i.id} value={getIngredientDefinitionId(i)}>
                     {i.name} {i.code ? `(${i.code})` : ''}
                   </option>
                 ))}

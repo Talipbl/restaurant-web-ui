@@ -58,6 +58,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import Toast from '../../components/common/Toast';
 import { Modal, ModalHeader } from '../../components/common/Modal';
 import RecipeItemDrawer, { type RecipeLineItemState } from './components/RecipeItemDrawer';
+import { calculateRecipeLineTotal } from '../../utils/recipeCost';
 import RecipeSubRecipeDrawer, { type RecipeSubRecipeLineState } from './components/RecipeSubRecipeDrawer';
 import RecipeCostSummaryCard, { type LocalCostItem } from './components/RecipeCostSummaryCard';
 import ProductCostSyncDrawer from './components/ProductCostSyncDrawer';
@@ -261,27 +262,48 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
             setSelectedBranchIds(ouIds);
           }
 
-          const mappedItems: RecipeLineItemState[] = (rec.items || []).map((it, idx) => ({
-            id: it.id || `item-${Date.now()}-${idx}`,
-            ingredientDefinitionId: it.ingredientDefinitionId || it.ingredientId || '',
-            ingredientName: it.ingredientName,
-            quantity: it.quantity || 1,
-            unitCode: (it.unitCode as UnitCode) || 'kg',
-            unitCost: it.unitCost || 0,
-            wastePercentage: it.wastePercentage || 0,
-            notes: it.notes || '',
-            displayOrder: idx,
-          }));
+          const mappedItems: RecipeLineItemState[] = (rec.items || []).map((it, idx) => {
+            const ingredientDefinitionId = it.ingredientDefinitionId || it.ingredientId || '';
+            const itemCost = costData?.itemCosts?.find(
+              (cost) => cost.ingredientDefinitionId === ingredientDefinitionId
+            );
+            const quantity = it.quantity || 1;
+            const wastePercentage = itemCost?.wastePercentage ?? it.wastePercentage ?? 0;
+            const yieldFactor = 1 - wastePercentage / 100;
+            const selectedUnitCost = itemCost && quantity > 0 && yieldFactor > 0
+              ? itemCost.totalCost * yieldFactor / quantity
+              : it.unitCost || 0;
 
-          const mappedSubRecipes: RecipeSubRecipeLineState[] = (rec.subRecipes || []).map((sr, idx) => ({
-            id: sr.id || `sub-${Date.now()}-${idx}`,
-            subRecipeId: sr.subRecipeId,
-            subRecipeName: sr.subRecipeName,
-            quantity: sr.quantity || 1,
-            unitCode: 'Porsiyon',
-            costPerPortion: sr.cost || 0,
-            displayOrder: idx,
-          }));
+            return {
+              id: it.id || `item-${Date.now()}-${idx}`,
+              ingredientDefinitionId,
+              ingredientName: it.ingredientName,
+              quantity,
+              unitCode: (it.unitCode as UnitCode) || 'kg',
+              unitCost: selectedUnitCost,
+              wastePercentage,
+              notes: it.notes || '',
+              displayOrder: idx,
+            };
+          });
+
+          const mappedSubRecipes: RecipeSubRecipeLineState[] = (rec.subRecipes || []).map((sr, idx) => {
+            const quantity = sr.quantity || 1;
+            const subRecipeCost = costData?.subRecipeCosts?.find(
+              (cost) => cost.subRecipeId === sr.subRecipeId
+            );
+            return {
+              id: sr.id || `sub-${Date.now()}-${idx}`,
+              subRecipeId: sr.subRecipeId,
+              subRecipeName: sr.subRecipeName,
+              quantity,
+              unitCode: 'Porsiyon',
+              costPerPortion: subRecipeCost && quantity > 0
+                ? subRecipeCost.totalCost / quantity
+                : sr.cost || 0,
+              displayOrder: idx,
+            };
+          });
 
           setItems(mappedItems);
           setSubRecipes(mappedSubRecipes);
@@ -598,9 +620,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
       const q = Number(it.quantity) || 0;
       const c = Number(it.unitCost) || 0;
       const w = Number(it.wastePercentage) || 0;
-      const base = q * c;
-      const wasteCost = base * (w / 100);
-      return acc + base + wasteCost;
+      return acc + calculateRecipeLineTotal(q, c, w);
     }, 0);
   }, [items]);
 
@@ -648,7 +668,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
         const q = Number(it.quantity) || 0;
         const c = Number(it.unitCost) || 0;
         const w = Number(it.wastePercentage) || 0;
-        const tot = q * c * (1 + w / 100);
+        const tot = calculateRecipeLineTotal(q, c, w);
         return {
           name: it.ingredientName || 'Malzeme',
           type: 'ingredient',
@@ -746,7 +766,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
         unitCode: it.unitCode,
         unitCost: c,
         wastePercentage: w,
-        totalCost: q * c * (1 + w / 100),
+        totalCost: calculateRecipeLineTotal(q, c, w),
         type: 'ingredient',
       };
     });
@@ -2319,7 +2339,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                   .join(', ') || 'Seçili Şube'
           }
           currentProductCost={backendCost?.costPerPortion ?? costPerPortion}
-          newCalculatedCost={backendCost?.costPerPortion ?? costPerPortion}
+          newCalculatedCost={costPerPortion}
           salePrice={selectedVariant?.price ?? 0}
           onSuccess={() => {
             setToast({

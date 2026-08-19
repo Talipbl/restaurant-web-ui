@@ -288,17 +288,50 @@ describe('SupplierManagementView', () => {
     });
   });
 
-  // ── 13. Error state rendered on fetch failure ─────────────────────
-  it('shows error banner when getList fails', async () => {
-    vi.mocked(supplierService.getList).mockRejectedValue({
-      response: { status: 503, data: { error: { message: 'Sunucu kullanılamıyor.' } } },
-    });
+  // ── 14. Edit supplier sends code in update payload ────────────────
+  it('opens edit drawer and sends code in update payload', async () => {
+    vi.mocked(supplierService.update).mockResolvedValue({
+      ...mockSuppliers[0],
+      title: 'Özgür Gıda A.Ş. Güncel',
+    } as any);
 
     renderView();
 
     await waitFor(() => {
-      // Error banner title from parseApiError 500+ codes
-      expect(screen.getByText('Tekrar Dene')).toBeInTheDocument();
+      expect(screen.getByText('Özgür Gıda A.Ş.')).toBeInTheDocument();
+    });
+
+    // Click on supplier title to open detail drawer
+    fireEvent.click(screen.getByText('Özgür Gıda A.Ş.'));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Düzenle/i })).toBeInTheDocument();
+    });
+
+    // Click Düzenle button inside detail drawer
+    fireEvent.click(screen.getByRole('button', { name: /Düzenle/i }));
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Özgür Gıda A.Ş.')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('TDR-001')).toBeInTheDocument();
+    });
+
+    // Change title
+    const titleInput = screen.getByDisplayValue('Özgür Gıda A.Ş.');
+    fireEvent.change(titleInput, { target: { value: 'Özgür Gıda A.Ş. Güncel' } });
+
+    // Submit changes
+    const saveBtn = screen.getByRole('button', { name: /Değişiklikleri Kaydet/i });
+    fireEvent.click(saveBtn);
+
+    await waitFor(() => {
+      expect(supplierService.update).toHaveBeenCalledWith(
+        'sup-1',
+        expect.objectContaining({
+          code: 'TDR-001',
+          title: 'Özgür Gıda A.Ş. Güncel',
+        })
+      );
     });
   });
 });

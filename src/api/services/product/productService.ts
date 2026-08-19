@@ -1,6 +1,6 @@
 import apiClient from '../../apiClient';
 import type { PagedResultDto } from '../shared/pagedResultDto';
-import { ProductStockMode } from '../../models/commerce';
+import { ProductStockMode, type SalesChannel } from '../../models/commerce';
 
 export { ProductStockMode } from '../../models/commerce';
 
@@ -91,6 +91,7 @@ export interface GetProductListInput {
   categoryIds?: string[];
   isActive?: boolean;
   isAvailableInMenu?: boolean;
+  salesChannel?: SalesChannel;
   sorting?: string;
   skipCount?: number;
   maxResultCount?: number;
@@ -111,6 +112,7 @@ export const productService = {
       categoryIds: input?.categoryIds,
       isActive: input?.isActive,
       isAvailableInMenu: input?.isAvailableInMenu,
+      salesChannel: input?.salesChannel,
       sorting: input?.sorting ?? 'name',
       skipCount: input?.skipCount ?? 0,
       maxResultCount: input?.maxResultCount ?? 200,
@@ -137,6 +139,7 @@ export const productService = {
       categoryIds: input?.categoryIds,
       isActive: input?.isActive,
       isAvailableInMenu: input?.isAvailableInMenu,
+      salesChannel: input?.salesChannel,
       sorting: input?.sorting ?? 'name',
       skipCount: input?.skipCount ?? 0,
       maxResultCount: input?.maxResultCount ?? 200,
