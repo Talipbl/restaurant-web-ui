@@ -210,6 +210,8 @@
   "KdsMinutes": "{{count}} dk",
   "KdsMarkReady": "Hazır İşaretle",
   "KdsUnknownProduct": "Bilinmeyen ürün",
+  "KdsMenuContent": "Menü İçeriği",
+  "KdsComponentItem": "Bileşen",
   "DirectDelivery": "Doğrudan teslim",
   "DirectDeliverySelect": "doğrudan teslim seçimi",
   "DirectDeliveryDescription": "Ürün mutfağa gitmeden teslim edildi olarak işaretlenir.",

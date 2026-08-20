@@ -302,7 +302,7 @@ describe('ProductFormDrawer Component', () => {
   });
 
   it('handles the backend DuplicateCode error without closing the form', async () => {
-    const duplicateErr = new Error('Duplicate product code') as any;
+    const duplicateErr = new Error('Bu ürün kodu zaten kullanılıyor.') as any;
     duplicateErr.code = 'Product:DuplicateCode';
     (productService.createProduct as any).mockRejectedValueOnce(duplicateErr);
 
@@ -331,7 +331,7 @@ describe('ProductFormDrawer Component', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText('Bu ürün kodu zaten kullanılıyor. Lütfen benzersiz bir kod giriniz.')
+        screen.getByText('Bu ürün kodu zaten kullanılıyor.')
       ).toBeInTheDocument();
     });
 

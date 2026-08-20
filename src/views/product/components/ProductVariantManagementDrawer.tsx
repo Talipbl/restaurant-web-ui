@@ -58,7 +58,7 @@ interface Props {
   isOpen: boolean;
   product: ProductDto | null;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (message?: string) => void;
   onError: (message: string) => void;
 }
 
@@ -187,6 +187,16 @@ export default function ProductVariantManagementDrawer({
   const [subResourceLoading, setSubResourceLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (successMessage) {
+      const timer = setTimeout(() => {
+        setSuccessMessage(null);
+      }, 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [successMessage]);
 
   // Compatible stock units computed before render
   const compatibleStockUnits = useMemo(() => {
@@ -488,8 +498,10 @@ export default function ProductVariantManagementDrawer({
           quantity: c.quantity,
         }))
       );
-      setComponentsSuccess('Bileşen listesi başarıyla güncellendi.');
-      onSuccess();
+      const msg = 'Bileşen listesi başarıyla güncellendi.';
+      setComponentsSuccess(msg);
+      setSuccessMessage(msg);
+      onSuccess(msg);
     } catch (err: any) {
       const parsed = parseApiError(err, 'Bileşenler kaydedilemedi.');
       setComponentsError(parsed.message);
@@ -644,6 +656,7 @@ export default function ProductVariantManagementDrawer({
   const handleSelectVariant = (variant: ProductVariantDto) => {
     setIsCreatingNew(false);
     setSelected(variant);
+    setSuccessMessage(null);
   };
 
   const handleStartNewVariant = () => {
@@ -652,6 +665,7 @@ export default function ProductVariantManagementDrawer({
     setNewVariantCode(`${product.code ?? 'PRD'}-${Date.now().toString().slice(-4)}`);
     setForm(emptyVariant(product));
     setActiveTab('general');
+    setSuccessMessage(null);
   };
 
   const handleSaveVariant = async () => {
@@ -665,9 +679,11 @@ export default function ProductVariantManagementDrawer({
 
     setSaving(true);
     try {
+      let msg = '';
       if (selected && !isCreatingNew) {
         await productVariantService.update(selected.id, form);
         await load(selected.id);
+        msg = `"${form.name || selected.name || selected.code}" varyantı başarıyla güncellendi.`;
       } else {
         const created = await productVariantService.create(product.id, {
           ...form,
@@ -676,8 +692,10 @@ export default function ProductVariantManagementDrawer({
         });
         setIsCreatingNew(false);
         await load(created.id);
+        msg = `"${form.name || newVariantCode}" varyantı başarıyla oluşturuldu.`;
       }
-      onSuccess();
+      setSuccessMessage(msg);
+      onSuccess(msg);
     } catch (error) {
       onError(parseApiError(error, 'Varyant kaydedilemedi.').message);
     } finally {
@@ -697,7 +715,9 @@ export default function ProductVariantManagementDrawer({
       await productVariantService.setOrganizationUnits(selected.id, branchIds);
       setInitialBranchIds(branchIds);
       setVariantBranchMap((current) => ({ ...current, [selected.id]: branchIds }));
-      onSuccess();
+      const msg = 'Şube kullanılabilirlik ayarları başarıyla kaydedildi.';
+      setSuccessMessage(msg);
+      onSuccess(msg);
     } catch (error) {
       onError(parseApiError(error, 'Şube kullanılabilirliği güncellenemedi.').message);
     }
@@ -715,11 +735,14 @@ export default function ProductVariantManagementDrawer({
   const handleConfirmDelete = async () => {
     if (!selected) return;
     try {
+      const deletedName = selected.name || selected.code;
       await productVariantService.delete(selected.id);
       setDeleteConfirmOpen(false);
       setSelected(null);
       await load();
-      onSuccess();
+      const msg = `"${deletedName}" varyantı başarıyla silindi.`;
+      setSuccessMessage(msg);
+      onSuccess(msg);
     } catch (error) {
       onError(parseApiError(error, 'Varyant silinemedi.').message);
     }
@@ -728,13 +751,17 @@ export default function ProductVariantManagementDrawer({
   const handleToggleActive = async () => {
     if (!selected) return;
     try {
+      let msg = '';
       if (selected.isActive) {
         await productVariantService.deactivate(selected.id);
+        msg = `"${selected.name || selected.code}" varyantı pasif duruma alındı.`;
       } else {
         await productVariantService.activate(selected.id);
+        msg = `"${selected.name || selected.code}" varyantı aktif duruma getirildi.`;
       }
       await load(selected.id);
-      onSuccess();
+      setSuccessMessage(msg);
+      onSuccess(msg);
     } catch (error) {
       onError(parseApiError(error, 'Varyant durumu güncellenemedi.').message);
     }
@@ -770,7 +797,9 @@ export default function ProductVariantManagementDrawer({
       const updated = await productVariantPriceService.getList(selected.id).catch(() => []);
       setPrices(updated);
       setCellEditing(null);
-      onSuccess();
+      const msg = `${cellEditing.branchName} için fiyat başarıyla kaydedildi.`;
+      setSuccessMessage(msg);
+      onSuccess(msg);
     } catch (error) {
       onError(parseApiError(error, 'Kanal fiyatı kaydedilemedi.').message);
     }
@@ -783,7 +812,9 @@ export default function ProductVariantManagementDrawer({
       const updated = await productVariantPriceService.getList(selected.id).catch(() => []);
       setPrices(updated);
       setCellEditing(null);
-      onSuccess();
+      const msg = `${cellEditing.branchName} için özel fiyat kaldırıldı.`;
+      setSuccessMessage(msg);
+      onSuccess(msg);
     } catch (error) {
       onError(parseApiError(error, 'Şube/kanal fiyatı silinemedi.').message);
     }
@@ -798,7 +829,9 @@ export default function ProductVariantManagementDrawer({
       });
       const updated = await productAllergenService.get(product.id).catch(() => null);
       setAllergenInfo(updated);
-      onSuccess();
+      const msg = 'Alerjen ve besin bilgileri başarıyla güncellendi.';
+      setSuccessMessage(msg);
+      onSuccess(msg);
     } catch (error) {
       onError(parseApiError(error, 'Alerjen bilgisi güncellenemedi.').message);
     }
@@ -840,8 +873,8 @@ export default function ProductVariantManagementDrawer({
                     type="button"
                     onClick={handleStartNewVariant}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${isCreatingNew
-                        ? 'bg-emerald-600 text-white shadow-xs'
-                        : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
                       }`}
                   >
                     <Plus size={15} />
@@ -859,8 +892,8 @@ export default function ProductVariantManagementDrawer({
                       type="button"
                       onClick={() => handleSelectVariant(variant)}
                       className={`w-full text-left p-3.5 rounded-xl border transition-all cursor-pointer ${isSelected
-                          ? 'border-emerald-600 bg-emerald-50/70 shadow-xs ring-1 ring-emerald-500'
-                          : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                        ? 'border-emerald-600 bg-emerald-50/70 shadow-xs ring-1 ring-emerald-500'
+                        : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
                         }`}
                     >
                       <div className="flex items-center justify-between gap-1.5 mb-1.5">
@@ -927,8 +960,8 @@ export default function ProductVariantManagementDrawer({
                   type="button"
                   onClick={() => setActiveTab('general')}
                   className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer ${activeTab === 'general'
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'text-slate-600 hover:bg-slate-100'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100'
                     }`}
                 >
                   Genel Bilgiler
@@ -940,8 +973,8 @@ export default function ProductVariantManagementDrawer({
                       type="button"
                       onClick={() => setActiveTab('branches_pricing')}
                       className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer ${activeTab === 'branches_pricing'
-                          ? 'bg-slate-900 text-white shadow-xs'
-                          : 'text-slate-600 hover:bg-slate-100'
+                        ? 'bg-slate-900 text-white shadow-xs'
+                        : 'text-slate-600 hover:bg-slate-100'
                         }`}
                     >
                       Şubeler ve Fiyatlar ({branchIds.length} Şube)
@@ -951,8 +984,8 @@ export default function ProductVariantManagementDrawer({
                       type="button"
                       onClick={() => setActiveTab('cost')}
                       className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer ${activeTab === 'cost'
-                          ? 'bg-slate-900 text-white shadow-xs'
-                          : 'text-slate-600 hover:bg-slate-100'
+                        ? 'bg-slate-900 text-white shadow-xs'
+                        : 'text-slate-600 hover:bg-slate-100'
                         }`}
                     >
                       Maliyet & Marj
@@ -963,8 +996,8 @@ export default function ProductVariantManagementDrawer({
                         type="button"
                         onClick={() => setActiveTab('allergens')}
                         className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer ${activeTab === 'allergens'
-                            ? 'bg-slate-900 text-white shadow-xs'
-                            : 'text-slate-600 hover:bg-slate-100'
+                          ? 'bg-slate-900 text-white shadow-xs'
+                          : 'text-slate-600 hover:bg-slate-100'
                           }`}
                       >
                         Alerjen & Besin
@@ -976,8 +1009,8 @@ export default function ProductVariantManagementDrawer({
                         type="button"
                         onClick={() => setActiveTab('components')}
                         className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${activeTab === 'components'
-                            ? 'bg-slate-900 text-white shadow-xs'
-                            : 'text-slate-600 hover:bg-slate-100'
+                          ? 'bg-slate-900 text-white shadow-xs'
+                          : 'text-slate-600 hover:bg-slate-100'
                           }`}
                       >
                         <Layers size={15} />
@@ -987,6 +1020,25 @@ export default function ProductVariantManagementDrawer({
                   </>
                 )}
               </div>
+
+              {/* General Success Alert */}
+              {successMessage && (
+                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-3 animate-in fade-in">
+                  <CheckCircle2 size={18} className="text-emerald-600 shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="font-bold text-sm">İşlem Başarılı</p>
+                    <p className="text-xs text-emerald-700 mt-0.5">{successMessage}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSuccessMessage(null)}
+                    className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
+                    aria-label="Kapat"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
 
               {/* TAB 1: General Form */}
               {activeTab === 'general' && (
@@ -1339,8 +1391,8 @@ export default function ProductVariantManagementDrawer({
                               <td className="py-3.5 px-3 text-center whitespace-nowrap">
                                 <span
                                   className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border ${isOpen
-                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                      : 'bg-slate-100 text-slate-500 border-slate-200'
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    : 'bg-slate-100 text-slate-500 border-slate-200'
                                     }`}
                                 >
                                   {isOpen ? 'Satışa Açık' : 'Kapalı'}
@@ -1366,8 +1418,8 @@ export default function ProductVariantManagementDrawer({
                                   </div>
                                   <span
                                     className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${defaultPriceRes.badge === 'varyant+şube'
-                                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                                        : 'bg-slate-50 text-slate-500 border-slate-200'
+                                      ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                      : 'bg-slate-50 text-slate-500 border-slate-200'
                                       }`}
                                     title={defaultPriceRes.badgeLabel}
                                   >
@@ -1395,10 +1447,10 @@ export default function ProductVariantManagementDrawer({
                                   </div>
                                   <span
                                     className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${inStorePriceRes.badge === 'varyant+şube+kanal'
-                                        ? 'bg-sky-50 text-sky-700 border-sky-200'
-                                        : inStorePriceRes.badge === 'varyant+şube'
-                                          ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                                          : 'bg-slate-50 text-slate-500 border-slate-200'
+                                      ? 'bg-sky-50 text-sky-700 border-sky-200'
+                                      : inStorePriceRes.badge === 'varyant+şube'
+                                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                        : 'bg-slate-50 text-slate-500 border-slate-200'
                                       }`}
                                     title={inStorePriceRes.badgeLabel}
                                   >
@@ -1426,10 +1478,10 @@ export default function ProductVariantManagementDrawer({
                                   </div>
                                   <span
                                     className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${phonePriceRes.badge === 'varyant+şube+kanal'
-                                        ? 'bg-sky-50 text-sky-700 border-sky-200'
-                                        : phonePriceRes.badge === 'varyant+şube'
-                                          ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                                          : 'bg-slate-50 text-slate-500 border-slate-200'
+                                      ? 'bg-sky-50 text-sky-700 border-sky-200'
+                                      : phonePriceRes.badge === 'varyant+şube'
+                                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                        : 'bg-slate-50 text-slate-500 border-slate-200'
                                       }`}
                                     title={phonePriceRes.badgeLabel}
                                   >
@@ -1457,10 +1509,10 @@ export default function ProductVariantManagementDrawer({
                                   </div>
                                   <span
                                     className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${onlinePriceRes.badge === 'varyant+şube+kanal'
-                                        ? 'bg-sky-50 text-sky-700 border-sky-200'
-                                        : onlinePriceRes.badge === 'varyant+şube'
-                                          ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                                          : 'bg-slate-50 text-slate-500 border-slate-200'
+                                      ? 'bg-sky-50 text-sky-700 border-sky-200'
+                                      : onlinePriceRes.badge === 'varyant+şube'
+                                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                        : 'bg-slate-50 text-slate-500 border-slate-200'
                                       }`}
                                     title={onlinePriceRes.badgeLabel}
                                   >
@@ -1529,8 +1581,8 @@ export default function ProductVariantManagementDrawer({
                       <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Brüt Marj</div>
                       <div
                         className={`text-xl font-extrabold mt-1 font-mono ${costSummary.margin != null && costSummary.margin >= 30
-                            ? 'text-emerald-700'
-                            : 'text-amber-700'
+                          ? 'text-emerald-700'
+                          : 'text-amber-700'
                           }`}
                       >
                         {costSummary.margin == null ? '—' : `%${costSummary.margin.toFixed(1)}`}
@@ -1688,8 +1740,8 @@ export default function ProductVariantManagementDrawer({
                                 aria-pressed={isSelected}
                                 onClick={() => handleToggleManualAllergen(allergen.value)}
                                 className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border transition-all cursor-pointer ${isSelected
-                                    ? 'bg-amber-500/15 text-amber-900 border-amber-400 font-semibold shadow-xs'
-                                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300'
+                                  ? 'bg-amber-500/15 text-amber-900 border-amber-400 font-semibold shadow-xs'
+                                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300'
                                   }`}
                               >
                                 {isSelected && <Check className="w-4 h-4 text-amber-700" />}

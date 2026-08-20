@@ -210,6 +210,8 @@
   "KdsMinutes": "{{count}} мин",
   "KdsMarkReady": "Отметить готовым",
   "KdsUnknownProduct": "Неизвестный продукт",
+  "KdsMenuContent": "Содержимое меню",
+  "KdsComponentItem": "Компонент",
   "DirectDelivery": "Выдать напрямую",
   "DirectDeliverySelect": "выбор прямой выдачи",
   "DirectDeliveryDescription": "Позиция будет отмечена как выданная без отправки на кухню.",

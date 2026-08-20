@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BellRing, ChefHat, Clock3, RefreshCw, UtensilsCrossed, Volume2, VolumeX } from 'lucide-react';
+import { BellRing, ChefHat, Clock3, Layers, RefreshCw, UtensilsCrossed, Volume2, VolumeX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { orderService, OrderLineStatus, OrderStatus, type OrderDto, type OrderLineDto, type ServiceType } from '../../api/services/order/orderService';
 import { productService, type ProductLookupDto } from '../../api/services/product/productService';
+import { productVariantService, type ProductComponentDto } from '../../api/services/product/productVariantService';
+import { ProductStockMode } from '../../api/models/commerce';
 import BranchRequiredNotice from '../../components/common/BranchRequiredNotice';
 import { ErrorState } from '../../components/common/ErrorState';
 import { Badge } from '../../components/ui/badge';
@@ -93,6 +95,42 @@ export default function KitchenDisplayView() {
     () => new Map(productsQuery.data?.map((product) => [product.id, product.name]) ?? []),
     [productsQuery.data]
   );
+
+  const productLookupMap = useMemo(
+    () => new Map(productsQuery.data?.map((product) => [product.id, product]) ?? []),
+    [productsQuery.data]
+  );
+
+  const compositeVariantIds = useMemo(() => {
+    const variantIds = new Set<string>();
+    (ordersQuery.data ?? []).forEach((order) => {
+      order.lines.forEach((line) => {
+        const lookup = productLookupMap.get(line.productVariantId);
+        if (lookup?.stockMode === ProductStockMode.Composite) {
+          variantIds.add(line.productVariantId);
+        }
+      });
+    });
+    return Array.from(variantIds).sort();
+  }, [ordersQuery.data, productLookupMap]);
+
+  const componentsQuery = useQuery({
+    queryKey: ['kds', 'components', compositeVariantIds.join(',')],
+    queryFn: async (): Promise<Record<string, ProductComponentDto[]>> => {
+      if (compositeVariantIds.length === 0) return {};
+      const results = await Promise.all(
+        compositeVariantIds.map(async (varId) => {
+          const comps = await productVariantService.getComponents(varId).catch(() => []);
+          return [varId, comps] as const;
+        })
+      );
+      return Object.fromEntries(results);
+    },
+    enabled: isBranchSelected && compositeVariantIds.length > 0,
+    staleTime: 60_000,
+  });
+
+  const componentsMap = componentsQuery.data ?? {};
 
   const kitchenOrders = useMemo(
     () => (ordersQuery.data ?? [])
@@ -202,10 +240,18 @@ export default function KitchenDisplayView() {
             column="kitchen"
             orders={kitchenOrders}
             productNames={productNames}
+            componentsMap={componentsMap}
             isSubmitting={markReadyMutation.isPending}
             onMarkReady={(orderId, lineIds) => markReadyMutation.mutate({ orderId, lineIds })}
           />
-          <KdsColumnView column="ready" orders={readyOrders} productNames={productNames} isSubmitting={false} onMarkReady={() => undefined} />
+          <KdsColumnView
+            column="ready"
+            orders={readyOrders}
+            productNames={productNames}
+            componentsMap={componentsMap}
+            isSubmitting={false}
+            onMarkReady={() => undefined}
+          />
         </div>
       )}
     </section>
@@ -216,11 +262,12 @@ interface KdsColumnViewProps {
   column: KdsColumn;
   orders: KdsOrder[];
   productNames: Map<string, string>;
+  componentsMap: Record<string, ProductComponentDto[]>;
   isSubmitting: boolean;
   onMarkReady: (orderId: string, lineIds: number[]) => void;
 }
 
-function KdsColumnView({ column, orders, productNames, isSubmitting, onMarkReady }: KdsColumnViewProps) {
+function KdsColumnView({ column, orders, productNames, componentsMap, isSubmitting, onMarkReady }: KdsColumnViewProps) {
   const { t } = useTranslation();
   const isKitchen = column === 'kitchen';
 
@@ -241,6 +288,7 @@ function KdsColumnView({ column, orders, productNames, isSubmitting, onMarkReady
             key={order.id}
             order={order}
             productNames={productNames}
+            componentsMap={componentsMap}
             isKitchen={isKitchen}
             isSubmitting={isSubmitting}
             onMarkReady={onMarkReady}
@@ -260,12 +308,13 @@ function KdsColumnView({ column, orders, productNames, isSubmitting, onMarkReady
 interface KdsOrderCardProps {
   order: KdsOrder;
   productNames: Map<string, string>;
+  componentsMap: Record<string, ProductComponentDto[]>;
   isKitchen: boolean;
   isSubmitting: boolean;
   onMarkReady: (orderId: string, lineIds: number[]) => void;
 }
 
-function KdsOrderCard({ order, productNames, isKitchen, isSubmitting, onMarkReady }: KdsOrderCardProps) {
+function KdsOrderCard({ order, productNames, componentsMap, isKitchen, isSubmitting, onMarkReady }: KdsOrderCardProps) {
   const { t } = useTranslation();
   const [expandedModifierLines, setExpandedModifierLines] = useState<Set<number>>(() => new Set());
   const startedAt = order.lines.reduce(
@@ -293,13 +342,11 @@ function KdsOrderCard({ order, productNames, isKitchen, isSubmitting, onMarkRead
       <CardContent className="p-4 pt-0">
         <ul className="space-y-2 border-y border-slate-700 py-3">
           {order.lines.map((line) => {
-            // SelectedModifiers satıra eklenirken backend tarafından dondurulur.
-            // KDS, canlı modifier kataloğunu değil bu snapshot'ı gösterir; böylece
-            // geçmişteki üretim talimatı bir katalog değişikliğinden etkilenmez.
             const modifiers = line.selectedModifiers ?? [];
             const isExpanded = expandedModifierLines.has(line.id);
             const visibleModifiers = isExpanded ? modifiers : modifiers.slice(0, 3);
             const hasHiddenModifiers = modifiers.length > visibleModifiers.length;
+            const components = componentsMap[line.productVariantId] ?? [];
 
             return (
               <li key={line.id} className="rounded-lg bg-slate-800/60 p-3">
@@ -307,6 +354,27 @@ function KdsOrderCard({ order, productNames, isKitchen, isSubmitting, onMarkRead
                   <span>{productNames.get(line.productVariantId) ?? t('KdsUnknownProduct')}</span>
                   <span className="shrink-0 rounded-md bg-slate-700 px-2 py-1 text-sm tabular-nums">×{line.quantity}</span>
                 </div>
+                {components.length > 0 && (
+                  <div className="mt-2.5 rounded-lg border border-slate-700/70 bg-slate-900/80 p-2.5 text-xs">
+                    <div className="mb-1.5 flex items-center gap-1.5 font-bold uppercase tracking-wider text-violet-400">
+                      <Layers className="size-3.5" aria-hidden="true" />
+                      <span>{t('KdsMenuContent', 'Menü İçeriği')}</span>
+                    </div>
+                    <div className="space-y-1 pl-1">
+                      {components.map((comp) => (
+                        <div
+                          key={comp.id || comp.componentProductVariantId}
+                          className="flex items-center justify-between font-semibold text-slate-200"
+                        >
+                          <span>• {comp.componentProductVariantName || productNames.get(comp.componentProductVariantId) || t('KdsComponentItem', 'Bileşen')}</span>
+                          <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[11px] font-mono text-slate-300">
+                            ×{comp.quantity * line.quantity}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {modifiers.length > 0 && (
                   <div className="mt-2 border-l-2 border-amber-400 pl-3 text-sm font-semibold leading-6 text-amber-100">
                     {visibleModifiers.map((modifier) => (

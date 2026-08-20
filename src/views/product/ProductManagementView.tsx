@@ -392,7 +392,12 @@ export const ProductManagementView: React.FC = () => {
         isOpen={Boolean(variantProduct)}
         product={variantProduct}
         onClose={() => setVariantProduct(null)}
-        onSuccess={fetchData}
+        onSuccess={(message) => {
+          fetchData();
+          if (message) {
+            setToast({ message, type: 'success' });
+          }
+        }}
         onError={(message) => setToast({ message, type: 'error' })}
       />
     </div>

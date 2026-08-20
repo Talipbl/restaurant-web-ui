@@ -210,7 +210,7 @@ describe('CategoryFormDrawer Component', () => {
   });
 
   it('handles DuplicateCategoryCode error response from server directly on code field', async () => {
-    const duplicateErr = new Error('Duplicate code') as any;
+    const duplicateErr = new Error('Bu kategori kodu zaten kullanılıyor.') as any;
     duplicateErr.code = 'Product:DuplicateCategoryCode';
     (categoryService.createCategory as any).mockRejectedValueOnce(duplicateErr);
 
@@ -238,7 +238,7 @@ describe('CategoryFormDrawer Component', () => {
   });
 
   it('handles ParentCategoryNotFound error response from server directly on parent category field', async () => {
-    const parentErr = new Error('Parent not found') as any;
+    const parentErr = new Error('Seçilen üst kategori artık mevcut değil.') as any;
     parentErr.code = 'Product:ParentCategoryNotFound';
     (categoryService.createCategory as any).mockRejectedValueOnce(parentErr);
 

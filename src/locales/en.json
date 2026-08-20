@@ -210,6 +210,8 @@
   "KdsMinutes": "{{count}} min",
   "KdsMarkReady": "Mark Ready",
   "KdsUnknownProduct": "Unknown product",
+  "KdsMenuContent": "Menu Contents",
+  "KdsComponentItem": "Component",
   "DirectDelivery": "Deliver directly",
   "DirectDeliverySelect": "direct delivery selection",
   "DirectDeliveryDescription": "The item will be marked as delivered without going to the kitchen.",

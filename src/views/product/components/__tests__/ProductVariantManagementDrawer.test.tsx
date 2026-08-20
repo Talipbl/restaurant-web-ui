@@ -727,5 +727,82 @@ describe('ProductVariantManagementDrawer Component', () => {
         ).toBeInTheDocument();
       });
     });
+
+    it('displays success feedback alert and passes message to onSuccess after saving components', async () => {
+      vi.mocked(productVariantService.getList).mockResolvedValue(compositeVariants as any);
+      vi.mocked(productVariantService.getComponents).mockResolvedValue(mockComponents as any);
+      vi.mocked(productVariantService.setComponents).mockResolvedValue([
+        {
+          id: 'comp-1',
+          componentProductVariantId: 'var-cola',
+          componentProductVariantName: 'Kola 330ml',
+          quantity: 2,
+        },
+      ]);
+
+      const onSuccess = vi.fn();
+
+      render(
+        <ProductVariantManagementDrawer
+          isOpen={true}
+          product={mockProduct as any}
+          onClose={vi.fn()}
+          onSuccess={onSuccess}
+          onError={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /Bileşenler \(1\)/i })).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /Bileşenler \(1\)/i }));
+
+      const saveBtn = screen.getByRole('button', { name: /Bileşenleri Kaydet \(Full-Replace\)/i });
+      fireEvent.click(saveBtn);
+
+      await waitFor(() => {
+        expect(screen.getAllByText('Bileşen listesi başarıyla güncellendi.').length).toBeGreaterThan(0);
+      });
+
+      expect(onSuccess).toHaveBeenCalledWith('Bileşen listesi başarıyla güncellendi.');
+    });
+
+    it('displays success feedback and passes message to onSuccess after saving variant details', async () => {
+      vi.mocked(productVariantService.getList).mockResolvedValue(mockVariants as any);
+      vi.mocked(productVariantService.update).mockResolvedValue({
+        ...mockVariants[0],
+        name: 'Güncel Burger Varyantı',
+      } as any);
+
+      const onSuccess = vi.fn();
+
+      render(
+        <ProductVariantManagementDrawer
+          isOpen={true}
+          product={mockProduct as any}
+          onClose={vi.fn()}
+          onSuccess={onSuccess}
+          onError={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('PRD-001-S')).toBeInTheDocument();
+      });
+
+      const nameInput = screen.getByPlaceholderText('Örn: Küçük Boy / 200g');
+      fireEvent.change(nameInput, { target: { value: 'Güncel Burger Varyantı' } });
+
+      const saveBtn = screen.getByRole('button', { name: /Değişiklikleri Kaydet/i });
+      fireEvent.click(saveBtn);
+
+      await waitFor(() => {
+        expect(screen.getByText('İşlem Başarılı')).toBeInTheDocument();
+        expect(screen.getByText('"Güncel Burger Varyantı" varyantı başarıyla güncellendi.')).toBeInTheDocument();
+      });
+
+      expect(onSuccess).toHaveBeenCalledWith('"Güncel Burger Varyantı" varyantı başarıyla güncellendi.');
+    });
   });
 });

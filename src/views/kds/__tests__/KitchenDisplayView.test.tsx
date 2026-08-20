@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import KitchenDisplayView from '../KitchenDisplayView';
 import { orderService, OrderLineStatus, OrderStatus, ServiceType } from '../../../api/services/order/orderService';
 import { productService } from '../../../api/services/product/productService';
+import { productVariantService } from '../../../api/services/product/productVariantService';
+import { ProductStockMode } from '../../../api/models/commerce';
 
 const restaurantContext = {
   currentOuId: 'ou-1',
@@ -39,6 +41,12 @@ vi.mock('../../../api/services/product/productService', () => ({
   },
 }));
 
+vi.mock('../../../api/services/product/productVariantService', () => ({
+  productVariantService: {
+    getComponents: vi.fn(),
+  },
+}));
+
 function renderView(): void {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -53,16 +61,40 @@ describe('KitchenDisplayView', () => {
     vi.clearAllMocks();
     restaurantContext.isBranchSelected = true;
     vi.mocked(productService.getAvailableProducts).mockResolvedValue({
-      totalCount: 1,
-      items: [{
-        id: 'product-1',
-        productId: 'product-root-1',
-        name: 'Hamburger',
-        code: 'HAMBURGER',
-        price: 100,
-        stockMode: 0,
-      }],
+      totalCount: 2,
+      items: [
+        {
+          id: 'product-1',
+          productId: 'product-root-1',
+          name: 'Hamburger',
+          code: 'HAMBURGER',
+          price: 100,
+          stockMode: ProductStockMode.Recipe,
+        },
+        {
+          id: 'variant-combo-1',
+          productId: 'product-root-2',
+          name: 'Cheeseburger Menü - Efsane Cheeseburger Menü',
+          code: 'CHEESEBURGER_MENU',
+          price: 180,
+          stockMode: ProductStockMode.Composite,
+        },
+      ],
     });
+    vi.mocked(productVariantService.getComponents).mockResolvedValue([
+      {
+        id: 'comp-1',
+        componentProductVariantId: 'sub-var-1',
+        componentProductVariantName: 'Double Cheeseburger / 150 gr',
+        quantity: 1,
+      },
+      {
+        id: 'comp-2',
+        componentProductVariantId: 'sub-var-2',
+        componentProductVariantName: 'Pepsi 330 ml',
+        quantity: 1,
+      },
+    ]);
     vi.mocked(orderService.markLinesReady).mockResolvedValue({
       id: 'order-1',
       orderNumber: '1001',
@@ -119,6 +151,45 @@ describe('KitchenDisplayView', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'KdsShowMoreModifiers' }));
     expect(screen.getByText(/Acı sos/)).toBeInTheDocument();
+  });
+
+  it('displays composite combo menu components in KDS order card', async () => {
+    vi.mocked(orderService.getList).mockResolvedValue({
+      totalCount: 1,
+      items: [{
+        id: 'order-combo-1',
+        orderNumber: 'OR-00001-20260820879F',
+        organizationUnitId: 'ou-1',
+        tableNumber: 'Salon',
+        serviceType: ServiceType.Table,
+        status: OrderStatus.Open,
+        totalAmount: 180,
+        lines: [
+          {
+            id: 20,
+            productVariantId: 'variant-combo-1',
+            quantity: 1,
+            unitPrice: 180,
+            lineTotal: 180,
+            status: OrderLineStatus.InKitchen,
+          },
+        ],
+        payments: [],
+        creationTime: '2026-08-15T12:00:00.000Z',
+      }],
+    });
+
+    renderView();
+
+    await waitFor(() => {
+      expect(screen.getByText('Cheeseburger Menü - Efsane Cheeseburger Menü')).toBeInTheDocument();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Menü İçeriği')).toBeInTheDocument();
+      expect(screen.getByText(/Double Cheeseburger \/ 150 gr/)).toBeInTheDocument();
+      expect(screen.getByText(/Pepsi 330 ml/)).toBeInTheDocument();
+    });
   });
 
   it('marks only InKitchen line ids as ready', async () => {
