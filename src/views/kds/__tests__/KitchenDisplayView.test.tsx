@@ -38,6 +38,7 @@ vi.mock('../../../api/services/order/orderService', async (importOriginal) => {
 vi.mock('../../../api/services/product/productService', () => ({
   productService: {
     getAvailableProducts: vi.fn(),
+    getLookup: vi.fn(),
   },
 }));
 
@@ -60,6 +61,7 @@ describe('KitchenDisplayView', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     restaurantContext.isBranchSelected = true;
+    vi.mocked(productService.getLookup).mockResolvedValue([]);
     vi.mocked(productService.getAvailableProducts).mockResolvedValue({
       totalCount: 2,
       items: [
@@ -226,5 +228,87 @@ describe('KitchenDisplayView', () => {
 
     await waitFor(() => expect(screen.getByText('Mutfak kuyruğu güncellenemiyor')).toBeInTheDocument());
     expect(screen.queryByText('Hamburger')).not.toBeInTheDocument();
+  });
+
+  it('displays product name from line productVariantName/productName when not found in branch products', async () => {
+    vi.mocked(productService.getAvailableProducts).mockResolvedValue({ totalCount: 0, items: [] });
+    vi.mocked(productService.getLookup).mockResolvedValue([]);
+
+    vi.mocked(orderService.getList).mockResolvedValue({
+      totalCount: 1,
+      items: [{
+        id: 'order-1',
+        orderNumber: 'OR-00001',
+        organizationUnitId: 'ou-1',
+        serviceType: ServiceType.Table,
+        status: OrderStatus.Open,
+        totalAmount: 165,
+        lines: [
+          {
+            id: 101,
+            productVariantId: 'unknown-var-guid',
+            productVariantName: 'Cheeseburger - Double Cheeseburger / 150 gr',
+            quantity: 1,
+            unitPrice: 165,
+            lineTotal: 165,
+            status: OrderLineStatus.InKitchen,
+          },
+        ],
+        payments: [],
+        creationTime: '2026-08-20T12:00:00.000Z',
+      }],
+    });
+
+    renderView();
+
+    await waitFor(() => {
+      expect(screen.getByText('Cheeseburger - Double Cheeseburger / 150 gr')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('KdsUnknownProduct')).not.toBeInTheDocument();
+  });
+
+  it('displays product name from global getLookup when not found in getAvailableProducts', async () => {
+    vi.mocked(productService.getAvailableProducts).mockResolvedValue({ totalCount: 0, items: [] });
+    vi.mocked(productService.getLookup).mockResolvedValue([
+      {
+        id: 'global-var-guid',
+        productId: 'prod-1',
+        name: 'Cheeseburger - Double Cheeseburger / 150 gr',
+        code: 'CHZ_DBL',
+        price: 165,
+        stockMode: ProductStockMode.None,
+      },
+    ]);
+
+    vi.mocked(orderService.getList).mockResolvedValue({
+      totalCount: 1,
+      items: [{
+        id: 'order-1',
+        orderNumber: 'OR-00001',
+        organizationUnitId: 'ou-1',
+        serviceType: ServiceType.Table,
+        status: OrderStatus.Open,
+        totalAmount: 165,
+        lines: [
+          {
+            id: 102,
+            productVariantId: 'global-var-guid',
+            quantity: 1,
+            unitPrice: 165,
+            lineTotal: 165,
+            status: OrderLineStatus.InKitchen,
+          },
+        ],
+        payments: [],
+        creationTime: '2026-08-20T12:00:00.000Z',
+      }],
+    });
+
+    renderView();
+
+    await waitFor(() => {
+      expect(screen.getByText('Cheeseburger - Double Cheeseburger / 150 gr')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('KdsUnknownProduct')).not.toBeInTheDocument();
   });
 });

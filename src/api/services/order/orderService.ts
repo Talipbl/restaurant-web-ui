@@ -57,6 +57,9 @@ export interface OrderLineModifierSelectionDto {
 export interface OrderLineDto {
   id: number;
   productVariantId: string;
+  productName?: string;
+  productVariantName?: string;
+  name?: string;
   quantity: number;
   unitPrice: number;
   modifierChargeAmount?: number;

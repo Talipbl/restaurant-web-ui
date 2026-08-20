@@ -32,11 +32,10 @@ export interface SupplierFormDrawerProps {
 interface FormState {
   title: string;
   code: string;
-  taxNumber: string;
   identityNumber: string;
   taxOffice: string;
-  contactName: string;
-  phone: string;
+  contactPerson: string;
+  phoneNumber: string;
   email: string;
   address: string;
   description: string;
@@ -45,11 +44,10 @@ interface FormState {
 const EMPTY_FORM: FormState = {
   title: '',
   code: '',
-  taxNumber: '',
   identityNumber: '',
   taxOffice: '',
-  contactName: '',
-  phone: '',
+  contactPerson: '',
+  phoneNumber: '',
   email: '',
   address: '',
   description: '',
@@ -58,11 +56,10 @@ const EMPTY_FORM: FormState = {
 const toFormState = (s: SupplierDto): FormState => ({
   title: s.title || '',
   code: s.code || '',
-  taxNumber: s.taxNumber || '',
   identityNumber: s.identityNumber || '',
   taxOffice: s.taxOffice || '',
-  contactName: s.contactName || '',
-  phone: s.phone || '',
+  contactPerson: s.contactPerson || '',
+  phoneNumber: s.phoneNumber || '',
   email: s.email || '',
   address: s.address || '',
   description: s.description || '',
@@ -91,11 +88,10 @@ export const SupplierFormDrawer: React.FC<SupplierFormDrawerProps> = ({
     return (
       form.title !== initialForm.title ||
       form.code !== initialForm.code ||
-      form.taxNumber !== initialForm.taxNumber ||
       form.identityNumber !== initialForm.identityNumber ||
       form.taxOffice !== initialForm.taxOffice ||
-      form.contactName !== initialForm.contactName ||
-      form.phone !== initialForm.phone ||
+      form.contactPerson !== initialForm.contactPerson ||
+      form.phoneNumber !== initialForm.phoneNumber ||
       form.email !== initialForm.email ||
       form.address !== initialForm.address ||
       form.description !== initialForm.description
@@ -194,11 +190,10 @@ export const SupplierFormDrawer: React.FC<SupplierFormDrawerProps> = ({
         const payload: CreateSupplierDto = {
           title: form.title.trim(),
           code: form.code.trim().toUpperCase(),
-          taxNumber: form.taxNumber.trim() || undefined,
-          identityNumber: form.identityNumber.trim() || undefined,
+          identityNumber: form.identityNumber.trim(),
           taxOffice: form.taxOffice.trim() || undefined,
-          contactName: form.contactName.trim() || undefined,
-          phone: form.phone.trim() || undefined,
+          contactPerson: form.contactPerson.trim() || undefined,
+          phoneNumber: form.phoneNumber.trim() || undefined,
           email: form.email.trim() || undefined,
           address: form.address.trim() || undefined,
           description: form.description.trim() || undefined,
@@ -206,13 +201,12 @@ export const SupplierFormDrawer: React.FC<SupplierFormDrawerProps> = ({
         result = await supplierService.create(payload);
       } else {
         const payload: UpdateSupplierDto = {
-          code: form.code.trim().toUpperCase() || supplier?.code || undefined,
+          code: form.code.trim().toUpperCase() || supplier!.code || '',
           title: form.title.trim(),
-          taxNumber: form.taxNumber.trim() || undefined,
-          identityNumber: form.identityNumber.trim() || undefined,
+          identityNumber: form.identityNumber.trim(),
           taxOffice: form.taxOffice.trim() || undefined,
-          contactName: form.contactName.trim() || undefined,
-          phone: form.phone.trim() || undefined,
+          contactPerson: form.contactPerson.trim() || undefined,
+          phoneNumber: form.phoneNumber.trim() || undefined,
           email: form.email.trim() || undefined,
           address: form.address.trim() || undefined,
           description: form.description.trim() || undefined,
@@ -468,21 +462,16 @@ export const SupplierFormDrawer: React.FC<SupplierFormDrawerProps> = ({
           <div className="space-y-4">
             <div className="flex items-center gap-2 pb-2 border-b border-slate-200">
               <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">Vergisel Kimlik</span>
-              <span className="text-[10px] text-slate-400 font-normal">(en az birini doldurun)</span>
+              <span className="text-[10px] text-slate-400 font-normal">(zorunlu)</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {renderField('supplier-taxNumber', 'VKN (Vergi Kimlik No)', 'taxNumber', {
-                placeholder: '10 haneli VKN',
-                maxLength: 10,
-                mono: true,
-              })}
-              {renderField('supplier-identityNumber', 'TCKN (T.C. Kimlik No)', 'identityNumber', {
-                placeholder: '11 haneli TCKN',
-                maxLength: 11,
-                mono: true,
-              })}
-            </div>
+            {renderField('supplier-identityNumber', 'VKN / TCKN', 'identityNumber', {
+              required: true,
+              placeholder: '10 haneli VKN veya 11 haneli TCKN',
+              hint: 'Şirketler için 10 haneli VKN, şahıs tedarikçileri için 11 haneli TCKN girin.',
+              maxLength: 11,
+              mono: true,
+            })}
 
             {renderField('supplier-taxOffice', 'Vergi Dairesi', 'taxOffice', {
               placeholder: 'Örn: Kadıköy Vergi Dairesi',
@@ -496,13 +485,13 @@ export const SupplierFormDrawer: React.FC<SupplierFormDrawerProps> = ({
               <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">İletişim</span>
             </div>
 
-            {renderField('supplier-contactName', 'Yetkili Kişi', 'contactName', {
+            {renderField('supplier-contactPerson', 'Yetkili Kişi', 'contactPerson', {
               placeholder: 'Ad Soyad',
               maxLength: 150,
             })}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {renderField('supplier-phone', 'Telefon', 'phone', {
+              {renderField('supplier-phoneNumber', 'Telefon', 'phoneNumber', {
                 placeholder: '0532 123 45 67',
                 maxLength: 30,
                 mono: true,
@@ -510,6 +499,7 @@ export const SupplierFormDrawer: React.FC<SupplierFormDrawerProps> = ({
               {renderField('supplier-email', 'E-posta', 'email', {
                 type: 'email',
                 placeholder: 'ornek@firma.com',
+                maxLength: 256,
               })}
             </div>
 

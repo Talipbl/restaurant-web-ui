@@ -79,15 +79,28 @@ export default function KitchenDisplayView() {
   const productsQuery = useQuery({
     queryKey: ['kds', 'products', currentOuId],
     queryFn: async (): Promise<ProductLookupDto[]> => {
-      if (!currentOuId) return [];
-      const result = await productService.getAvailableProducts(currentOuId, {
-        isActive: true,
-        isAvailableInMenu: true,
-        maxResultCount: 500,
+      const [availableRes, lookupRes] = await Promise.all([
+        currentOuId
+          ? productService.getAvailableProducts(currentOuId, { maxResultCount: 500 }).catch(() => ({ items: [] }))
+          : Promise.resolve({ items: [] }),
+        productService.getLookup().catch(() => []),
+      ]);
+
+      const map = new Map<string, ProductLookupDto>();
+      (lookupRes || []).forEach((product) => {
+        if (product && product.id) {
+          map.set(product.id, product);
+        }
       });
-      return result.items;
+      (availableRes.items || []).forEach((product) => {
+        if (product && product.id) {
+          map.set(product.id, product);
+        }
+      });
+
+      return Array.from(map.values());
     },
-    enabled: isBranchSelected && Boolean(currentOuId),
+    enabled: isBranchSelected,
     staleTime: 60_000,
   });
 
@@ -351,7 +364,7 @@ function KdsOrderCard({ order, productNames, componentsMap, isKitchen, isSubmitt
             return (
               <li key={line.id} className="rounded-lg bg-slate-800/60 p-3">
                 <div className="flex items-center justify-between gap-3 text-base font-bold">
-                  <span>{productNames.get(line.productVariantId) ?? t('KdsUnknownProduct')}</span>
+                  <span>{productNames.get(line.productVariantId) || line.productVariantName || line.productName || line.name || t('KdsUnknownProduct')}</span>
                   <span className="shrink-0 rounded-md bg-slate-700 px-2 py-1 text-sm tabular-nums">×{line.quantity}</span>
                 </div>
                 {components.length > 0 && (

@@ -66,6 +66,8 @@ export interface ProductComponentDto {
   componentProductVariantId: string;
   componentProductVariantName: string;
   quantity: number;
+  componentCost?: number | null;
+  costCurrency?: string | null;
 }
 
 export interface SetProductComponentDto {

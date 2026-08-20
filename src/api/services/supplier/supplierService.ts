@@ -7,10 +7,10 @@ export interface SupplierDto {
   /** Eski stok ekranlarının geriye dönük alanı. */
   name?: string;
   taxOffice?: string;
-  taxNumber?: string;
-  identityNumber?: string;
-  contactName?: string;
-  phone?: string;
+  /** API'deki tek VKN/TCKN alanı. */
+  identityNumber: string;
+  contactPerson?: string;
+  phoneNumber?: string;
   email?: string;
   address?: string;
   description?: string;
@@ -40,24 +40,24 @@ export interface SupplierPriceSummaryDto {
 export interface CreateSupplierDto {
   code: string;
   title: string;
+  /** 10 haneli VKN veya 11 haneli TCKN. */
+  identityNumber: string;
   taxOffice?: string;
-  taxNumber?: string;
-  identityNumber?: string;
-  contactName?: string;
-  phone?: string;
+  contactPerson?: string;
+  phoneNumber?: string;
   email?: string;
   address?: string;
   description?: string;
 }
 
 export interface UpdateSupplierDto {
-  code?: string;
+  code: string;
   title: string;
+  /** 10 haneli VKN veya 11 haneli TCKN. */
+  identityNumber: string;
   taxOffice?: string;
-  taxNumber?: string;
-  identityNumber?: string;
-  contactName?: string;
-  phone?: string;
+  contactPerson?: string;
+  phoneNumber?: string;
   email?: string;
   address?: string;
   description?: string;

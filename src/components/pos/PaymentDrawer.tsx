@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import ConfirmDialog from '../common/ConfirmDialog';
+import Toast from '../common/Toast';
 import {
   orderService,
   PaymentType,
@@ -357,48 +358,8 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
           </button>
         </div>
 
-        {/* ── TOAST NOTIFICATIONS ── */}
-        {errorMessage && (
-          <div
-            style={{
-              margin: '0.75rem 1.25rem 0',
-              padding: '0.75rem 1rem',
-              borderRadius: '8px',
-              backgroundColor: '#fee2e2',
-              border: '1px solid #fca5a5',
-              color: '#991b1b',
-              fontSize: '0.8rem',
-              fontWeight: 600,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-            }}
-          >
-            <AlertTriangle size={16} />
-            <span>{errorMessage}</span>
-          </div>
-        )}
-
-        {successMessage && (
-          <div
-            style={{
-              margin: '0.75rem 1.25rem 0',
-              padding: '0.75rem 1rem',
-              borderRadius: '8px',
-              backgroundColor: '#ecfdf5',
-              border: '1px solid #a7f3d0',
-              color: '#047857',
-              fontSize: '0.8rem',
-              fontWeight: 600,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-            }}
-          >
-            <CheckCircle2 size={16} />
-            <span>{successMessage}</span>
-          </div>
-        )}
+        {errorMessage && <Toast message={errorMessage} type="error" onClose={() => setErrorMessage(null)} />}
+        {successMessage && <Toast message={successMessage} type="success" onClose={() => setSuccessMessage(null)} />}
 
         {/* ── BODY SCROLLABLE ── */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>

@@ -184,7 +184,7 @@ describe('ProductVariantManagementDrawer Component', () => {
     const costTab = await screen.findByRole('button', { name: /Maliyet & Marj/i });
     fireEvent.click(costTab);
 
-    expect(screen.getByText('Reçete Maliyeti & Brüt Kâr Marjı')).toBeInTheDocument();
+    expect(screen.getByText('Ürün Maliyeti & Brüt Kâr Marjı')).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getAllByText('₺65.00').length).toBeGreaterThan(0);
     });
@@ -603,10 +603,12 @@ describe('ProductVariantManagementDrawer Component', () => {
         componentProductVariantId: 'var-cola',
         componentProductVariantName: 'Kola 330ml',
         quantity: 1,
+        componentCost: 45,
+        costCurrency: 'TRY',
       },
     ];
 
-    it('enables Bileşenler tab and shows guide card when variant has Composite stock mode', async () => {
+    it('calculates the combo cost from its component costs and uses a non-recipe label', async () => {
       vi.mocked(productVariantService.getList).mockResolvedValue(compositeVariants as any);
       vi.mocked(productVariantService.getComponents).mockResolvedValue(mockComponents as any);
 
@@ -617,6 +619,30 @@ describe('ProductVariantManagementDrawer Component', () => {
           onClose={vi.fn()}
           onSuccess={vi.fn()}
           onError={vi.fn()}
+        />
+      );
+
+      await screen.findByRole('button', { name: /Maliyet & Marj/i });
+      fireEvent.click(screen.getByRole('button', { name: /Maliyet & Marj/i }));
+
+      expect(screen.getByText('Kombo Maliyeti & Brüt Kâr Marjı')).toBeInTheDocument();
+      expect(screen.getByText('Güncel Kombo Maliyeti')).toBeInTheDocument();
+      expect(screen.getAllByText('₺45.00').length).toBeGreaterThan(0);
+      expect(screen.getByText(/1 bileşenin aktif şube maliyetleri toplamı/i)).toBeInTheDocument();
+    });
+
+    it('enables Bileşenler tab and shows guide card when variant has Composite stock mode', async () => {
+      vi.mocked(productVariantService.getList).mockResolvedValue(compositeVariants as any);
+      vi.mocked(productVariantService.getComponents).mockResolvedValue(mockComponents as any);
+
+      const onError = vi.fn();
+      render(
+        <ProductVariantManagementDrawer
+          isOpen={true}
+          product={mockProduct as any}
+          onClose={vi.fn()}
+          onSuccess={vi.fn()}
+          onError={onError}
         />
       );
 
@@ -701,13 +727,14 @@ describe('ProductVariantManagementDrawer Component', () => {
         },
       });
 
+      const onError = vi.fn();
       render(
         <ProductVariantManagementDrawer
           isOpen={true}
           product={mockProduct as any}
           onClose={vi.fn()}
           onSuccess={vi.fn()}
-          onError={vi.fn()}
+          onError={onError}
         />
       );
 
@@ -720,15 +747,10 @@ describe('ProductVariantManagementDrawer Component', () => {
       const saveBtn = screen.getByRole('button', { name: /Bileşenleri Kaydet \(Full-Replace\)/i });
       fireEvent.click(saveBtn);
 
-      await waitFor(() => {
-        expect(screen.getByText('Bileşen Kayıt Hatası')).toBeInTheDocument();
-        expect(
-          screen.getByText('Kombo bileşenleri döngüsel bir bağlantı oluşturamaz.')
-        ).toBeInTheDocument();
-      });
+      await waitFor(() => expect(onError).toHaveBeenCalledWith('Kombo bileşenleri döngüsel bir bağlantı oluşturamaz.'));
     });
 
-    it('displays success feedback alert and passes message to onSuccess after saving components', async () => {
+    it('passes the success message to the toast owner after saving components', async () => {
       vi.mocked(productVariantService.getList).mockResolvedValue(compositeVariants as any);
       vi.mocked(productVariantService.getComponents).mockResolvedValue(mockComponents as any);
       vi.mocked(productVariantService.setComponents).mockResolvedValue([
@@ -761,14 +783,10 @@ describe('ProductVariantManagementDrawer Component', () => {
       const saveBtn = screen.getByRole('button', { name: /Bileşenleri Kaydet \(Full-Replace\)/i });
       fireEvent.click(saveBtn);
 
-      await waitFor(() => {
-        expect(screen.getAllByText('Bileşen listesi başarıyla güncellendi.').length).toBeGreaterThan(0);
-      });
-
-      expect(onSuccess).toHaveBeenCalledWith('Bileşen listesi başarıyla güncellendi.');
+      await waitFor(() => expect(onSuccess).toHaveBeenCalledWith('Bileşen listesi başarıyla güncellendi.'));
     });
 
-    it('displays success feedback and passes message to onSuccess after saving variant details', async () => {
+    it('passes the success message to the toast owner after saving variant details', async () => {
       vi.mocked(productVariantService.getList).mockResolvedValue(mockVariants as any);
       vi.mocked(productVariantService.update).mockResolvedValue({
         ...mockVariants[0],
@@ -797,12 +815,7 @@ describe('ProductVariantManagementDrawer Component', () => {
       const saveBtn = screen.getByRole('button', { name: /Değişiklikleri Kaydet/i });
       fireEvent.click(saveBtn);
 
-      await waitFor(() => {
-        expect(screen.getByText('İşlem Başarılı')).toBeInTheDocument();
-        expect(screen.getByText('"Güncel Burger Varyantı" varyantı başarıyla güncellendi.')).toBeInTheDocument();
-      });
-
-      expect(onSuccess).toHaveBeenCalledWith('"Güncel Burger Varyantı" varyantı başarıyla güncellendi.');
+      await waitFor(() => expect(onSuccess).toHaveBeenCalledWith('"Güncel Burger Varyantı" varyantı başarıyla güncellendi.'));
     });
   });
 });

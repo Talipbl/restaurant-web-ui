@@ -308,14 +308,12 @@ export const SupplierManagementView: React.FC = () => {
       ),
     },
     {
-      key: 'taxNumber',
+      key: 'identityNumber',
       title: 'VKN / TCKN',
       render: (s) => {
-        const val = s.taxNumber || s.identityNumber;
-        if (!val) return <span className="text-slate-400 text-xs">—</span>;
         return (
           <div>
-            <span className="font-mono text-xs text-slate-800 font-semibold">{val}</span>
+            <span className="font-mono text-xs text-slate-800 font-semibold">{s.identityNumber}</span>
             {s.taxOffice && (
               <span className="text-[11px] text-slate-400 block truncate max-w-[140px]">
                 {s.taxOffice}
@@ -326,23 +324,23 @@ export const SupplierManagementView: React.FC = () => {
       },
     },
     {
-      key: 'contactName',
+      key: 'contactPerson',
       title: 'Yetkili & İletişim',
       render: (s) => (
         <div className="text-xs space-y-0.5">
-          {s.contactName && (
-            <span className="font-semibold text-slate-800 block">{s.contactName}</span>
+          {s.contactPerson && (
+            <span className="font-semibold text-slate-800 block">{s.contactPerson}</span>
           )}
-          {s.phone && (
+          {s.phoneNumber && (
             <a
-              href={`tel:${s.phone}`}
+              href={`tel:${s.phoneNumber}`}
               className="font-mono text-slate-500 hover:text-emerald-600 transition-colors block"
               onClick={(e) => e.stopPropagation()}
             >
-              {s.phone}
+              {s.phoneNumber}
             </a>
           )}
-          {!s.contactName && !s.phone && (
+          {!s.contactPerson && !s.phoneNumber && (
             <span className="text-slate-400 italic">—</span>
           )}
         </div>

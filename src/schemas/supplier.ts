@@ -6,9 +6,7 @@ import { z } from 'zod';
  * Kısıtlamalar:
  * - Firma Ünvanı: zorunlu, min 2 max 200 karakter.
  * - Tedarikçi Kodu: zorunlu oluşturmada; alfanümerik, max 50 karakter.
- * - taxNumber (VKN): 10 hane rakam (şirket mükellef).
- * - identityNumber (TCKN): 11 hane rakam (bireysel mükellef).
- * - İkisi birden girilmişse her biri kendi validasyonuna tabidir.
+ * - identityNumber: 10 haneli VKN veya 11 haneli TCKN; API'nin zorunlu tek kimlik alanı.
  * - E-posta: opsiyonel, geçerli format.
  */
 export const supplierSchema = z.object({
@@ -23,19 +21,9 @@ export const supplierSchema = z.object({
     .max(50, 'Tedarikçi kodu en fazla 50 karakter olabilir.')
     .regex(/^[A-Za-z0-9_-]+$/, 'Kod yalnızca harf, rakam, alt çizgi ve tire içerebilir.'),
 
-  taxNumber: z
-    .string()
-    .regex(/^\d{10}$/, 'VKN 10 haneli rakamdan oluşmalıdır.')
-    .optional()
-    .nullable()
-    .or(z.literal('')),
-
   identityNumber: z
     .string()
-    .regex(/^\d{11}$/, 'TCKN 11 haneli rakamdan oluşmalıdır.')
-    .optional()
-    .nullable()
-    .or(z.literal('')),
+    .regex(/^\d{10}(\d)?$/, 'VKN 10, TCKN 11 haneli rakamdan oluşmalıdır.'),
 
   taxOffice: z
     .string()
@@ -44,14 +32,14 @@ export const supplierSchema = z.object({
     .nullable()
     .or(z.literal('')),
 
-  contactName: z
+  contactPerson: z
     .string()
     .max(150, 'Yetkili kişi adı en fazla 150 karakter olabilir.')
     .optional()
     .nullable()
     .or(z.literal('')),
 
-  phone: z
+  phoneNumber: z
     .string()
     .max(30, 'Telefon en fazla 30 karakter olabilir.')
     .optional()
@@ -59,7 +47,10 @@ export const supplierSchema = z.object({
     .or(z.literal('')),
 
   email: z
-    .union([z.string().email('Geçerli bir e-posta adresi giriniz.'), z.literal('')])
+    .union([
+      z.string().email('Geçerli bir e-posta adresi giriniz.').max(256, 'E-posta en fazla 256 karakter olabilir.'),
+      z.literal(''),
+    ])
     .optional()
     .nullable(),
 

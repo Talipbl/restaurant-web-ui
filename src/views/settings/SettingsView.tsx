@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Settings, Save, Loader2, Package, Utensils, CheckCircle2 } from 'lucide-react';
+import { Settings, Save, Loader2, Package, Utensils } from 'lucide-react';
 import { settingsService, type ProductSettingsDto, type InventorySettingsDto } from '../../api/services';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import Toast from '../../components/common/Toast';
 
 export const SettingsView: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'product' | 'inventory'>('product');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [isProductSaveConfirmationOpen, setIsProductSaveConfirmationOpen] = useState(false);
 
   const [productSettings, setProductSettings] = useState<ProductSettingsDto>({
@@ -36,7 +36,7 @@ export const SettingsView: React.FC = () => {
           setProductSettings(prodRes);
           initialProductSettings.current = prodRes;
         } else {
-          setErrorMessage('Ürün ayarları yüklenemedi. Varsayılan değerler gösteriliyor.');
+          setToast({ message: 'Ürün ayarları yüklenemedi. Varsayılan değerler gösteriliyor.', type: 'error' });
         }
         if (invRes) setInventorySettings(invRes);
       })
@@ -58,17 +58,15 @@ export const SettingsView: React.FC = () => {
 
   const saveProductSettings = async () => {
     setSaving(true);
-    setErrorMessage(null);
     try {
       const res = await settingsService.updateProductSettings(productSettings);
       const nextSettings = res || productSettings;
       setProductSettings(nextSettings);
       initialProductSettings.current = nextSettings;
-      setSuccessMessage('Ürün ayarları başarıyla güncellendi.');
+      setToast({ message: 'Ürün ayarları başarıyla güncellendi.', type: 'success' });
       setIsProductSaveConfirmationOpen(false);
-      setTimeout(() => setSuccessMessage(null), 3000);
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Ürün ayarları kaydedilemedi.');
+      setToast({ message: err?.message || 'Ürün ayarları kaydedilemedi.', type: 'error' });
     } finally {
       setSaving(false);
     }
@@ -76,11 +74,9 @@ export const SettingsView: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSuccessMessage(null);
-    setErrorMessage(null);
     if (activeTab === 'product') {
       const validationMessage = validateProductSettings();
-      if (validationMessage) { setErrorMessage(validationMessage); return; }
+      if (validationMessage) { setToast({ message: validationMessage, type: 'error' }); return; }
       setIsProductSaveConfirmationOpen(true);
       return;
     }
@@ -88,10 +84,9 @@ export const SettingsView: React.FC = () => {
     try {
       const res = await settingsService.updateInventorySettings(inventorySettings);
       setInventorySettings(res || inventorySettings);
-      setSuccessMessage('Ayarlar başarıyla güncellendi.');
-      setTimeout(() => setSuccessMessage(null), 3000);
+      setToast({ message: 'Ayarlar başarıyla güncellendi.', type: 'success' });
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Ayarlar kaydedilemedi.');
+      setToast({ message: err?.message || 'Ayarlar kaydedilemedi.', type: 'error' });
     } finally {
       setSaving(false);
     }
@@ -118,13 +113,7 @@ export const SettingsView: React.FC = () => {
         </div>
       </div>
 
-      {successMessage && (
-        <div className="card" style={{ background: '#f0fdf4', borderColor: '#bbf7d0', color: '#166534', padding: '1rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <CheckCircle2 size={18} />
-          <span>{successMessage}</span>
-        </div>
-      )}
-      {errorMessage && <div role="alert" className="card" style={{ background: '#fef2f2', borderColor: '#fecaca', color: '#b91c1c', padding: '1rem', marginBottom: '1.5rem' }}>{errorMessage}</div>}
+      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.5rem' }}>
         <button

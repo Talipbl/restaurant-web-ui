@@ -310,8 +310,7 @@ export const SupplierDetailDrawer: React.FC<SupplierDetailDrawerProps> = ({
                 Firma & Kimlik Bilgileri
               </h4>
               <InfoRow icon={Hash} label="Tedarikçi Kodu" value={currentSupplier.code} mono />
-              <InfoRow icon={Building2} label="VKN (Vergi Kimlik No)" value={currentSupplier.taxNumber} mono />
-              <InfoRow icon={Hash} label="TCKN (T.C. Kimlik No)" value={currentSupplier.identityNumber} mono />
+              <InfoRow icon={Hash} label="VKN / TCKN" value={currentSupplier.identityNumber} mono />
               <InfoRow icon={Building2} label="Vergi Dairesi" value={currentSupplier.taxOffice} />
               <InfoRow
                 icon={Calendar}
@@ -337,12 +336,12 @@ export const SupplierDetailDrawer: React.FC<SupplierDetailDrawerProps> = ({
                 <User size={13} className="text-emerald-600" />
                 İletişim Bilgileri
               </h4>
-              <InfoRow icon={User} label="Yetkili Kişi" value={currentSupplier.contactName} />
+              <InfoRow icon={User} label="Yetkili Kişi" value={currentSupplier.contactPerson} />
               <InfoRow
                 icon={Phone}
                 label="Telefon"
-                value={currentSupplier.phone}
-                href={currentSupplier.phone ? `tel:${currentSupplier.phone}` : undefined}
+                value={currentSupplier.phoneNumber}
+                href={currentSupplier.phoneNumber ? `tel:${currentSupplier.phoneNumber}` : undefined}
                 mono
               />
               <InfoRow
@@ -352,8 +351,8 @@ export const SupplierDetailDrawer: React.FC<SupplierDetailDrawerProps> = ({
                 href={currentSupplier.email ? `mailto:${currentSupplier.email}` : undefined}
               />
               <InfoRow icon={MapPin} label="Adres" value={currentSupplier.address} />
-              {!currentSupplier.contactName &&
-                !currentSupplier.phone &&
+              {!currentSupplier.contactPerson &&
+                !currentSupplier.phoneNumber &&
                 !currentSupplier.email &&
                 !currentSupplier.address && (
                   <p className="text-xs text-slate-400 italic py-2">İletişim bilgisi girilmemiş.</p>

@@ -61,7 +61,7 @@ describe('SupplierFormDrawer Error Handling', () => {
     fireEvent.change(screen.getByPlaceholderText('Örn: TDR-001'), {
       target: { value: 'HEINZ' },
     });
-    fireEvent.change(screen.getByPlaceholderText('11 haneli TCKN'), {
+    fireEvent.change(screen.getByPlaceholderText('10 haneli VKN veya 11 haneli TCKN'), {
       target: { value: '11111111111' },
     });
 
@@ -117,7 +117,7 @@ describe('SupplierFormDrawer Error Handling', () => {
     fireEvent.change(screen.getByPlaceholderText('Örn: TDR-001'), {
       target: { value: 'HEINZ' },
     });
-    fireEvent.change(screen.getByPlaceholderText('10 haneli VKN'), {
+    fireEvent.change(screen.getByPlaceholderText('10 haneli VKN veya 11 haneli TCKN'), {
       target: { value: '1234567890' },
     });
 
@@ -131,6 +131,54 @@ describe('SupplierFormDrawer Error Handling', () => {
     await waitFor(() => {
       expect(screen.getAllByText('Bu tedarikçi kodu zaten kullanılıyor.').length).toBeGreaterThanOrEqual(1);
       expect(onErrorToast).toHaveBeenCalledWith('Bu tedarikçi kodu zaten kullanılıyor.');
+    });
+  });
+
+  it('sends a VKN through the API required identityNumber field', async () => {
+    vi.mocked(supplierService.create).mockResolvedValueOnce({
+      id: 'sup-1',
+      title: 'Kraft Heinz',
+      code: 'HEINZ',
+      identityNumber: '1234567890',
+      isActive: true,
+    });
+
+    render(
+      <SupplierFormDrawer
+        isOpen={true}
+        onClose={vi.fn()}
+        mode="create"
+        onSuccess={vi.fn()}
+      />
+    );
+
+    fireEvent.change(screen.getByPlaceholderText('Örn: Özgür Gıda A.Ş.'), {
+      target: { value: 'Kraft Heinz' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Örn: TDR-001'), {
+      target: { value: 'heinz' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('10 haneli VKN veya 11 haneli TCKN'), {
+      target: { value: '1234567890' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Ad Soyad'), {
+      target: { value: 'Ayşe Yılmaz' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('0532 123 45 67'), {
+      target: { value: '05321234567' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Tedarikçiyi Kaydet/i }));
+
+    await waitFor(() => {
+      expect(supplierService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          code: 'HEINZ',
+          identityNumber: '1234567890',
+          contactPerson: 'Ayşe Yılmaz',
+          phoneNumber: '05321234567',
+        })
+      );
     });
   });
 });

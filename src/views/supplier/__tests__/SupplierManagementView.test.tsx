@@ -45,11 +45,10 @@ const mockSuppliers = [
     id: 'sup-1',
     code: 'TDR-001',
     title: 'Özgür Gıda A.Ş.',
-    taxNumber: '1234567890',
-    identityNumber: undefined,
+    identityNumber: '1234567890',
     taxOffice: 'Kadıköy VD',
-    contactName: 'Ali Veli',
-    phone: '05321234567',
+    contactPerson: 'Ali Veli',
+    phoneNumber: '05321234567',
     email: 'ali@ozgur.com',
     address: 'İstanbul',
     description: 'Ana gıda tedarikçisi',
@@ -61,11 +60,10 @@ const mockSuppliers = [
     id: 'sup-2',
     code: 'TDR-002',
     title: 'Beta Tarım Ltd.',
-    taxNumber: undefined,
     identityNumber: '12345678901',
     taxOffice: undefined,
-    contactName: undefined,
-    phone: undefined,
+    contactPerson: undefined,
+    phoneNumber: undefined,
     email: undefined,
     address: undefined,
     description: undefined,
@@ -196,7 +194,7 @@ describe('SupplierManagementView', () => {
   });
 
   // ── 7. VKN shown in list ──────────────────────────────────────────
-  it('shows VKN for suppliers that have taxNumber', async () => {
+  it('shows VKN supplied through identityNumber', async () => {
     renderView();
 
     await waitFor(() => {

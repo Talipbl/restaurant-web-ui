@@ -5,9 +5,7 @@ import {
   Trash2,
   Save,
   Check,
-  CheckCircle2,
   XCircle,
-  AlertCircle,
   Info,
   TrendingUp,
   History,
@@ -170,8 +168,6 @@ export default function ProductVariantManagementDrawer({
     }>
   >([]);
   const [componentsSaving, setComponentsSaving] = useState(false);
-  const [componentsError, setComponentsError] = useState<string | null>(null);
-  const [componentsSuccess, setComponentsSuccess] = useState<string | null>(null);
 
   // Form Controls
   const [costBranchId, setCostBranchId] = useState('');
@@ -187,16 +183,6 @@ export default function ProductVariantManagementDrawer({
   const [subResourceLoading, setSubResourceLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (successMessage) {
-      const timer = setTimeout(() => {
-        setSuccessMessage(null);
-      }, 4000);
-      return () => clearTimeout(timer);
-    }
-  }, [successMessage]);
 
   // Compatible stock units computed before render
   const compatibleStockUnits = useMemo(() => {
@@ -289,8 +275,6 @@ export default function ProductVariantManagementDrawer({
           quantity: c.quantity,
         }))
       );
-      setComponentsError(null);
-      setComponentsSuccess(null);
       setManualAllergens(nextAllergens?.allergenNames ?? []);
       setCrossContaminationNote(nextAllergens?.crossContaminationNote ?? '');
     } catch {
@@ -374,8 +358,6 @@ export default function ProductVariantManagementDrawer({
       setComponents([]);
       setInitialComponents([]);
       setComponentRows([]);
-      setComponentsError(null);
-      setComponentsSuccess(null);
       setManualAllergens([]);
       setCrossContaminationNote('');
     }
@@ -383,8 +365,6 @@ export default function ProductVariantManagementDrawer({
 
   // Component Row Management Handlers
   const handleAddComponentRow = () => {
-    setComponentsError(null);
-    setComponentsSuccess(null);
     const currentSelectedIds = new Set(componentRows.map((r) => r.componentProductVariantId));
     const firstAvailable = lookupVariants.find(
       (v) => v.id !== selected?.id && !currentSelectedIds.has(v.id)
@@ -400,8 +380,6 @@ export default function ProductVariantManagementDrawer({
   };
 
   const handleRemoveComponentRow = (index: number) => {
-    setComponentsError(null);
-    setComponentsSuccess(null);
     setComponentRows((prev) => prev.filter((_, i) => i !== index));
   };
 
@@ -410,8 +388,6 @@ export default function ProductVariantManagementDrawer({
     field: 'componentProductVariantId' | 'quantity',
     value: string | number
   ) => {
-    setComponentsError(null);
-    setComponentsSuccess(null);
     setComponentRows((prev) =>
       prev.map((row, i) => {
         if (i !== index) return row;
@@ -425,8 +401,6 @@ export default function ProductVariantManagementDrawer({
   };
 
   const handleResetComponents = () => {
-    setComponentsError(null);
-    setComponentsSuccess(null);
     setComponentRows(
       initialComponents.map((c) => ({
         id: c.id,
@@ -438,13 +412,11 @@ export default function ProductVariantManagementDrawer({
 
   const handleSaveComponents = async () => {
     if (!selected || !product) return;
-    setComponentsError(null);
-    setComponentsSuccess(null);
 
     // Validation 1: All rows must have a variant selected
     const hasEmpty = componentRows.some((r) => !r.componentProductVariantId);
     if (hasEmpty) {
-      setComponentsError('Tüm bileşen satırlarında bir ürün varyantı seçilmelidir.');
+      onError('Tüm bileşen satırlarında bir ürün varyantı seçilmelidir.');
       return;
     }
 
@@ -461,7 +433,7 @@ export default function ProductVariantManagementDrawer({
 
     if (hasInvalidQty) {
       setComponentRows(updatedRows);
-      setComponentsError('Bileşen miktarları sıfırdan büyük pozitif bir değer olmalıdır.');
+      onError('Bileşen miktarları sıfırdan büyük pozitif bir değer olmalıdır.');
       return;
     }
 
@@ -469,7 +441,7 @@ export default function ProductVariantManagementDrawer({
     const seen = new Set<string>();
     for (const r of updatedRows) {
       if (seen.has(r.componentProductVariantId)) {
-        setComponentsError('Aynı ürün varyantı bileşen listesine birden fazla kez eklenemez.');
+        onError('Aynı ürün varyantı bileşen listesine birden fazla kez eklenemez.');
         return;
       }
       seen.add(r.componentProductVariantId);
@@ -477,7 +449,7 @@ export default function ProductVariantManagementDrawer({
 
     // Validation 4: Self-referencing forbidden
     if (updatedRows.some((r) => r.componentProductVariantId === selected.id)) {
-      setComponentsError('Bir varyant kendisini doğrudan bileşen olarak içeremez.');
+      onError('Bir varyant kendisini doğrudan bileşen olarak içeremez.');
       return;
     }
 
@@ -499,12 +471,10 @@ export default function ProductVariantManagementDrawer({
         }))
       );
       const msg = 'Bileşen listesi başarıyla güncellendi.';
-      setComponentsSuccess(msg);
-      setSuccessMessage(msg);
       onSuccess(msg);
     } catch (err: any) {
       const parsed = parseApiError(err, 'Bileşenler kaydedilemedi.');
-      setComponentsError(parsed.message);
+      onError(parsed.message);
     } finally {
       setComponentsSaving(false);
     }
@@ -621,24 +591,41 @@ export default function ProductVariantManagementDrawer({
       ? directStockUnitCost * selected.stockQuantity
       : null;
     const isDirectStockCost = selected?.stockMode === ProductStockMode.DirectStockLink;
-    const cost = isDirectStockCost ? directStockCost : latestCost?.cost;
+    const isCompositeCost = selected?.stockMode === ProductStockMode.Composite;
+    const hasCompleteComponentCosts = components.length > 0
+      && components.every((component) => typeof component.componentCost === 'number');
+    const compositeCost = hasCompleteComponentCosts
+      ? components.reduce((total, component) => total + component.quantity * Number(component.componentCost), 0)
+      : null;
+    const cost = isDirectStockCost
+      ? directStockCost
+      : isCompositeCost
+        ? compositeCost
+        : latestCost?.cost;
     return {
       salePrice,
       cost,
       costCurrency: isDirectStockCost
         ? directStockIngredient?.currency || product?.currency || 'TRY'
+        : isCompositeCost
+          ? components.find((component) => component.costCurrency)?.costCurrency || product?.currency || 'TRY'
         : latestCost?.currency || product?.currency || 'TRY',
       currency: branchPrice ? selected?.currency ?? 'TRY' : selected?.currency ?? 'TRY',
       priceSource: branchPrice ? 'Varyant + şube fiyatı' : 'Varyant standart satış fiyatı',
       isDirectStockCost,
+      isCompositeCost,
       costSource: isDirectStockCost
         ? directStockIngredient
           ? `Bağlı malzeme: ${directStockIngredient.name}`
           : 'Bağlı malzemenin şube maliyeti bulunamadı'
+        : isCompositeCost
+          ? hasCompleteComponentCosts
+            ? `${components.length} bileşenin aktif şube maliyetleri toplamı`
+            : 'Bileşenlerin en az birinin şube maliyeti henüz hesaplanmadı'
         : 'Reçete hesaplama çıktısı',
       margin: typeof cost === 'number' && salePrice > 0 ? ((salePrice - cost) / salePrice) * 100 : null,
     };
-  }, [costBranchId, prices, selected, history, ingredients, product?.currency]);
+  }, [costBranchId, prices, selected, history, ingredients, components, product?.currency]);
 
   // Preview display name: single variant -> plain name, multi variant -> Product - Variant
   const currentVariantPreview = useMemo(() => {
@@ -656,7 +643,6 @@ export default function ProductVariantManagementDrawer({
   const handleSelectVariant = (variant: ProductVariantDto) => {
     setIsCreatingNew(false);
     setSelected(variant);
-    setSuccessMessage(null);
   };
 
   const handleStartNewVariant = () => {
@@ -665,7 +651,6 @@ export default function ProductVariantManagementDrawer({
     setNewVariantCode(`${product.code ?? 'PRD'}-${Date.now().toString().slice(-4)}`);
     setForm(emptyVariant(product));
     setActiveTab('general');
-    setSuccessMessage(null);
   };
 
   const handleSaveVariant = async () => {
@@ -694,7 +679,6 @@ export default function ProductVariantManagementDrawer({
         await load(created.id);
         msg = `"${form.name || newVariantCode}" varyantı başarıyla oluşturuldu.`;
       }
-      setSuccessMessage(msg);
       onSuccess(msg);
     } catch (error) {
       onError(parseApiError(error, 'Varyant kaydedilemedi.').message);
@@ -716,7 +700,6 @@ export default function ProductVariantManagementDrawer({
       setInitialBranchIds(branchIds);
       setVariantBranchMap((current) => ({ ...current, [selected.id]: branchIds }));
       const msg = 'Şube kullanılabilirlik ayarları başarıyla kaydedildi.';
-      setSuccessMessage(msg);
       onSuccess(msg);
     } catch (error) {
       onError(parseApiError(error, 'Şube kullanılabilirliği güncellenemedi.').message);
@@ -741,7 +724,6 @@ export default function ProductVariantManagementDrawer({
       setSelected(null);
       await load();
       const msg = `"${deletedName}" varyantı başarıyla silindi.`;
-      setSuccessMessage(msg);
       onSuccess(msg);
     } catch (error) {
       onError(parseApiError(error, 'Varyant silinemedi.').message);
@@ -760,7 +742,6 @@ export default function ProductVariantManagementDrawer({
         msg = `"${selected.name || selected.code}" varyantı aktif duruma getirildi.`;
       }
       await load(selected.id);
-      setSuccessMessage(msg);
       onSuccess(msg);
     } catch (error) {
       onError(parseApiError(error, 'Varyant durumu güncellenemedi.').message);
@@ -798,7 +779,6 @@ export default function ProductVariantManagementDrawer({
       setPrices(updated);
       setCellEditing(null);
       const msg = `${cellEditing.branchName} için fiyat başarıyla kaydedildi.`;
-      setSuccessMessage(msg);
       onSuccess(msg);
     } catch (error) {
       onError(parseApiError(error, 'Kanal fiyatı kaydedilemedi.').message);
@@ -813,7 +793,6 @@ export default function ProductVariantManagementDrawer({
       setPrices(updated);
       setCellEditing(null);
       const msg = `${cellEditing.branchName} için özel fiyat kaldırıldı.`;
-      setSuccessMessage(msg);
       onSuccess(msg);
     } catch (error) {
       onError(parseApiError(error, 'Şube/kanal fiyatı silinemedi.').message);
@@ -830,7 +809,6 @@ export default function ProductVariantManagementDrawer({
       const updated = await productAllergenService.get(product.id).catch(() => null);
       setAllergenInfo(updated);
       const msg = 'Alerjen ve besin bilgileri başarıyla güncellendi.';
-      setSuccessMessage(msg);
       onSuccess(msg);
     } catch (error) {
       onError(parseApiError(error, 'Alerjen bilgisi güncellenemedi.').message);
@@ -1020,25 +998,6 @@ export default function ProductVariantManagementDrawer({
                   </>
                 )}
               </div>
-
-              {/* General Success Alert */}
-              {successMessage && (
-                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-3 animate-in fade-in">
-                  <CheckCircle2 size={18} className="text-emerald-600 shrink-0 mt-0.5" />
-                  <div className="flex-1">
-                    <p className="font-bold text-sm">İşlem Başarılı</p>
-                    <p className="text-xs text-emerald-700 mt-0.5">{successMessage}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSuccessMessage(null)}
-                    className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
-                    aria-label="Kapat"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-              )}
 
               {/* TAB 1: General Form */}
               {activeTab === 'general' && (
@@ -1536,12 +1495,18 @@ export default function ProductVariantManagementDrawer({
                     <div>
                       <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                         <History size={18} className="text-emerald-600" />
-                        <span>{costSummary.isDirectStockCost ? 'Doğrudan Stok Maliyeti & Brüt Kâr Marjı' : 'Reçete Maliyeti & Brüt Kâr Marjı'}</span>
+                        <span>{costSummary.isDirectStockCost
+                          ? 'Doğrudan Stok Maliyeti & Brüt Kâr Marjı'
+                          : costSummary.isCompositeCost
+                            ? 'Kombo Maliyeti & Brüt Kâr Marjı'
+                            : 'Ürün Maliyeti & Brüt Kâr Marjı'}</span>
                       </h4>
                       <p className="text-xs text-slate-500 mt-0.5">
                         {costSummary.isDirectStockCost
                           ? 'Bağlı malzemenin mevcut şube birim maliyetiyle anlık kâr marjı'
-                          : 'Şube veya standart satış fiyatı bazında anlık kâr marjı ve geçmiş reçete maliyeti hareketleri'}
+                          : costSummary.isCompositeCost
+                            ? 'Bileşenlerin aktif şubedeki güncel maliyetleriyle hesaplanan anlık kâr marjı'
+                            : 'Şube veya standart satış fiyatı bazında anlık kâr marjı ve geçmiş maliyet hareketleri'}
                       </p>
                     </div>
                     <select
@@ -1569,7 +1534,11 @@ export default function ProductVariantManagementDrawer({
 
                     <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 shadow-2xs">
                       <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                        {costSummary.isDirectStockCost ? 'Güncel Stok Maliyeti' : 'Son Reçete Maliyeti'}
+                        {costSummary.isDirectStockCost
+                          ? 'Güncel Stok Maliyeti'
+                          : costSummary.isCompositeCost
+                            ? 'Güncel Kombo Maliyeti'
+                            : 'Son Ürün Maliyeti'}
                       </div>
                       <div className="text-xl font-extrabold text-slate-900 mt-1 font-mono">
                         {costSummary.cost == null ? '—' : `₺${costSummary.cost.toFixed(2)}`}
@@ -1809,27 +1778,6 @@ export default function ProductVariantManagementDrawer({
                       </p>
                     </div>
                   </div>
-
-                  {/* Error & Success Feedback Alerts */}
-                  {componentsError && (
-                    <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 flex items-start gap-3">
-                      <AlertCircle size={18} className="text-rose-600 shrink-0 mt-0.5" />
-                      <div className="flex-1">
-                        <p className="font-bold text-sm">Bileşen Kayıt Hatası</p>
-                        <p className="text-xs text-rose-700 mt-0.5">{componentsError}</p>
-                      </div>
-                    </div>
-                  )}
-
-                  {componentsSuccess && (
-                    <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-3">
-                      <CheckCircle2 size={18} className="text-emerald-600 shrink-0 mt-0.5" />
-                      <div className="flex-1">
-                        <p className="font-bold text-sm">Başarılı</p>
-                        <p className="text-xs text-emerald-700 mt-0.5">{componentsSuccess}</p>
-                      </div>
-                    </div>
-                  )}
 
                   {/* Component Rows List */}
                   {componentRows.length === 0 ? (

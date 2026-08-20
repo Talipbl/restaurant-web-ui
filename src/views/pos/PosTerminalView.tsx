@@ -314,17 +314,12 @@ export const PosTerminalView: React.FC = () => {
       const urlParams = new URLSearchParams(window.location.search);
       const urlOrderId = urlParams.get('orderId');
 
-      if (openOrdersMapped.length > 0) {
-        setActiveOrders(openOrdersMapped);
-        if (urlOrderId && openOrdersMapped.some((o) => o.id === urlOrderId)) {
-          setSelectedOrderId(urlOrderId);
-        } else if (!openOrdersMapped.some((o) => o.id === selectedOrderId)) {
-          setSelectedOrderId(openOrdersMapped[0].id);
-        }
-      } else {
-        setActiveOrders((prev) => {
-          const existingDraft = prev.find((o) => o.isDraft);
-          if (existingDraft) return [existingDraft];
+      setActiveOrders((prev) => {
+        // Only keep drafts that actually have items, OR user-created drafts (not the default one)
+        // This ensures on initial load we discard the empty default draft if there are open orders
+        const drafts = prev.filter((o) => o.isDraft && (o.items.length > 0 || o.id !== DEFAULT_DRAFT_ID));
+        
+        if (drafts.length === 0 && openOrdersMapped.length === 0) {
           return [
             {
               id: DEFAULT_DRAFT_ID,
@@ -340,14 +335,47 @@ export const PosTerminalView: React.FC = () => {
               creationTime: new Date().toISOString(),
             },
           ];
-        });
-      }
+        }
+        return [...drafts, ...openOrdersMapped];
+      });
+
+      setSelectedOrderId((prev) => {
+        if (urlOrderId && openOrdersMapped.some((o) => o.id === urlOrderId)) {
+          return urlOrderId;
+        }
+        
+        // Let's use a functional approach to get the updated state to see if 'prev' is still there.
+        // However, setState callbacks don't have access to the newly evaluated activeOrders array.
+        // We replicate the logic:
+        const hasCurrentInBackend = openOrdersMapped.some(o => o.id === prev);
+        const isCurrentDraft = prev.startsWith('draft-');
+        
+        // If it's the default draft and it was empty (meaning we'd drop it when backend orders exist),
+        // we shouldn't keep it as selected. 
+        if (hasCurrentInBackend) {
+          return prev;
+        }
+        
+        if (isCurrentDraft) {
+          // Keep it selected if it's a user created draft, OR if there are no backend orders (so default is kept)
+          if (prev !== DEFAULT_DRAFT_ID || openOrdersMapped.length === 0) {
+            return prev;
+          }
+        }
+        
+        // Fallback to the first open order if available
+        if (openOrdersMapped.length > 0) {
+          return openOrdersMapped[0].id;
+        }
+        return DEFAULT_DRAFT_ID;
+      });
+
     } catch {
       showNotification(l('DataLoadFailed', 'POS verileri yüklenemedi.'), 'error');
     } finally {
       setIsLoading(false);
     }
-  }, [currentOuId, l, selectedCategoryId, selectedOrderId, selectedSalesChannel]);
+  }, [currentOuId, l, selectedCategoryId, selectedSalesChannel]);
 
   useEffect(() => {
     if (isBranchSelected) {
