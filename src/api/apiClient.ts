@@ -2,7 +2,6 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { getAccessToken, isTransientAuthNetworkError, login, userManager } from '../auth/authService';
 import { getStoredCulture } from './abpConfigService';
 import i18n from '../lib/i18n/i18n';
-import { getApiErrorMessage } from './apiErrorCatalog';
 
 export const BASE_API_URL = import.meta.env.VITE_API_BASE_URL ?? 'https://localhost:44361';
 
@@ -92,12 +91,12 @@ apiClient.interceptors.response.use(
     }
 
     const abpError = (error.response?.data as any)?.error;
-    if (abpError?.message || error.response?.status === 403) {
-      const code = abpError?.code || (error.response?.status === 403 ? 'AUTH_FORBIDDEN' : undefined);
-      const message = getApiErrorMessage(
-        code,
-        abpError?.message || (error.response?.status === 403 ? 'Bu işlem için yetkiniz bulunmamaktadır (403 Forbidden).' : 'Bir hata oluştu.')
-      )!;
+    if (abpError?.message || error.response?.status === 403 || error.response?.data) {
+      const code = abpError?.code;
+      const message =
+        abpError?.message ||
+        (typeof error.response?.data === 'string' ? error.response.data : undefined) ||
+        (error.response?.status === 403 ? 'Bu işlem için yetkiniz bulunmamaktadır.' : 'Bir hata oluştu.');
       const customErr = new Error(message) as Error & {
         code?: string;
         details?: string;

@@ -18,6 +18,7 @@ import {
 } from '../../../api/services/product/categoryService';
 import Drawer from '../../../components/common/Drawer';
 import { useUnsavedChangesWarning } from '../../../hooks/useUnsavedChangesWarning';
+import { parseApiError } from '../../../utils/apiErrorHandler';
 
 export interface CategoryFormDrawerProps {
   isOpen: boolean;
@@ -400,37 +401,10 @@ export const CategoryFormDrawer: React.FC<CategoryFormDrawerProps> = ({
       onSuccess(resultCategory, mode);
       onClose();
     } catch (err: any) {
-      const errCode = err?.code || err?.response?.data?.error?.code;
-      const status = err?.status || err?.response?.status;
-      const valErrors = err?.validationErrors || err?.response?.data?.error?.validationErrors;
-      const message = err?.message || 'Kategori kaydedilemedi. Lütfen tekrar deneyin.';
+      const parsed = parseApiError(err, mode === 'edit' ? 'Kategori güncellenemedi.' : 'Kategori oluşturulamadı.');
+      const valErrors = err?.validationErrors || err?.response?.data?.error?.validationErrors || parsed.validationErrors;
 
-      if (
-        errCode === 'Product:DuplicateCategoryCode' ||
-        errCode === 'DuplicateCategoryCode' ||
-        (typeof errCode === 'string' && errCode.includes('DuplicateCategoryCode'))
-      ) {
-        setFieldErrors((prev) => ({
-          ...prev,
-          code: 'Bu kategori kodu zaten kullanılıyor.',
-        }));
-      } else if (
-        errCode === 'Product:ParentCategoryNotFound' ||
-        errCode === 'ParentCategoryNotFound' ||
-        (typeof errCode === 'string' && errCode.includes('ParentCategoryNotFound'))
-      ) {
-        setFieldErrors((prev) => ({
-          ...prev,
-          parentCategoryId: 'Seçilen üst kategori artık mevcut değil.',
-        }));
-      } else if (status === 403) {
-        const authMsg =
-          mode === 'edit'
-            ? 'Kategori güncelleme yetkiniz yok.'
-            : 'Kategori oluşturma yetkiniz yok.';
-        setGeneralError(authMsg);
-        if (onErrorToast) onErrorToast(authMsg);
-      } else if (Array.isArray(valErrors) && valErrors.length > 0) {
+      if (Array.isArray(valErrors) && valErrors.length > 0) {
         const newFieldErrors: Record<string, string> = {};
         valErrors.forEach((ve: any) => {
           if (ve.members && ve.members.length > 0) {
@@ -439,13 +413,10 @@ export const CategoryFormDrawer: React.FC<CategoryFormDrawerProps> = ({
           }
         });
         setFieldErrors((prev) => ({ ...prev, ...newFieldErrors }));
-      } else if (status === 400) {
-        setGeneralError(message || 'Girdiğiniz bilgileri kontrol ediniz.');
-      } else {
-        const netMsg = 'Kategori kaydedilemedi. Lütfen tekrar deneyin.';
-        setGeneralError(netMsg);
-        if (onErrorToast) onErrorToast(netMsg);
       }
+
+      setGeneralError(parsed.message);
+      if (onErrorToast) onErrorToast(parsed.message);
     } finally {
       setSubmitting(false);
     }

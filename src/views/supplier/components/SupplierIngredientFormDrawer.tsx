@@ -356,37 +356,27 @@ export const SupplierIngredientFormDrawer: React.FC<SupplierIngredientFormDrawer
       onSuccess(saved, mode);
       onClose();
     } catch (err: any) {
-      const parsed = parseApiError(err, 'Fiyat kaydı kaydedilemedi.');
-      const errCode = parsed.code || '';
-      const rawMessage = parsed.message || '';
+      const parsed = parseApiError(
+        err,
+        isCreate ? 'Fiyat kaydı oluşturulamadı.' : 'Fiyat kaydı güncellenemedi.'
+      );
+      const valErrors =
+        err?.validationErrors || err?.response?.data?.error?.validationErrors || parsed.validationErrors;
 
-      if (
-        errCode === 'SupplierIngredient:OverlappingValidityPeriod' ||
-        errCode === 'App:SupplierIngredient:OverlappingPeriod' ||
-        errCode === 'App:SupplierIngredient:DateOverlap' ||
-        rawMessage.toLowerCase().includes('çakış') ||
-        rawMessage.toLowerCase().includes('overlap')
-      ) {
-        setFieldErrors((prev) => ({
-          ...prev,
-          validFrom: 'Bu tarih aralığı mevcut başka bir fiyat tanımıyla çakışmaktadır.',
-          validTo: 'Lütfen geçerlilik aralığını kontrol edin.',
-        }));
-        setGeneralError(
-          'Geçerlilik Tarihi Çakışması: Seçilen tedarikçi ve malzeme için aynı tarih aralığında aktif başka bir fiyat mevcuttur.'
-        );
-      } else if (
-        errCode === 'SupplierIngredient:InvalidPurchaseUnit' ||
-        rawMessage.toLowerCase().includes('birim')
-      ) {
-        setFieldErrors((prev) => ({
-          ...prev,
-          purchaseUnitCode: 'Geçersiz alış birimi. Malzemenin ana birimi veya satın alma dönüşüm birimini seçin.',
-        }));
-      } else {
-        setGeneralError(parsed.message);
-        if (onErrorToast) onErrorToast(parsed.message);
+      if (Array.isArray(valErrors) && valErrors.length > 0) {
+        const fieldErrs: Record<string, string> = {};
+        for (const ve of valErrors) {
+          const members: string[] = ve.members || [];
+          const member = members[0]?.toLowerCase() || '';
+          if (member && ve.message) fieldErrs[member] = ve.message;
+        }
+        if (Object.keys(fieldErrs).length > 0) {
+          setFieldErrors((prev) => ({ ...prev, ...fieldErrs }));
+        }
       }
+
+      setGeneralError(parsed.message);
+      if (onErrorToast) onErrorToast(parsed.message);
     } finally {
       setSubmitting(false);
     }

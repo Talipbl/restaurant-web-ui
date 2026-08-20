@@ -1,17 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { getApiErrorMessage } from '../apiErrorCatalog';
 import { parseApiError } from '../../utils/apiErrorHandler';
 
-describe('API error message catalog and handler', () => {
-  it('maps backend business codes to a stable fallback user message', () => {
-    expect(getApiErrorMessage('Product:CannotDeleteLastVariant')).toBe('Ürünün son varyantı silinemez.');
-  });
-
-  it('maps forbidden responses to the standard permission message', () => {
-    expect(getApiErrorMessage('AUTH_FORBIDDEN')).toBe('Bu işlem için yetkiniz bulunmamaktadır.');
-  });
-
-  it('parseApiError prioritizes backend localized message directly', () => {
+describe('API Error Handler (parseApiError)', () => {
+  it('prioritizes backend localized message directly', () => {
     const parsed = parseApiError({
       response: {
         status: 409,
@@ -25,21 +16,7 @@ describe('API error message catalog and handler', () => {
     });
   });
 
-  it('parseApiError falls back to catalog when backend message is omitted', () => {
-    const parsed = parseApiError({
-      response: {
-        status: 409,
-        data: { error: { code: 'Product:CannotDeleteLastVariant' } },
-      },
-    });
-
-    expect(parsed).toMatchObject({
-      code: 'Product:CannotDeleteLastVariant',
-      message: 'Ürünün son varyantı silinemez.',
-    });
-  });
-
-  it('parseApiError surfaces backend validation error messages', () => {
+  it('surfaces backend validation error messages', () => {
     const parsed = parseApiError({
       response: {
         status: 400,
@@ -57,5 +34,41 @@ describe('API error message catalog and handler', () => {
     expect(parsed).toMatchObject({
       message: 'Fiyat 0 dan büyük olmalıdır.',
     });
+  });
+
+  it('correctly handles DuplicateSupplierVknTckn with backend localized message', () => {
+    const parsed = parseApiError({
+      response: {
+        status: 403,
+        data: {
+          error: {
+            code: 'Inventory:DuplicateSupplierVknTckn',
+            message: "'11111111111' VKN/TCKN'li tedarikçi zaten mevcut",
+          },
+        },
+      },
+    });
+
+    expect(parsed).toMatchObject({
+      code: 'Inventory:DuplicateSupplierVknTckn',
+      message: "'11111111111' VKN/TCKN'li tedarikçi zaten mevcut",
+      statusCode: 403,
+    });
+  });
+
+  it('falls back to status code messages when backend message is missing', () => {
+    const forbiddenParsed = parseApiError({
+      response: {
+        status: 403,
+      },
+    });
+    expect(forbiddenParsed.message).toBe('Bu verileri görüntülemek veya işlemi gerçekleştirmek için yetkiniz bulunmamaktadır.');
+
+    const notFoundParsed = parseApiError({
+      response: {
+        status: 404,
+      },
+    });
+    expect(notFoundParsed.message).toBe('İstediğiniz kayıt veya kaynak sunucuda bulunamadı.');
   });
 });

@@ -154,7 +154,7 @@ describe('SupplierIngredientFormDrawer Component', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/Geçerlilik Tarihi Çakışması/i)
+        screen.getByText('Bu tedarikçi ve malzeme için girilen tarih aralığı çakışmaktadır.')
       ).toBeInTheDocument();
     });
   });

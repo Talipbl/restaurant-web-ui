@@ -488,7 +488,7 @@ export default function ProductVariantManagementDrawer({
           quantity: c.quantity,
         }))
       );
-      setComponentsSuccess('Bileşen listesi başarıyla güncellendi (Full-Replace).');
+      setComponentsSuccess('Bileşen listesi başarıyla güncellendi.');
       onSuccess();
     } catch (err: any) {
       const parsed = parseApiError(err, 'Bileşenler kaydedilemedi.');
@@ -594,16 +594,16 @@ export default function ProductVariantManagementDrawer({
     )[0];
     const directStockIngredient = selected?.stockMode === ProductStockMode.DirectStockLink
       ? ingredients.find((ingredient) =>
-          (ingredient.ingredientDefinitionId || ingredient.id) === selected.stockIngredientDefinitionId
-        )
+        (ingredient.ingredientDefinitionId || ingredient.id) === selected.stockIngredientDefinitionId
+      )
       : undefined;
     const directStockUnitCost = directStockIngredient && selected?.stockUnitCode
       ? getRecipeUnitCost(
-          directStockIngredient.unitCost,
-          String(directStockIngredient.baseUnitCode),
-          selected.stockUnitCode,
-          directStockIngredient.unitConversions
-        )
+        directStockIngredient.unitCost,
+        String(directStockIngredient.baseUnitCode),
+        selected.stockUnitCode,
+        directStockIngredient.unitConversions
+      )
       : null;
     const directStockCost = directStockUnitCost != null && selected?.stockQuantity != null
       ? directStockUnitCost * selected.stockQuantity
@@ -839,11 +839,10 @@ export default function ProductVariantManagementDrawer({
                   <button
                     type="button"
                     onClick={handleStartNewVariant}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${
-                      isCreatingNew
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${isCreatingNew
                         ? 'bg-emerald-600 text-white shadow-xs'
                         : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
-                    }`}
+                      }`}
                   >
                     <Plus size={15} />
                     <span>Yeni</span>
@@ -859,11 +858,10 @@ export default function ProductVariantManagementDrawer({
                       key={variant.id}
                       type="button"
                       onClick={() => handleSelectVariant(variant)}
-                      className={`w-full text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
-                        isSelected
+                      className={`w-full text-left p-3.5 rounded-xl border transition-all cursor-pointer ${isSelected
                           ? 'border-emerald-600 bg-emerald-50/70 shadow-xs ring-1 ring-emerald-500'
                           : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center justify-between gap-1.5 mb-1.5">
                         <span className="text-sm font-bold text-slate-900 truncate">
@@ -928,11 +926,10 @@ export default function ProductVariantManagementDrawer({
                 <button
                   type="button"
                   onClick={() => setActiveTab('general')}
-                  className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer ${
-                    activeTab === 'general'
+                  className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer ${activeTab === 'general'
                       ? 'bg-slate-900 text-white shadow-xs'
                       : 'text-slate-600 hover:bg-slate-100'
-                  }`}
+                    }`}
                 >
                   Genel Bilgiler
                 </button>
@@ -942,11 +939,10 @@ export default function ProductVariantManagementDrawer({
                     <button
                       type="button"
                       onClick={() => setActiveTab('branches_pricing')}
-                      className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer ${
-                        activeTab === 'branches_pricing'
+                      className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer ${activeTab === 'branches_pricing'
                           ? 'bg-slate-900 text-white shadow-xs'
                           : 'text-slate-600 hover:bg-slate-100'
-                      }`}
+                        }`}
                     >
                       Şubeler ve Fiyatlar ({branchIds.length} Şube)
                     </button>
@@ -954,11 +950,10 @@ export default function ProductVariantManagementDrawer({
                     <button
                       type="button"
                       onClick={() => setActiveTab('cost')}
-                      className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer ${
-                        activeTab === 'cost'
+                      className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer ${activeTab === 'cost'
                           ? 'bg-slate-900 text-white shadow-xs'
                           : 'text-slate-600 hover:bg-slate-100'
-                      }`}
+                        }`}
                     >
                       Maliyet & Marj
                     </button>
@@ -967,11 +962,10 @@ export default function ProductVariantManagementDrawer({
                       <button
                         type="button"
                         onClick={() => setActiveTab('allergens')}
-                        className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer ${
-                          activeTab === 'allergens'
+                        className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer ${activeTab === 'allergens'
                             ? 'bg-slate-900 text-white shadow-xs'
                             : 'text-slate-600 hover:bg-slate-100'
-                        }`}
+                          }`}
                       >
                         Alerjen & Besin
                       </button>
@@ -981,11 +975,10 @@ export default function ProductVariantManagementDrawer({
                       <button
                         type="button"
                         onClick={() => setActiveTab('components')}
-                        className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
-                          activeTab === 'components'
+                        className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${activeTab === 'components'
                             ? 'bg-slate-900 text-white shadow-xs'
                             : 'text-slate-600 hover:bg-slate-100'
-                        }`}
+                          }`}
                       >
                         <Layers size={15} />
                         <span>Bileşenler ({components.length})</span>
@@ -1345,11 +1338,10 @@ export default function ProductVariantManagementDrawer({
                               </td>
                               <td className="py-3.5 px-3 text-center whitespace-nowrap">
                                 <span
-                                  className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border ${
-                                    isOpen
+                                  className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border ${isOpen
                                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                       : 'bg-slate-100 text-slate-500 border-slate-200'
-                                  }`}
+                                    }`}
                                 >
                                   {isOpen ? 'Satışa Açık' : 'Kapalı'}
                                 </span>
@@ -1373,11 +1365,10 @@ export default function ProductVariantManagementDrawer({
                                     )}
                                   </div>
                                   <span
-                                    className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
-                                      defaultPriceRes.badge === 'varyant+şube'
+                                    className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${defaultPriceRes.badge === 'varyant+şube'
                                         ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
                                         : 'bg-slate-50 text-slate-500 border-slate-200'
-                                    }`}
+                                      }`}
                                     title={defaultPriceRes.badgeLabel}
                                   >
                                     {defaultPriceRes.badge}
@@ -1403,13 +1394,12 @@ export default function ProductVariantManagementDrawer({
                                     )}
                                   </div>
                                   <span
-                                    className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
-                                      inStorePriceRes.badge === 'varyant+şube+kanal'
+                                    className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${inStorePriceRes.badge === 'varyant+şube+kanal'
                                         ? 'bg-sky-50 text-sky-700 border-sky-200'
                                         : inStorePriceRes.badge === 'varyant+şube'
-                                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                                        : 'bg-slate-50 text-slate-500 border-slate-200'
-                                    }`}
+                                          ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                          : 'bg-slate-50 text-slate-500 border-slate-200'
+                                      }`}
                                     title={inStorePriceRes.badgeLabel}
                                   >
                                     {inStorePriceRes.badge}
@@ -1435,13 +1425,12 @@ export default function ProductVariantManagementDrawer({
                                     )}
                                   </div>
                                   <span
-                                    className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
-                                      phonePriceRes.badge === 'varyant+şube+kanal'
+                                    className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${phonePriceRes.badge === 'varyant+şube+kanal'
                                         ? 'bg-sky-50 text-sky-700 border-sky-200'
                                         : phonePriceRes.badge === 'varyant+şube'
-                                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                                        : 'bg-slate-50 text-slate-500 border-slate-200'
-                                    }`}
+                                          ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                          : 'bg-slate-50 text-slate-500 border-slate-200'
+                                      }`}
                                     title={phonePriceRes.badgeLabel}
                                   >
                                     {phonePriceRes.badge}
@@ -1467,13 +1456,12 @@ export default function ProductVariantManagementDrawer({
                                     )}
                                   </div>
                                   <span
-                                    className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
-                                      onlinePriceRes.badge === 'varyant+şube+kanal'
+                                    className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${onlinePriceRes.badge === 'varyant+şube+kanal'
                                         ? 'bg-sky-50 text-sky-700 border-sky-200'
                                         : onlinePriceRes.badge === 'varyant+şube'
-                                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                                        : 'bg-slate-50 text-slate-500 border-slate-200'
-                                    }`}
+                                          ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                          : 'bg-slate-50 text-slate-500 border-slate-200'
+                                      }`}
                                     title={onlinePriceRes.badgeLabel}
                                   >
                                     {onlinePriceRes.badge}
@@ -1540,11 +1528,10 @@ export default function ProductVariantManagementDrawer({
                     <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 shadow-2xs">
                       <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Brüt Marj</div>
                       <div
-                        className={`text-xl font-extrabold mt-1 font-mono ${
-                          costSummary.margin != null && costSummary.margin >= 30
+                        className={`text-xl font-extrabold mt-1 font-mono ${costSummary.margin != null && costSummary.margin >= 30
                             ? 'text-emerald-700'
                             : 'text-amber-700'
-                        }`}
+                          }`}
                       >
                         {costSummary.margin == null ? '—' : `%${costSummary.margin.toFixed(1)}`}
                       </div>
@@ -1585,9 +1572,8 @@ export default function ProductVariantManagementDrawer({
                                       {item.cost == null ? '—' : `₺${item.cost.toFixed(2)}`}
                                     </span>
                                     {diff != null && diff !== 0 && (
-                                      <span className={`text-xs font-bold px-2 py-0.5 rounded-md ${
-                                        diff > 0 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'
-                                      }`}>
+                                      <span className={`text-xs font-bold px-2 py-0.5 rounded-md ${diff > 0 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'
+                                        }`}>
                                         {diff > 0 ? `+₺${diff.toFixed(2)}` : `-₺${Math.abs(diff).toFixed(2)}`}
                                       </span>
                                     )}
@@ -1701,11 +1687,10 @@ export default function ProductVariantManagementDrawer({
                                 type="button"
                                 aria-pressed={isSelected}
                                 onClick={() => handleToggleManualAllergen(allergen.value)}
-                                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
-                                  isSelected
+                                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border transition-all cursor-pointer ${isSelected
                                     ? 'bg-amber-500/15 text-amber-900 border-amber-400 font-semibold shadow-xs'
                                     : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300'
-                                }`}
+                                  }`}
                               >
                                 {isSelected && <Check className="w-4 h-4 text-amber-700" />}
                                 <span>{allergen.label}</span>
@@ -1773,17 +1758,6 @@ export default function ProductVariantManagementDrawer({
                     </div>
                   </div>
 
-                  {/* Full-Replace Warning Banner */}
-                  <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-950 flex items-start gap-3">
-                    <AlertCircle size={18} className="text-amber-600 shrink-0 mt-0.5" />
-                    <div>
-                      <p className="font-bold text-sm">Full-Replace Bilgilendirmesi</p>
-                      <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">
-                        Kaydetme işlemi sunucudaki mevcut bileşen listesini burada tanımladığınız tam liste ile tamamen değiştirecektir.
-                      </p>
-                    </div>
-                  </div>
-
                   {/* Error & Success Feedback Alerts */}
                   {componentsError && (
                     <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 flex items-start gap-3">
@@ -1843,9 +1817,8 @@ export default function ProductVariantManagementDrawer({
                             return (
                               <div
                                 key={index}
-                                className={`grid grid-cols-12 gap-3 p-3 items-center transition-colors ${
-                                  row.error || isSelf ? 'bg-rose-50/40' : 'hover:bg-slate-50/60'
-                                }`}
+                                className={`grid grid-cols-12 gap-3 p-3 items-center transition-colors ${row.error || isSelf ? 'bg-rose-50/40' : 'hover:bg-slate-50/60'
+                                  }`}
                               >
                                 <span className="col-span-1 text-center text-xs font-bold text-slate-400">
                                   {index + 1}
@@ -1910,9 +1883,8 @@ export default function ProductVariantManagementDrawer({
                                         e.target.value === '' ? '' : Number(e.target.value)
                                       )
                                     }
-                                    className={`form-input text-xs w-full text-center font-bold py-2 rounded-xl ${
-                                      row.error ? 'border-rose-400 bg-rose-50' : ''
-                                    }`}
+                                    className={`form-input text-xs w-full text-center font-bold py-2 rounded-xl ${row.error ? 'border-rose-400 bg-rose-50' : ''
+                                      }`}
                                   />
                                   {row.error && (
                                     <span className="text-xs text-rose-600 block text-center mt-0.5 font-medium">

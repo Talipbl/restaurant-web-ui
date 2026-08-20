@@ -48,16 +48,11 @@ describe('Catalog State Management & Error Handling', () => {
       expect(parsed.statusCode).toBe(500);
     });
 
-    it('maps DuplicateProductCode business code', () => {
-      const errorDup = { response: { data: { error: { code: 'DuplicateProductCode' } } } };
+    it('maps business error with backend localized message', () => {
+      const errorDup = { response: { data: { error: { code: 'DuplicateProductCode', message: 'Bu ürün kodu zaten kullanılıyor.' } } } };
       const parsed = parseApiError(errorDup);
-      expect(parsed.title).toBe('Mükerrer Ürün Kodu');
-    });
-
-    it('maps DuplicateCategoryCode business code', () => {
-      const errorDup = { response: { data: { error: { code: 'DuplicateCategoryCode' } } } };
-      const parsed = parseApiError(errorDup);
-      expect(parsed.title).toBe('Mükerrer Kategori Kodu');
+      expect(parsed.code).toBe('DuplicateProductCode');
+      expect(parsed.message).toBe('Bu ürün kodu zaten kullanılıyor.');
     });
   });
 

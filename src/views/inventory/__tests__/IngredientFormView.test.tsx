@@ -61,7 +61,7 @@ describe('IngredientFormView Component', () => {
     protein: 0,
     carbohydrates: 0,
     fat: 100,
-    organizationUnitIds: ['ou-1'],
+    organizationUnitIds: ['ou-1', 'ou-2'],
     unitConversions: [
       { id: 'c-1', unitCode: 'ml', conversionFactor: 0.001 },
     ],
@@ -152,6 +152,8 @@ describe('IngredientFormView Component', () => {
       expect(screen.getByDisplayValue('350')).toBeInTheDocument();
     });
 
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(2);
+
     fireEvent.change(screen.getByLabelText(/Birim Alış Maliyeti/i), { target: { value: '380' } });
 
     const saveBtns = screen.getAllByText('Değişiklikleri Kaydet');
@@ -169,6 +171,7 @@ describe('IngredientFormView Component', () => {
         expect.objectContaining({
           name: 'Zeytinyağı (Sızma)',
           unitCost: 380,
+          organizationUnitIds: ['ou-1', 'ou-2'],
         })
       );
     });

@@ -1,5 +1,3 @@
-import { getApiErrorMessage } from '../api/apiErrorCatalog';
-
 export interface ParsedApiError {
   title: string;
   message: string;
@@ -45,7 +43,11 @@ export function parseApiError(
   // Extract ABP Error details if present
   const abpError = data?.error;
   const abpCode = abpError?.code || data?.code || error?.code;
-  const rawMessage = abpError?.message || data?.message || (typeof data === 'string' ? data : undefined);
+  const rawMessage =
+    abpError?.message ||
+    data?.message ||
+    (typeof data === 'string' ? data : undefined) ||
+    (error?.message && error.message !== 'Error' && error.message !== '[object Object]' ? error.message : undefined);
   const rawDetails = abpError?.details || data?.details;
 
   // Extract validation errors from backend if present
@@ -59,23 +61,8 @@ export function parseApiError(
     }
   }
 
-  // Determine title based on error code or status code
+  // Determine title based on status code
   const getTitle = (defaultTitle: string): string => {
-    if (abpCode === 'DuplicateProductCode' || abpCode === 'App:Product:DuplicateCode') {
-      return 'Mükerrer Ürün Kodu';
-    }
-    if (abpCode === 'DuplicateCategoryCode' || abpCode === 'App:Category:DuplicateCode') {
-      return 'Mükerrer Kategori Kodu';
-    }
-    if (abpCode === 'DuplicateSupplierCode' || abpCode === 'App:Supplier:DuplicateCode') {
-      return 'Mükerrer Tedarikçi Kodu';
-    }
-    if (abpCode === 'DuplicateSupplierTaxNumber' || abpCode === 'App:Supplier:DuplicateTaxNumber') {
-      return 'Mükerrer VKN';
-    }
-    if (abpCode === 'DuplicateSupplierIdentityNumber' || abpCode === 'App:Supplier:DuplicateIdentityNumber') {
-      return 'Mükerrer TCKN';
-    }
     if (statusCode === 401) return 'Oturum Süresi Doldu';
     if (statusCode === 403) return 'Yetkisiz Erişim';
     if (statusCode === 404) return 'Kayıt Bulunamadı';
@@ -101,38 +88,7 @@ export function parseApiError(
     };
   }
 
-  // 2. Fallback to known business codes when backend did not send a specific localized message
-  if (abpCode === 'DuplicateProductCode' || abpCode === 'App:Product:DuplicateCode') {
-    return {
-      title: 'Mükerrer Ürün Kodu',
-      message: 'Bu ürün kodu başka bir ürün tarafından kullanılmaktadır. Lütfen farklı bir kod girin.',
-      statusCode,
-      code: abpCode,
-    };
-  }
-
-  if (abpCode === 'DuplicateCategoryCode' || abpCode === 'App:Category:DuplicateCode') {
-    return {
-      title: 'Mükerrer Kategori Kodu',
-      message: 'Bu kategori kodu başka bir kategori tarafından kullanılmaktadır. Lütfen farklı bir kod girin.',
-      statusCode,
-      code: abpCode,
-    };
-  }
-
-  // 3. Fallback to catalog error message if code exists in catalog
-  const catalogMessage = getApiErrorMessage(abpCode);
-  if (catalogMessage) {
-    return {
-      title: getTitle('İşlem Tamamlanamadı'),
-      message: catalogMessage,
-      statusCode,
-      code: abpCode,
-      validationErrors: abpError?.validationErrors,
-    };
-  }
-
-  // 4. Fallback by HTTP status code
+  // 2. Fallback by HTTP status code
   switch (statusCode) {
     case 401:
       return {

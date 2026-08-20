@@ -151,26 +151,20 @@ export const IngredientManagementView: React.FC = () => {
       setDeletingIngredient(null);
       await fetchIngredients();
     } catch (err: any) {
-      const errCode = err?.code || err?.response?.data?.error?.code;
-      const status = err?.status || err?.response?.status;
-      const msg = err?.message || err?.response?.data?.error?.message || '';
+      const parsed = parseApiError(err, 'Hammadde silinirken bir hata oluştu.');
+      const msg = parsed.message.toLowerCase();
 
       if (
-        status === 400 ||
-        status === 409 ||
-        errCode === 'Ingredient:UsedInRecipe' ||
-        errCode === 'UsedInRecipe' ||
-        msg.toLowerCase().includes('recipe') ||
-        msg.toLowerCase().includes('reçete') ||
-        msg.toLowerCase().includes('constraint') ||
-        msg.toLowerCase().includes('kullanılmaktadır')
+        msg.includes('reçete') ||
+        msg.includes('recipe') ||
+        msg.includes('kullanılmaktadır') ||
+        parsed.statusCode === 409
       ) {
         const itemToWarn = deletingIngredient;
         setDeletingIngredient(null);
         setDependencyIngredient(itemToWarn);
       } else {
-        const parsed = parseApiError(err, 'Hammadde silinirken bir hata oluştu.');
-        setToast({ message: `${parsed.title}: ${parsed.message}`, type: 'error' });
+        setToast({ message: parsed.message, type: 'error' });
         setDeletingIngredient(null);
       }
     } finally {

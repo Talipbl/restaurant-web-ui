@@ -752,71 +752,10 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
       onSuccess(resultProduct, form.selectedOuIds.length, mode, form.stockMode as ProductStockMode);
       onClose();
     } catch (err: any) {
-      const errCode = err?.code || err?.response?.data?.error?.code;
-      const status = err?.status || err?.response?.status;
-      const valErrors = err?.validationErrors || err?.response?.data?.error?.validationErrors;
-      const message = err?.message || 'Ürün kaydedilemedi. Lütfen tekrar deneyin.';
+      const parsed = parseApiError(err, mode === 'edit' ? 'Ürün güncellenemedi.' : 'Ürün oluşturulamadı.');
+      const valErrors = err?.validationErrors || err?.response?.data?.error?.validationErrors || parsed.validationErrors;
 
-      if (
-        errCode === 'Product:DuplicateProductCode' ||
-        errCode === 'DuplicateProductCode' ||
-        errCode === 'Product:DuplicateCode' ||
-        errCode === 'DuplicateCode' ||
-        (typeof errCode === 'string' && (errCode.includes('DuplicateProductCode') || errCode.includes('DuplicateCode')))
-      ) {
-        setFieldErrors((prev) => ({
-          ...prev,
-          code: 'Bu ürün kodu zaten kullanılıyor. Lütfen benzersiz bir kod giriniz.',
-        }));
-        setActiveTab('basic');
-      } else if (
-        errCode === 'Product:CategoryNotFound' ||
-        errCode === 'CategoryNotFound' ||
-        (typeof errCode === 'string' && errCode.includes('CategoryNotFound'))
-      ) {
-        setFieldErrors((prev) => ({
-          ...prev,
-          categoryId: 'Seçilen kategori mevcut değil. Listeyi yenileyip tekrar seçin.',
-        }));
-        setActiveTab('basic');
-      } else if (
-        errCode === 'Product:StockUnitIncompatible' ||
-        errCode === 'StockUnitIncompatible' ||
-        errCode === 'Product:InvalidStockUnit' ||
-        errCode === 'InvalidStockUnit' ||
-        (typeof errCode === 'string' && (errCode.includes('InvalidStockUnit') || errCode.includes('StockUnitIncompatible')))
-      ) {
-        setFieldErrors((prev) => ({
-          ...prev,
-          stockUnitCode: 'Seçilen birim malzeme ile uyumlu değil.',
-        }));
-        setActiveTab('stock');
-      } else if (
-        typeof errCode === 'string' && (
-          errCode.includes('DirectStockLinkRequiresIngredientDefinition') ||
-          errCode.includes('StockIngredientDefinitionNotFound')
-        )
-      ) {
-        setFieldErrors((prev) => ({ ...prev, stockIngredientDefinitionId: 'Doğrudan stok bağlantısı için geçerli bir malzeme seçin.' }));
-        setActiveTab('stock');
-      } else if (typeof errCode === 'string' && errCode.includes('DirectStockLinkRequiresQuantity')) {
-        setFieldErrors((prev) => ({ ...prev, stockQuantity: 'Doğrudan stok bağlantısı için pozitif miktar girin.' }));
-        setActiveTab('stock');
-      } else if (typeof errCode === 'string' && errCode.includes('DirectStockLinkRequiresUnitCode')) {
-        setFieldErrors((prev) => ({ ...prev, stockUnitCode: 'Doğrudan stok bağlantısı için uyumlu bir birim seçin.' }));
-        setActiveTab('stock');
-      } else if (typeof errCode === 'string' && errCode.includes('NonDirectStockLinkCannotHaveStockFields')) {
-        setGeneralError('Bu stok modunda doğrudan stok bağlantısı alanları kullanılamaz.');
-        setActiveTab('stock');
-      } else if (typeof errCode === 'string' && errCode.includes('InsufficientProfitMargin')) {
-        setFieldErrors((prev) => ({ ...prev, price: 'Satış fiyatı tanımlı minimum kâr marjını karşılamıyor.' }));
-        setActiveTab('pricing');
-      } else if (status === 403) {
-        const authMsg =
-          mode === 'edit' ? 'Ürün güncelleme yetkiniz yok.' : 'Ürün oluşturma yetkiniz yok.';
-        setGeneralError(authMsg);
-        if (onErrorToast) onErrorToast(authMsg);
-      } else if (Array.isArray(valErrors) && valErrors.length > 0) {
+      if (Array.isArray(valErrors) && valErrors.length > 0) {
         const newFieldErrors: Record<string, string> = {};
         valErrors.forEach((ve: any) => {
           if (ve.members && ve.members.length > 0) {
@@ -825,13 +764,10 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
           }
         });
         setFieldErrors((prev) => ({ ...prev, ...newFieldErrors }));
-      } else if (status === 400) {
-        setGeneralError(message || 'Girdiğiniz bilgileri kontrol ediniz.');
-      } else {
-        const netMsg = 'Ürün kaydedilemedi. Lütfen tekrar deneyin.';
-        setGeneralError(netMsg);
-        if (onErrorToast) onErrorToast(netMsg);
       }
+
+      setGeneralError(parsed.message);
+      if (onErrorToast) onErrorToast(parsed.message);
     } finally {
       setSubmitting(false);
     }

@@ -502,22 +502,14 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
       onSuccess(resultIngredient, mode);
       onClose();
     } catch (err: any) {
-      const parsed = parseApiError(err);
-      const errCode = err?.code || err?.response?.data?.error?.code;
-      const status = err?.status || err?.response?.status;
-      const valErrors = err?.validationErrors || err?.response?.data?.error?.validationErrors;
+      const parsed = parseApiError(
+        err,
+        mode === 'edit' ? 'Hammadde güncellenemedi.' : 'Hammadde oluşturulamadı.'
+      );
+      const valErrors =
+        err?.validationErrors || err?.response?.data?.error?.validationErrors || parsed.validationErrors;
 
-      if (
-        errCode === 'DuplicateIngredientCode' ||
-        errCode === 'App:Ingredient:DuplicateCode' ||
-        (typeof errCode === 'string' && errCode.includes('DuplicateCode'))
-      ) {
-        setFieldErrors((prev) => ({
-          ...prev,
-          code: 'Bu hammadde kodu zaten başka bir kayıt tarafından kullanılıyor. Lütfen benzersiz bir kod girin.',
-        }));
-        setActiveTab('basic');
-      } else if (Array.isArray(valErrors) && valErrors.length > 0) {
+      if (Array.isArray(valErrors) && valErrors.length > 0) {
         const newFieldErrors: Record<string, string> = {};
         valErrors.forEach((ve: any) => {
           if (ve.members && ve.members.length > 0) {
@@ -526,12 +518,10 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
           }
         });
         setFieldErrors((prev) => ({ ...prev, ...newFieldErrors }));
-      } else if (status === 400 || status === 422) {
-        setGeneralError(parsed.message || 'Lütfen form alanlarını kontrol edip tekrar deneyin.');
-      } else {
-        setGeneralError(parsed.message || 'İşlem sırasında bir hata oluştu.');
-        if (onErrorToast) onErrorToast(parsed.message);
       }
+
+      setGeneralError(parsed.message);
+      if (onErrorToast) onErrorToast(parsed.message);
     } finally {
       setSubmitting(false);
     }

@@ -18,6 +18,7 @@ import {
 } from '../../../api/services';
 import { supplierSchema, supplierUpdateSchema } from '../../../schemas/supplier';
 import queryClient from '../../../api/queryClient';
+import { parseApiError } from '../../../utils/apiErrorHandler';
 
 export interface SupplierFormDrawerProps {
   isOpen: boolean;
@@ -226,54 +227,12 @@ export const SupplierFormDrawer: React.FC<SupplierFormDrawerProps> = ({
       onSuccess(result, mode);
       onClose();
     } catch (err: any) {
-      const errCode: string =
-        err?.code ||
-        err?.response?.data?.error?.code ||
-        err?.response?.data?.code ||
-        '';
-      const status: number = err?.status || err?.response?.status;
+      const parsed = parseApiError(
+        err,
+        isCreate ? 'Tedarikçi kaydedilemedi.' : 'Tedarikçi güncellenemedi.'
+      );
       const valErrors =
-        err?.validationErrors || err?.response?.data?.error?.validationErrors;
-      const rawMessage: string =
-        err?.response?.data?.error?.message ||
-        err?.response?.data?.message ||
-        err?.message ||
-        '';
-
-      // --- Field-level duplicate mapping ---
-      if (
-        errCode === 'DuplicateSupplierCode' ||
-        errCode.toLowerCase().includes('duplicatesuppliercode') ||
-        rawMessage.toLowerCase().includes('kod') && rawMessage.toLowerCase().includes('kullanılıyor')
-      ) {
-        setFieldErrors((prev) => ({
-          ...prev,
-          code: 'Bu tedarikçi kodu zaten kullanılmaktadır.',
-        }));
-        return;
-      }
-
-      if (
-        errCode === 'DuplicateSupplierTaxNumber' ||
-        errCode.toLowerCase().includes('taxnumber')
-      ) {
-        setFieldErrors((prev) => ({
-          ...prev,
-          taxNumber: 'Bu VKN başka bir tedarikçi tarafından kullanılmaktadır.',
-        }));
-        return;
-      }
-
-      if (
-        errCode === 'DuplicateSupplierIdentityNumber' ||
-        errCode.toLowerCase().includes('identitynumber')
-      ) {
-        setFieldErrors((prev) => ({
-          ...prev,
-          identityNumber: 'Bu TCKN başka bir tedarikçi tarafından kullanılmaktadır.',
-        }));
-        return;
-      }
+        err?.validationErrors || err?.response?.data?.error?.validationErrors || parsed.validationErrors;
 
       // --- ABP validation errors mapped to fields ---
       if (Array.isArray(valErrors) && valErrors.length > 0) {
@@ -285,25 +244,11 @@ export const SupplierFormDrawer: React.FC<SupplierFormDrawerProps> = ({
         }
         if (Object.keys(fieldErrs).length > 0) {
           setFieldErrors((prev) => ({ ...prev, ...fieldErrs }));
-          return;
         }
       }
 
-      // --- HTTP-based fallbacks ---
-      if (status === 403) {
-        const msg =
-          isCreate ? 'Tedarikçi oluşturma yetkiniz yok.' : 'Tedarikçi güncelleme yetkiniz yok.';
-        setGeneralError(msg);
-        if (onErrorToast) onErrorToast(msg);
-      } else if (status === 400 || status === 422) {
-        setGeneralError(rawMessage || 'Girdiğiniz bilgileri kontrol ediniz.');
-      } else if (status === 409) {
-        setGeneralError(rawMessage || 'Çakışma hatası: Bu tedarikçi kaydedilemiyor.');
-      } else {
-        const msg = 'Tedarikçi kaydedilemedi. Lütfen tekrar deneyin.';
-        setGeneralError(msg);
-        if (onErrorToast) onErrorToast(msg);
-      }
+      setGeneralError(parsed.message);
+      if (onErrorToast) onErrorToast(parsed.message);
     } finally {
       setSubmitting(false);
     }
