@@ -146,20 +146,17 @@ describe('ProductVariantManagementDrawer Component', () => {
     render(
       <ProductVariantManagementDrawer
         isOpen={true}
-        product={mockProduct as any}
+        product={{ ...mockProduct, variants: mockVariants } as any}
         onClose={onClose}
         onSuccess={onSuccess}
         onError={onError}
       />
     );
 
-    await waitFor(() => {
-      expect(productVariantService.getList).toHaveBeenCalledWith('prod-1');
-    });
-
     expect(await screen.findByText('Klasik Burger · Varyant Yönetimi')).toBeInTheDocument();
     expect(screen.getByText('PRD-001-S')).toBeInTheDocument();
     expect(screen.getByText('PRD-001-D')).toBeInTheDocument();
+    expect(productVariantService.getList).not.toHaveBeenCalled();
 
     // onError must not be called repeatedly because auxiliary 404s are safely caught
     expect(onError).not.toHaveBeenCalled();
@@ -246,6 +243,43 @@ describe('ProductVariantManagementDrawer Component', () => {
     expect(screen.getByText('Güncel Stok Maliyeti')).toBeInTheDocument();
     expect(screen.getByText('₺20.00')).toBeInTheDocument();
     expect(screen.getByText('Bağlı malzeme: Dana Kıyma')).toBeInTheDocument();
+  });
+
+  it('requests composite component costs for the branch selected in the cost tab', async () => {
+    vi.mocked(productVariantService.getList).mockResolvedValue([
+      { ...mockVariants[0], stockMode: ProductStockMode.Composite },
+    ] as any);
+    vi.mocked(productVariantService.getComponents).mockResolvedValue([
+      {
+        id: 'component-1',
+        componentProductVariantId: 'drink-variant',
+        componentProductVariantName: 'Kutu İçecek',
+        quantity: 2,
+        componentCost: 18.5,
+        costCurrency: 'TRY',
+      },
+    ]);
+
+    render(
+      <ProductVariantManagementDrawer
+        isOpen={true}
+        product={mockProduct as any}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+        onError={vi.fn()}
+      />
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: /Maliyet & Marj/i }));
+    expect(await screen.findByText('₺37.00')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByDisplayValue('Aktif Şube Maliyeti + Standart Satış Fiyatı'), {
+      target: { value: 'ou-2' },
+    });
+
+    await waitFor(() => {
+      expect(productVariantService.getComponents).toHaveBeenLastCalledWith('var-1', 'ou-2');
+    });
   });
 
   it('submits localized allergen selections with backend enum values', async () => {

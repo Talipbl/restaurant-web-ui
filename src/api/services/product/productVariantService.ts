@@ -114,8 +114,10 @@ export const productVariantService = {
     });
     return data;
   },
-  async getComponents(id: string): Promise<ProductComponentDto[]> {
-    const { data } = await apiClient.get<ProductComponentDto[]>(`${PRODUCTS_ENDPOINT}/variants/${id}/components`);
+  async getComponents(id: string, organizationUnitId?: string): Promise<ProductComponentDto[]> {
+    const { data } = await apiClient.get<ProductComponentDto[]>(`${PRODUCTS_ENDPOINT}/variants/${id}/components`, {
+      params: { organizationUnitId },
+    });
     return data;
   },
   async setComponents(id: string, components: SetProductComponentDto[]): Promise<ProductComponentDto[]> {

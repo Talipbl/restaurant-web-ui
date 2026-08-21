@@ -9,7 +9,7 @@ import {
   type CategoryDto,
 } from '../../api/services';
 import { ProductStockMode } from '../../api/services/product/productService';
-import { productVariantService, type ProductVariantDto } from '../../api/services/product/productVariantService';
+import type { ProductVariantDto } from '../../api/services/product/productVariantService';
 import ProductFormDrawer from './components/ProductFormDrawer';
 import ProductVariantManagementDrawer from './components/ProductVariantManagementDrawer';
 import PageHeader from '../../components/common/PageHeader';
@@ -55,7 +55,8 @@ export const ProductManagementView: React.FC = () => {
       ]);
       setProducts(prodRes.items || []);
       setCategories(catRes || []);
-      const entries = await Promise.all((prodRes.items || []).map(async (item) => [item.id, await productVariantService.getList(item.id).catch(() => [])] as const));
+      // Ürün listesi backend'den varyantlarıyla birlikte gelir; N adet ek varyant isteği yapma.
+      const entries = (prodRes.items || []).map((item) => [item.id, item.variants || []] as const);
       setVariantSummaries(Object.fromEntries(entries));
     } catch (err: any) {
       setProducts([]);
@@ -392,12 +393,7 @@ export const ProductManagementView: React.FC = () => {
         isOpen={Boolean(variantProduct)}
         product={variantProduct}
         onClose={() => setVariantProduct(null)}
-        onSuccess={(message) => {
-          fetchData();
-          if (message) {
-            setToast({ message, type: 'success' });
-          }
-        }}
+        onSuccess={fetchData}
         onError={(message) => setToast({ message, type: 'error' })}
       />
     </div>

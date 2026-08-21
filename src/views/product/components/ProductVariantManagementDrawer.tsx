@@ -171,6 +171,7 @@ export default function ProductVariantManagementDrawer({
 
   // Form Controls
   const [costBranchId, setCostBranchId] = useState('');
+  const [currentOrganizationUnitId, setCurrentOrganizationUnitId] = useState('');
   const [manualAllergens, setManualAllergens] = useState<string[]>([]);
   const [crossContaminationNote, setCrossContaminationNote] = useState('');
 
@@ -191,20 +192,27 @@ export default function ProductVariantManagementDrawer({
     return Array.from(new Set([ingredient.baseUnitCode, ...(ingredient.recipeUnitCodes ?? [])].filter(Boolean)));
   }, [ingredientDefinitions, form.stockIngredientDefinitionId]);
 
-  // Load Main Variants List & Lookups
-  const load = useCallback(async (selectVariantId?: string) => {
+  // Ürün listesi zaten varyantları içerir. Yalnızca yazma işleminden sonra sunucudaki
+  // güncel durumu almak gerektiğinde varyant listesini tekrar iste.
+  const load = useCallback(async (selectVariantId?: string, refreshVariants = false) => {
     if (!product) return;
     setLoading(true);
     try {
       const [listRes, contextRes, ingredientDefinitionsRes, ingredientsRes] = await Promise.all([
-        productVariantService.getList(product.id).catch(() => []),
-        organizationUnitService.getContext(true).catch(() => ({ accessibleOrganizationUnits: [] })),
+        refreshVariants || !product.variants?.length
+          ? productVariantService.getList(product.id).catch(() => [])
+          : Promise.resolve(product.variants),
+        organizationUnitService.getContext(true).catch(() => ({
+          accessibleOrganizationUnits: [],
+          currentOrganizationUnitId: null,
+        })),
         ingredientService.getIngredientDefinitionsLookup().catch(() => []),
         ingredientService.getList({ isActive: true, maxResultCount: 500 }).catch(() => ({ items: [] })),
       ]);
 
       setVariants(listRes);
       setBranches((contextRes.accessibleOrganizationUnits ?? []).map((x) => ({ id: x.id, displayName: x.displayName || x.id })));
+      setCurrentOrganizationUnitId(contextRes.currentOrganizationUnitId ?? '');
       setIngredientDefinitions(ingredientDefinitionsRes);
       setIngredients(ingredientsRes.items ?? []);
 
@@ -258,7 +266,9 @@ export default function ProductVariantManagementDrawer({
         productVariantService.getOrganizationUnitIds(variant.id).catch(() => []),
         productVariantService.getCostHistory(variant.id).catch(() => []),
         canViewAllergens ? productAllergenService.get(product.id).catch(() => null) : Promise.resolve(null),
-        variant.stockMode === ProductStockMode.Composite ? productVariantService.getComponents(variant.id).catch(() => []) : Promise.resolve([]),
+        variant.stockMode === ProductStockMode.Composite
+          ? productVariantService.getComponents(variant.id, costBranchId || currentOrganizationUnitId || undefined).catch(() => [])
+          : Promise.resolve([]),
       ]);
 
       setPrices(nextPrices);
@@ -282,58 +292,23 @@ export default function ProductVariantManagementDrawer({
     } finally {
       setSubResourceLoading(false);
     }
-  }, [canViewAllergens, product]);
+  }, [canViewAllergens, costBranchId, currentOrganizationUnitId, product]);
 
   // Load Available Product Variants for Component Selection
   const loadLookupVariants = useCallback(async () => {
     try {
       const prodRes = await productService.getList({ maxResultCount: 200, isActive: true }).catch(() => ({ items: [] }));
       const prods = prodRes?.items || [];
-      const nested = await Promise.all(
-        prods.map(async (p) => {
-          try {
-            const vars = await productVariantService.getList(p.id);
-            if (vars && vars.length > 0) {
-              return vars.map((v) => ({
-                id: v.id,
-                productId: p.id,
-                productName: p.name,
-                variantName: v.name || v.code,
-                variantCode: v.code || '',
-                price: v.price,
-                unit: v.unit || '',
-                stockMode: v.stockMode ?? ProductStockMode.Recipe,
-              }));
-            }
-            return [
-              {
-                id: p.id,
-                productId: p.id,
-                productName: p.name,
-                variantName: p.name,
-                variantCode: p.code || '',
-                price: p.price,
-                unit: p.unit || '',
-                stockMode: p.stockMode ?? ProductStockMode.Recipe,
-              },
-            ];
-          } catch {
-            return [
-              {
-                id: p.id,
-                productId: p.id,
-                productName: p.name,
-                variantName: p.name,
-                variantCode: p.code || '',
-                price: p.price,
-                unit: p.unit || '',
-                stockMode: p.stockMode ?? ProductStockMode.Recipe,
-              },
-            ];
-          }
-        })
-      );
-      setLookupVariants(nested.flat());
+      setLookupVariants(prods.flatMap((p) => (p.variants || []).map((v) => ({
+        id: v.id,
+        productId: p.id,
+        productName: p.name,
+        variantName: v.name || v.code,
+        variantCode: v.code || '',
+        price: v.price,
+        unit: v.unit || '',
+        stockMode: v.stockMode ?? ProductStockMode.Recipe,
+      }))));
     } catch (err) {
       console.warn('Failed to load lookup variants:', err);
     }
@@ -460,11 +435,14 @@ export default function ProductVariantManagementDrawer({
         quantity: Number(r.quantity),
       }));
 
-      const saved = await productVariantService.setComponents(selected.id, payload);
-      setComponents(saved);
-      setInitialComponents(saved);
+      await productVariantService.setComponents(selected.id, payload);
+      const resolvedComponents = await productVariantService.getComponents(
+        selected.id, costBranchId || currentOrganizationUnitId || undefined
+      );
+      setComponents(resolvedComponents);
+      setInitialComponents(resolvedComponents);
       setComponentRows(
-        saved.map((c) => ({
+        resolvedComponents.map((c) => ({
           id: c.id,
           componentProductVariantId: c.componentProductVariantId,
           quantity: c.quantity,
@@ -667,7 +645,7 @@ export default function ProductVariantManagementDrawer({
       let msg = '';
       if (selected && !isCreatingNew) {
         await productVariantService.update(selected.id, form);
-        await load(selected.id);
+        await load(selected.id, true);
         msg = `"${form.name || selected.name || selected.code}" varyantı başarıyla güncellendi.`;
       } else {
         const created = await productVariantService.create(product.id, {
@@ -676,7 +654,7 @@ export default function ProductVariantManagementDrawer({
           currency: product.currency || 'TRY',
         });
         setIsCreatingNew(false);
-        await load(created.id);
+        await load(created.id, true);
         msg = `"${form.name || newVariantCode}" varyantı başarıyla oluşturuldu.`;
       }
       onSuccess(msg);
@@ -722,7 +700,7 @@ export default function ProductVariantManagementDrawer({
       await productVariantService.delete(selected.id);
       setDeleteConfirmOpen(false);
       setSelected(null);
-      await load();
+      await load(undefined, true);
       const msg = `"${deletedName}" varyantı başarıyla silindi.`;
       onSuccess(msg);
     } catch (error) {
@@ -741,7 +719,7 @@ export default function ProductVariantManagementDrawer({
         await productVariantService.activate(selected.id);
         msg = `"${selected.name || selected.code}" varyantı aktif duruma getirildi.`;
       }
-      await load(selected.id);
+      await load(selected.id, true);
       onSuccess(msg);
     } catch (error) {
       onError(parseApiError(error, 'Varyant durumu güncellenemedi.').message);
@@ -1505,7 +1483,7 @@ export default function ProductVariantManagementDrawer({
                         {costSummary.isDirectStockCost
                           ? 'Bağlı malzemenin mevcut şube birim maliyetiyle anlık kâr marjı'
                           : costSummary.isCompositeCost
-                            ? 'Bileşenlerin aktif şubedeki güncel maliyetleriyle hesaplanan anlık kâr marjı'
+                            ? 'Bileşenlerin seçilen şubedeki güncel maliyetleriyle hesaplanan anlık kâr marjı'
                             : 'Şube veya standart satış fiyatı bazında anlık kâr marjı ve geçmiş maliyet hareketleri'}
                       </p>
                     </div>
@@ -1514,7 +1492,7 @@ export default function ProductVariantManagementDrawer({
                       onChange={(e) => setCostBranchId(e.target.value)}
                       className="form-select text-sm py-2 px-3.5 rounded-xl"
                     >
-                      <option value="">Standart Satış Fiyatı</option>
+                      <option value="">Aktif Şube Maliyeti + Standart Satış Fiyatı</option>
                       {branches.map((b) => (
                         <option key={b.id} value={b.id}>
                           {b.displayName}
@@ -1775,6 +1753,9 @@ export default function ProductVariantManagementDrawer({
                       <p className="text-xs text-violet-800 leading-relaxed">
                         Composite ürünler <strong>Reçete değildir</strong>; POS siparişinde doğrudan teslim edilebilir.
                         Stok tüketimi sipariş anında backend bileşen çözümleyicisi tarafından alt bileşenlerin stok moduna göre otomatik yapılır. İstemci tarafında tahmini stok hesabı yapılmaz.
+                      </p>
+                      <p className="text-xs text-violet-800 leading-relaxed">
+                        <strong>Full-Replace Bilgilendirmesi:</strong> Kaydettiğiniz liste, mevcut bileşen listesinin tamamının yerine geçer.
                       </p>
                     </div>
                   </div>

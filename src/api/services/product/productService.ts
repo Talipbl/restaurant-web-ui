@@ -1,6 +1,7 @@
 import apiClient from '../../apiClient';
 import type { PagedResultDto } from '../shared/pagedResultDto';
 import { ProductStockMode, type SalesChannel } from '../../models/commerce';
+import type { ProductVariantDto } from './productVariantService';
 
 export { ProductStockMode } from '../../models/commerce';
 
@@ -18,6 +19,8 @@ export interface ProductLookupDto {
 
 export interface ProductDto {
   id: string;
+  /** Ürün listesiyle birlikte dönen varyantlar. */
+  variants?: ProductVariantDto[];
   name: string;
   code?: string;
   description?: string;
