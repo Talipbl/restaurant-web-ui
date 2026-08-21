@@ -205,7 +205,7 @@ export const ingredientService = {
         filter: input?.filter,
         isActive: input?.isActive,
         isBelowReorderPoint: input?.isBelowReorderPoint,
-        supplierId: input?.supplierId,
+        preferredSupplierId: input?.supplierId,
         sorting: input?.sorting ?? 'name',
         skipCount: input?.skipCount ?? 0,
         maxResultCount: input?.maxResultCount ?? 200,
@@ -222,7 +222,7 @@ export const ingredientService = {
     const { data } = await apiClient.get<any>(`${ENDPOINT}/low-stock`, {
       params: {
         filter: input?.filter,
-        supplierId: input?.supplierId,
+        preferredSupplierId: input?.supplierId,
         sorting: input?.sorting,
         skipCount: input?.skipCount ?? 0,
         maxResultCount: input?.maxResultCount ?? 200,

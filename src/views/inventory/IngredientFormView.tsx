@@ -452,7 +452,7 @@ export const IngredientFormView: React.FC = () => {
                   <option value="">Tedarikçi Seçilmedi</option>
                   {suppliers.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.name} ({s.code || 'KODSUZ'})
+                      {s.title} ({s.code || 'KODSUZ'})
                     </option>
                   ))}
                 </select>

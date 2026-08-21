@@ -59,7 +59,7 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
   // Form State
   const [formData, setFormData] = useState<StockTransactionFormValues>({
     ingredientDefinitionId: '',
-    type: StockTransactionType.In,
+    type: StockTransactionType.Purchase,
     quantity: 1,
     unitCode: '',
     unitCost: 0,
@@ -117,11 +117,11 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
   };
 
   // Determine dynamic field requirements based on transaction type
-  const isPurchase = formData.type === StockTransactionType.In; // 1
-  const isSale = formData.type === StockTransactionType.Out; // 2
-  const isWaste = formData.type === StockTransactionType.Waste; // 3
-  const isAdjustment = formData.type === StockTransactionType.CountAdjustment; // 4
-  const isReturn = formData.type === StockTransactionType.Return; // 8
+  const isPurchase = formData.type === StockTransactionType.Purchase;
+  const isSale = formData.type === StockTransactionType.Sale;
+  const isWaste = formData.type === StockTransactionType.Waste;
+  const isAdjustment = formData.type === StockTransactionType.Adjustment;
+  const isReturn = formData.type === StockTransactionType.Return;
 
   // Calculate live impact
   const calculatedImpact = useMemo(() => {
@@ -321,10 +321,10 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
                   }))
                 }
               >
-                <option value={StockTransactionType.In}>Alış / Stok Girişi (In / Purchase)</option>
-                <option value={StockTransactionType.Out}>Satış / Çıkış (Out / Sale)</option>
+                <option value={StockTransactionType.Purchase}>Alış / Stok Girişi (Purchase)</option>
+                <option value={StockTransactionType.Sale}>Satış / Çıkış (Sale)</option>
                 <option value={StockTransactionType.Waste}>Zayi / Fire (Waste)</option>
-                <option value={StockTransactionType.CountAdjustment}>Sayım Düzeltmesi (Adjustment)</option>
+                <option value={StockTransactionType.Adjustment}>Sayım Düzeltmesi (Adjustment)</option>
                 <option value={StockTransactionType.Return}>Tedarikçi İadesi (Return)</option>
               </select>
             </FormField>

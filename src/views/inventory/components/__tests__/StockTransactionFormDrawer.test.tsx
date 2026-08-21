@@ -7,11 +7,11 @@ import { AbpProvider } from '../../../../context/AbpContext';
 
 vi.mock('../../../../api/services/inventory/stockTransactionService', () => ({
   StockTransactionType: {
-    In: 1,
-    Out: 2,
-    Waste: 3,
-    CountAdjustment: 4,
-    Return: 8,
+    Purchase: 1,
+    Sale: 2,
+    Adjustment: 3,
+    Waste: 4,
+    Return: 5,
   },
   stockTransactionService: {
     create: vi.fn(),

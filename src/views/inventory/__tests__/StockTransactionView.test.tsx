@@ -17,7 +17,7 @@ describe('StockTransactionView Component', () => {
       ingredientId: 'ing-1',
       ingredientName: 'Un (Tip 1)',
       ingredientCode: 'ING-UN',
-      transactionType: 1, // In
+      transactionType: 1, // Purchase
       quantity: 50,
       unitCode: 'kg',
       unitCost: 20,
@@ -35,7 +35,7 @@ describe('StockTransactionView Component', () => {
       ingredientId: 'ing-2',
       ingredientName: 'Taze Süt',
       ingredientCode: 'ING-SUT',
-      transactionType: 3, // Waste
+      transactionType: 4, // Waste
       quantity: 5,
       unitCode: 'litre',
       unitCost: 30,

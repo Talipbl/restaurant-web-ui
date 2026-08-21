@@ -196,7 +196,7 @@ export const ProductManagementView: React.FC = () => {
         const variants = variantSummaries[p.id] ?? [];
         const defaultVariant = variants.find((variant) => variant.isDefault) ?? variants[0];
         const count = variants.length || p.variantCount || 0;
-        return <button type="button" onClick={() => setVariantProduct(p)} className="text-left text-xs hover:text-emerald-700"><strong>{count === 1 ? (defaultVariant?.name || p.defaultVariantName || p.name) : `${count} varyant`}</strong><span className="block text-slate-500">{defaultVariant ? `${defaultVariant.price.toFixed(2)} ${defaultVariant.currency} · şube/kanal fiyatları` : 'Varyantlar yükleniyor…'}</span></button>;
+        return <button type="button" onClick={() => setVariantProduct(p)} className="text-left text-xs hover:text-emerald-700"><strong>{count === 1 ? (defaultVariant?.name || p.defaultVariantName || p.name) : `${count} varyant`}</strong><span className="block text-slate-500">{defaultVariant ? `${p.price.toFixed(2)} ${p.currency} · şube/kanal fiyatları` : 'Varyantlar yükleniyor…'}</span></button>;
       },
     },
     {

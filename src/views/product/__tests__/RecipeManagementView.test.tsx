@@ -102,6 +102,7 @@ describe('RecipeManagementView Standard List View', () => {
     (productService.getLookup as any).mockResolvedValue(mockProducts);
     (organizationUnitService.getAll as any).mockResolvedValue(mockBranches);
     (organizationUnitService.getContext as any).mockResolvedValue({
+      currentOrganizationUnitId: 'ou-1',
       accessibleOrganizationUnits: mockBranches,
     });
     (recipeService.activate as any).mockResolvedValue({ ...mockRecipes[1], isActive: true });
@@ -131,6 +132,16 @@ describe('RecipeManagementView Standard List View', () => {
     expect(screen.getAllByText('Kadıköy-1').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/Tüm Şubeler/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/450\.00/).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('uses the active organization unit as the initial recipe-list filter', async () => {
+    render(<RecipeManagementView />);
+
+    await waitFor(() => {
+      expect(recipeService.getList).toHaveBeenCalledWith(expect.objectContaining({
+        organizationUnitId: 'ou-1',
+      }));
+    });
   });
 
   it('filters data by search input', async () => {

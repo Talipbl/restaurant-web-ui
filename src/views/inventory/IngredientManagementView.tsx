@@ -401,7 +401,7 @@ export const IngredientManagementView: React.FC = () => {
             <option value="">Tüm Tedarikçiler</option>
             {suppliers.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name}
+                {s.title}
               </option>
             ))}
           </select>

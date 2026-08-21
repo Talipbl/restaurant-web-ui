@@ -52,7 +52,7 @@ export interface StockCountDto {
 }
 
 export interface CreateStockCountDto {
-  countType: StockCountType | number;
+  isFullCount: boolean;
   notes?: string;
   ingredientIds?: string[];
 }

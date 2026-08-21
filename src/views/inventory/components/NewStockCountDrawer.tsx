@@ -104,7 +104,7 @@ export const NewStockCountDrawer: React.FC<NewStockCountDrawerProps> = ({
     setSubmitting(true);
     try {
       const newCount = await stockCountService.create({
-        countType,
+        isFullCount: countType === StockCountType.Full,
         notes: notes.trim() || undefined,
         ingredientIds: countType === StockCountType.Partial ? selectedIngredientIds : undefined,
       });

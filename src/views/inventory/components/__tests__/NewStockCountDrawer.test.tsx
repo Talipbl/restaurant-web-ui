@@ -59,7 +59,7 @@ describe('NewStockCountDrawer Component', () => {
     await waitFor(() => {
       expect(stockCountService.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          countType: StockCountType.Full,
+          isFullCount: true,
         })
       );
       expect(onSuccess).toHaveBeenCalled();
@@ -105,7 +105,7 @@ describe('NewStockCountDrawer Component', () => {
     await waitFor(() => {
       expect(stockCountService.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          countType: StockCountType.Partial,
+          isFullCount: false,
           ingredientIds: ['ing-1'],
         })
       );

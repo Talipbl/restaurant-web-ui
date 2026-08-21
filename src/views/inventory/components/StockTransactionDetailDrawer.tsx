@@ -39,7 +39,7 @@ export const StockTransactionDetailDrawer: React.FC<StockTransactionDetailDrawer
 
   const info = getStockTransactionInfo(transaction);
   const isIn = info.isIncoming;
-  const isWaste = String(transaction.transactionType ?? transaction.type) === '3' || transaction.transactionType === 'Waste';
+  const isWaste = String(transaction.transactionType ?? transaction.type) === '4' || transaction.transactionType === 'Waste';
 
   return (
     <Drawer

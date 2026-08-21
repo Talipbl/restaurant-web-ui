@@ -207,7 +207,7 @@ export const StockTransactionView: React.FC = () => {
       render: (t) => {
         const info = getStockTransactionInfo(t);
         const isIn = info.isIncoming;
-        const isWaste = String(t.transactionType ?? t.type) === '3' || t.transactionType === 'Waste';
+        const isWaste = String(t.transactionType ?? t.type) === '4' || t.transactionType === 'Waste';
 
         return (
           <div className="flex items-center gap-1.5">
@@ -406,14 +406,13 @@ export const StockTransactionView: React.FC = () => {
               value: selectedType,
               options: [
                 { label: 'Tüm İşlem Tipleri', value: 'all' },
-                { label: 'Giriş / Alış (In / Purchase)', value: '1' },
-                { label: 'Satış / Çıkış (Out / Sale)', value: '2' },
-                { label: 'Zayi / Fire (Waste)', value: '3' },
-                { label: 'Sayım Düzeltmesi (CountAdjustment)', value: '4' },
-                { label: 'Transfer Girişi (TransferIn)', value: '5' },
-                { label: 'Transfer Çıkışı (TransferOut)', value: '6' },
+                { label: 'Giriş / Alış (Purchase)', value: '1' },
+                { label: 'Satış / Çıkış (Sale)', value: '2' },
+                { label: 'Sayım Düzeltmesi (Adjustment)', value: '3' },
+                { label: 'Zayi / Fire (Waste)', value: '4' },
+                { label: 'Tedarikçi İadesi (Return)', value: '5' },
+                { label: 'Şubeler Arası Transfer (Transfer)', value: '6' },
                 { label: 'Üretim Sarfiyatı (Production)', value: '7' },
-                { label: 'Tedarikçi İadesi (Return)', value: '8' },
               ],
               onChange: setSelectedType,
             },

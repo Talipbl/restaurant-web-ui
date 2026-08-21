@@ -2,14 +2,13 @@ import apiClient from '../../apiClient';
 import type { PagedResultDto } from '../shared/pagedResultDto';
 
 export enum StockTransactionType {
-  In = 1,              // Stok Giriş (Satın alma / İrsaliye)
-  Out = 2,             // Stok Çıkış (Satış / Kullanım)
-  Waste = 3,           // Zayi / Fire
-  CountAdjustment = 4, // Sayım Düzeltmesi
-  TransferIn = 5,      // Şubeden Gelen Transfer
-  TransferOut = 6,     // Şubeye Giden Transfer
-  Production = 7,      // Üretim Tüketim/Çıktı
-  Return = 8,          // İade
+  Purchase = 1,
+  Sale = 2,
+  Adjustment = 3,
+  Waste = 4,
+  Return = 5,
+  Transfer = 6,
+  Production = 7,
 }
 
 export interface StockTransactionDto {
@@ -105,30 +104,29 @@ export function getStockTransactionInfo(t: StockTransactionDto): StockTransactio
   const rawType = t.transactionType ?? t.type;
   const rawTypeStr = String(rawType);
 
-  if (rawType === 1 || rawTypeStr === '1' || rawTypeStr === 'In' || rawTypeStr === 'StockIn' || rawTypeStr === 'Purchase') {
+  if (rawType === StockTransactionType.Purchase || rawTypeStr === 'Purchase') {
     return { label: 'Alış / Stok Girişi', badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300', isIncoming: true, color: 'emerald' };
   }
-  if (rawType === 2 || rawTypeStr === '2' || rawTypeStr === 'Out' || rawTypeStr === 'StockOut' || rawTypeStr === 'Sale') {
+  if (rawType === StockTransactionType.Sale || rawTypeStr === 'Sale') {
     return { label: 'Satış / Çıkış', badgeClass: 'bg-blue-100 text-blue-800 border-blue-300', isIncoming: false, color: 'blue' };
   }
-  if (rawType === 3 || rawTypeStr === '3' || rawTypeStr === 'Waste') {
-    return { label: 'Zayi / Fire', badgeClass: 'bg-rose-100 text-rose-800 border-rose-300', isIncoming: false, color: 'rose' };
-  }
-  if (rawType === 4 || rawTypeStr === '4' || rawTypeStr === 'CountAdjustment' || rawTypeStr === 'Adjustment') {
+  if (rawType === StockTransactionType.Adjustment || rawTypeStr === 'Adjustment') {
     const isPos = t.quantity >= 0;
     return { label: 'Sayım Düzeltme', badgeClass: 'bg-amber-100 text-amber-800 border-amber-300', isIncoming: isPos, color: 'amber' };
   }
-  if (rawType === 5 || rawTypeStr === '5' || rawTypeStr === 'TransferIn') {
-    return { label: 'Transfer (Gelen)', badgeClass: 'bg-cyan-100 text-cyan-800 border-cyan-300', isIncoming: true, color: 'cyan' };
+  if (rawType === StockTransactionType.Waste || rawTypeStr === 'Waste') {
+    return { label: 'Zayi / Fire', badgeClass: 'bg-rose-100 text-rose-800 border-rose-300', isIncoming: false, color: 'rose' };
   }
-  if (rawType === 6 || rawTypeStr === '6' || rawTypeStr === 'TransferOut') {
-    return { label: 'Transfer (Giden)', badgeClass: 'bg-purple-100 text-purple-800 border-purple-300', isIncoming: false, color: 'purple' };
-  }
-  if (rawType === 7 || rawTypeStr === '7' || rawTypeStr === 'Production') {
-    return { label: 'Üretim Tüketimi', badgeClass: 'bg-indigo-100 text-indigo-800 border-indigo-300', isIncoming: false, color: 'indigo' };
-  }
-  if (rawType === 8 || rawTypeStr === '8' || rawTypeStr === 'Return') {
+  if (rawType === StockTransactionType.Return || rawTypeStr === 'Return') {
     return { label: 'Tedarikçi İadesi', badgeClass: 'bg-orange-100 text-orange-800 border-orange-300', isIncoming: true, color: 'orange' };
+  }
+  if (rawType === StockTransactionType.Transfer || rawTypeStr === 'Transfer') {
+    const isIncoming = t.quantity >= 0;
+    return { label: `Transfer (${isIncoming ? 'Gelen' : 'Giden'})`, badgeClass: 'bg-cyan-100 text-cyan-800 border-cyan-300', isIncoming, color: 'cyan' };
+  }
+  if (rawType === StockTransactionType.Production || rawTypeStr === 'Production') {
+    const isIncoming = t.quantity >= 0;
+    return { label: isIncoming ? 'Üretim Çıktısı' : 'Üretim Tüketimi', badgeClass: 'bg-indigo-100 text-indigo-800 border-indigo-300', isIncoming, color: 'indigo' };
   }
 
   if (t.transactionTypeName && t.transactionTypeName.trim()) {

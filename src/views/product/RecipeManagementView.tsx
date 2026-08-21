@@ -44,20 +44,26 @@ export const RecipeManagementView: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      // Backend dönüşümü 17 Ağustos 2026: Filtreler API isteğine parametre olarak aktarılır
+      const ouCtx = await organizationUnitService.getContext(true).catch(() => ({
+        accessibleOrganizationUnits: [],
+        currentOrganizationUnitId: null,
+      }));
+      const effectiveBranchId = selectedBranchId || ouCtx.currentOrganizationUnitId || '';
+
+      // Liste ilk açıldığında aktif şube kullanılır; böylece boş bir filtre tüm tenant
+      // reçetelerini istemez. Kullanıcının şube tercihi ise açıkça gönderilmeye devam eder.
       const apiFilters = {
         filter: searchQuery.trim() || undefined,
         productVariantId: selectedProductVariantId || undefined,
         isActive: selectedStatus === 'active' ? true : selectedStatus === 'passive' ? false : undefined,
         organizationUnitId:
-          selectedBranchId && selectedBranchId !== 'tenant-wide' ? selectedBranchId : undefined,
+          effectiveBranchId && effectiveBranchId !== 'tenant-wide' ? effectiveBranchId : undefined,
         maxResultCount: 500,
       };
 
-      const [recRes, prodRes, ouCtx] = await Promise.all([
+      const [recRes, prodRes] = await Promise.all([
         recipeService.getList(apiFilters),
         productService.getLookup(),
-        organizationUnitService.getContext(true).catch(() => ({ accessibleOrganizationUnits: [] })),
       ]);
 
       const items = recRes?.items || (Array.isArray(recRes) ? recRes : []);
@@ -487,4 +493,3 @@ export const RecipeManagementView: React.FC = () => {
 };
 
 export default RecipeManagementView;
-
