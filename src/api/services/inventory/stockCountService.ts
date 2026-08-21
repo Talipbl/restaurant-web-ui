@@ -6,9 +6,10 @@ export enum StockCountType {
 }
 
 export enum StockCountStatus {
-  Draft = 1,     // Taslak / Açık
-  Approved = 2,  // Onaylandı (Stoklar Eşitlendi)
-  Cancelled = 3, // İptal Edildi
+  Draft = 1,
+  Counting = 2,
+  Approved = 3,
+  Cancelled = 4,
 }
 
 export interface StockCountLineDto {
@@ -80,36 +81,36 @@ export const stockCountService = {
     const { data } = await apiClient.get<any>(ENDPOINT, {
       params: {
         status: input?.status !== 'all' ? input?.status : undefined,
-        countType: input?.countType !== 'all' ? input?.countType : undefined,
-        startDate: input?.startDate,
-        endDate: input?.endDate,
-        filter: input?.filter,
+        fromDate: input?.startDate,
+        toDate: input?.endDate,
         skipCount: input?.skipCount ?? 0,
         maxResultCount: input?.maxResultCount ?? 200,
       },
     });
 
     if (Array.isArray(data)) {
-      return { totalCount: data.length, items: data };
+      return { totalCount: data.length, items: data.map(normalizeStockCount) };
     }
-    return data || { totalCount: 0, items: [] };
+    return data
+      ? { ...data, items: (data.items || []).map(normalizeStockCount) }
+      : { totalCount: 0, items: [] };
   },
 
   async get(id: string): Promise<StockCountDto> {
     const { data } = await apiClient.get<StockCountDto>(`${ENDPOINT}/${id}`);
-    if (data && !data.lines && data.items) {
-      data.lines = data.items;
-    }
-    return data;
+    return normalizeStockCount(data);
   },
 
   async create(input: CreateStockCountDto): Promise<StockCountDto> {
     const { data } = await apiClient.post<StockCountDto>(ENDPOINT, input);
-    return data;
+    return normalizeStockCount(data);
   },
 
   async updateLine(id: string, ingredientId: string, input: SetStockCountLineActualQuantityDto): Promise<StockCountLineDto> {
-    const { data } = await apiClient.put<StockCountLineDto>(`${ENDPOINT}/${id}/lines/${ingredientId}`, input);
+    const { data } = await apiClient.put<StockCountLineDto>(`${ENDPOINT}/${id}/lines/${ingredientId}`, {
+      quantity: input.actualQuantity,
+      unitCode: input.unitCode,
+    });
     return data;
   },
 
@@ -123,5 +124,25 @@ export const stockCountService = {
     return data;
   },
 };
+
+function normalizeStockCount(data: any): StockCountDto {
+  const lines = (data?.lines || data?.items || []).map((line: any) => ({
+    ...line,
+    systemQuantity: line.systemQuantity ?? line.theoreticalQuantity,
+    countedQuantity: line.countedQuantity ?? line.actualQuantity,
+    differenceCost: line.differenceCost ?? line.differenceAmount,
+    unitCost: line.unitCost ?? line.unitCostAtSnapshot,
+    hasTransactionDuringCount: line.hasTransactionDuringCount ?? line.hasActivitySinceSnapshot,
+  }));
+
+  return {
+    ...data,
+    countType: data?.countType ?? (data?.isFullCount ? StockCountType.Full : StockCountType.Partial),
+    startDate: data?.startDate ?? data?.snapshotTime,
+    completionDate: data?.completionDate ?? data?.approvedAt,
+    lines,
+    items: lines,
+  };
+}
 
 export default stockCountService;

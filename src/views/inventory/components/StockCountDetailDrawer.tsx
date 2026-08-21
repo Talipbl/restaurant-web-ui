@@ -100,9 +100,15 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
   }, [isOpen, countId]);
 
   const lines = count?.lines || count?.items || [];
-  const isDraft = count?.status === StockCountStatus.Draft || String(count?.status) === '1' || count?.status === 'Draft';
-  const isApproved = count?.status === StockCountStatus.Approved || String(count?.status) === '2' || count?.status === 'Approved';
-  const isCancelled = count?.status === StockCountStatus.Cancelled || String(count?.status) === '3' || count?.status === 'Cancelled';
+  const isDraft =
+    count?.status === StockCountStatus.Draft ||
+    count?.status === StockCountStatus.Counting ||
+    String(count?.status) === '1' ||
+    String(count?.status) === '2' ||
+    count?.status === 'Draft' ||
+    count?.status === 'Counting';
+  const isApproved = count?.status === StockCountStatus.Approved || String(count?.status) === '3' || count?.status === 'Approved';
+  const isCancelled = count?.status === StockCountStatus.Cancelled || String(count?.status) === '4' || count?.status === 'Cancelled';
 
   // Metrics
   const metrics = useMemo(() => {

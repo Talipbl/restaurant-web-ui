@@ -240,7 +240,7 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
           )}
         </div>
 
-        {/* Big Porsiyon Maliyeti - Backend kaynak gerçek */}
+        {/* Ana metrik: toplam reçete maliyeti */}
         {error ? (
           <div className="py-2 text-rose-200 text-sm font-semibold flex items-center gap-2">
             <AlertTriangle className="size-5 shrink-0" />
@@ -254,11 +254,9 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
         ) : (
           <div>
             <div className="text-3xl font-extrabold font-mono tracking-tight flex items-baseline gap-1.5">
-              <span>₺{costPerPortion.toFixed(2)}</span>
-              <span className="text-xs font-normal text-blue-200">
-                / 1 {getUnitLabel(portionUnit)}
-              </span>
+              <span>₺{totalCost.toFixed(2)}</span>
             </div>
+            <div className="text-xs font-semibold text-blue-100 mt-0.5">Toplam Reçete Maliyeti</div>
             <div className="flex items-center gap-1 text-[11px] text-blue-200/90 mt-1">
               <Clock className="size-3" />
               <span>Son Hesaplama: {formattedTime}</span>
@@ -304,11 +302,13 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
       {/* ── 3. KEY METRICS GRID (VARYANT, ŞUBE, MARJ & EŞİK) ──────────────── */}
       <div className="p-5 space-y-3.5 text-xs text-slate-600">
         <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-          <span className="font-medium text-slate-600">Toplam Reçete Maliyeti:</span>
+          <span className="font-medium text-slate-600">Birim Maliyet:</span>
           {error || (!isCostAvailable && !loading) ? (
             <span className="text-slate-400 italic">Veri yok</span>
           ) : (
-            <strong className="text-slate-900 font-mono text-sm">₺{totalCost.toFixed(2)}</strong>
+            <strong className="text-slate-900 font-mono text-sm">
+              ₺{costPerPortion.toFixed(2)} / 1 {getUnitLabel(portionUnit)}
+            </strong>
           )}
         </div>
 

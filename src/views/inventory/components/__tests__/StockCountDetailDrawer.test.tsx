@@ -12,8 +12,9 @@ vi.mock('../../../../api/services/inventory/stockCountService', () => ({
   },
   StockCountStatus: {
     Draft: 1,
-    Approved: 2,
-    Cancelled: 3,
+    Counting: 2,
+    Approved: 3,
+    Cancelled: 4,
   },
   stockCountService: {
     get: vi.fn(),

@@ -117,6 +117,28 @@ describe('IngredientManagementView Component', () => {
     });
   });
 
+  it('sends the selected supplier as the ingredient-list filter', async () => {
+    vi.mocked(supplierService.getList).mockResolvedValue({
+      totalCount: 1,
+      items: [{ id: 'supplier-1', title: 'Test Tedarikçi', isActive: true }],
+    } as any);
+
+    render(
+      <AbpProvider>
+        <IngredientManagementView />
+      </AbpProvider>
+    );
+
+    await screen.findByRole('option', { name: 'Test Tedarikçi' });
+    fireEvent.change(screen.getAllByRole('combobox')[2], { target: { value: 'supplier-1' } });
+
+    await waitFor(() => {
+      expect(ingredientService.getList).toHaveBeenCalledWith(
+        expect.objectContaining({ supplierId: 'supplier-1' })
+      );
+    });
+  });
+
   it('navigates to /ingredients/new when Yeni Hammadde Ekle button is clicked', async () => {
     render(
       <AbpProvider>

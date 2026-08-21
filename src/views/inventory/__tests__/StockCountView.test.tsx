@@ -18,8 +18,9 @@ vi.mock('../../../api/services/inventory/stockCountService', () => ({
   },
   StockCountStatus: {
     Draft: 1,
-    Approved: 2,
-    Cancelled: 3,
+    Counting: 2,
+    Approved: 3,
+    Cancelled: 4,
   },
   stockCountService: {
     getList: vi.fn(),
@@ -59,7 +60,8 @@ describe('StockCountView Component', () => {
       organizationUnitId: 'ou-1',
       organizationUnitName: 'Kadıköy Şube',
       countType: StockCountType.Full,
-      status: StockCountStatus.Draft,
+      // API creates a count directly in Counting status. It must stay editable in the UI.
+      status: StockCountStatus.Counting,
       creationTime: '2026-08-14T10:00:00Z',
       lines: [
         {

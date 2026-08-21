@@ -74,13 +74,16 @@ export const StockCountView: React.FC = () => {
     }
   }, [isBranchSelected]);
 
-  // Check for existing open draft count in the branch
+  // Check for an existing open count in the branch.
   const activeDraftCount = useMemo(() => {
     return counts.find(
       (c) =>
         c.status === StockCountStatus.Draft ||
+        c.status === StockCountStatus.Counting ||
         String(c.status) === '1' ||
-        c.status === 'Draft'
+        String(c.status) === '2' ||
+        c.status === 'Draft' ||
+        c.status === 'Counting'
     );
   }, [counts]);
 
@@ -169,11 +172,14 @@ export const StockCountView: React.FC = () => {
       render: (c) => {
         const isDraft =
           c.status === StockCountStatus.Draft ||
+          c.status === StockCountStatus.Counting ||
           String(c.status) === '1' ||
-          c.status === 'Draft';
+          String(c.status) === '2' ||
+          c.status === 'Draft' ||
+          c.status === 'Counting';
         const isApproved =
           c.status === StockCountStatus.Approved ||
-          String(c.status) === '2' ||
+          String(c.status) === '3' ||
           c.status === 'Approved';
 
         return (
@@ -297,8 +303,11 @@ export const StockCountView: React.FC = () => {
         actions={(c) => {
           const isDraft =
             c.status === StockCountStatus.Draft ||
+            c.status === StockCountStatus.Counting ||
             String(c.status) === '1' ||
-            c.status === 'Draft';
+            String(c.status) === '2' ||
+            c.status === 'Draft' ||
+            c.status === 'Counting';
 
           return (
             <div className="flex items-center gap-2">
