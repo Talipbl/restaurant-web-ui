@@ -13,6 +13,7 @@ import {
 
 import { useLocalization } from '../../context/AbpContext';
 import { useTheme } from '../../context/ThemeContext';
+import { AnimatedGreeting } from '../../components/common/AnimatedGreeting';
 
 interface DashboardViewProps {
   onNavigate: (tab: string) => void;
@@ -89,7 +90,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
             Operasyonel Durum: Aktif
           </div>
           <h1 className="hero-banner-title" style={{ fontSize: '1.75rem', fontWeight: 800, margin: '0 0 0.4rem 0' }}>
-            {greeting}, <span style={{ color: '#FFB800' }}>GustoERP</span> Paneline Hoş Geldiniz
+            <AnimatedGreeting />, <span style={{ color: '#FFB800' }}>GustoERP</span> Paneline Hoş Geldiniz
           </h1>
           <p className="hero-banner-subtitle" style={{ fontSize: '0.875rem', color: '#E2E8F0', margin: 0, opacity: 0.95 }}>
             Bugün Nişantaşı şubesinde yoğun bir öğle servisi bekleniyor. Mevcut stok seviyeleri yeterli.

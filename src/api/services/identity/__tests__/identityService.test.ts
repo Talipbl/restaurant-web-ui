@@ -88,12 +88,11 @@ describe("identityService", () => {
     expect(apiClient.put).toHaveBeenCalledWith(
       "/permission-management/permissions",
       {
-        providerName: "R",
-        providerKey: "Manager",
         permissions: [
           { name: "Shared.OrganizationUnits.View", isGranted: true },
         ],
       },
+      { params: { providerName: "R", providerKey: "Manager" } },
     );
   });
 });

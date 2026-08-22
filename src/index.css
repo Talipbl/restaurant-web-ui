@@ -839,15 +839,16 @@ body {
 
 .form-control,
 .form-select,
-.form-input {
+.form-input,
+.input {
   width: 100%;
-  min-height: 46px;
-  padding: 0.7rem 0.95rem;
+  min-height: 42px;
+  padding: 0.6rem 0.85rem;
   background: #FFFFFF;
-  border: 1.5px solid #94A3B8;
+  border: 1px solid #CBD5E1;
   border-radius: 10px;
   color: #0F172A;
-  font-size: 0.95rem;
+  font-size: 0.875rem;
   line-height: 1.4;
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -856,21 +857,24 @@ body {
 
 .form-control:hover,
 .form-select:hover,
-.form-input:hover {
-  border-color: #64748B;
+.form-input:hover,
+.input:hover {
+  border-color: #94A3B8;
 }
 
 .form-control:focus,
 .form-select:focus,
 .form-input:focus,
+.input:focus,
 textarea:focus {
   border-color: #10B981;
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
 }
 
 .form-control:focus-visible,
 .form-select:focus-visible,
 .form-input:focus-visible,
+.input:focus-visible,
 textarea:focus-visible {
   outline: 2px solid #10B981;
   outline-offset: 1px;
@@ -878,7 +882,8 @@ textarea:focus-visible {
 
 .form-control:disabled,
 .form-select:disabled,
-.form-input:disabled {
+.form-input:disabled,
+.input:disabled {
   background-color: #F1F5F9;
   border-color: #CBD5E1;
   color: #64748B;

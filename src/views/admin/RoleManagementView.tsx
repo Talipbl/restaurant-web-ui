@@ -3,8 +3,10 @@ import {
   KeyRound,
   Pencil,
   Plus,
-  Search,
+  Shield,
   ShieldCheck,
+  Square,
+  CheckSquare,
   Trash2,
 } from "lucide-react";
 import {
@@ -22,6 +24,9 @@ import ConfirmDialog from "../../components/common/ConfirmDialog";
 import FormField from "../../components/common/FormField";
 import PageHeader from "../../components/common/PageHeader";
 import Toast from "../../components/common/Toast";
+import StatusBadge from "../../components/common/StatusBadge";
+import SearchInput from "../../components/common/SearchInput";
+import { StatsGrid, StatCard } from "../../components/common/StatsCard";
 import { parseApiError } from "../../utils/apiErrorHandler";
 import { usePermission } from "../../context/AbpContext";
 import {
@@ -67,6 +72,16 @@ export const RoleManagementView: React.FC = () => {
   const [initialPermissionSnapshot, setInitialPermissionSnapshot] =
     useState("");
   const [permissionQuery, setPermissionQuery] = useState("");
+
+  // Derived stats
+  const defaultCount = useMemo(
+    () => roles.filter((r) => r.isDefault).length,
+    [roles],
+  );
+  const publicCount = useMemo(
+    () => roles.filter((r) => r.isPublic).length,
+    [roles],
+  );
 
   // ── Fetch ──────────────────────────────────
   const fetchRoles = useCallback(async () => {
@@ -223,20 +238,40 @@ export const RoleManagementView: React.FC = () => {
   const columns: Column<IdentityRoleDto>[] = [
     {
       key: "name",
-      title: "Rol",
+      title: "Rol Adı",
       render: (role) => (
-        <span className="font-semibold text-slate-800">{role.name}</span>
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 shadow-2xs">
+            <KeyRound size={17} />
+          </div>
+          <div>
+            <p className="font-bold text-slate-900">{role.name}</p>
+            <p className="text-xs text-slate-500">
+              ID: {role.id.substring(0, 8)}…
+            </p>
+          </div>
+        </div>
       ),
     },
     {
       key: "isDefault",
-      title: "Varsayılan",
-      render: (role) => (role.isDefault ? "Evet" : "Hayır"),
+      title: "Varsayılan Atama",
+      render: (role) => (
+        <StatusBadge
+          label={role.isDefault ? "Varsayılan" : "Özel Rol"}
+          status={role.isDefault ? "active" : "info"}
+        />
+      ),
     },
     {
       key: "isPublic",
-      title: "Genel",
-      render: (role) => (role.isPublic ? "Evet" : "Hayır"),
+      title: "Erişim Tipi",
+      render: (role) => (
+        <StatusBadge
+          label={role.isPublic ? "Genel" : "Gizli"}
+          status={role.isPublic ? "active" : "passive"}
+        />
+      ),
     },
   ];
 
@@ -253,15 +288,19 @@ export const RoleManagementView: React.FC = () => {
           onClose={() => setToast(null)}
         />
       )}
+
       <PageHeader
         title="Rol ve İzin Yönetimi"
-        description="Rolleri oluşturun ve her rolün yetki matrisini yönetin."
+        description="Sistem rollerini oluşturun ve her rol için yetki izin matrisini yönetin."
         icon={KeyRound}
+        iconColor="text-indigo-600"
+        badgeBgClass="bg-indigo-500/10"
+        badgeBorderClass="border-indigo-500/20"
         actions={
           canCreate && (
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary shadow-2xs"
               onClick={() =>
                 setEditor({ name: "", isDefault: false, isPublic: true })
               }
@@ -272,6 +311,44 @@ export const RoleManagementView: React.FC = () => {
           )
         }
       />
+
+      {/* Summary Stats */}
+      <StatsGrid columns={4}>
+        <StatCard
+          title="Toplam Rol"
+          value={loading ? "…" : roles.length}
+          icon={KeyRound}
+          iconColor="text-indigo-600"
+          iconBgClass="bg-indigo-50"
+          subtext="Tanımlı güvenlik rolleri"
+        />
+        <StatCard
+          title="Varsayılan Roller"
+          value={loading ? "…" : defaultCount}
+          icon={ShieldCheck}
+          iconColor="text-emerald-600"
+          iconBgClass="bg-emerald-50"
+          subtext="Yeni üyelere otomatik atanan"
+        />
+        <StatCard
+          title="Genel Roller"
+          value={loading ? "…" : publicCount}
+          icon={Shield}
+          iconColor="text-blue-600"
+          iconBgClass="bg-blue-50"
+          subtext="Sistem genelinde açık"
+        />
+        <StatCard
+          title="İzin Matrisi"
+          value="ABP Permissions"
+          icon={ShieldCheck}
+          iconColor="text-amber-600"
+          iconBgClass="bg-amber-50"
+          subtext="Granüler yetkilendirme"
+        />
+      </StatsGrid>
+
+      {/* Table */}
       <DataTable
         data={roles}
         columns={columns}
@@ -281,14 +358,14 @@ export const RoleManagementView: React.FC = () => {
         onRetry={() => void fetchRoles()}
         showSearchHeader
         searchFields={["name"]}
-        emptyText="Rol bulunamadı."
+        emptyText="Tanımlı rol bulunamadı."
         actions={(role) => (
           <div className="flex items-center gap-1">
             {canUpdate && (
               <button
                 type="button"
                 className="btn btn-secondary btn-icon"
-                title="İzinleri yönet"
+                title="İzin matrisini yönet"
                 onClick={() => void fetchPermissions(role)}
               >
                 <ShieldCheck size={15} />
@@ -324,10 +401,17 @@ export const RoleManagementView: React.FC = () => {
           </div>
         )}
       />
+
+      {/* Create / Edit Role Drawer */}
       <Drawer
         isOpen={Boolean(editor)}
         onClose={() => !saving && setEditor(null)}
-        title={editor?.role ? "Rol Düzenle" : "Yeni Rol"}
+        title={editor?.role ? "Rolü Düzenle" : "Yeni Rol Oluştur"}
+        subtitle={
+          editor?.role
+            ? `${editor.role.name} rolünün temel ayarlarını değiştirin`
+            : "Sisteme yeni bir güvenlik rolü ekleyin"
+        }
         icon={KeyRound}
         footer={
           <div className="flex justify-end gap-2">
@@ -354,6 +438,7 @@ export const RoleManagementView: React.FC = () => {
           <FormField label="Rol adı" required>
             <input
               className="input w-full"
+              placeholder="Örn: Garson, KasaSorumlusu, DepoMuduru"
               value={editor?.name || ""}
               onChange={(event) =>
                 setEditor((current) =>
@@ -362,136 +447,199 @@ export const RoleManagementView: React.FC = () => {
               }
             />
           </FormField>
-          <label className="flex items-center gap-2 text-sm text-slate-700">
-            <input
-              type="checkbox"
-              checked={editor?.isDefault || false}
-              onChange={(event) =>
-                setEditor((current) =>
-                  current
-                    ? { ...current, isDefault: event.target.checked }
-                    : current,
-                )
-              }
-            />
-            Yeni kullanıcılara varsayılan olarak ata
-          </label>
-          <label className="flex items-center gap-2 text-sm text-slate-700">
-            <input
-              type="checkbox"
-              checked={editor?.isPublic || false}
-              onChange={(event) =>
-                setEditor((current) =>
-                  current
-                    ? { ...current, isPublic: event.target.checked }
-                    : current,
-                )
-              }
-            />
-            Genel rol
-          </label>
+
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+            <label className="flex cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                className="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500"
+                checked={editor?.isDefault || false}
+                onChange={(event) =>
+                  setEditor((current) =>
+                    current
+                      ? { ...current, isDefault: event.target.checked }
+                      : current,
+                  )
+                }
+              />
+              <div>
+                <p className="text-sm font-bold text-slate-800">
+                  Varsayılan Rol
+                </p>
+                <p className="text-xs text-slate-500">
+                  Yeni oluşturulan kullanıcılara bu rol otomatik olarak atanır.
+                </p>
+              </div>
+            </label>
+
+            <div className="border-t border-slate-200 pt-3">
+              <label className="flex cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500"
+                  checked={editor?.isPublic || false}
+                  onChange={(event) =>
+                    setEditor((current) =>
+                      current
+                        ? { ...current, isPublic: event.target.checked }
+                        : current,
+                    )
+                  }
+                />
+                <div>
+                  <p className="text-sm font-bold text-slate-800">Genel Rol</p>
+                  <p className="text-xs text-slate-500">
+                    Rolün sistem genelinde ve istemcilerde görünür kalmasını
+                    sağlar.
+                  </p>
+                </div>
+              </label>
+            </div>
+          </div>
         </div>
       </Drawer>
+
+      {/* Permission Matrix Drawer */}
       <Drawer
         isOpen={Boolean(permissionRole)}
         onClose={handleClosePermissions}
-        title="Rol İzinleri"
-        subtitle={permissionRole?.name}
+        title="Rol İzin Matrisi"
+        subtitle={`${permissionRole?.name || ""} rolüne ait izinleri yapılandırın`}
         icon={ShieldCheck}
-        widthClass="max-w-xl"
+        widthClass="max-w-3xl"
         footer={
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              className="btn btn-outline"
-              disabled={permissionsSaving}
-              onClick={handleClosePermissions}
-            >
-              Kapat
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={permissionsLoading || permissionsSaving}
-              onClick={() => setConfirmingPermissions(true)}
-            >
-              {permissionsSaving ? "Kaydediliyor…" : "İzinleri Kaydet"}
-            </button>
+          <div className="flex items-center justify-between">
+            <div className="text-xs font-semibold text-slate-500">
+              {hasUnsavedPermissionChanges ? (
+                <span className="text-amber-600">
+                  ● Kaydedilmemiş değişiklikler var
+                </span>
+              ) : (
+                <span className="text-emerald-600">
+                  ✓ Tüm değişiklikler kaydedildi
+                </span>
+              )}
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                className="btn btn-outline"
+                disabled={permissionsSaving}
+                onClick={handleClosePermissions}
+              >
+                Kapat
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={permissionsSaving || !hasUnsavedPermissionChanges}
+                onClick={() => setConfirmingPermissions(true)}
+              >
+                {permissionsSaving ? "Kaydediliyor…" : "Değişiklikleri Kaydet"}
+              </button>
+            </div>
           </div>
         }
       >
-        <div className="space-y-5">
-          {permissionsLoading ? (
-            <p className="text-sm text-slate-500">İzinler yükleniyor…</p>
-          ) : (
-            <>
-              <div className="relative">
-                <Search
-                  size={15}
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                />
-                <input
-                  type="search"
-                  className="input w-full pl-9"
-                  placeholder="Modül veya izin ara..."
-                  value={permissionQuery}
-                  onChange={(event) => setPermissionQuery(event.target.value)}
-                />
-              </div>
+        {permissionsLoading ? (
+          <div className="py-12 text-center text-slate-500">
+            İzin matrisi yükleniyor…
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {/* Standard SearchInput Component */}
+            <SearchInput
+              value={permissionQuery}
+              onChange={setPermissionQuery}
+              placeholder="İzinlerde ara (örn: Users, Create, Order)..."
+            />
 
-              {filteredPermissionGroups.map((group) => (
-                <section key={group.name}>
-                  <div className="mb-2 flex items-center justify-between gap-3">
-                    <h3 className="text-sm font-bold text-slate-900">
-                      {group.displayName}
-                    </h3>
-                    <button
-                      type="button"
-                      className="text-xs font-semibold text-emerald-700 hover:text-emerald-800"
-                      onClick={() => handleToggleGroup(group.name)}
-                    >
-                      {group.permissions.every(
-                        (permission) => permission.isGranted,
-                      )
-                        ? "Tümünü kaldır"
-                        : "Tümünü seç"}
-                    </button>
-                  </div>
-                  <div className="divide-y rounded-xl border border-slate-200">
-                    {group.permissions.map((permission) => (
-                      <label
-                        key={permission.name}
-                        className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm"
-                      >
-                        <span>{permission.displayName}</span>
-                        <input
-                          type="checkbox"
-                          checked={permission.isGranted}
-                          onChange={() =>
-                            handlePermissionToggle(group.name, permission.name)
-                          }
-                        />
-                      </label>
-                    ))}
-                  </div>
-                </section>
-              ))}
+            {/* Groups */}
+            <div className="space-y-3">
+              {filteredPermissionGroups.map((group) => {
+                const grantedCount = group.permissions.filter(
+                  (p) => p.isGranted,
+                ).length;
+                const totalCount = group.permissions.length;
+                const isAllGranted =
+                  totalCount > 0 && grantedCount === totalCount;
+                const percent = Math.round(
+                  (grantedCount / (totalCount || 1)) * 100,
+                );
 
-              {filteredPermissionGroups.length === 0 && (
-                <p className="py-8 text-center text-sm text-slate-500">
-                  Arama ile eşleşen izin bulunamadı.
-                </p>
-              )}
-            </>
-          )}
-        </div>
+                return (
+                  <div
+                    key={group.name}
+                    className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs"
+                  >
+                    <div className="flex items-center justify-between bg-slate-50/80 px-4 py-3 border-b border-slate-200">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          className="text-slate-600 hover:text-slate-900"
+                          onClick={() => handleToggleGroup(group.name)}
+                          title="Tüm grubu seç / kaldır"
+                        >
+                          {isAllGranted ? (
+                            <CheckSquare
+                              size={18}
+                              className="text-indigo-600"
+                            />
+                          ) : (
+                            <Square size={18} className="text-slate-400" />
+                          )}
+                        </button>
+                        <span className="font-bold text-slate-800 text-sm">
+                          {group.displayName || group.name}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="text-xs font-semibold text-slate-500">
+                          {grantedCount} / {totalCount} aktif (%{percent})
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="p-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {group.permissions.map((perm) => (
+                        <label
+                          key={perm.name}
+                          className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 text-xs transition-colors ${
+                            perm.isGranted
+                              ? "border-indigo-200 bg-indigo-50/50 font-semibold text-indigo-950"
+                              : "border-slate-100 bg-white text-slate-600 hover:border-slate-200"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            className="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500"
+                            checked={perm.isGranted}
+                            onChange={() =>
+                              handlePermissionToggle(group.name, perm.name)
+                            }
+                          />
+                          <span className="leading-tight">
+                            {perm.displayName || perm.name}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </Drawer>
+
+      {/* Delete Role Confirm */}
       <ConfirmDialog
         isOpen={Boolean(deletingRole)}
-        title="Rolü sil"
+        title="Rolü Sil"
         message={
           <span>
-            <strong>{deletingRole?.name}</strong> rolü silinecek.
+            <strong>{deletingRole?.name}</strong> rolünü silmek istediğinize
+            emin misiniz?
           </span>
         }
         confirmText="Evet, Sil"
@@ -501,27 +649,36 @@ export const RoleManagementView: React.FC = () => {
         onConfirm={handleDeleteRole}
         onClose={() => setDeletingRole(null)}
       />
+
+      {/* Save Permissions Confirm */}
       <ConfirmDialog
         isOpen={confirmingPermissions}
-        title="İzin değişikliklerini onayla"
-        message="Rol izinleri değiştiğinde ilgili kullanıcıların erişimleri güncellenir."
-        confirmText="İzinleri Kaydet"
+        title="İzin Değişikliklerini Kaydet"
+        message={
+          <span>
+            <strong>{permissionRole?.name}</strong> rolü için yapılan izin
+            değişikliklerini sunucuya kaydetmek üzeresiniz. Devam edilsin mi?
+          </span>
+        }
+        confirmText="Kaydet"
         cancelText="Vazgeç"
-        variant="warning"
+        variant="info"
         loading={permissionsSaving}
         onConfirm={async () => {
-          await handleSavePermissions();
           setConfirmingPermissions(false);
+          await handleSavePermissions();
         }}
         onClose={() => setConfirmingPermissions(false)}
       />
+
+      {/* Discard Permissions Confirm */}
       <ConfirmDialog
         isOpen={confirmingDiscard}
-        title="Kaydedilmemiş izin değişiklikleri"
-        message="Kaydedilmemiş izin değişiklikleri kaybolacak. Çekmeceyi kapatmak istiyor musunuz?"
-        confirmText="Değişiklikleri At"
-        cancelText="Düzenlemeye Devam Et"
-        variant="warning"
+        title="Kaydedilmemiş Değişiklikler"
+        message="Yaptığınız izin değişiklikleri kaydedilmedi. Kapatmak istediğinize emin misiniz?"
+        confirmText="Kapat ve Çık"
+        cancelText="Geri Dön"
+        variant="danger"
         onConfirm={() => {
           setConfirmingDiscard(false);
           setPermissionRole(null);

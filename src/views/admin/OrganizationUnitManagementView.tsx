@@ -1,5 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Building2, Pencil, Plus, Trash2, Users } from "lucide-react";
+import {
+  Building,
+  Building2,
+  FolderTree,
+  GitBranch,
+  Pencil,
+  Plus,
+  Trash2,
+  Users,
+} from "lucide-react";
 import {
   organizationUnitService,
   type OrganizationUnitDto,
@@ -11,6 +20,8 @@ import ConfirmDialog from "../../components/common/ConfirmDialog";
 import FormField from "../../components/common/FormField";
 import PageHeader from "../../components/common/PageHeader";
 import Toast from "../../components/common/Toast";
+import Select from "../../components/common/Select";
+import { StatsGrid, StatCard } from "../../components/common/StatsCard";
 import { parseApiError } from "../../utils/apiErrorHandler";
 import OrganizationUnitMembersDrawer from "./components/OrganizationUnitMembersDrawer";
 
@@ -45,7 +56,7 @@ function isDescendant(
 }
 
 // ──────────────────────────────────────────────
-// Main View
+// Main Organization Unit View
 // ──────────────────────────────────────────────
 export const OrganizationUnitManagementView: React.FC = () => {
   const { isGranted } = usePermission();
@@ -108,8 +119,8 @@ export const OrganizationUnitManagementView: React.FC = () => {
         ...unit,
         depth: getDepth(unit),
         parentName: unit.parentId
-          ? unitsById.get(unit.parentId)?.displayName || "Bilinmeyen birim"
-          : "Kök birim",
+          ? unitsById.get(unit.parentId)?.displayName || "Bilinmeyen Birim"
+          : "Kök Birim",
       }))
       .sort(
         (left, right) =>
@@ -117,6 +128,16 @@ export const OrganizationUnitManagementView: React.FC = () => {
           left.displayName.localeCompare(right.displayName, "tr"),
       );
   }, [units]);
+
+  // Derived stats
+  const rootCount = useMemo(
+    () => units.filter((u) => !u.parentId).length,
+    [units],
+  );
+  const subCount = useMemo(
+    () => units.filter((u) => u.parentId).length,
+    [units],
+  );
 
   const selectableParents = useMemo(() => {
     const editingUnit = editor?.unit;
@@ -198,34 +219,53 @@ export const OrganizationUnitManagementView: React.FC = () => {
   const columns: Column<HierarchicalOrganizationUnit>[] = [
     {
       key: "displayName",
-      title: "Organizasyon Birimi",
+      title: "Birim Adı",
       render: (unit) => (
-        <div style={{ paddingLeft: `${unit.depth * 20}px` }}>
-          <span className="font-semibold text-slate-800">
-            {unit.depth > 0 && <span className="mr-2 text-slate-400">└</span>}
-            {unit.displayName}
-          </span>
+        <div
+          className="flex items-center gap-2.5"
+          style={{ paddingLeft: `${unit.depth * 20}px` }}
+        >
+          <div
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border shadow-2xs ${
+              unit.depth === 0
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "border-slate-200 bg-slate-50 text-slate-600"
+            }`}
+          >
+            {unit.depth === 0 ? <Building2 size={16} /> : <GitBranch size={15} />}
+          </div>
+          <div>
+            <p className="font-bold text-slate-900">{unit.displayName}</p>
+            {unit.code && (
+              <p className="font-mono text-xs text-slate-400">Kod: {unit.code}</p>
+            )}
+          </div>
         </div>
       ),
     },
-    { key: "code", title: "Kod", render: (unit) => unit.code || "—" },
-    { key: "parentName", title: "Üst Birim" },
     {
-      key: "memberCount",
-      title: "Üyeler",
-      render: (unit) => unit.memberCount ?? 0,
-    },
-    {
-      key: "childCount",
-      title: "Alt Birim",
-      render: (unit) => unit.childCount ?? 0,
+      key: "parentName",
+      title: "Üst Birim Hiyerarşisi",
+      render: (unit) => (
+        <span
+          className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold ${
+            unit.parentId
+              ? "border-slate-200 bg-slate-50 text-slate-700"
+              : "border-emerald-200 bg-emerald-50 text-emerald-800"
+          }`}
+        >
+          {unit.parentName}
+        </span>
+      ),
     },
   ];
 
   const canCreate = isGranted("Shared.OrganizationUnits.Create");
-  const canEdit = isGranted("Shared.OrganizationUnits.Edit");
+  const canUpdate = isGranted("Shared.OrganizationUnits.Edit");
   const canDelete = isGranted("Shared.OrganizationUnits.Delete");
-  const canManageUsers = isGranted("Shared.OrganizationUnits.ManageUsers");
+  const canManageMembers = isGranted(
+    "Shared.OrganizationUnits.ManageUsers",
+  );
 
   return (
     <div className="space-y-6">
@@ -236,15 +276,19 @@ export const OrganizationUnitManagementView: React.FC = () => {
           onClose={() => setToast(null)}
         />
       )}
+
       <PageHeader
         title="Organizasyon Birimleri"
-        description="Şube ve departman hiyerarşisini yönetin."
+        description="Şube, departman ve operasyonel birim hiyerarşisi ile kullanıcı üyeliklerini yönetin."
         icon={Building2}
+        iconColor="text-emerald-600"
+        badgeBgClass="bg-emerald-500/10"
+        badgeBorderClass="border-emerald-500/20"
         actions={
           canCreate && (
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary shadow-2xs"
               onClick={handleOpenCreate}
             >
               <Plus size={16} />
@@ -253,6 +297,44 @@ export const OrganizationUnitManagementView: React.FC = () => {
           )
         }
       />
+
+      {/* Summary Stats */}
+      <StatsGrid columns={4}>
+        <StatCard
+          title="Toplam Birim"
+          value={loading ? "…" : units.length}
+          icon={Building2}
+          iconColor="text-emerald-600"
+          iconBgClass="bg-emerald-50"
+          subtext="Tanımlı organizasyon birimleri"
+        />
+        <StatCard
+          title="Kök Birimler"
+          value={loading ? "…" : rootCount}
+          icon={Building}
+          iconColor="text-blue-600"
+          iconBgClass="bg-blue-50"
+          subtext="Ana merkez ve üst birimler"
+        />
+        <StatCard
+          title="Alt Birim & Şubeler"
+          value={loading ? "…" : subCount}
+          icon={GitBranch}
+          iconColor="text-indigo-600"
+          iconBgClass="bg-indigo-50"
+          subtext="Departman ve bağlı şubeler"
+        />
+        <StatCard
+          title="Üyelik Altyapısı"
+          value="AbpOu"
+          icon={FolderTree}
+          iconColor="text-amber-600"
+          iconBgClass="bg-amber-50"
+          subtext="Birim bazlı üye ataması"
+        />
+      </StatsGrid>
+
+      {/* Data Table */}
       <DataTable
         data={hierarchy}
         columns={columns}
@@ -261,12 +343,11 @@ export const OrganizationUnitManagementView: React.FC = () => {
         error={error}
         onRetry={() => void fetchOrganizationUnits()}
         showSearchHeader
-        searchFields={["displayName", "code", "parentName"]}
-        emptyText="Organizasyon birimi bulunamadı."
-        emptySubtext="Yeni birim oluşturmak için 'Yeni Birim' butonunu kullanın."
+        searchFields={["displayName", "parentName", "code"]}
+        emptyText="Tanımlı organizasyon birimi bulunamadı."
         actions={(unit) => (
           <div className="flex items-center gap-1">
-            {canManageUsers && (
+            {canManageMembers && (
               <button
                 type="button"
                 className="btn btn-secondary btn-icon"
@@ -276,7 +357,7 @@ export const OrganizationUnitManagementView: React.FC = () => {
                 <Users size={15} />
               </button>
             )}
-            {canEdit && (
+            {canUpdate && (
               <button
                 type="button"
                 className="btn btn-secondary btn-icon"
@@ -299,10 +380,17 @@ export const OrganizationUnitManagementView: React.FC = () => {
           </div>
         )}
       />
+
+      {/* Create / Edit Drawer */}
       <Drawer
         isOpen={Boolean(editor)}
         onClose={() => !saving && setEditor(null)}
-        title={editor?.unit ? "Birim Düzenle" : "Yeni Organizasyon Birimi"}
+        title={editor?.unit ? "Birim Düzenle" : "Yeni Birim Oluştur"}
+        subtitle={
+          editor?.unit
+            ? `${editor.unit.displayName} biriminin adını ve üst birim hiyerarşisini güncelleyin`
+            : "Sisteme yeni bir şube veya departman birimi ekleyin"
+        }
         icon={Building2}
         footer={
           <div className="flex justify-end gap-2">
@@ -320,15 +408,16 @@ export const OrganizationUnitManagementView: React.FC = () => {
               disabled={saving}
               onClick={() => void handleSave()}
             >
-              {saving ? "Kaydediliyor…" : "Kaydet"}
+              {saving ? "Kaydedildiği…" : "Kaydet"}
             </button>
           </div>
         }
       >
         <div className="space-y-5">
-          <FormField label="Birim adı" required>
+          <FormField label="Birim Adı" required>
             <input
               className="input w-full"
+              placeholder="Örn: Kadıköy Şubesi, Mutfak Departmanı"
               value={editor?.displayName || ""}
               onChange={(event) =>
                 setEditor((current) =>
@@ -339,42 +428,44 @@ export const OrganizationUnitManagementView: React.FC = () => {
               }
             />
           </FormField>
-          <FormField label="Üst birim">
-            <select
-              className="input w-full"
+
+          <FormField label="Üst Birim">
+            <Select
               value={editor?.parentId || ""}
-              onChange={(event) =>
+              placeholder="(Yok - Kök Birim Yap)"
+              options={[
+                { value: "", label: "(Yok - Kök Birim Yap)" },
+                ...selectableParents.map((parent) => ({
+                  value: parent.id,
+                  label: `${"— ".repeat(parent.depth)}${parent.displayName}`,
+                })),
+              ]}
+              onChange={(val) =>
                 setEditor((current) =>
-                  current
-                    ? { ...current, parentId: event.target.value }
-                    : current,
+                  current ? { ...current, parentId: val } : current,
                 )
               }
-            >
-              <option value="">Kök birim</option>
-              {selectableParents.map((unit) => (
-                <option key={unit.id} value={unit.id}>
-                  {"— ".repeat(unit.depth)}
-                  {unit.displayName}
-                </option>
-              ))}
-            </select>
+            />
           </FormField>
         </div>
       </Drawer>
+
+      {/* Members Drawer */}
       <OrganizationUnitMembersDrawer
         isOpen={Boolean(membersUnit)}
         organizationUnit={membersUnit}
         onClose={() => setMembersUnit(null)}
         onMembershipChanged={fetchOrganizationUnits}
       />
+
+      {/* Confirm Delete */}
       <ConfirmDialog
         isOpen={Boolean(deletingUnit)}
-        title="Organizasyon birimini sil"
+        title="Organizasyon Birimini Sil"
         message={
           <span>
-            <strong>{deletingUnit?.displayName}</strong> silinecek. Alt birim
-            veya üye ilişkileri varsa sunucu işlemi reddeder.
+            <strong>{deletingUnit?.displayName}</strong> birimini silmek
+            istediğinize emin misiniz? Bu birime bağlı alt birimler varsa silme işlemi engellenecektir.
           </span>
         }
         confirmText="Evet, Sil"

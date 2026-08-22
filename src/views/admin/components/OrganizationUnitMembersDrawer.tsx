@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Loader2, Plus, Trash2, Users } from "lucide-react";
+import { Loader2, Plus, Trash2, UserCheck, Users } from "lucide-react";
 import {
   organizationUnitService,
   type OrganizationUnitDto,
@@ -9,6 +9,8 @@ import {
 import ConfirmDialog from "../../../components/common/ConfirmDialog";
 import Drawer from "../../../components/common/Drawer";
 import Toast from "../../../components/common/Toast";
+import Select from "../../../components/common/Select";
+import SearchInput from "../../../components/common/SearchInput";
 import { parseApiError } from "../../../utils/apiErrorHandler";
 
 interface OrganizationUnitMembersDrawerProps {
@@ -30,6 +32,7 @@ export const OrganizationUnitMembersDrawer: React.FC<
   const [availableUsers, setAvailableUsers] = useState<UserLookupDto[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState("");
+  const [memberSearch, setMemberSearch] = useState("");
   const [adding, setAdding] = useState(false);
   const [removingUser, setRemovingUser] =
     useState<OrganizationUnitUserDto | null>(null);
@@ -43,11 +46,11 @@ export const OrganizationUnitMembersDrawer: React.FC<
     try {
       const [membersResponse, availableUsersResponse] = await Promise.all([
         organizationUnitService.getUsers(organizationUnit.id, {
-          maxResultCount: 100,
+          maxResultCount: 200,
         }),
         organizationUnitService.getAvailableUsers({
           organizationUnitId: organizationUnit.id,
-          maxResultCount: 100,
+          maxResultCount: 200,
         }),
       ]);
       setMembers(membersResponse.items || []);
@@ -125,6 +128,20 @@ export const OrganizationUnitMembersDrawer: React.FC<
   const getMemberName = (user: OrganizationUnitUserDto | UserLookupDto) =>
     [user.name, user.surname].filter(Boolean).join(" ") || user.userName;
 
+  const filteredMembers = members.filter((user) => {
+    if (!memberSearch.trim()) return true;
+    const query = memberSearch.toLowerCase();
+    const name = getMemberName(user).toLowerCase();
+    const email = (user.email || "").toLowerCase();
+    const userName = (user.userName || "").toLowerCase();
+    return name.includes(query) || email.includes(query) || userName.includes(query);
+  });
+
+  const availableUserOptions = availableUsers.map((user) => ({
+    value: user.id,
+    label: `${getMemberName(user)}${user.email ? ` (${user.email})` : ""}`,
+  }));
+
   return (
     <>
       {toast && (
@@ -137,37 +154,43 @@ export const OrganizationUnitMembersDrawer: React.FC<
       <Drawer
         isOpen={isOpen}
         onClose={onClose}
-        title="Üye Yönetimi"
-        subtitle={organizationUnit?.displayName}
+        title="Birim Üye Yönetimi"
+        subtitle={`${organizationUnit?.displayName || ""} birimine kullanıcı atayın veya mevcut üyeleri yönetin`}
         icon={Users}
         widthClass="max-w-xl"
+        footer={
+          <div className="flex justify-end">
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={onClose}
+            >
+              Kapat
+            </button>
+          </div>
+        }
       >
         <div className="space-y-6">
-          <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+          {/* Add user card */}
+          <section className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
             <label
               htmlFor="organization-unit-user"
-              className="mb-2 block text-sm font-semibold text-slate-800"
+              className="mb-2 block text-xs font-bold uppercase tracking-wider text-emerald-800"
             >
-              Kullanıcı ekle
+              Yeni Kullanıcı Ata
             </label>
-            <div className="flex gap-2">
-              <select
-                id="organization-unit-user"
-                className="input min-w-0 flex-1"
+            <div className="flex items-center gap-2">
+              <Select
                 value={selectedUserId}
+                options={availableUserOptions}
+                placeholder="Atanabilir kullanıcı seçin…"
                 disabled={loading || adding}
-                onChange={(event) => setSelectedUserId(event.target.value)}
-              >
-                <option value="">Kullanıcı seçin</option>
-                {availableUsers.map((user) => (
-                  <option key={user.id} value={user.id}>
-                    {getMemberName(user)} {user.email ? `(${user.email})` : ""}
-                  </option>
-                ))}
-              </select>
+                onChange={setSelectedUserId}
+                className="flex-1 min-w-0"
+              />
               <button
                 type="button"
-                className="btn btn-primary"
+                className="btn btn-primary shrink-0 shadow-2xs"
                 disabled={!selectedUserId || loading || adding}
                 onClick={() => void handleAddUser()}
               >
@@ -180,61 +203,86 @@ export const OrganizationUnitMembersDrawer: React.FC<
               </button>
             </div>
           </section>
-          <section>
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">
-                Atanmış kullanıcılar
+
+          {/* Member list section */}
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <UserCheck size={16} className="text-emerald-600" />
+                <span>Atanmış Birim Üyeleri</span>
               </h3>
-              <span className="text-xs font-semibold text-slate-500">
-                {members.length} kullanıcı
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+                {members.length} Üye
               </span>
             </div>
+
+            {members.length > 5 && (
+              <SearchInput
+                value={memberSearch}
+                onChange={setMemberSearch}
+                placeholder="Üyelerde ara…"
+              />
+            )}
+
             {loading ? (
               <div className="flex items-center justify-center py-12 text-sm text-slate-500">
-                <Loader2 size={18} className="mr-2 animate-spin" />
+                <Loader2 size={18} className="mr-2 animate-spin text-emerald-600" />
                 Üyeler yükleniyor…
               </div>
-            ) : members.length === 0 ? (
+            ) : filteredMembers.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-300 py-10 text-center text-sm text-slate-500">
-                Bu organizasyon birimine henüz kullanıcı atanmamış.
+                {memberSearch
+                  ? "Arama kriterine uygun üye bulunamadı."
+                  : "Bu organizasyon birimine henüz kullanıcı atanmamış."}
               </div>
             ) : (
-              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
-                {members.map((user) => (
-                  <div
-                    key={user.id}
-                    className="flex items-center justify-between gap-3 px-4 py-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-800">
-                        {getMemberName(user)}
-                      </p>
-                      <p className="truncate text-xs text-slate-500">
-                        {user.email || user.userName}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-icon text-rose-600"
-                      title="Kullanıcıyı çıkar"
-                      onClick={() => setRemovingUser(user)}
+              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white shadow-2xs">
+                {filteredMembers.map((user) => {
+                  const fullName = getMemberName(user);
+                  const initial = (fullName.charAt(0) || "U").toUpperCase();
+                  return (
+                    <div
+                      key={user.id}
+                      className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50/50 transition-colors"
                     >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                ))}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-xs font-bold text-emerald-700 shadow-2xs">
+                          {initial}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-slate-800">
+                            {fullName}
+                          </p>
+                          <p className="truncate text-xs text-slate-500">
+                            {user.email || `@${user.userName}`}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-icon text-rose-600 hover:bg-rose-50 hover:border-rose-200"
+                        title="Birimden çıkar"
+                        onClick={() => setRemovingUser(user)}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </section>
         </div>
       </Drawer>
+
       <ConfirmDialog
         isOpen={Boolean(removingUser)}
-        title="Kullanıcıyı çıkar"
+        title="Kullanıcıyı Birimden Çıkar"
         message={
           <span>
-            <strong>{removingUser && getMemberName(removingUser)}</strong> bu
-            organizasyon biriminden çıkarılacak.
+            <strong>{removingUser && getMemberName(removingUser)}</strong> isimli
+            kullanıcıyı <strong>{organizationUnit?.displayName}</strong> biriminden
+            çıkarmak istediğinize emin misiniz?
           </span>
         }
         confirmText="Evet, Çıkar"

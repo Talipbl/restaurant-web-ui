@@ -2,8 +2,6 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Pencil,
   Plus,
-  RotateCcw,
-  Search,
   Shield,
   Trash2,
   UserCheck,
@@ -25,6 +23,7 @@ import FormField from "../../components/common/FormField";
 import PageHeader from "../../components/common/PageHeader";
 import Toast from "../../components/common/Toast";
 import StatusBadge from "../../components/common/StatusBadge";
+import FilterBar from "../../components/common/FilterBar";
 import { StatsGrid, StatCard } from "../../components/common/StatsCard";
 import { parseApiError } from "../../utils/apiErrorHandler";
 import { useAuthSnapshot } from "../../auth/authService";
@@ -119,7 +118,6 @@ export const UserManagementView: React.FC = () => {
     [users],
   );
 
-  const hasActiveFilters = Boolean(searchQuery || roleFilter);
   const handleResetFilters = () => {
     setSearchQuery("");
     setRoleFilter("");
@@ -382,49 +380,26 @@ export const UserManagementView: React.FC = () => {
         />
       </StatsGrid>
 
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
-            <Search
-              size={15}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-            />
-            <input
-              type="search"
-              className="input w-full pl-9 text-sm"
-              placeholder="Kullanıcı adı, isim veya e-posta ile ara..."
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-            />
-          </div>
-          <div className="w-full sm:w-56">
-            <select
-              className="input w-full text-sm"
-              value={roleFilter}
-              onChange={(event) => setRoleFilter(event.target.value)}
-            >
-              <option value="">Tüm Roller</option>
-              {roles.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {hasActiveFilters && (
-          <button
-            type="button"
-            className="btn btn-outline text-xs"
-            onClick={handleResetFilters}
-          >
-            <RotateCcw size={14} />
-            <span>Filtreleri Temizle</span>
-          </button>
-        )}
-      </div>
+      {/* Standard Application FilterBar */}
+      <FilterBar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Kullanıcı adı, isim veya e-posta ile ara..."
+        dropdownFilters={[
+          {
+            key: "roleFilter",
+            label: "Tüm Roller",
+            placeholder: "Tüm Roller",
+            value: roleFilter,
+            options: roles.map((role) => ({
+              value: role.id,
+              label: role.name,
+            })),
+            onChange: setRoleFilter,
+          },
+        ]}
+        onResetFilters={handleResetFilters}
+      />
 
       {/* Data Table */}
       <DataTable

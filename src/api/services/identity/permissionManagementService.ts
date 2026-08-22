@@ -38,14 +38,16 @@ export const permissionManagementService = {
     providerKey: string,
     permissions: PermissionGrantDto[],
   ): Promise<void> {
-    await apiClient.put("/permission-management/permissions", {
-      providerName,
-      providerKey,
-      permissions: permissions.map((permission) => ({
-        name: permission.name,
-        isGranted: permission.isGranted,
-      })),
-    });
+    await apiClient.put(
+      "/permission-management/permissions",
+      {
+        permissions: permissions.map((permission) => ({
+          name: permission.name,
+          isGranted: permission.isGranted,
+        })),
+      },
+      { params: { providerName, providerKey } },
+    );
   },
 };
 

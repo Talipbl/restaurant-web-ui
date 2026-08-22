@@ -1,6 +1,6 @@
-import React from 'react';
-import { AlertTriangle, Info, Trash2, Loader2, X } from 'lucide-react';
-import { useLocalization } from '../../context/AbpContext';
+import React from "react";
+import { AlertTriangle, Info, Trash2, Loader2, X } from "lucide-react";
+import { useLocalization } from "../../context/AbpContext";
 
 export interface ConfirmDialogProps {
   isOpen: boolean;
@@ -13,7 +13,7 @@ export interface ConfirmDialogProps {
   cancelText?: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  variant?: 'danger' | 'warning' | 'info';
+  variant?: "danger" | "warning" | "info";
   loading?: boolean;
   isLoading?: boolean;
   hideConfirm?: boolean;
@@ -30,7 +30,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   cancelText,
   confirmLabel,
   cancelLabel,
-  variant = 'danger',
+  variant = "danger",
   loading = false,
   isLoading,
   hideConfirm = false,
@@ -47,43 +47,45 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   };
 
   const defaultTitle =
-    variant === 'danger'
-      ? l('ConfirmDeleteTitle', 'Silme İşlemini Onaylayın', 'Shared')
-      : l('ConfirmTitle', 'İşlemi Onaylayın', 'Shared');
+    variant === "danger"
+      ? l("ConfirmDeleteTitle", "Silme İşlemini Onaylayın", "Shared")
+      : l("ConfirmTitle", "İşlemi Onaylayın", "Shared");
 
   const defaultConfirmText =
-    confirmText || confirmLabel ||
-    (variant === 'danger'
-      ? l('Delete', 'Evet, Sil', 'Shared')
-      : l('Confirm', 'Onayla', 'Shared'));
+    confirmText ||
+    confirmLabel ||
+    (variant === "danger"
+      ? l("Delete", "Evet, Sil", "Shared")
+      : l("Confirm", "Onayla", "Shared"));
 
-  const defaultCancelText = cancelText || cancelLabel || l('Cancel', 'Vazgeç', 'Shared');
+  const defaultCancelText =
+    cancelText || cancelLabel || l("Cancel", "Vazgeç", "Shared");
 
   const iconVariants = {
     danger: {
       icon: Trash2,
-      bg: 'bg-rose-100',
-      border: 'border-rose-200',
-      color: 'text-rose-600',
-      btnClass: 'bg-rose-600 hover:bg-rose-700 focus:ring-rose-500/20',
+      bg: "bg-rose-100",
+      border: "border-rose-200",
+      color: "text-rose-600",
+      btnClass: "bg-rose-600 hover:bg-rose-700 focus:ring-rose-500/20",
     },
     warning: {
       icon: AlertTriangle,
-      bg: 'bg-amber-100',
-      border: 'border-amber-200',
-      color: 'text-amber-600',
-      btnClass: 'bg-amber-600 hover:bg-amber-700 focus:ring-amber-500/20',
+      bg: "bg-amber-100",
+      border: "border-amber-200",
+      color: "text-amber-600",
+      btnClass: "bg-amber-600 hover:bg-amber-700 focus:ring-amber-500/20",
     },
     info: {
       icon: Info,
-      bg: 'bg-sky-100',
-      border: 'border-sky-200',
-      color: 'text-sky-600',
-      btnClass: 'bg-sky-600 hover:bg-sky-700 focus:ring-sky-500/20',
+      bg: "bg-sky-100",
+      border: "border-sky-200",
+      color: "text-sky-600",
+      btnClass: "bg-sky-600 hover:bg-sky-700 focus:ring-sky-500/20",
     },
   };
 
-  const currentVariant = iconVariants[variant];
+  const currentVariant = iconVariants[variant] || iconVariants.info;
   const Icon = currentVariant.icon;
 
   return (
@@ -112,7 +114,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               {title || defaultTitle}
             </h3>
             <div className="mt-2 text-sm text-slate-600 leading-relaxed">
-              {message || l('ConfirmMessage', 'Bu işlemi gerçekleştirmek istediğinize emin misiniz?')}
+              {message ||
+                l(
+                  "ConfirmMessage",
+                  "Bu işlemi gerçekleştirmek istediğinize emin misiniz?",
+                )}
             </div>
           </div>
 
@@ -145,7 +151,9 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               disabled={resolvedLoading}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow-xs transition-colors focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${currentVariant.btnClass}`}
             >
-              {resolvedLoading && <Loader2 size={16} className="animate-spin" />}
+              {resolvedLoading && (
+                <Loader2 size={16} className="animate-spin" />
+              )}
               <span>{defaultConfirmText}</span>
             </button>
           )}
