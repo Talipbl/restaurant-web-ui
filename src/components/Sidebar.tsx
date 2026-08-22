@@ -52,6 +52,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       if (mod.requiredPermission && !isGranted(mod.requiredPermission)) {
         return false;
       }
+      if (mod.requiredAnyPermissions && !mod.requiredAnyPermissions.some(isGranted)) {
+        return false;
+      }
       return true;
     }).map((mod) => {
       if (!mod.subItems) return mod;
@@ -59,6 +62,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       // Filter sub items by permission
       const filteredSubItems = mod.subItems.filter((sub) => {
         if (sub.requiredPermission && !isGranted(sub.requiredPermission)) {
+          return false;
+        }
+        if (sub.requiredAnyPermissions && !sub.requiredAnyPermissions.some(isGranted)) {
           return false;
         }
         return true;

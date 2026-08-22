@@ -33,6 +33,7 @@ export interface NavSubItem {
   nameKey: string;
   defaultName: string;
   requiredPermission?: string;
+  requiredAnyPermissions?: string[];
   isComingSoon?: boolean;
 }
 
@@ -43,6 +44,7 @@ export interface NavModuleItem {
   icon: LucideIcon;
   path?: string;
   requiredPermission?: string;
+  requiredAnyPermissions?: string[];
   isComingSoon?: boolean;
   subItems?: NavSubItem[];
 }
@@ -257,6 +259,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
     defaultName: 'Sistem Ayarları',
     icon: Settings,
     path: '/settings',
+    requiredAnyPermissions: ['Product.Settings.Manage', 'Inventory.Settings.Manage'],
   },
   {
     id: 'admin',
