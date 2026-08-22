@@ -742,12 +742,13 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
             </div>
           )}
 
-          {/* 5. TAHSIİL ET BUTONU */}
+          {/* 5. TAHSİL ET BUTONU */}
           {remainingAmount > 0.01 && (
             <button
               type="button"
               onClick={handleAddPayment}
               disabled={!isAmountValid || isSubmitting}
+              className="btn-pos-pay"
               data-testid="submit-payment-btn"
               style={{
                 minHeight: '48px',
@@ -776,22 +777,21 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
 
           {/* 6. ALINAN ÖDEMELER BELGE / FİŞ ÖZETİ */}
           <div
+            className="card"
             style={{
-              backgroundColor: '#ffffff',
               borderRadius: '12px',
-              border: '1px solid #e2e8f0',
               padding: '1rem',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.65rem' }}>
               <Receipt size={16} color="#059669" />
-              <h4 style={{ margin: 0, fontSize: '0.85rem', fontWeight: 800, color: '#0f172a' }}>
+              <h4 style={{ margin: 0, fontSize: '0.85rem', fontWeight: 800 }}>
                 {l('ReceiptSummary', 'Ödeme Makbuzu / Fiş Özeti')}
               </h4>
             </div>
 
             {(!order.payments || order.payments.length === 0) ? (
-              <div style={{ fontSize: '0.78rem', color: '#94a3b8', textAlign: 'center', padding: '0.75rem 0' }}>
+              <div style={{ fontSize: '0.78rem', opacity: 0.7, textAlign: 'center', padding: '0.75rem 0' }}>
                 {l('NoPaymentsYet', 'Henüz ödeme alınmadı.')}
               </div>
             ) : (
@@ -799,14 +799,13 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
                 {order.payments.map((p, idx) => (
                   <div
                     key={p.id || idx}
+                    className="card"
                     style={{
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       padding: '0.5rem 0.65rem',
                       borderRadius: '8px',
-                      backgroundColor: '#f8fafc',
-                      border: '1px solid #e2e8f0',
                       fontSize: '0.78rem',
                     }}
                   >
@@ -815,10 +814,10 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
                         {getPaymentTypeIcon(p.type ?? p.paymentType ?? PaymentType.Cash)}
                       </span>
                       <div>
-                        <div style={{ fontWeight: 700, color: '#0f172a' }}>
+                        <div style={{ fontWeight: 700 }}>
                           {getPaymentTypeName(p.type ?? p.paymentType ?? PaymentType.Cash)}
                         </div>
-                        <div style={{ fontSize: '0.68rem', color: '#64748b' }}>
+                        <div style={{ fontSize: '0.68rem', opacity: 0.7 }}>
                           {p.paidAt
                             ? new Date(p.paidAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
                             : ''}
@@ -827,7 +826,7 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
                       </div>
                     </div>
 
-                    <span style={{ fontWeight: 800, color: '#047857', fontSize: '0.85rem' }}>
+                    <span style={{ fontWeight: 800, color: '#059669', fontSize: '0.85rem' }}>
                       {p.amount.toFixed(2)} ₺
                     </span>
                   </div>
@@ -841,8 +840,7 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
         <div
           style={{
             padding: '1.25rem',
-            borderTop: '1px solid #e2e8f0',
-            backgroundColor: '#ffffff',
+            borderTop: '1px solid rgba(255,255,255,0.1)',
             display: 'flex',
             flexDirection: 'column',
             gap: '0.65rem',
@@ -872,7 +870,7 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
               <>
                 <AlertTriangle size={16} />
                 <span>
-                  {l('CannotCloseOrderUnpaid', `Kapatmak için kalan ${remainingAmount.toFixed(2)} ₺ tutarın tahsil edilmesi gerekir.`)}
+                  {l('CannotCloseOrderUnpaid', `Kapatmak için kalan {{amount}} ₺ tutarın tahsil edilmesi gerekir.`).replace('{{amount}}', remainingAmount.toFixed(2))}
                 </span>
               </>
             ) : (
@@ -893,6 +891,7 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
             type="button"
             onClick={handleCloseOrder}
             disabled={!eligibility.isEligible || isSubmitting}
+            className="btn-pos-close-order"
             data-testid="drawer-close-order-btn"
             style={{
               minHeight: '46px',

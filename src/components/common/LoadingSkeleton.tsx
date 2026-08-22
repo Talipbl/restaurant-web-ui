@@ -1,4 +1,5 @@
 import React from 'react';
+import { Loader2 } from 'lucide-react';
 
 export interface LoadingSkeletonProps {
   className?: string;
@@ -18,7 +19,7 @@ export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({
 
   return (
     <div
-      className={`animate-pulse bg-slate-200/80 ${roundedClass} ${className}`}
+      className={`animate-pulse bg-slate-200 dark:bg-slate-700/70 ${roundedClass} ${className}`}
       style={{
         width: typeof width === 'number' ? `${width}px` : width,
         height: typeof height === 'number' ? `${height}px` : height,
@@ -39,15 +40,22 @@ export const TableSkeleton: React.FC<TableSkeletonProps> = ({
   className = '',
 }) => {
   return (
-    <div className={`w-full overflow-hidden border border-slate-200 rounded-xl bg-white ${className}`}>
+    <div className={`w-full overflow-hidden border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900/90 ${className}`}>
+      {/* Loading Status Indicator */}
+      <div className="flex items-center justify-center gap-2 py-3 bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300">
+        <Loader2 size={16} className="animate-spin text-emerald-500" />
+        <span>Veriler yükleniyor...</span>
+      </div>
+
       {/* Table Header Skeleton */}
-      <div className="flex items-center gap-4 px-4 py-3 bg-slate-50 border-b border-slate-200">
+      <div className="flex items-center gap-4 px-4 py-3 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800">
         {Array.from({ length: columns }).map((_, i) => (
           <LoadingSkeleton key={`th-${i}`} variant="text" height={14} className="flex-1" />
         ))}
       </div>
+
       {/* Table Rows Skeleton */}
-      <div className="divide-y divide-slate-100">
+      <div className="divide-y divide-slate-100 dark:divide-slate-800/60">
         {Array.from({ length: rows }).map((_, r) => (
           <div key={`tr-${r}`} className="flex items-center gap-4 px-4 py-3.5">
             {Array.from({ length: columns }).map((_, c) => (
@@ -77,7 +85,7 @@ export const CardSkeleton: React.FC<CardSkeletonProps> = ({ count = 3, className
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={`card-${i}`}
-          className="p-5 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-3"
+          className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 shadow-2xs space-y-3"
         >
           <div className="flex items-center justify-between">
             <LoadingSkeleton variant="circle" width={36} height={36} />

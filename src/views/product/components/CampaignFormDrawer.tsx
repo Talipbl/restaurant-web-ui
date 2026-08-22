@@ -433,12 +433,14 @@ export const CampaignFormDrawer: React.FC<Props> = ({
     >
       <form onSubmit={handleSubmit} className="space-y-6 pb-6">
         {/* Navigation Section Tabs */}
-        <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-2.5">
+        <div className="flex flex-wrap gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-2.5">
           <button
             type="button"
             onClick={() => setActiveSection('basic')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
-              activeSection === 'basic' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+              activeSection === 'basic'
+                ? 'bg-emerald-600 text-white shadow-xs ring-1 ring-emerald-500'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
             }`}
           >
             <Tag size={13} />
@@ -448,8 +450,10 @@ export const CampaignFormDrawer: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setActiveSection('timing')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
-              activeSection === 'timing' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+              activeSection === 'timing'
+                ? 'bg-emerald-600 text-white shadow-xs ring-1 ring-emerald-500'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
             }`}
           >
             <Calendar size={13} />
@@ -459,8 +463,10 @@ export const CampaignFormDrawer: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setActiveSection('org')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
-              activeSection === 'org' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+              activeSection === 'org'
+                ? 'bg-emerald-600 text-white shadow-xs ring-1 ring-emerald-500'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
             }`}
           >
             <Building2 size={13} />
@@ -470,8 +476,10 @@ export const CampaignFormDrawer: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setActiveSection('scope')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
-              activeSection === 'scope' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+              activeSection === 'scope'
+                ? 'bg-emerald-600 text-white shadow-xs ring-1 ring-emerald-500'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
             }`}
           >
             <Package size={13} />
@@ -481,8 +489,10 @@ export const CampaignFormDrawer: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setActiveSection('summary')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
-              activeSection === 'summary' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+              activeSection === 'summary'
+                ? 'bg-emerald-600 text-white shadow-xs ring-1 ring-emerald-500'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
             }`}
           >
             <Sparkles size={13} />

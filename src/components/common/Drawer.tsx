@@ -88,7 +88,7 @@ export const Drawer: React.FC<DrawerProps> = ({
                   </h2>
                 )}
                 {subtitle && (
-                  <p className="text-xs text-slate-500 truncate mt-0.5 font-normal">
+                  <p className="text-xs text-slate-500 dark:text-slate-300 truncate mt-0.5 font-normal">
                     {subtitle}
                   </p>
                 )}

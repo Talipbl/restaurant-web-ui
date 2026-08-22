@@ -416,7 +416,7 @@ export const OrganizationUnitManagementView: React.FC = () => {
         <div className="space-y-5">
           <FormField label="Birim Adı" required>
             <input
-              className="input w-full"
+              className="form-input w-full"
               placeholder="Örn: Kadıköy Şubesi, Mutfak Departmanı"
               value={editor?.displayName || ""}
               onChange={(event) =>

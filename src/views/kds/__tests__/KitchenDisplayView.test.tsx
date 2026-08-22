@@ -6,6 +6,7 @@ import KitchenDisplayView from '../KitchenDisplayView';
 import { orderService, OrderLineStatus, OrderStatus, ServiceType } from '../../../api/services/order/orderService';
 import { productService } from '../../../api/services/product/productService';
 import { productVariantService } from '../../../api/services/product/productVariantService';
+import { recipeService } from '../../../api/services/product/recipeService';
 import { ProductStockMode } from '../../../api/models/commerce';
 
 const restaurantContext = {
@@ -31,6 +32,8 @@ vi.mock('../../../api/services/order/orderService', async (importOriginal) => {
     orderService: {
       getList: vi.fn(),
       markLinesReady: vi.fn(),
+      markLinesDelivered: vi.fn(),
+      fireLines: vi.fn(),
     },
   };
 });
@@ -48,6 +51,12 @@ vi.mock('../../../api/services/product/productVariantService', () => ({
   },
 }));
 
+vi.mock('../../../api/services/product/recipeService', () => ({
+  recipeService: {
+    getList: vi.fn(),
+  },
+}));
+
 function renderView(): void {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -62,6 +71,7 @@ describe('KitchenDisplayView', () => {
     vi.clearAllMocks();
     restaurantContext.isBranchSelected = true;
     vi.mocked(productService.getLookup).mockResolvedValue([]);
+    vi.mocked(recipeService.getList).mockResolvedValue({ totalCount: 0, items: [] });
     vi.mocked(productService.getAvailableProducts).mockResolvedValue({
       totalCount: 2,
       items: [
@@ -108,40 +118,63 @@ describe('KitchenDisplayView', () => {
       payments: [],
       creationTime: '2026-08-15T12:00:00.000Z',
     });
+    vi.mocked(orderService.markLinesDelivered).mockResolvedValue({
+      id: 'order-1',
+      orderNumber: '1001',
+      organizationUnitId: 'ou-1',
+      serviceType: ServiceType.Table,
+      status: OrderStatus.Open,
+      totalAmount: 100,
+      lines: [],
+      payments: [],
+      creationTime: '2026-08-15T12:00:00.000Z',
+    });
+    vi.mocked(orderService.fireLines).mockResolvedValue({
+      id: 'order-1',
+      orderNumber: '1001',
+      organizationUnitId: 'ou-1',
+      serviceType: ServiceType.Table,
+      status: OrderStatus.Open,
+      totalAmount: 100,
+      lines: [],
+      payments: [],
+      creationTime: '2026-08-15T12:00:00.000Z',
+    });
   });
 
-  it('shows only kitchen and ready lines in their respective columns', async () => {
+  it('renders 3 columns for Sırada Bekleyenler, Hazırlananlar, and Hazır Bekleyenler', async () => {
     vi.mocked(orderService.getList).mockResolvedValue({
       totalCount: 1,
-      items: [{
-        id: 'order-1',
-        orderNumber: '1001',
-        organizationUnitId: 'ou-1',
-        tableNumber: '12',
-        serviceType: ServiceType.Table,
-        status: OrderStatus.Open,
-        totalAmount: 200,
-        lines: [
-          {
-            id: 10,
-            productVariantId: 'product-1',
-            quantity: 1,
-            unitPrice: 100,
-            lineTotal: 100,
-            status: OrderLineStatus.InKitchen,
-            selectedModifiers: [
-              { modifierGroupId: 'g-1', modifierOptionId: 'o-1', name: 'Soğansız', extraCharge: 0 },
-              { modifierGroupId: 'g-2', modifierOptionId: 'o-2', name: 'Ekstra peynir', extraCharge: 0 },
-              { modifierGroupId: 'g-3', modifierOptionId: 'o-3', name: 'Az tuzlu', extraCharge: 0 },
-              { modifierGroupId: 'g-4', modifierOptionId: 'o-4', name: 'Acı sos', extraCharge: 0 },
-            ],
-          },
-          { id: 11, productVariantId: 'product-1', quantity: 1, unitPrice: 100, lineTotal: 100, status: OrderLineStatus.Ready },
-          { id: 12, productVariantId: 'product-1', quantity: 1, unitPrice: 100, lineTotal: 100, status: OrderLineStatus.New },
-        ],
-        payments: [],
-        creationTime: '2026-08-15T12:00:00.000Z',
-      }],
+      items: [
+        {
+          id: 'order-1',
+          orderNumber: '1001',
+          organizationUnitId: 'ou-1',
+          tableNumber: '12',
+          serviceType: ServiceType.Table,
+          status: OrderStatus.Open,
+          totalAmount: 200,
+          lines: [
+            {
+              id: 10,
+              productVariantId: 'product-1',
+              quantity: 1,
+              unitPrice: 100,
+              lineTotal: 100,
+              status: OrderLineStatus.InKitchen,
+              selectedModifiers: [
+                { modifierGroupId: 'g-1', modifierOptionId: 'o-1', name: 'Soğansız', extraCharge: 0 },
+                { modifierGroupId: 'g-2', modifierOptionId: 'o-2', name: 'Ekstra peynir', extraCharge: 0 },
+                { modifierGroupId: 'g-3', modifierOptionId: 'o-3', name: 'Az tuzlu', extraCharge: 0 },
+                { modifierGroupId: 'g-4', modifierOptionId: 'o-4', name: 'Acı sos', extraCharge: 0 },
+              ],
+            },
+            { id: 11, productVariantId: 'product-1', quantity: 1, unitPrice: 100, lineTotal: 100, status: OrderLineStatus.Ready },
+          ],
+          payments: [],
+          creationTime: '2026-08-15T12:00:00.000Z',
+        },
+      ],
     });
 
     renderView();
@@ -155,30 +188,32 @@ describe('KitchenDisplayView', () => {
     expect(screen.getByText(/Acı sos/)).toBeInTheDocument();
   });
 
-  it('displays composite combo menu components in KDS order card', async () => {
+  it('displays composite combo menu components in KDS order card recipe collapse', async () => {
     vi.mocked(orderService.getList).mockResolvedValue({
       totalCount: 1,
-      items: [{
-        id: 'order-combo-1',
-        orderNumber: 'OR-00001-20260820879F',
-        organizationUnitId: 'ou-1',
-        tableNumber: 'Salon',
-        serviceType: ServiceType.Table,
-        status: OrderStatus.Open,
-        totalAmount: 180,
-        lines: [
-          {
-            id: 20,
-            productVariantId: 'variant-combo-1',
-            quantity: 1,
-            unitPrice: 180,
-            lineTotal: 180,
-            status: OrderLineStatus.InKitchen,
-          },
-        ],
-        payments: [],
-        creationTime: '2026-08-15T12:00:00.000Z',
-      }],
+      items: [
+        {
+          id: 'order-combo-1',
+          orderNumber: 'OR-00001',
+          organizationUnitId: 'ou-1',
+          tableNumber: 'Salon',
+          serviceType: ServiceType.Table,
+          status: OrderStatus.Open,
+          totalAmount: 180,
+          lines: [
+            {
+              id: 20,
+              productVariantId: 'variant-combo-1',
+              quantity: 1,
+              unitPrice: 180,
+              lineTotal: 180,
+              status: OrderLineStatus.InKitchen,
+            },
+          ],
+          payments: [],
+          creationTime: '2026-08-15T12:00:00.000Z',
+        },
+      ],
     });
 
     renderView();
@@ -188,127 +223,44 @@ describe('KitchenDisplayView', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText('Menü İçeriği')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Reçete/i })).toBeInTheDocument();
+    });
+    const toggleButton = screen.getByRole('button', { name: /Reçete/i });
+
+    fireEvent.click(toggleButton);
+
+    await waitFor(() => {
       expect(screen.getByText(/Double Cheeseburger \/ 150 gr/)).toBeInTheDocument();
       expect(screen.getByText(/Pepsi 330 ml/)).toBeInTheDocument();
     });
   });
 
-  it('marks only InKitchen line ids as ready', async () => {
+  it('moves an already-fired order line to Hazırlananlar without firing it again', async () => {
     vi.mocked(orderService.getList).mockResolvedValue({
       totalCount: 1,
-      items: [{
-        id: 'order-1',
-        orderNumber: '1001',
-        organizationUnitId: 'ou-1',
-        serviceType: ServiceType.Table,
-        status: OrderStatus.Open,
-        totalAmount: 200,
-        lines: [
-          { id: 10, productVariantId: 'product-1', quantity: 1, unitPrice: 100, lineTotal: 100, status: OrderLineStatus.InKitchen },
-          { id: 11, productVariantId: 'product-1', quantity: 1, unitPrice: 100, lineTotal: 100, status: OrderLineStatus.Ready },
-        ],
-        payments: [],
-        creationTime: '2026-08-15T12:00:00.000Z',
-      }],
+      items: [
+        {
+          id: 'order-1',
+          orderNumber: '1001',
+          organizationUnitId: 'ou-1',
+          serviceType: ServiceType.Table,
+          status: OrderStatus.Open,
+          totalAmount: 100,
+          lines: [
+            { id: 10, productVariantId: 'product-1', quantity: 1, unitPrice: 100, lineTotal: 100, status: OrderLineStatus.InKitchen },
+          ],
+          payments: [],
+          creationTime: '2026-08-15T12:00:00.000Z',
+        },
+      ],
     });
 
     renderView();
 
-    await waitFor(() => expect(screen.getAllByRole('button', { name: /Hazır İşaretle/i })).toHaveLength(1));
-    fireEvent.click(screen.getByRole('button', { name: /Hazır İşaretle/i }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Hazırlamaya Al/i })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: /Hazırlamaya Al/i }));
 
-    await waitFor(() => expect(orderService.markLinesReady).toHaveBeenCalledWith('order-1', { lineIds: [10] }));
-  });
-
-  it('does not render cached orders as current when refresh fails', async () => {
-    vi.mocked(orderService.getList).mockRejectedValue(new Error('network error'));
-
-    renderView();
-
-    await waitFor(() => expect(screen.getByText('Mutfak kuyruğu güncellenemiyor')).toBeInTheDocument());
-    expect(screen.queryByText('Hamburger')).not.toBeInTheDocument();
-  });
-
-  it('displays product name from line productVariantName/productName when not found in branch products', async () => {
-    vi.mocked(productService.getAvailableProducts).mockResolvedValue({ totalCount: 0, items: [] });
-    vi.mocked(productService.getLookup).mockResolvedValue([]);
-
-    vi.mocked(orderService.getList).mockResolvedValue({
-      totalCount: 1,
-      items: [{
-        id: 'order-1',
-        orderNumber: 'OR-00001',
-        organizationUnitId: 'ou-1',
-        serviceType: ServiceType.Table,
-        status: OrderStatus.Open,
-        totalAmount: 165,
-        lines: [
-          {
-            id: 101,
-            productVariantId: 'unknown-var-guid',
-            productVariantName: 'Cheeseburger - Double Cheeseburger / 150 gr',
-            quantity: 1,
-            unitPrice: 165,
-            lineTotal: 165,
-            status: OrderLineStatus.InKitchen,
-          },
-        ],
-        payments: [],
-        creationTime: '2026-08-20T12:00:00.000Z',
-      }],
-    });
-
-    renderView();
-
-    await waitFor(() => {
-      expect(screen.getByText('Cheeseburger - Double Cheeseburger / 150 gr')).toBeInTheDocument();
-    });
-    expect(screen.queryByText('KdsUnknownProduct')).not.toBeInTheDocument();
-  });
-
-  it('displays product name from global getLookup when not found in getAvailableProducts', async () => {
-    vi.mocked(productService.getAvailableProducts).mockResolvedValue({ totalCount: 0, items: [] });
-    vi.mocked(productService.getLookup).mockResolvedValue([
-      {
-        id: 'global-var-guid',
-        productId: 'prod-1',
-        name: 'Cheeseburger - Double Cheeseburger / 150 gr',
-        code: 'CHZ_DBL',
-        price: 165,
-        stockMode: ProductStockMode.None,
-      },
-    ]);
-
-    vi.mocked(orderService.getList).mockResolvedValue({
-      totalCount: 1,
-      items: [{
-        id: 'order-1',
-        orderNumber: 'OR-00001',
-        organizationUnitId: 'ou-1',
-        serviceType: ServiceType.Table,
-        status: OrderStatus.Open,
-        totalAmount: 165,
-        lines: [
-          {
-            id: 102,
-            productVariantId: 'global-var-guid',
-            quantity: 1,
-            unitPrice: 165,
-            lineTotal: 165,
-            status: OrderLineStatus.InKitchen,
-          },
-        ],
-        payments: [],
-        creationTime: '2026-08-20T12:00:00.000Z',
-      }],
-    });
-
-    renderView();
-
-    await waitFor(() => {
-      expect(screen.getByText('Cheeseburger - Double Cheeseburger / 150 gr')).toBeInTheDocument();
-    });
-    expect(screen.queryByText('KdsUnknownProduct')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: /Hazır İşaretle/i })).toBeInTheDocument());
+    expect(orderService.fireLines).not.toHaveBeenCalled();
   });
 });

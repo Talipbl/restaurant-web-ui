@@ -488,7 +488,7 @@ export const UserManagementView: React.FC = () => {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField label="Kullanıcı adı" required>
               <input
-                className="input w-full"
+                className="form-input w-full"
                 placeholder="Örn: ahmet.yilmaz"
                 value={editor?.userName || ""}
                 onChange={(event) =>
@@ -503,7 +503,7 @@ export const UserManagementView: React.FC = () => {
             <FormField label="E-posta adresi" required>
               <input
                 type="email"
-                className="input w-full"
+                className="form-input w-full"
                 placeholder="Örn: ahmet@example.com"
                 value={editor?.email || ""}
                 onChange={(event) =>
@@ -517,7 +517,7 @@ export const UserManagementView: React.FC = () => {
             </FormField>
             <FormField label="Ad">
               <input
-                className="input w-full"
+                className="form-input w-full"
                 placeholder="Örn: Ahmet"
                 value={editor?.name || ""}
                 onChange={(event) =>
@@ -531,7 +531,7 @@ export const UserManagementView: React.FC = () => {
             </FormField>
             <FormField label="Soyad">
               <input
-                className="input w-full"
+                className="form-input w-full"
                 placeholder="Örn: Yılmaz"
                 value={editor?.surname || ""}
                 onChange={(event) =>
@@ -545,7 +545,7 @@ export const UserManagementView: React.FC = () => {
             </FormField>
             <FormField label="Telefon Numarası">
               <input
-                className="input w-full"
+                className="form-input w-full"
                 placeholder="Örn: +90 555 000 00 00"
                 value={editor?.phoneNumber || ""}
                 onChange={(event) =>
@@ -561,7 +561,7 @@ export const UserManagementView: React.FC = () => {
               <FormField label="Parola" required>
                 <input
                   type="password"
-                  className="input w-full"
+                  className="form-input w-full"
                   placeholder="En az 6 karakter"
                   value={editor?.password || ""}
                   onChange={(event) =>

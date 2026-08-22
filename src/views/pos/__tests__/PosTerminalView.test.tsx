@@ -504,4 +504,42 @@ describe('PosTerminalView Component', () => {
       });
     });
   });
+
+  it('does not show the kitchen action for direct-stock lines', async () => {
+    vi.mocked(orderService.getList).mockResolvedValue({
+      totalCount: 1,
+      items: [
+        {
+          id: 'ord-direct-stock-1',
+          orderNumber: '#ORD-DIRECT',
+          organizationUnitId: 'ou-1',
+          tableId: 'tbl-1',
+          tableNumber: '1',
+          serviceType: ServiceType.Table,
+          status: OrderStatus.Open,
+          totalAmount: 45,
+          lines: [
+            {
+              id: 992,
+              productVariantId: 'variant-2',
+              quantity: 1,
+              unitPrice: 45,
+              lineTotal: 45,
+              status: OrderLineStatus.New,
+            },
+          ],
+          payments: [],
+          creationTime: '2026-08-15T12:00:00Z',
+        },
+      ],
+    });
+
+    render(<PosTerminalView />);
+
+    await waitFor(() => expect(screen.getByText('#ORD-DIRECT')).toBeInTheDocument());
+
+    expect(screen.queryByTestId('pos-fire-kitchen-btn')).not.toBeInTheDocument();
+    expect(screen.getByTestId('deliver-directly-992')).toBeInTheDocument();
+    expect(orderService.fireLines).not.toHaveBeenCalled();
+  });
 });

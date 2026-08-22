@@ -437,7 +437,7 @@ export const RoleManagementView: React.FC = () => {
         <div className="space-y-5">
           <FormField label="Rol adı" required>
             <input
-              className="input w-full"
+              className="form-input w-full"
               placeholder="Örn: Garson, KasaSorumlusu, DepoMuduru"
               value={editor?.name || ""}
               onChange={(event) =>

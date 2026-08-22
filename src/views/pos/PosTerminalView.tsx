@@ -97,6 +97,15 @@ export interface ActiveOrder {
 
 const DEFAULT_DRAFT_ID = 'draft-default';
 
+/** Mutfak ekranına yalnız hazırlık gerektiren reçeteli veya kombo ürünler düşer. */
+function requiresKitchenPreparation(stockMode?: ProductStockMode): boolean {
+  return stockMode === ProductStockMode.Recipe || stockMode === ProductStockMode.Composite;
+}
+
+function canBeDeliveredWithoutKitchen(stockMode?: ProductStockMode): boolean {
+  return stockMode === ProductStockMode.DirectStockLink || stockMode === ProductStockMode.None;
+}
+
 export const PosTerminalView: React.FC = () => {
   const { l } = useLocalization();
   const { isGranted } = usePermission();
@@ -813,7 +822,7 @@ export const PosTerminalView: React.FC = () => {
   const handleDeliverLineDirectly = async (item: OrderItem) => {
     if (!currentOrder || !item.id || currentOrder.isDraft) return;
 
-    if (item.status !== OrderLineStatus.New || item.stockMode == null || item.stockMode === ProductStockMode.Recipe) {
+    if (item.status !== OrderLineStatus.New || !canBeDeliveredWithoutKitchen(item.stockMode)) {
       showNotification(l('ProductRequiresKitchen', 'Bu varyant mutfak hazırlığı gerektirir; mutfağa gönderin.'), 'info');
       setDirectDeliveryModalItem(null);
       return;
@@ -901,7 +910,9 @@ export const PosTerminalView: React.FC = () => {
   const handleFireToKitchen = async () => {
     if (!currentOrder || currentOrder.isDraft) return;
 
-    const newLines = currentOrder.items.filter((i) => i.status === OrderLineStatus.New && i.id);
+    const newLines = currentOrder.items.filter(
+      (i) => i.status === OrderLineStatus.New && i.id && requiresKitchenPreparation(i.stockMode)
+    );
     if (newLines.length === 0) {
       showNotification(l('NoNewLinesToFire', 'Mutfağa gönderilecek yeni satır yok.'), 'info');
       return;
@@ -1014,7 +1025,9 @@ export const PosTerminalView: React.FC = () => {
 
   const hasNewLinesToFire = useMemo(() => {
     if (!currentOrder || currentOrder.isDraft) return false;
-    return currentOrder.items.some((i) => i.status === OrderLineStatus.New);
+    return currentOrder.items.some(
+      (i) => i.status === OrderLineStatus.New && requiresKitchenPreparation(i.stockMode)
+    );
   }, [currentOrder]);
 
   if (!isBranchSelected) {
@@ -1305,9 +1318,7 @@ export const PosTerminalView: React.FC = () => {
                   item.status === OrderLineStatus.InKitchen ||
                   item.status === OrderLineStatus.Ready ||
                   item.status === OrderLineStatus.Delivered;
-                const canDeliverDirectly = isNew
-                  && item.stockMode != null
-                  && item.stockMode !== ProductStockMode.Recipe;
+                const canDeliverDirectly = isNew && canBeDeliveredWithoutKitchen(item.stockMode);
 
                 return (
                   <div
@@ -1490,14 +1501,12 @@ export const PosTerminalView: React.FC = () => {
                             type="button"
                             onClick={() => handleRemoveOrVoidLine(item)}
                             title={l('VoidLine', 'İptal')}
+                            className="btn-pos-trash"
                             data-testid={`remove-line-btn-${item.id || idx}`}
                             style={{
                               width: '28px',
                               height: '28px',
                               borderRadius: '6px',
-                              border: '1px solid #fecaca',
-                              backgroundColor: '#fee2e2',
-                              color: '#991b1b',
                               cursor: 'pointer',
                               display: 'flex',
                               alignItems: 'center',
@@ -1513,13 +1522,11 @@ export const PosTerminalView: React.FC = () => {
                             type="button"
                             onClick={() => setDirectDeliveryModalItem(item)}
                             title={l('DeliverDirectly', 'Doğrudan Teslim Et')}
+                            className="btn-pos-deliver"
                             data-testid={`deliver-directly-${item.id}`}
                             style={{
                               padding: '0.25rem 0.5rem',
                               borderRadius: '6px',
-                              border: '1px solid #bbf7d0',
-                              backgroundColor: '#f0fdf4',
-                              color: '#15803d',
                               fontSize: '0.72rem',
                               fontWeight: 700,
                               display: 'inline-flex',
@@ -1542,7 +1549,7 @@ export const PosTerminalView: React.FC = () => {
 
           {/* Alt Finansal Özet & Aksiyon Barı */}
           <div style={{ padding: '0.85rem 1rem', borderTop: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#64748b', marginBottom: '0.25rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem', color: '#64748b', marginBottom: '0.25rem' }}>
               <span>{l('Subtotal', 'Ara Toplam')}</span>
               <span>{(currentOrder?.totalAmount ? currentOrder.totalAmount * 0.909 : 0).toFixed(2)} ₺</span>
             </div>
@@ -1551,9 +1558,10 @@ export const PosTerminalView: React.FC = () => {
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
-                fontSize: '1.2rem',
+                alignItems: 'center',
+                fontSize: '1.15rem',
                 fontWeight: 800,
-                color: '#0f172a',
+                lineHeight: '1.2',
                 borderTop: '1px dashed #cbd5e1',
                 paddingTop: '0.4rem',
                 marginBottom: '0.75rem',

@@ -839,16 +839,15 @@ body {
 
 .form-control,
 .form-select,
-.form-input,
-.input {
+.form-input {
   width: 100%;
-  min-height: 42px;
-  padding: 0.6rem 0.85rem;
+  min-height: 46px;
+  padding: 0.7rem 0.95rem;
   background: #FFFFFF;
-  border: 1px solid #CBD5E1;
+  border: 1.5px solid #94A3B8;
   border-radius: 10px;
   color: #0F172A;
-  font-size: 0.875rem;
+  font-size: 0.95rem;
   line-height: 1.4;
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -857,24 +856,21 @@ body {
 
 .form-control:hover,
 .form-select:hover,
-.form-input:hover,
-.input:hover {
-  border-color: #94A3B8;
+.form-input:hover {
+  border-color: #64748B;
 }
 
 .form-control:focus,
 .form-select:focus,
 .form-input:focus,
-.input:focus,
 textarea:focus {
   border-color: #10B981;
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
 }
 
 .form-control:focus-visible,
 .form-select:focus-visible,
 .form-input:focus-visible,
-.input:focus-visible,
 textarea:focus-visible {
   outline: 2px solid #10B981;
   outline-offset: 1px;
@@ -882,8 +878,7 @@ textarea:focus-visible {
 
 .form-control:disabled,
 .form-select:disabled,
-.form-input:disabled,
-.input:disabled {
+.form-input:disabled {
   background-color: #F1F5F9;
   border-color: #CBD5E1;
   color: #64748B;
@@ -2109,4 +2104,264 @@ html.dark .sidebar-logo-text {
 }
 html.dark .sidebar-logo-text span {
   color: #f59e0b !important;
+}
+
+/* ── 10. CASE-INSENSITIVE UNIVERSAL INLINE OVERRIDES FOR DARK MODE ── */
+html.dark [style*="#ffffff" i],
+html.dark [style*="#f8fafc" i],
+html.dark [style*="#f1f5f9" i],
+html.dark [style*="#e2e8f0" i],
+html.dark [style*="255, 255, 255"],
+html.dark [style*="255,255,255"],
+html.dark [style*="248, 250, 252"],
+html.dark [style*="248,250,252"],
+html.dark [style*="241, 245, 249"],
+html.dark [style*="241,245,249"] {
+  background-color: #111827 !important;
+  border-color: #1F2937 !important;
+  color: #F8FAFC !important;
+}
+
+html.dark [style*="#0f172a" i],
+html.dark [style*="#1e293b" i],
+html.dark [style*="#334155" i],
+html.dark [style*="#475569" i],
+html.dark [style*="15, 23, 42"],
+html.dark [style*="15,23,42"],
+html.dark [style*="30, 41, 59"],
+html.dark [style*="30,41,59"] {
+  color: #F8FAFC !important;
+}
+
+html.dark [style*="#64748b" i],
+html.dark [style*="#94a3b8" i],
+html.dark [style*="100, 116, 139"],
+html.dark [style*="100,116,139"] {
+  color: #CBD5E1 !important;
+}
+
+html.dark [style*="#059669" i],
+html.dark [style*="#047857" i] {
+  color: #34D399 !important;
+}
+
+/* ── 11. POS TERMINAL SPECIFIC COMPONENT & TEST-ID OVERRIDES ── */
+html.dark [data-testid="open-orders-ribbon"],
+html.dark [data-testid="expanded-cart-panel"],
+html.dark [data-testid="product-grid-panel"],
+html.dark [data-testid="category-drawer-panel"] {
+  background-color: #111827 !important;
+  border-color: #1F2937 !important;
+  color: #F8FAFC !important;
+}
+
+html.dark [data-testid="open-orders-ribbon"] *,
+html.dark [data-testid="expanded-cart-panel"] *,
+html.dark [data-testid="product-grid-panel"] *,
+html.dark [data-testid="category-drawer-panel"] * {
+  color: #F8FAFC;
+}
+
+/* POS Product Cards & Category Buttons */
+html.dark [data-testid^="product-card-"],
+html.dark [data-testid^="category-btn-"],
+html.dark [data-testid^="ribbon-order-"],
+html.dark [data-testid^="service-type-btn-"] {
+  background-color: #111827 !important;
+  border-color: #1F2937 !important;
+  color: #F8FAFC !important;
+}
+
+html.dark [data-testid^="product-card-"] *,
+html.dark [data-testid^="category-btn-"] *,
+html.dark [data-testid^="ribbon-order-"] *,
+html.dark [data-testid^="service-type-btn-"] * {
+  color: #F8FAFC !important;
+}
+
+/* POS Selected Items & Active Tint Highlights */
+html.dark [style*="#ecfdf5" i],
+html.dark [style*="236, 253, 245"] {
+  background-color: #064E3B !important;
+  border-color: #059669 !important;
+  color: #6EE7B7 !important;
+}
+
+html.dark [style*="#ecfdf5" i] *,
+html.dark [style*="236, 253, 245"] * {
+  color: #6EE7B7 !important;
+}
+
+/* POS Modifier Badges */
+html.dark span[style*="background-color: #f1f5f9" i],
+html.dark span[style*="background: #f1f5f9" i] {
+  background-color: #1E293B !important;
+  color: #CBD5E1 !important;
+}
+
+/* ── 12. POS ADISYON BADGES & ACTION BUTTONS IN DARK MODE ── */
+/* Trash / Void button (#fee2e2) */
+html.dark button[style*="#fee2e2" i],
+html.dark [style*="#fee2e2" i] {
+  background-color: #450A0A !important;
+  border-color: #7F1D1D !important;
+  color: #FCA5A5 !important;
+}
+html.dark button[style*="#fee2e2" i] *,
+html.dark [style*="#fee2e2" i] * {
+  color: #FCA5A5 !important;
+}
+
+/* Direct Delivery / Ready button (#f0fdf4) */
+html.dark button[style*="#f0fdf4" i],
+html.dark [style*="#f0fdf4" i] {
+  background-color: #064E3B !important;
+  border-color: #047857 !important;
+  color: #6EE7B7 !important;
+}
+html.dark button[style*="#f0fdf4" i] *,
+html.dark [style*="#f0fdf4" i] * {
+  color: #6EE7B7 !important;
+}
+
+/* New Status Badge (#eff6ff) */
+html.dark [style*="#eff6ff" i] {
+  background-color: #1E3A8A !important;
+  color: #93C5FD !important;
+}
+html.dark [style*="#eff6ff" i] * {
+  color: #93C5FD !important;
+}
+
+/* InKitchen Status Badge (#fff7ed) */
+html.dark [style*="#fff7ed" i] {
+  background-color: #431407 !important;
+  color: #FDBA74 !important;
+}
+html.dark [style*="#fff7ed" i] * {
+  color: #FDBA74 !important;
+}
+
+/* Comp Status Badge (#f5f3ff) */
+html.dark [style*="#f5f3ff" i] {
+  background-color: #2E1065 !important;
+  color: #C4B5FD !important;
+}
+html.dark [style*="#f5f3ff" i] * {
+  color: #C4B5FD !important;
+}
+
+/* ── 13. EXPLICIT CLASS STYLES FOR POS TRASH & DELIVER BUTTONS ── */
+.btn-pos-trash {
+  background-color: #fee2e2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+html.dark .btn-pos-trash,
+html.dark button.btn-pos-trash {
+  background-color: #450A0A !important;
+  border-color: #7F1D1D !important;
+  color: #FCA5A5 !important;
+}
+
+html.dark .btn-pos-trash *,
+html.dark button.btn-pos-trash * {
+  color: #FCA5A5 !important;
+}
+
+.btn-pos-deliver {
+  background-color: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+}
+
+html.dark .btn-pos-deliver,
+html.dark button.btn-pos-deliver {
+  background-color: #064E3B !important;
+  border-color: #047857 !important;
+  color: #6EE7B7 !important;
+}
+
+html.dark .btn-pos-deliver *,
+html.dark button.btn-pos-deliver * {
+  color: #6EE7B7 !important;
+}
+
+/* Preserve POS Primary Footer Action Buttons in Dark Mode */
+html.dark [data-testid="pos-fire-kitchen-btn"] {
+  background-color: #EA580C !important;
+  color: #FFFFFF !important;
+}
+html.dark [data-testid="pos-fire-kitchen-btn"] * {
+  color: #FFFFFF !important;
+}
+
+html.dark [data-testid="pos-open-payment-btn"] {
+  background-color: #0284C7 !important;
+  color: #FFFFFF !important;
+}
+html.dark [data-testid="pos-open-payment-btn"] * {
+  color: #FFFFFF !important;
+}
+
+html.dark [data-testid="create-order-from-draft-btn"] {
+  background-color: #059669 !important;
+  color: #FFFFFF !important;
+}
+html.dark [data-testid="create-order-from-draft-btn"] * {
+  color: #FFFFFF !important;
+}
+
+/* ── 14. PAYMENT DRAWER SPECIFIC DARK MODE OVERRIDES ── */
+/* Tahsil Et Primary Button */
+html.dark button.btn-pos-pay,
+html.dark [data-testid="submit-payment-btn"] {
+  background-color: #059669 !important;
+  color: #FFFFFF !important;
+}
+html.dark button.btn-pos-pay *,
+html.dark [data-testid="submit-payment-btn"] * {
+  color: #FFFFFF !important;
+}
+
+/* Siparişi Kapat Button */
+html.dark button.btn-pos-close-order:not(:disabled),
+html.dark [data-testid="drawer-close-order-btn"]:not(:disabled) {
+  background-color: #059669 !important;
+  color: #FFFFFF !important;
+}
+html.dark button.btn-pos-close-order:not(:disabled) *,
+html.dark [data-testid="drawer-close-order-btn"]:not(:disabled) * {
+  color: #FFFFFF !important;
+}
+
+/* Manual Discount Banner */
+html.dark [style*="#eff6ff" i],
+html.dark [style*="239, 246, 255"] {
+  background-color: #1E3A8A !important;
+  border-color: #2563EB !important;
+  color: #93C5FD !important;
+}
+html.dark [style*="#eff6ff" i] *,
+html.dark [style*="239, 246, 255"] * {
+  color: #93C5FD !important;
+}
+
+/* Payment Type Selection Buttons */
+html.dark [data-testid^="payment-type-btn-"] {
+  background-color: #111827 !important;
+  border-color: #1F2937 !important;
+  color: #CBD5E1 !important;
+}
+html.dark [data-testid^="payment-type-btn-"] * {
+  color: #CBD5E1 !important;
+}
+
+/* ── 15. SKELETON ANIMATE PULSE DARK MODE OVERRIDES ── */
+html.dark .animate-pulse {
+  background-color: #334155 !important;
+}
+html.dark [data-testid^="payment-type-btn-"] * {
+  color: #CBD5E1 !important;
 }
