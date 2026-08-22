@@ -10,6 +10,7 @@ import OrganizationUnitSelector from './OrganizationUnitSelector';
 import LanguageSelector from './LanguageSelector';
 import ErrorBoundary from './ErrorBoundary';
 import { ROUTE_REGISTRY } from '../../config/navigation';
+import BranchFreezeAlert from './BranchFreezeAlert';
 
 export interface AppLayoutProps {
   children?: React.ReactNode;
@@ -105,6 +106,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               </button>
             </div>
           </header>
+
+          <BranchFreezeAlert />
 
           <main className="main-content">
             <ErrorBoundary>{children}</ErrorBoundary>

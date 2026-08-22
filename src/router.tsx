@@ -21,6 +21,7 @@ import { ROUTE_REGISTRY } from './config/navigation';
 import { Bell, PanelLeft } from 'lucide-react';
 import LanguageSelector from './components/common/LanguageSelector';
 import OrganizationUnitSelector from './components/common/OrganizationUnitSelector';
+import BranchFreezeAlert from './components/common/BranchFreezeAlert';
 
 // Views
 import LoginView from './views/auth/LoginView';
@@ -170,6 +171,8 @@ const ProtectedLayout: React.FC = () => {
               </button>
             </div>
           </header>
+
+          <BranchFreezeAlert />
 
           <main className="main-content">
             <ErrorBoundary>

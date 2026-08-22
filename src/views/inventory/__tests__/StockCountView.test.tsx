@@ -5,6 +5,7 @@ import StockCountView from '../StockCountView';
 import { stockCountService, StockCountStatus, StockCountType } from '../../../api/services';
 import { AbpProvider } from '../../../context/AbpContext';
 import RestaurantContext from '../../../context/RestaurantContext';
+import { fetchApplicationConfiguration } from '../../../api/abpConfigService';
 
 const mockNavigate = vi.fn();
 vi.mock('@tanstack/react-router', () => ({
@@ -26,6 +27,7 @@ vi.mock('../../../api/services/inventory/stockCountService', () => ({
     getList: vi.fn(),
     get: vi.fn(),
     create: vi.fn(),
+    start: vi.fn(),
     updateLine: vi.fn(),
     approve: vi.fn(),
     cancel: vi.fn(),
@@ -60,7 +62,6 @@ describe('StockCountView Component', () => {
       organizationUnitId: 'ou-1',
       organizationUnitName: 'Kadıköy Şube',
       countType: StockCountType.Full,
-      // API creates a count directly in Counting status. It must stay editable in the UI.
       status: StockCountStatus.Counting,
       creationTime: '2026-08-14T10:00:00Z',
       lines: [
@@ -70,10 +71,12 @@ describe('StockCountView Component', () => {
           ingredientName: 'Un (Tip 1)',
           ingredientCode: 'ING-UN',
           baseUnitCode: 'kg',
-          systemQuantity: 100,
+          theoreticalQuantity: 100,
           actualQuantity: 95,
-          unitCost: 20,
-          hasTransactionDuringCount: true,
+          differenceQuantity: -5,
+          differenceAmount: -100,
+          unitCostAtSnapshot: 20,
+          hasActivitySinceSnapshot: true,
         },
         {
           id: 'l-2',
@@ -81,10 +84,12 @@ describe('StockCountView Component', () => {
           ingredientName: 'Süt',
           ingredientCode: 'ING-SUT',
           baseUnitCode: 'litre',
-          systemQuantity: 50,
+          theoreticalQuantity: 50,
           actualQuantity: 50,
-          unitCost: 30,
-          hasTransactionDuringCount: false,
+          differenceQuantity: 0,
+          differenceAmount: 0,
+          unitCostAtSnapshot: 30,
+          hasActivitySinceSnapshot: false,
         },
       ],
     },
@@ -104,9 +109,11 @@ describe('StockCountView Component', () => {
           ingredientName: 'Un (Tip 1)',
           ingredientCode: 'ING-UN',
           baseUnitCode: 'kg',
-          systemQuantity: 80,
+          theoreticalQuantity: 80,
           actualQuantity: 80,
-          unitCost: 20,
+          differenceQuantity: 0,
+          differenceAmount: 0,
+          unitCostAtSnapshot: 20,
         },
       ],
     },
@@ -114,6 +121,13 @@ describe('StockCountView Component', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(fetchApplicationConfiguration).mockResolvedValue({
+      auth: { grantedPolicies: {
+        'Inventory.StockCounts.Create': true,
+        'Inventory.StockCounts.Start': true,
+        'Inventory.StockCounts.Approve': true,
+      } },
+    } as any);
   });
 
   it('renders branch required notice when no branch is selected', () => {
@@ -145,7 +159,7 @@ describe('StockCountView Component', () => {
       expect(screen.getByText('CNT-2026-002')).toBeInTheDocument();
       expect(screen.getByText('Tam Sayım')).toBeInTheDocument();
       expect(screen.getByText('Kısmi Sayım')).toBeInTheDocument();
-      expect(screen.getByText('Taslak (Açık)')).toBeInTheDocument();
+      expect(screen.getByText('Sayımda')).toBeInTheDocument();
       expect(screen.getByText('Onaylandı (Eşitlendi)')).toBeInTheDocument();
       expect(screen.getByText('1 Kalemde Fark Var')).toBeInTheDocument();
       expect(screen.getByText(/Devam Eden Açık Sayım/)).toBeInTheDocument();
@@ -175,5 +189,25 @@ describe('StockCountView Component', () => {
       expect(screen.getByText('Stok Sayımı: CNT-2026-001')).toBeInTheDocument();
       expect(screen.getByText('Hareket Gördü')).toBeInTheDocument();
     });
+  });
+
+  it('starts a draft only after the explicit confirmation step', async () => {
+    const draft = { ...mockCounts[0], status: StockCountStatus.Draft, lines: [] };
+    vi.mocked(stockCountService.getList).mockResolvedValue({ totalCount: 1, items: [draft] as any });
+    vi.mocked(stockCountService.start).mockResolvedValue({ ...mockCounts[0], inTransitTransferCount: 1 } as any);
+
+    render(
+      <AbpProvider>
+        <RestaurantContext.Provider value={defaultRestaurantContext}>
+          <StockCountView />
+        </RestaurantContext.Provider>
+      </AbpProvider>
+    );
+
+    await waitFor(() => expect(screen.getByText('Başlat')).toBeInTheDocument());
+    fireEvent.click(screen.getByText('Başlat'));
+    fireEvent.click(screen.getByRole('button', { name: 'Sayımı Başlat' }));
+
+    await waitFor(() => expect(stockCountService.start).toHaveBeenCalledWith('count-1'));
   });
 });

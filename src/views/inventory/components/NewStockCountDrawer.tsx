@@ -112,7 +112,7 @@ export const NewStockCountDrawer: React.FC<NewStockCountDrawerProps> = ({
       onSuccess(newCount);
       onClose();
     } catch (err: any) {
-      const parsed = parseApiError(err, 'Stok sayımı başlatılamadı.');
+      const parsed = parseApiError(err, 'Stok sayımı taslağı oluşturulamadı.');
       setError(`${parsed.title}: ${parsed.message}`);
     } finally {
       setSubmitting(false);
@@ -123,8 +123,8 @@ export const NewStockCountDrawer: React.FC<NewStockCountDrawerProps> = ({
     <Drawer
       isOpen={isOpen}
       onClose={onClose}
-      title="Yeni Stok Sayımı Başlat"
-      subtitle="Şube envanterini fiziksel olarak saymak için yeni bir sayım belgesi oluşturun."
+      title="Yeni Stok Sayımı Taslağı"
+      subtitle="Önce kapsamı belirleyin; sayımı ayrı bir adımda başlatarak teorik stokları sabitleyin."
       icon={ClipboardList}
       widthClass="max-w-2xl"
       footer={
@@ -152,7 +152,7 @@ export const NewStockCountDrawer: React.FC<NewStockCountDrawerProps> = ({
               onClick={() => handleSubmit()}
               disabled={submitting || (countType === StockCountType.Partial && selectedIngredientIds.length === 0)}
             >
-              {submitting ? 'Sayım Başlatılıyor...' : 'Sayımı Başlat'}
+              {submitting ? 'Taslak Oluşturuluyor...' : 'Taslak Oluştur'}
             </button>
           </div>
         </div>
@@ -337,9 +337,9 @@ export const NewStockCountDrawer: React.FC<NewStockCountDrawerProps> = ({
         <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-3 shadow-2xs">
           <Info className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
           <div className="space-y-0.5">
-            <span className="font-bold block">Sayım Başlatma Kuralı</span>
+            <span className="font-bold block">İki Aşamalı Sayım Akışı</span>
             <p className="text-slate-600 font-normal">
-              Sayım başlatıldığında taslak durumu oluşur. Satır bazında fiili miktarları girdikten sonra onaylayarak stokları eşitleyebilir veya iptal edebilirsiniz.
+              Bu adım yalnızca taslağı oluşturur. Taslaktaki <strong>Sayımı Başlat</strong> eylemi teorik stokları sabitler; tam sayımda şubenin stok etkili işlemlerini geçici olarak dondurur.
             </p>
           </div>
         </div>

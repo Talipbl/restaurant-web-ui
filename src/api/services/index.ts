@@ -34,3 +34,4 @@ export * from './shared/pagedResultDto';
 export * from './shared/organizationUnitService';
 export * from './shared/organizationUnitContextService';
 export * from './shared/settingsService';
+export * from './shared/branchOperationService';

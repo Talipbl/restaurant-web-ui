@@ -4,6 +4,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import StockCountDetailDrawer from '../StockCountDetailDrawer';
 import { stockCountService, StockCountStatus, StockCountType } from '../../../../api/services';
 import { AbpProvider } from '../../../../context/AbpContext';
+import { fetchApplicationConfiguration } from '../../../../api/abpConfigService';
 
 vi.mock('../../../../api/services/inventory/stockCountService', () => ({
   StockCountType: {
@@ -29,7 +30,7 @@ describe('StockCountDetailDrawer Component', () => {
     id: 'cnt-1',
     countNumber: 'CNT-2026-001',
     countType: StockCountType.Full,
-    status: StockCountStatus.Draft,
+    status: StockCountStatus.Counting,
     creationTime: '2026-08-14T10:00:00Z',
     lines: [
       {
@@ -38,10 +39,12 @@ describe('StockCountDetailDrawer Component', () => {
         ingredientName: 'Un (Tip 1)',
         ingredientCode: 'ING-UN',
         baseUnitCode: 'kg',
-        systemQuantity: 100,
+        theoreticalQuantity: 100,
         actualQuantity: 90,
-        unitCost: 20,
-        hasTransactionDuringCount: true,
+        differenceQuantity: -10,
+        differenceAmount: -200,
+        unitCostAtSnapshot: 20,
+        hasActivitySinceSnapshot: true,
       },
       {
         id: 'l-2',
@@ -49,16 +52,25 @@ describe('StockCountDetailDrawer Component', () => {
         ingredientName: 'Taze Süt',
         ingredientCode: 'ING-SUT',
         baseUnitCode: 'litre',
-        systemQuantity: 50,
+        theoreticalQuantity: 50,
         actualQuantity: 50,
-        unitCost: 30,
-        hasTransactionDuringCount: false,
+        differenceQuantity: 0,
+        differenceAmount: 0,
+        unitCostAtSnapshot: 30,
+        hasActivitySinceSnapshot: false,
       },
     ],
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(fetchApplicationConfiguration).mockResolvedValue({
+      auth: { grantedPolicies: {
+        'Inventory.StockCounts.Update': true,
+        'Inventory.StockCounts.Approve': true,
+        'Inventory.StockCounts.Cancel': true,
+      } },
+    } as any);
     vi.mocked(stockCountService.get).mockResolvedValue(mockCount as any);
   });
 

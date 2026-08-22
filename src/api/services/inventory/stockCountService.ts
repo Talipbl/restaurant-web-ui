@@ -13,19 +13,27 @@ export enum StockCountStatus {
 }
 
 export interface StockCountLineDto {
-  id: string;
+  id: string | number;
   stockCountId?: string;
   ingredientId: string;
+  ingredientDefinitionId?: string;
   ingredientName?: string;
   ingredientCode?: string;
   baseUnitCode: string;
   unitCode?: string;
-  systemQuantity: number;
+  /** Null when the user is performing a blind count without ViewSystemStock. */
+  theoreticalQuantity?: number | null;
+  /** @deprecated Use theoreticalQuantity. Kept while older API responses exist. */
+  systemQuantity?: number | null;
   countedQuantity?: number | null;
   actualQuantity?: number | null;
-  differenceQuantity?: number;
-  differenceCost?: number;
+  differenceQuantity?: number | null;
+  differenceAmount?: number | null;
+  differenceCost?: number | null;
+  unitCostAtSnapshot?: number;
   unitCost?: number;
+  countedAt?: string | null;
+  hasActivitySinceSnapshot?: boolean;
   hasTransactionDuringCount?: boolean;
   isCounted?: boolean;
   notes?: string;
@@ -44,10 +52,11 @@ export interface StockCountDto {
   notes?: string;
   lines: StockCountLineDto[];
   items?: StockCountLineDto[]; // Alias for backward compatibility
-  totalItemsCount?: number;
-  countedItemsCount?: number;
-  differenceItemsCount?: number;
-  totalDifferenceCost?: number;
+  totalDifferenceAmount?: number | null;
+  hasAnyActivitySinceSnapshot?: boolean;
+  /** These warnings are populated only by the start endpoint. */
+  inTransitTransferCount?: number;
+  pendingGoodsReceiptCount?: number;
   creationTime: string;
   creatorUserName?: string;
 }
@@ -106,33 +115,42 @@ export const stockCountService = {
     return normalizeStockCount(data);
   },
 
-  async updateLine(id: string, ingredientId: string, input: SetStockCountLineActualQuantityDto): Promise<StockCountLineDto> {
-    const { data } = await apiClient.put<StockCountLineDto>(`${ENDPOINT}/${id}/lines/${ingredientId}`, {
+  async start(id: string): Promise<StockCountDto> {
+    const { data } = await apiClient.post<StockCountDto>(`${ENDPOINT}/${id}/start`);
+    return normalizeStockCount(data);
+  },
+
+  async updateLine(id: string, ingredientId: string, input: SetStockCountLineActualQuantityDto): Promise<StockCountDto> {
+    const { data } = await apiClient.put<StockCountDto>(`${ENDPOINT}/${id}/lines/${ingredientId}`, {
       quantity: input.actualQuantity,
       unitCode: input.unitCode,
     });
-    return data;
+    return normalizeStockCount(data);
   },
 
   async approve(id: string): Promise<StockCountDto> {
     const { data } = await apiClient.post<StockCountDto>(`${ENDPOINT}/${id}/approve`);
-    return data;
+    return normalizeStockCount(data);
   },
 
   async cancel(id: string): Promise<StockCountDto> {
     const { data } = await apiClient.post<StockCountDto>(`${ENDPOINT}/${id}/cancel`);
-    return data;
+    return normalizeStockCount(data);
   },
 };
 
 function normalizeStockCount(data: any): StockCountDto {
   const lines = (data?.lines || data?.items || []).map((line: any) => ({
     ...line,
-    systemQuantity: line.systemQuantity ?? line.theoreticalQuantity,
+    theoreticalQuantity: line.theoreticalQuantity ?? line.systemQuantity ?? null,
+    systemQuantity: line.systemQuantity ?? line.theoreticalQuantity ?? null,
     countedQuantity: line.countedQuantity ?? line.actualQuantity,
-    differenceCost: line.differenceCost ?? line.differenceAmount,
+    differenceAmount: line.differenceAmount ?? line.differenceCost ?? null,
+    differenceCost: line.differenceCost ?? line.differenceAmount ?? null,
+    unitCostAtSnapshot: line.unitCostAtSnapshot ?? line.unitCost,
     unitCost: line.unitCost ?? line.unitCostAtSnapshot,
-    hasTransactionDuringCount: line.hasTransactionDuringCount ?? line.hasActivitySinceSnapshot,
+    hasActivitySinceSnapshot: line.hasActivitySinceSnapshot ?? line.hasTransactionDuringCount ?? false,
+    hasTransactionDuringCount: line.hasTransactionDuringCount ?? line.hasActivitySinceSnapshot ?? false,
   }));
 
   return {

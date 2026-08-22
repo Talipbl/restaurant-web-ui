@@ -20,7 +20,7 @@ import {
   X,
   RotateCcw,
 } from 'lucide-react';
-import { useLocalization } from '../../context/AbpContext';
+import { useAbp, useLocalization } from '../../context/AbpContext';
 import { useRestaurant } from '../../context/RestaurantContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import {
@@ -37,9 +37,11 @@ import NewStockCountDrawer from './components/NewStockCountDrawer';
 import StockCountDetailDrawer from './components/StockCountDetailDrawer';
 import StockCountApprovalModal from './components/StockCountApprovalModal';
 import { parseApiError } from '../../utils/apiErrorHandler';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 
 export const StockCountView: React.FC = () => {
   const { l } = useLocalization();
+  const { config, isGranted } = useAbp();
   const { isBranchSelected, currentOu } = useRestaurant();
   const branchDisplayName = currentOu?.displayName || 'Mevcut Şube';
 
@@ -52,6 +54,15 @@ export const StockCountView: React.FC = () => {
   const [selectedCountIdForDetail, setSelectedCountIdForDetail] = useState<string | null>(null);
   const [isDetailDrawerOpen, setIsDetailDrawerOpen] = useState(false);
   const [selectedCountForApproval, setSelectedCountForApproval] = useState<StockCountDto | null>(null);
+  const [selectedCountForStart, setSelectedCountForStart] = useState<StockCountDto | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [startWarnings, setStartWarnings] = useState<{ inTransitTransferCount: number; pendingGoodsReceiptCount: number } | null>(null);
+
+  // The configuration is unavailable only during initial load/tests. The API remains authoritative.
+  const allowed = (permission: string) => !config || isGranted(permission);
+  const canCreate = allowed('Inventory.StockCounts.Create');
+  const canStart = allowed('Inventory.StockCounts.Start');
+  const canApprove = allowed('Inventory.StockCounts.Approve');
 
   const fetchCounts = async () => {
     if (!isBranchSelected) return;
@@ -115,6 +126,35 @@ export const StockCountView: React.FC = () => {
     }
   };
 
+  const handleStartCount = async () => {
+    if (!selectedCountForStart) return;
+    setStarting(true);
+    try {
+      const startedCount = await stockCountService.start(selectedCountForStart.id);
+      setStartWarnings({
+        inTransitTransferCount: startedCount.inTransitTransferCount ?? 0,
+        pendingGoodsReceiptCount: startedCount.pendingGoodsReceiptCount ?? 0,
+      });
+      setSelectedCountForStart(null);
+      await fetchCounts();
+      setSelectedCountIdForDetail(startedCount.id);
+      setIsDetailDrawerOpen(true);
+      setToast({
+        message: `${startedCount.countNumber} sayımı başlatıldı.${startedCount.countType === StockCountType.Full || String(startedCount.countType) === '1' ? ' Şube stok etkili işlemlere donduruldu.' : ''}`,
+        type: 'success',
+      });
+    } catch (err: any) {
+      const parsed = parseApiError(err, 'Sayım başlatılamadı.');
+      const openOrderCount = err?.response?.data?.error?.data?.openOrderCount ?? err?.data?.OpenOrderCount;
+      setToast({
+        message: `${parsed.title}: ${parsed.message}${openOrderCount ? ` Açık adisyon sayısı: ${openOrderCount}.` : ''}`,
+        type: 'error',
+      });
+    } finally {
+      setStarting(false);
+    }
+  };
+
   if (!isBranchSelected) {
     return <BranchRequiredNotice moduleName="Stok Sayımı" />;
   }
@@ -170,13 +210,8 @@ export const StockCountView: React.FC = () => {
       key: 'status',
       title: 'Durum',
       render: (c) => {
-        const isDraft =
-          c.status === StockCountStatus.Draft ||
-          c.status === StockCountStatus.Counting ||
-          String(c.status) === '1' ||
-          String(c.status) === '2' ||
-          c.status === 'Draft' ||
-          c.status === 'Counting';
+        const isDraft = c.status === StockCountStatus.Draft || String(c.status) === '1' || c.status === 'Draft';
+        const isCounting = c.status === StockCountStatus.Counting || String(c.status) === '2' || c.status === 'Counting';
         const isApproved =
           c.status === StockCountStatus.Approved ||
           String(c.status) === '3' ||
@@ -184,8 +219,8 @@ export const StockCountView: React.FC = () => {
 
         return (
           <StatusBadge
-            status={isDraft ? 'warning' : isApproved ? 'active' : 'passive'}
-            label={isDraft ? 'Taslak (Açık)' : isApproved ? 'Onaylandı (Eşitlendi)' : 'İptal Edildi'}
+            status={isDraft || isCounting ? 'warning' : isApproved ? 'active' : 'passive'}
+            label={isDraft ? 'Taslak' : isCounting ? 'Sayımda' : isApproved ? 'Onaylandı (Eşitlendi)' : 'İptal Edildi'}
           />
         );
       },
@@ -195,9 +230,9 @@ export const StockCountView: React.FC = () => {
       title: 'Kalem & Fark Özeti',
       render: (c) => {
         const lines = c.lines || c.items || [];
+        const systemStockVisible = lines.some((line) => (line.theoreticalQuantity ?? line.systemQuantity) !== null && (line.theoreticalQuantity ?? line.systemQuantity) !== undefined);
         const discrepantCount = lines.filter((l) => {
-          const actual = l.actualQuantity ?? l.countedQuantity;
-          return actual !== undefined && actual !== null && Math.abs(actual - l.systemQuantity) > 0.0001;
+          return l.differenceQuantity !== undefined && l.differenceQuantity !== null && Math.abs(l.differenceQuantity) > 0.0001;
         }).length;
 
         return (
@@ -205,7 +240,9 @@ export const StockCountView: React.FC = () => {
             <span className="font-semibold text-slate-900 block">
               {lines.length} Hammadde
             </span>
-            {discrepantCount > 0 ? (
+            {!systemStockVisible && lines.length > 0 ? (
+              <span className="text-[11px] text-indigo-600">Kör sayım</span>
+            ) : discrepantCount > 0 ? (
               <span className="text-[11px] font-bold text-amber-700">
                 {discrepantCount} Kalemde Fark Var
               </span>
@@ -257,9 +294,10 @@ export const StockCountView: React.FC = () => {
             type="button"
             className="flex items-center gap-2 px-4.5 py-2.5 rounded-xl font-semibold text-white bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 transition-all shadow-md shadow-emerald-600/20 cursor-pointer"
             onClick={handleStartNewCountClick}
+            disabled={!canCreate}
           >
             <Plus size={18} />
-            <span>Yeni Sayım Başlat</span>
+            <span>Yeni Sayım Taslağı</span>
           </button>
         }
       />
@@ -276,7 +314,9 @@ export const StockCountView: React.FC = () => {
                 Devam Eden Açık Sayım: <strong>{activeDraftCount.countNumber}</strong>
               </span>
               <p className="text-slate-600 text-[11px] mt-0.5">
-                Bu şubede taslak durumunda bir sayım bulunmaktadır. Satır girişlerini tamamlayıp onaylayabilir veya iptal edebilirsiniz.
+                {activeDraftCount.status === StockCountStatus.Draft || String(activeDraftCount.status) === '1'
+                  ? 'Taslağı başlatarak sayım satırlarını oluşturun veya iptal edin.'
+                  : 'Sayım devam ediyor. Satır girişlerini tamamlayıp onaylayabilir veya iptal edebilirsiniz.'}
               </p>
             </div>
           </div>
@@ -301,13 +341,8 @@ export const StockCountView: React.FC = () => {
         emptyText="Henüz stok sayım kaydı bulunmuyor."
         emptySubtext="Yeni bir sayım başlatarak envanterinizi fiziksel olarak doğrulayabilirsiniz."
         actions={(c) => {
-          const isDraft =
-            c.status === StockCountStatus.Draft ||
-            c.status === StockCountStatus.Counting ||
-            String(c.status) === '1' ||
-            String(c.status) === '2' ||
-            c.status === 'Draft' ||
-            c.status === 'Counting';
+          const isDraft = c.status === StockCountStatus.Draft || String(c.status) === '1' || c.status === 'Draft';
+          const isCounting = c.status === StockCountStatus.Counting || String(c.status) === '2' || c.status === 'Counting';
 
           return (
             <div className="flex items-center gap-2">
@@ -315,12 +350,24 @@ export const StockCountView: React.FC = () => {
                 type="button"
                 className="btn btn-secondary btn-icon"
                 onClick={() => handleOpenDetail(c.id)}
-                title={isDraft ? 'Sayıma Devam Et' : 'Sayımı İncele'}
+                title={isDraft || isCounting ? 'Sayımı Aç' : 'Sayımı İncele'}
               >
                 <Eye size={15} />
               </button>
 
-              {isDraft && (
+              {isDraft && canStart && (
+                <button
+                  type="button"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-xs transition-colors cursor-pointer"
+                  onClick={() => setSelectedCountForStart(c)}
+                  title="Sayımı Başlat"
+                >
+                  <Clock size={14} />
+                  <span>Başlat</span>
+                </button>
+              )}
+
+              {isCounting && canApprove && (
                 <button
                   type="button"
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-xs transition-colors cursor-pointer"
@@ -356,6 +403,7 @@ export const StockCountView: React.FC = () => {
         }}
         countId={selectedCountIdForDetail}
         onCountUpdated={fetchCounts}
+        startWarnings={startWarnings}
       />
 
       {/* Fark Özeti ve Onay Modalı */}
@@ -373,6 +421,20 @@ export const StockCountView: React.FC = () => {
           }}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(selectedCountForStart)}
+        title="Sayımı Başlat"
+        message={selectedCountForStart?.countType === StockCountType.Full || String(selectedCountForStart?.countType) === '1'
+          ? 'Tam sayım başlatıldığında teorik stok sabitlenir ve şubenin stok etkili işlemleri sayım bitene kadar dondurulur. Açık adisyon varsa başlatma engellenir. Devam etmek istiyor musunuz?'
+          : 'Kısmi sayımı başlatmak teorik stokları sabitler. Şube operasyonları dondurulmaz. Devam etmek istiyor musunuz?'}
+        confirmText="Sayımı Başlat"
+        cancelText="Vazgeç"
+        variant="warning"
+        loading={starting}
+        onConfirm={handleStartCount}
+        onClose={() => !starting && setSelectedCountForStart(null)}
+      />
     </div>
   );
 };

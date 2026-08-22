@@ -31,23 +31,21 @@ export const StockCountApprovalModal: React.FC<StockCountApprovalModalProps> = (
   const [error, setError] = useState<string | null>(null);
 
   const lines = count.lines || count.items || [];
+  const systemStockVisible = lines.some((line) => (line.theoreticalQuantity ?? line.systemQuantity) !== null && (line.theoreticalQuantity ?? line.systemQuantity) !== undefined);
   const discrepantLines = lines.filter((l) => {
-    const diff = (l.actualQuantity ?? l.countedQuantity ?? l.systemQuantity) - l.systemQuantity;
-    return Math.abs(diff) > 0.0001;
+    return l.differenceQuantity !== undefined && l.differenceQuantity !== null && Math.abs(l.differenceQuantity) > 0.0001;
   });
 
   const positiveDiffCount = discrepantLines.filter(
-    (l) => ((l.actualQuantity ?? l.countedQuantity ?? l.systemQuantity) - l.systemQuantity) > 0
+    (l) => (l.differenceQuantity ?? 0) > 0
   ).length;
 
   const negativeDiffCount = discrepantLines.filter(
-    (l) => ((l.actualQuantity ?? l.countedQuantity ?? l.systemQuantity) - l.systemQuantity) < 0
+    (l) => (l.differenceQuantity ?? 0) < 0
   ).length;
 
   const totalCostDifference = discrepantLines.reduce((acc, l) => {
-    const diff = (l.actualQuantity ?? l.countedQuantity ?? l.systemQuantity) - l.systemQuantity;
-    const cost = l.unitCost ?? 0;
-    return acc + diff * cost;
+    return acc + (l.differenceAmount ?? l.differenceCost ?? 0);
   }, 0);
 
   const handleApproveSubmit = async () => {
@@ -89,44 +87,44 @@ export const StockCountApprovalModal: React.FC<StockCountApprovalModalProps> = (
           <div className="leading-relaxed">
             <p className="font-bold text-amber-950 mb-0.5">Geri Alınamaz İşlem Uyarısı</p>
             <p>
-              Bu sayım onaylandığında, tüm sapmalar için otomatik <strong>Sayım Düzeltme (CountAdjustment)</strong> defter hareketleri oluşturulacak ve sistem stoğu fiili miktarlara eşitlenecektir. Onaylanan sayım geriye dönük düzenlenemez.
+              Bu sayım onaylandığında, sapma olan sayılmış kalemler için otomatik <strong>Sayım Düzeltme (CountAdjustment)</strong> defter hareketleri oluşturulur. Onaylanan sayım geriye dönük düzenlenemez.
             </p>
           </div>
         </div>
 
-        {/* Özet Metrik Kartları */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {/* Özet Metrik Kartları. Kör sayımda API'nin maskelediği değerler istemcide türetilmez. */}
+        <div className={`grid grid-cols-2 ${systemStockVisible ? 'sm:grid-cols-4' : 'sm:grid-cols-2'} gap-3`}>
           <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
             <span className="text-[11px] text-slate-500 block">Toplam Kalem</span>
             <span className="text-lg font-bold text-slate-900 block mt-0.5">{lines.length}</span>
           </div>
 
-          <div className="p-3 rounded-xl border border-rose-200 bg-rose-50/60">
+          {systemStockVisible && <div className="p-3 rounded-xl border border-rose-200 bg-rose-50/60">
             <span className="text-[11px] text-rose-600 block flex items-center gap-1 font-semibold">
               <TrendingDown size={12} />
               <span>Eksik Çıkan (Fire)</span>
             </span>
             <span className="text-lg font-bold text-rose-700 block mt-0.5">{negativeDiffCount} Kalem</span>
-          </div>
+          </div>}
 
-          <div className="p-3 rounded-xl border border-emerald-200 bg-emerald-50/60">
+          {systemStockVisible && <div className="p-3 rounded-xl border border-emerald-200 bg-emerald-50/60">
             <span className="text-[11px] text-emerald-600 block flex items-center gap-1 font-semibold">
               <TrendingUp size={12} />
               <span>Fazla Çıkan (+Stok)</span>
             </span>
             <span className="text-lg font-bold text-emerald-700 block mt-0.5">{positiveDiffCount} Kalem</span>
-          </div>
+          </div>}
 
-          <div className="p-3 rounded-xl border border-slate-200 bg-slate-900 text-white">
+          {systemStockVisible ? <div className="p-3 rounded-xl border border-slate-200 bg-slate-900 text-white">
             <span className="text-[11px] text-slate-400 block">Net Maliyet Farkı</span>
             <span className={`text-base font-extrabold block mt-0.5 ${totalCostDifference < 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
               {totalCostDifference >= 0 ? '+' : ''}₺{totalCostDifference.toFixed(2)}
             </span>
-          </div>
+          </div> : <div className="p-3 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-900"><span className="text-[11px] block">Kör Sayım</span><span className="text-sm font-bold block mt-1">Sistem stokları ve farklar gizli</span></div>}
         </div>
 
         {/* Sapma Gösteren Kalemler Tablosu */}
-        <div className="space-y-2">
+        {systemStockVisible && <div className="space-y-2">
           <div className="flex items-center justify-between text-xs font-bold text-slate-800">
             <span>Fark Oluşan Kalemler ({discrepantLines.length})</span>
             {discrepantLines.length === 0 && (
@@ -148,16 +146,17 @@ export const StockCountApprovalModal: React.FC<StockCountApprovalModalProps> = (
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {discrepantLines.map((l) => {
-                    const actual = l.actualQuantity ?? l.countedQuantity ?? l.systemQuantity;
-                    const diff = actual - l.systemQuantity;
-                    const diffCost = diff * (l.unitCost ?? 0);
+                    const actual = l.actualQuantity ?? l.countedQuantity;
+                    const theoretical = l.theoreticalQuantity ?? l.systemQuantity;
+                    const diff = l.differenceQuantity ?? 0;
+                    const diffCost = l.differenceAmount ?? l.differenceCost ?? 0;
                     return (
                       <tr key={l.id || l.ingredientId} className="hover:bg-slate-50">
                         <td className="p-2.5 font-bold text-slate-900">
                           {l.ingredientName || l.ingredientCode || l.ingredientId}
                         </td>
                         <td className="p-2.5 text-right text-slate-600">
-                          {l.systemQuantity} {l.baseUnitCode || l.unitCode}
+                          {theoretical} {l.baseUnitCode || l.unitCode}
                         </td>
                         <td className="p-2.5 text-right font-bold text-slate-900">
                           {actual} {l.baseUnitCode || l.unitCode}
@@ -183,7 +182,7 @@ export const StockCountApprovalModal: React.FC<StockCountApprovalModalProps> = (
               Mükemmel! Sayılan tüm hammadde miktarları sistem stoğu ile birebir örtüşüyor.
             </div>
           )}
-        </div>
+        </div>}
 
         {/* Onay Checkbox */}
         <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
@@ -195,7 +194,9 @@ export const StockCountApprovalModal: React.FC<StockCountApprovalModalProps> = (
               className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
             />
             <span>
-              Fark özetini ve oluşturulacak stok düzeltme etkilerini inceledim; sayımın kapatılarak stokların eşitlenmesini onaylıyorum.
+              {systemStockVisible
+                ? 'Fark özetini ve oluşturulacak stok düzeltme etkilerini inceledim; sayımın kapatılarak stokların eşitlenmesini onaylıyorum.'
+                : 'Girdiğim fiili sayım değerlerinin kesin olduğunu ve sayımın kapatılmasını onaylıyorum.'}
             </span>
           </label>
         </div>

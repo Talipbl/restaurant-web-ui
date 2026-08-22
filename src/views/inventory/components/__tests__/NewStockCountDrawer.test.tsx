@@ -48,12 +48,12 @@ describe('NewStockCountDrawer Component', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Yeni Stok Sayımı Başlat')).toBeInTheDocument();
+      expect(screen.getByText('Yeni Stok Sayımı Taslağı')).toBeInTheDocument();
       expect(screen.getByText('Tam Stok Sayımı')).toBeInTheDocument();
       expect(screen.getByText('Kısmi / Noktasal Sayım')).toBeInTheDocument();
     });
 
-    const submitBtn = screen.getByText('Sayımı Başlat');
+    const submitBtn = screen.getByText('Taslak Oluştur');
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
@@ -99,7 +99,7 @@ describe('NewStockCountDrawer Component', () => {
     const ingRow = screen.getByText('Un (Tip 1)');
     fireEvent.click(ingRow);
 
-    const submitBtn = screen.getByText('Sayımı Başlat');
+    const submitBtn = screen.getByText('Taslak Oluştur');
     fireEvent.click(submitBtn);
 
     await waitFor(() => {

@@ -22,6 +22,7 @@ import {
   Layers,
   Calendar,
   Save,
+  Clock,
 } from 'lucide-react';
 import { Drawer } from '../../../components/common/Drawer';
 import StatusBadge from '../../../components/common/StatusBadge';
@@ -35,12 +36,14 @@ import {
 } from '../../../api/services';
 import StockCountApprovalModal from './StockCountApprovalModal';
 import { parseApiError } from '../../../utils/apiErrorHandler';
+import { useAbp } from '../../../context/AbpContext';
 
 interface StockCountDetailDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   countId: string | null;
   onCountUpdated: () => void;
+  startWarnings?: { inTransitTransferCount: number; pendingGoodsReceiptCount: number } | null;
 }
 
 export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
@@ -48,7 +51,9 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
   onClose,
   countId,
   onCountUpdated,
+  startWarnings,
 }) => {
+  const { config, isGranted } = useAbp();
   const [count, setCount] = useState<StockCountDto | null>(null);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -100,36 +105,35 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
   }, [isOpen, countId]);
 
   const lines = count?.lines || count?.items || [];
-  const isDraft =
-    count?.status === StockCountStatus.Draft ||
-    count?.status === StockCountStatus.Counting ||
-    String(count?.status) === '1' ||
-    String(count?.status) === '2' ||
-    count?.status === 'Draft' ||
-    count?.status === 'Counting';
+  const isDraft = count?.status === StockCountStatus.Draft || String(count?.status) === '1' || count?.status === 'Draft';
+  const isCounting = count?.status === StockCountStatus.Counting || String(count?.status) === '2' || count?.status === 'Counting';
   const isApproved = count?.status === StockCountStatus.Approved || String(count?.status) === '3' || count?.status === 'Approved';
   const isCancelled = count?.status === StockCountStatus.Cancelled || String(count?.status) === '4' || count?.status === 'Cancelled';
+  const canUpdate = !config || isGranted('Inventory.StockCounts.Update');
+  const canApprove = !config || isGranted('Inventory.StockCounts.Approve');
+  const canCancel = !config || isGranted('Inventory.StockCounts.Cancel');
+  const getTheoreticalQuantity = (line: StockCountLineDto) => line.theoreticalQuantity ?? line.systemQuantity ?? null;
+  const systemStockVisible = lines.some((line) => getTheoreticalQuantity(line) !== null);
 
   // Metrics
   const metrics = useMemo(() => {
     let countedCount = 0;
     let differenceCount = 0;
     let activityCount = 0;
-    let totalDifferenceCost = 0;
+    let totalDifferenceAmount = 0;
 
     lines.forEach((l) => {
       const val = editingValues[l.ingredientId];
       const isCounted = val !== '' && val !== undefined && val !== null;
       if (isCounted) countedCount++;
 
-      const actual = typeof val === 'number' ? val : l.systemQuantity;
-      const diff = isCounted ? actual - l.systemQuantity : 0;
-      if (isCounted && Math.abs(diff) > 0.0001) {
+      const diff = l.differenceQuantity;
+      if (systemStockVisible && isCounted && diff !== undefined && diff !== null && Math.abs(diff) > 0.0001) {
         differenceCount++;
-        totalDifferenceCost += diff * (l.unitCost ?? 0);
+        totalDifferenceAmount += l.differenceAmount ?? l.differenceCost ?? 0;
       }
 
-      if (l.hasTransactionDuringCount) {
+      if (l.hasActivitySinceSnapshot ?? l.hasTransactionDuringCount) {
         activityCount++;
       }
     });
@@ -139,7 +143,7 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
       countedCount,
       differenceCount,
       activityCount,
-      totalDifferenceCost,
+      totalDifferenceAmount,
     };
   }, [lines, editingValues]);
 
@@ -156,12 +160,12 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
 
       const val = editingValues[l.ingredientId];
       const isCounted = val !== '' && val !== undefined && val !== null;
-      const diff = isCounted ? (typeof val === 'number' ? val : l.systemQuantity) - l.systemQuantity : 0;
+      const diff = l.differenceQuantity;
 
       if (lineFilter === 'counted') return isCounted;
       if (lineFilter === 'uncounted') return !isCounted;
-      if (lineFilter === 'difference') return isCounted && Math.abs(diff) > 0.0001;
-      if (lineFilter === 'activity') return Boolean(l.hasTransactionDuringCount);
+      if (lineFilter === 'difference') return Boolean(systemStockVisible && isCounted && diff !== undefined && diff !== null && Math.abs(diff) > 0.0001);
+      if (lineFilter === 'activity') return Boolean(l.hasActivitySinceSnapshot ?? l.hasTransactionDuringCount);
 
       return true;
     });
@@ -178,16 +182,17 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
 
   // Line Save Handler
   const handleSaveLine = async (line: StockCountLineDto) => {
-    if (!count || !isDraft) return;
+    if (!count || !isCounting || !canUpdate) return;
     const currentVal = editingValues[line.ingredientId];
     setSavingLineId(line.ingredientId);
     setError(null);
 
     try {
-      await stockCountService.updateLine(count.id, line.ingredientId, {
+      const updated = await stockCountService.updateLine(count.id, line.ingredientId, {
         actualQuantity: currentVal === '' ? null : Number(currentVal),
         unitCode: line.unitCode || line.baseUnitCode,
       });
+      setCount(updated);
       setSuccessMsg(`${line.ingredientName || 'Kalem'} fiili miktarı güncellendi.`);
       setTimeout(() => setSuccessMsg(null), 2500);
       onCountUpdated();
@@ -233,7 +238,7 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
           <div className="flex items-center justify-between gap-4 w-full">
             <div className="flex items-center gap-2">
               <span className="text-xs text-slate-500 font-medium">
-                {isDraft ? 'Taslak Sayım (Düzenlenebilir)' : isApproved ? 'Onaylanmış Sayım' : 'İptal Edilmiş Sayım'}
+                {isDraft ? 'Taslak (Başlatılmayı Bekliyor)' : isCounting ? 'Sayımda (Düzenlenebilir)' : isApproved ? 'Onaylanmış Sayım' : 'İptal Edilmiş Sayım'}
               </span>
             </div>
 
@@ -243,19 +248,20 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
                 className="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 active:bg-slate-100 transition-all cursor-pointer"
                 onClick={onClose}
               >
-                {isDraft ? 'Taslak Olarak Kapat' : 'Kapat'}
+                {isDraft || isCounting ? 'Kapat' : 'Kapat'}
               </button>
 
-              {isDraft && (
-                <>
-                  <button
+              {(isDraft || isCounting) && canCancel && (
+                <button
                     type="button"
                     className="px-4 py-2.5 rounded-xl border border-rose-300 text-sm font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 active:bg-rose-200 transition-all cursor-pointer"
                     onClick={() => setIsCancelConfirmOpen(true)}
                   >
                     Sayımı İptal Et
                   </button>
+              )}
 
+              {isCounting && canApprove && (
                   <button
                     type="button"
                     className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 transition-all shadow-md shadow-emerald-600/20 cursor-pointer"
@@ -264,7 +270,6 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
                     <CheckCircle2 size={16} />
                     <span>Fark Özeti & Onayla</span>
                   </button>
-                </>
               )}
             </div>
           </div>
@@ -295,7 +300,28 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
             )}
 
             {/* Read-Only Banner if not draft */}
-            {!isDraft && (
+            {isDraft && (
+              <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-950 text-xs flex items-start gap-3">
+                <Clock size={18} className="mt-0.5 shrink-0 text-indigo-700" />
+                <div>
+                  <strong className="block">Bu sayım henüz başlatılmadı.</strong>
+                  Taslakta satır ve fiili miktar girişi yoktur. Liste ekranındaki <strong>Başlat</strong> eylemiyle teorik stokları sabitleyin.
+                </div>
+              </div>
+            )}
+
+            {isCounting && startWarnings && (startWarnings.inTransitTransferCount > 0 || startWarnings.pendingGoodsReceiptCount > 0) && (
+              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex items-start gap-3">
+                <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-700" />
+                <div>
+                  <strong className="block">Sayım kapsamı dışında bırakılacak bekleyen hareketler var.</strong>
+                  {startWarnings.inTransitTransferCount > 0 && <span>{startWarnings.inTransitTransferCount} yoldaki transfer. </span>}
+                  {startWarnings.pendingGoodsReceiptCount > 0 && <span>{startWarnings.pendingGoodsReceiptCount} bekleyen mal kabul.</span>}
+                </div>
+              </div>
+            )}
+
+            {!isDraft && !isCounting && (
               <div className="p-4 rounded-2xl bg-slate-900 text-white flex items-center justify-between gap-4 shadow-sm">
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center shrink-0">
@@ -326,7 +352,7 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/60">
+              {systemStockVisible ? <div className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/60">
                 <span className="text-[11px] text-amber-700 font-semibold uppercase tracking-wider block flex items-center gap-1">
                   <AlertTriangle size={12} />
                   <span>Farklı Kalemler</span>
@@ -334,7 +360,7 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
                 <span className="text-lg font-black text-amber-800 block mt-0.5">
                   {metrics.differenceCount} Kalem
                 </span>
-              </div>
+              </div> : <div className="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/60"><span className="text-[11px] text-indigo-700 font-semibold uppercase tracking-wider block">Kör Sayım</span><span className="text-sm font-bold text-indigo-900 block mt-1">Sistem stoğu gizli</span></div>}
 
               <div className="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/60">
                 <span className="text-[11px] text-indigo-700 font-semibold uppercase tracking-wider block flex items-center gap-1">
@@ -346,12 +372,12 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-900 text-white">
+              {systemStockVisible && <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-900 text-white">
                 <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">Net Sapma Tutarı</span>
-                <span className={`text-base font-extrabold block mt-0.5 ${metrics.totalDifferenceCost < 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
-                  {metrics.totalDifferenceCost >= 0 ? '+' : ''}₺{metrics.totalDifferenceCost.toFixed(2)}
+                <span className={`text-base font-extrabold block mt-0.5 ${metrics.totalDifferenceAmount < 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
+                  {metrics.totalDifferenceAmount >= 0 ? '+' : ''}₺{metrics.totalDifferenceAmount.toFixed(2)}
                 </span>
-              </div>
+              </div>}
             </div>
 
             {/* Arama & Filtre Tabları */}
@@ -382,7 +408,7 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
                   >
                     Tümü ({lines.length})
                   </button>
-                  <button
+                  {systemStockVisible && <button
                     type="button"
                     onClick={() => setLineFilter('counted')}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
@@ -392,7 +418,7 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
                     }`}
                   >
                     Sayılanlar ({metrics.countedCount})
-                  </button>
+                  </button>}
                   <button
                     type="button"
                     onClick={() => setLineFilter('uncounted')}
@@ -438,18 +464,17 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
                     <thead className="bg-slate-50/90 sticky top-0 text-[11px] font-semibold text-slate-600 border-b border-slate-200 backdrop-blur-xs z-10">
                       <tr>
                         <th className="p-3">Hammadde Tanımı</th>
-                        <th className="p-3 text-right">Sistem Stoğu</th>
+                        {systemStockVisible && <th className="p-3 text-right">Sistem Stoğu</th>}
                         <th className="p-3 text-center min-w-[140px]">Fiili Miktar</th>
                         <th className="p-3 text-center">Birim</th>
-                        <th className="p-3 text-right">Fark Miktarı</th>
-                        <th className="p-3 text-right">Fark Maliyeti</th>
-                        {isDraft && <th className="p-3 text-center w-16">Kaydet</th>}
+                        {systemStockVisible && <><th className="p-3 text-right">Fark Miktarı</th><th className="p-3 text-right">Fark Maliyeti</th></>}
+                        {isCounting && canUpdate && <th className="p-3 text-center w-16">Kaydet</th>}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {filteredLines.length === 0 ? (
                         <tr>
-                          <td colSpan={isDraft ? 7 : 6} className="p-8 text-center text-slate-400">
+                          <td colSpan={(systemStockVisible ? 6 : 3) + (isCounting && canUpdate ? 1 : 0)} className="p-8 text-center text-slate-400">
                             Filtre kriterlerine uygun sayım kalemi bulunamadı.
                           </td>
                         </tr>
@@ -457,9 +482,9 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
                         filteredLines.map((line) => {
                           const currentVal = editingValues[line.ingredientId];
                           const isCounted = currentVal !== '' && currentVal !== undefined && currentVal !== null;
-                          const actual = typeof currentVal === 'number' ? currentVal : line.systemQuantity;
-                          const diff = isCounted ? actual - line.systemQuantity : 0;
-                          const diffCost = diff * (line.unitCost ?? 0);
+                          const theoreticalQuantity = getTheoreticalQuantity(line);
+                          const diff = line.differenceQuantity;
+                          const diffAmount = line.differenceAmount ?? line.differenceCost;
                           const isSaving = savingLineId === line.ingredientId;
 
                           return (
@@ -476,10 +501,10 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
                                         {line.ingredientCode}
                                       </span>
                                     )}
-                                    {line.hasTransactionDuringCount && (
+                                    {(line.hasActivitySinceSnapshot ?? line.hasTransactionDuringCount) && (
                                       <span
                                         className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-700 border border-indigo-200"
-                                        title="Sayım başlatıldıktan sonra bu malzemede stok hareketi kaydedilmiştir."
+                                        title="Bu satır sayıldıktan sonra stok hareketi kaydedilmiştir."
                                       >
                                         <RotateCcw size={10} />
                                         Hareket Gördü
@@ -490,13 +515,11 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
                               </td>
 
                               {/* 2. Sistem Stoğu */}
-                              <td className="p-3 text-right font-medium text-slate-600">
-                                {line.systemQuantity} {line.baseUnitCode || line.unitCode}
-                              </td>
+                              {systemStockVisible && <td className="p-3 text-right font-medium text-slate-600">{theoreticalQuantity} {line.baseUnitCode || line.unitCode}</td>}
 
                               {/* 3. Fiili Miktar Girişi */}
                               <td className="p-3">
-                                {isDraft ? (
+                                {isCounting && canUpdate ? (
                                   <input
                                     type="number"
                                     step="any"
@@ -527,37 +550,37 @@ export const StockCountDetailDrawer: React.FC<StockCountDetailDrawerProps> = ({
                               </td>
 
                               {/* 5. Fark Miktarı */}
-                              <td className="p-3 text-right">
+                              {systemStockVisible && <td className="p-3 text-right">
                                 {isCounted ? (
                                   <span
                                     className={`inline-block px-2 py-0.5 rounded-md font-bold text-xs ${
-                                      diff > 0.0001
+                                      (diff ?? 0) > 0.0001
                                         ? 'bg-emerald-100 text-emerald-800'
-                                        : diff < -0.0001
+                                        : (diff ?? 0) < -0.0001
                                         ? 'bg-rose-100 text-rose-800'
                                         : 'bg-slate-100 text-slate-600'
                                     }`}
                                   >
-                                    {diff > 0 ? `+${diff}` : diff}
+                                    {(diff ?? 0) > 0 ? `+${diff}` : diff}
                                   </span>
                                 ) : (
                                   <span className="text-slate-400">-</span>
                                 )}
-                              </td>
+                              </td>}
 
                               {/* 6. Fark Maliyeti */}
-                              <td className="p-3 text-right font-semibold text-slate-700">
-                                {isCounted && Math.abs(diffCost) > 0.01 ? (
-                                  <span className={diffCost < 0 ? 'text-rose-600' : 'text-emerald-600'}>
-                                    {diffCost > 0 ? '+' : ''}₺{diffCost.toFixed(2)}
+                              {systemStockVisible && <td className="p-3 text-right font-semibold text-slate-700">
+                                {isCounted && diffAmount !== undefined && diffAmount !== null && Math.abs(diffAmount) > 0.01 ? (
+                                  <span className={diffAmount < 0 ? 'text-rose-600' : 'text-emerald-600'}>
+                                    {diffAmount > 0 ? '+' : ''}₺{diffAmount.toFixed(2)}
                                   </span>
                                 ) : (
                                   <span className="text-slate-400">-</span>
                                 )}
-                              </td>
+                              </td>}
 
                               {/* 7. Hızlı Kaydet Butonu (Taslakta) */}
-                              {isDraft && (
+                              {isCounting && canUpdate && (
                                 <td className="p-3 text-center">
                                   <button
                                     type="button"
