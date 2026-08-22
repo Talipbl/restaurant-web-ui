@@ -11,6 +11,8 @@ export interface GoodsReceiptLineInput {
 }
 
 export interface GoodsReceiptLineDto {
+  /** REST-196 için iade kaynağıdır; eski API yanıtlarında bulunmayabilir. */
+  id?: number;
   purchaseOrderLineId: number;
   ingredientDefinitionId?: string;
   ingredientName: string;
@@ -33,6 +35,7 @@ export interface GoodsReceiptDto {
   id: string;
   purchaseOrderId: string;
   purchaseOrderNumber: string;
+  supplierId?: string;
   supplierTitle: string;
   receiptDate: string;
   documentNumber: string;

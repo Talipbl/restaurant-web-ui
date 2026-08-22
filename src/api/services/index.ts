@@ -28,6 +28,7 @@ export * from './supplier/supplierIngredientService';
 export * from './supplier/purchaseOrderService';
 export * from './supplier/orderSuggestionService';
 export * from './supplier/goodsReceiptService';
+export * from './supplier/supplierReturnService';
 
 // Shared Services & DTOs
 export * from './shared/pagedResultDto';

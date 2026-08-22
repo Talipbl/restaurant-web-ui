@@ -325,9 +325,22 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
                 <option value={StockTransactionType.Sale}>Satış / Çıkış (Sale)</option>
                 <option value={StockTransactionType.Waste}>Zayi / Fire (Waste)</option>
                 <option value={StockTransactionType.Adjustment}>Sayım Düzeltmesi (Adjustment)</option>
-                <option value={StockTransactionType.Return}>Tedarikçi İadesi (Return)</option>
+                <option value={StockTransactionType.Return}>Müşteri İadesi (Return)</option>
               </select>
             </FormField>
+
+            {isReturn && (
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
+                <span><strong>Tedarikçiye iade</strong> için bu manuel hareketi kullanmayın; mal kabul belgesine bağlı iade oluşturulmalıdır.</span>
+                <button
+                  type="button"
+                  className="shrink-0 font-bold text-rose-700 hover:underline cursor-pointer"
+                  onClick={() => { onClose(); navigate({ to: '/supplier-returns' as any }); }}
+                >
+                  İade Ekranını Aç
+                </button>
+              </div>
+            )}
 
             {/* Sayım Düzeltmesi Yön Seçimi */}
             {isAdjustment && (

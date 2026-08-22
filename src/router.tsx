@@ -53,6 +53,7 @@ const SupplierIngredientPricingView = React.lazy(() => import('./views/supplier/
 const OrderSuggestionsView = React.lazy(() => import('./views/purchase/OrderSuggestionsView'));
 const PurchaseOrderView = React.lazy(() => import('./views/purchase/PurchaseOrderView'));
 const GoodsReceiptView = React.lazy(() => import('./views/purchase/GoodsReceiptView'));
+const SupplierReturnView = React.lazy(() => import('./views/purchase/SupplierReturnView'));
 const ReportsView = React.lazy(() => import('./views/reports/ReportsView'));
 const SettingsView = React.lazy(() => import('./views/settings/SettingsView'));
 const AdminView = React.lazy(() => import('./views/admin/AdminView'));
@@ -361,6 +362,12 @@ const newGoodsReceiptRoute = createRoute({
   component: GoodsReceiptView,
 });
 
+const supplierReturnsRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: '/supplier-returns',
+  component: SupplierReturnView,
+});
+
 const stockTransfersRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: '/stock-transfers',
@@ -478,6 +485,7 @@ const routeTree = rootRoute.addChildren([
     purchaseOrdersRoute,
     goodsReceiptsRoute,
     newGoodsReceiptRoute,
+    supplierReturnsRoute,
     stockTransfersRoute,
     stockCountsRoute,
     stockTransactionsRoute,

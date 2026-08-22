@@ -9,6 +9,7 @@ export enum StockTransactionType {
   Return = 5,
   Transfer = 6,
   Production = 7,
+  SupplierReturn = 8,
 }
 
 export interface StockTransactionDto {
@@ -118,7 +119,10 @@ export function getStockTransactionInfo(t: StockTransactionDto): StockTransactio
     return { label: 'Zayi / Fire', badgeClass: 'bg-rose-100 text-rose-800 border-rose-300', isIncoming: false, color: 'rose' };
   }
   if (rawType === StockTransactionType.Return || rawTypeStr === 'Return') {
-    return { label: 'Tedarikçi İadesi', badgeClass: 'bg-orange-100 text-orange-800 border-orange-300', isIncoming: true, color: 'orange' };
+    return { label: 'Müşteri İadesi', badgeClass: 'bg-orange-100 text-orange-800 border-orange-300', isIncoming: true, color: 'orange' };
+  }
+  if (rawType === StockTransactionType.SupplierReturn || rawTypeStr === 'SupplierReturn') {
+    return { label: 'Tedarikçiye İade', badgeClass: 'bg-rose-100 text-rose-800 border-rose-300', isIncoming: false, color: 'rose' };
   }
   if (rawType === StockTransactionType.Transfer || rawTypeStr === 'Transfer') {
     const isIncoming = t.quantity >= 0;
