@@ -1,4 +1,4 @@
-import React, { Suspense, useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from "react";
 import {
   createRouter,
   createRootRoute,
@@ -8,90 +8,184 @@ import {
   Outlet,
   useNavigate,
   useRouterState,
-} from '@tanstack/react-router';
-import { abpAuth, useAuthSnapshot } from './auth/authService';
-import { useLocalization, usePermission } from './context/AbpContext';
-import Sidebar from './components/Sidebar';
-import ErrorBoundary from './components/common/ErrorBoundary';
-import { RestaurantProvider } from './context/RestaurantContext';
-import Breadcrumbs from './components/common/Breadcrumbs';
-import ComingSoonView from './views/common/ComingSoonView';
-import ForbiddenView from './views/common/ForbiddenView';
-import { ROUTE_REGISTRY } from './config/navigation';
-import { Bell, PanelLeft } from 'lucide-react';
-import LanguageSelector from './components/common/LanguageSelector';
-import OrganizationUnitSelector from './components/common/OrganizationUnitSelector';
-import BranchFreezeAlert from './components/common/BranchFreezeAlert';
+} from "@tanstack/react-router";
+import { abpAuth, useAuthSnapshot } from "./auth/authService";
+import { useLocalization, usePermission } from "./context/AbpContext";
+import Sidebar from "./components/Sidebar";
+import ErrorBoundary from "./components/common/ErrorBoundary";
+import { RestaurantProvider } from "./context/RestaurantContext";
+import Breadcrumbs from "./components/common/Breadcrumbs";
+import ComingSoonView from "./views/common/ComingSoonView";
+import ForbiddenView from "./views/common/ForbiddenView";
+import { ROUTE_REGISTRY } from "./config/navigation";
+import { Bell, PanelLeft, Sun, Moon, Monitor } from "lucide-react";
+import LanguageSelector from "./components/common/LanguageSelector";
+import OrganizationUnitSelector from "./components/common/OrganizationUnitSelector";
+import BranchFreezeAlert from "./components/common/BranchFreezeAlert";
+import { ThemeProvider, useTheme } from "./context/ThemeContext";
 
 // Views
-import LoginView from './views/auth/LoginView';
-import AuthCallback from './auth/AuthCallback';
-import LogoutCallback from './auth/LogoutCallback';
-const DashboardView = React.lazy(() => import('./views/dashboard/DashboardView'));
-const PosTerminalView = React.lazy(() => import('./views/pos/PosTerminalView'));
-const KitchenDisplayView = React.lazy(() => import('./views/kds/KitchenDisplayView'));
-const TableManagementView = React.lazy(() => import('./views/order/TableManagementView'));
-const OrderListView = React.lazy(() => import('./views/order/OrderListView'));
-const OrderDetailView = React.lazy(() => import('./views/order/OrderDetailView'));
-const CategoryManagementView = React.lazy(() => import('./views/product/CategoryManagementView'));
-const ModifierGroupManagementView = React.lazy(() => import('./views/product/ModifierGroupManagementView'));
-const MenuManagementView = React.lazy(() => import('./views/product/MenuManagementView'));
-const CampaignManagementView = React.lazy(() => import('./views/product/CampaignManagementView'));
-const ProductManagementView = React.lazy(() => import('./views/product/ProductManagementView'));
-const RecipeManagementView = React.lazy(() => import('./views/product/RecipeManagementView'));
-const RecipeFormView = React.lazy(() => import('./views/product/RecipeFormView'));
-const IngredientManagementView = React.lazy(() => import('./views/inventory/IngredientManagementView'));
-const IngredientFormView = React.lazy(() => import('./views/inventory/IngredientFormView'));
-const LowStockRiskView = React.lazy(() => import('./views/inventory/LowStockRiskView'));
-const ExpiringBatchesView = React.lazy(() => import('./views/inventory/ExpiringBatchesView'));
-const StockCountView = React.lazy(() => import('./views/inventory/StockCountView'));
-const StockTransactionView = React.lazy(() => import('./views/inventory/StockTransactionView'));
-const ProductionOrderView = React.lazy(() => import('./views/inventory/ProductionOrderView'));
-const StockTransferView = React.lazy(() => import('./views/inventory/StockTransferView'));
-const SupplierManagementView = React.lazy(() => import('./views/supplier/SupplierManagementView'));
-const SupplierIngredientPricingView = React.lazy(() => import('./views/supplier/SupplierIngredientPricingView'));
-const OrderSuggestionsView = React.lazy(() => import('./views/purchase/OrderSuggestionsView'));
-const PurchaseOrderView = React.lazy(() => import('./views/purchase/PurchaseOrderView'));
-const GoodsReceiptView = React.lazy(() => import('./views/purchase/GoodsReceiptView'));
-const SupplierReturnView = React.lazy(() => import('./views/purchase/SupplierReturnView'));
-const ReportsView = React.lazy(() => import('./views/reports/ReportsView'));
-const SettingsView = React.lazy(() => import('./views/settings/SettingsView'));
-const AdminView = React.lazy(() => import('./views/admin/AdminView'));
+import LoginView from "./views/auth/LoginView";
+import AuthCallback from "./auth/AuthCallback";
+import LogoutCallback from "./auth/LogoutCallback";
+const DashboardView = React.lazy(
+  () => import("./views/dashboard/DashboardView"),
+);
+const PosTerminalView = React.lazy(() => import("./views/pos/PosTerminalView"));
+const KitchenDisplayView = React.lazy(
+  () => import("./views/kds/KitchenDisplayView"),
+);
+const TableManagementView = React.lazy(
+  () => import("./views/order/TableManagementView"),
+);
+const OrderListView = React.lazy(() => import("./views/order/OrderListView"));
+const OrderDetailView = React.lazy(
+  () => import("./views/order/OrderDetailView"),
+);
+const CategoryManagementView = React.lazy(
+  () => import("./views/product/CategoryManagementView"),
+);
+const ModifierGroupManagementView = React.lazy(
+  () => import("./views/product/ModifierGroupManagementView"),
+);
+const MenuManagementView = React.lazy(
+  () => import("./views/product/MenuManagementView"),
+);
+const CampaignManagementView = React.lazy(
+  () => import("./views/product/CampaignManagementView"),
+);
+const ProductManagementView = React.lazy(
+  () => import("./views/product/ProductManagementView"),
+);
+const RecipeManagementView = React.lazy(
+  () => import("./views/product/RecipeManagementView"),
+);
+const RecipeFormView = React.lazy(
+  () => import("./views/product/RecipeFormView"),
+);
+const IngredientManagementView = React.lazy(
+  () => import("./views/inventory/IngredientManagementView"),
+);
+const IngredientFormView = React.lazy(
+  () => import("./views/inventory/IngredientFormView"),
+);
+const LowStockRiskView = React.lazy(
+  () => import("./views/inventory/LowStockRiskView"),
+);
+const ExpiringBatchesView = React.lazy(
+  () => import("./views/inventory/ExpiringBatchesView"),
+);
+const StockCountView = React.lazy(
+  () => import("./views/inventory/StockCountView"),
+);
+const StockTransactionView = React.lazy(
+  () => import("./views/inventory/StockTransactionView"),
+);
+const ProductionOrderView = React.lazy(
+  () => import("./views/inventory/ProductionOrderView"),
+);
+const StockTransferView = React.lazy(
+  () => import("./views/inventory/StockTransferView"),
+);
+const SupplierManagementView = React.lazy(
+  () => import("./views/supplier/SupplierManagementView"),
+);
+const SupplierIngredientPricingView = React.lazy(
+  () => import("./views/supplier/SupplierIngredientPricingView"),
+);
+const OrderSuggestionsView = React.lazy(
+  () => import("./views/purchase/OrderSuggestionsView"),
+);
+const PurchaseOrderView = React.lazy(
+  () => import("./views/purchase/PurchaseOrderView"),
+);
+const GoodsReceiptView = React.lazy(
+  () => import("./views/purchase/GoodsReceiptView"),
+);
+const SupplierReturnView = React.lazy(
+  () => import("./views/purchase/SupplierReturnView"),
+);
+const ReportsView = React.lazy(() => import("./views/reports/ReportsView"));
+const SettingsView = React.lazy(() => import("./views/settings/SettingsView"));
+const AdminView = React.lazy(() => import("./views/admin/AdminView"));
+const OrganizationUnitManagementView = React.lazy(
+  () => import("./views/admin/OrganizationUnitManagementView"),
+);
+const UserManagementView = React.lazy(
+  () => import("./views/admin/UserManagementView"),
+);
+const RoleManagementView = React.lazy(
+  () => import("./views/admin/RoleManagementView"),
+);
 
 // ── Yükleniyor Ekranı ───────────────────────────────────────────────────────
 const LoadingScreen: React.FC = () => (
-  <div style={{
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: '100vh',
-    gap: '1rem',
-    color: '#a1a1aa',
-    background: 'hsl(240 10% 3.9%)',
-  }}>
-    <div style={{
-      width: '40px',
-      height: '40px',
-      border: '3px solid #27272a',
-      borderTop: '3px solid #10b981',
-      borderRadius: '50%',
-      animation: 'spin 0.8s linear infinite',
-    }} />
+  <div
+    style={{
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      justifyContent: "center",
+      height: "100vh",
+      gap: "1rem",
+      color: "#a1a1aa",
+      background: "hsl(240 10% 3.9%)",
+    }}
+  >
+    <div
+      style={{
+        width: "40px",
+        height: "40px",
+        border: "3px solid #27272a",
+        borderTop: "3px solid #10b981",
+        borderRadius: "50%",
+        animation: "spin 0.8s linear infinite",
+      }}
+    />
     <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-    <p style={{ fontSize: '0.9rem' }}>Yükleniyor...</p>
+    <p style={{ fontSize: "0.9rem" }}>Yükleniyor...</p>
   </div>
 );
 
+const ThemeToggleButton: React.FC = () => {
+  const { themeMode, cycleThemeMode, effectiveTheme } = useTheme();
+  const { l } = useLocalization();
+
+  const getLabel = () => {
+    if (themeMode === 'auto') return `${l('ThemeAuto', 'Otomatik (Güneş Batımı)')} [${effectiveTheme === 'dark' ? 'Koyu' : 'Açık'}]`;
+    if (themeMode === 'dark') return l('ThemeDark', 'Koyu Mod');
+    return l('ThemeLight', 'Açık Mod');
+  };
+
+  return (
+    <button
+      type="button"
+      className="btn btn-outline btn-icon"
+      onClick={cycleThemeMode}
+      style={{ borderRadius: '8px', width: '36px', height: '36px', padding: 0 }}
+      title={getLabel()}
+      aria-label="Toggle Theme"
+    >
+      {themeMode === 'auto' ? (
+        <Monitor size={16} color={effectiveTheme === 'dark' ? '#60A5FA' : '#64748B'} />
+      ) : themeMode === 'dark' ? (
+        <Moon size={16} color="#60A5FA" />
+      ) : (
+        <Sun size={16} color="#F59E0B" />
+      )}
+    </button>
+  );
+};
+
 // ── Korumalı Alan Layout Bileşeni ──────────────────────────────────────────
-const ProtectedLayout: React.FC = () => {
+const ProtectedLayoutContent: React.FC = () => {
   const { user } = useAuthSnapshot();
   const { l, currentLanguage } = useLocalization();
   const { can } = usePermission();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('gusto_sidebar_collapsed') === 'true';
+      return localStorage.getItem("gusto_sidebar_collapsed") === "true";
     } catch {
       return false;
     }
@@ -101,7 +195,7 @@ const ProtectedLayout: React.FC = () => {
     setIsSidebarCollapsed((prev) => {
       const next = !prev;
       try {
-        localStorage.setItem('gusto_sidebar_collapsed', String(next));
+        localStorage.setItem("gusto_sidebar_collapsed", String(next));
       } catch {}
       return next;
     });
@@ -110,24 +204,35 @@ const ProtectedLayout: React.FC = () => {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const meta = ROUTE_REGISTRY[pathname];
-  const isUnauthorized = meta?.requiredPermission ? !can(meta.requiredPermission) : false;
-  const currentTitle = meta ? l(meta.titleKey, meta.defaultTitle) : l('Dashboard', 'Genel Bakış');
+  const isUnauthorized = meta?.requiredPermission
+    ? !can(meta.requiredPermission)
+    : false;
+  const currentTitle = meta
+    ? l(meta.titleKey, meta.defaultTitle)
+    : l("Dashboard", "Genel Bakış");
 
   useEffect(() => {
     document.title = `GustoERP | ${currentTitle}`;
   }, [currentTitle]);
 
-  const localeCode = currentLanguage === 'en' ? 'en-US' : currentLanguage === 'ru' ? 'ru-RU' : 'tr-TR';
+  const localeCode =
+    currentLanguage === "en"
+      ? "en-US"
+      : currentLanguage === "ru"
+        ? "ru-RU"
+        : "tr-TR";
   const currentDateStr = new Date().toLocaleDateString(localeCode, {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    weekday: 'long',
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    weekday: "long",
   });
 
   return (
     <RestaurantProvider>
-      <div className={`app-container ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+      <div
+        className={`app-container ${isSidebarCollapsed ? "sidebar-collapsed" : ""}`}
+      >
         <Sidebar
           isOpen={isSidebarOpen}
           setIsOpen={setIsSidebarOpen}
@@ -137,39 +242,60 @@ const ProtectedLayout: React.FC = () => {
         />
         <div className="app-main-wrapper">
           {/* Top Header Bar matching mockup */}
-          <header className="top-header" style={{ height: 'auto', minHeight: '64px', padding: '0.75rem 1.25rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <header
+            className="top-header"
+            style={{
+              height: "auto",
+              minHeight: "64px",
+              padding: "0.75rem 1.25rem",
+            }}
+          >
+            <div
+              style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}
+            >
               <button
                 type="button"
                 className="btn btn-outline btn-icon desktop-header-sidebar-toggle"
                 onClick={handleToggleSidebarCollapse}
-                title={isSidebarCollapsed ? l('ExpandSidebar', 'Menüyü Genişlet') : l('CollapseSidebar', 'Menüyü Daralt')}
+                title={
+                  isSidebarCollapsed
+                    ? l("ExpandSidebar", "Menüyü Genişlet")
+                    : l("CollapseSidebar", "Menüyü Daralt")
+                }
                 aria-label="Toggle Sidebar"
                 style={{
-                  borderRadius: '8px',
-                  width: '36px',
-                  height: '36px',
+                  borderRadius: "8px",
+                  width: "36px",
+                  height: "36px",
                   padding: 0,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
                 }}
               >
                 <PanelLeft size={18} color="#64748B" />
               </button>
               <Breadcrumbs />
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+            <div
+              style={{ display: "flex", alignItems: "center", gap: "0.85rem" }}
+            >
               <OrganizationUnitSelector variant="navbar" />
               <LanguageSelector />
               <button
                 type="button"
                 className="btn btn-outline btn-icon"
-                style={{ borderRadius: '8px', width: '36px', height: '36px', padding: 0 }}
+                style={{
+                  borderRadius: "8px",
+                  width: "36px",
+                  height: "36px",
+                  padding: 0,
+                }}
                 title="Bildirimler"
               >
                 <Bell size={16} color="#64748B" />
               </button>
+              <ThemeToggleButton />
             </div>
           </header>
 
@@ -190,33 +316,41 @@ const ProtectedLayout: React.FC = () => {
   );
 };
 
+const ProtectedLayout: React.FC = () => (
+  <ThemeProvider>
+    <ProtectedLayoutContent />
+  </ThemeProvider>
+);
+
 // ── Rotalar ve TanStack Router Ağacı ────────────────────────────────────────
 const rootRoute = createRootRoute({
   component: Outlet,
 });
 
 async function initAuthWithTimeout(timeoutMs = 6000) {
-  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs));
+  const timeout = new Promise<null>((resolve) =>
+    setTimeout(() => resolve(null), timeoutMs),
+  );
   return Promise.race([abpAuth.init(), timeout]);
 }
 
 async function guestOnlyGuard() {
   const snapshot = await initAuthWithTimeout();
   if (snapshot?.isAuthenticated) {
-    throw redirect({ to: '/' });
+    throw redirect({ to: "/" });
   }
 }
 
 async function requireAuthGuard() {
   const snapshot = await initAuthWithTimeout();
   if (!snapshot?.isAuthenticated) {
-    throw redirect({ to: '/login' });
+    throw redirect({ to: "/login" });
   }
 }
 
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/login',
+  path: "/login",
   beforeLoad: guestOnlyGuard,
   pendingComponent: LoadingScreen,
   component: LoginView,
@@ -224,19 +358,19 @@ const loginRoute = createRoute({
 
 const authCallbackRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/auth/callback',
+  path: "/auth/callback",
   component: AuthCallback,
 });
 
 const logoutCallbackRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/auth/logout-callback',
+  path: "/auth/logout-callback",
   component: LogoutCallback,
 });
 
 const protectedLayoutRoute = createRoute({
   getParentRoute: () => rootRoute,
-  id: 'protected',
+  id: "protected",
   beforeLoad: requireAuthGuard,
   pendingComponent: LoadingScreen,
   component: ProtectedLayout,
@@ -244,9 +378,9 @@ const protectedLayoutRoute = createRoute({
 
 const indexRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/',
+  path: "/",
   beforeLoad: () => {
-    throw redirect({ to: '/dashboard' });
+    throw redirect({ to: "/dashboard" });
   },
 });
 
@@ -257,180 +391,180 @@ const DashboardRouteComponent: React.FC = () => {
 
 const dashboardRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/dashboard',
+  path: "/dashboard",
   component: DashboardRouteComponent,
 });
 
 const posRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/pos',
+  path: "/pos",
   component: PosTerminalView,
 });
 
 const kdsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/kds',
+  path: "/kds",
   component: KitchenDisplayView,
 });
 
 const tablesRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/tables',
+  path: "/tables",
   component: TableManagementView,
 });
 
 const ordersRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/orders',
+  path: "/orders",
   component: OrderListView,
 });
 
 const orderDetailRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/orders/$id',
+  path: "/orders/$id",
   component: OrderDetailView,
 });
 
 const categoriesRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/categories',
+  path: "/categories",
   component: CategoryManagementView,
 });
 
 const ingredientsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/ingredients',
+  path: "/ingredients",
   component: IngredientManagementView,
 });
 
 const ingredientNewRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/ingredients/new',
+  path: "/ingredients/new",
   component: IngredientFormView,
 });
 
 const ingredientEditRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/ingredients/$id/edit',
+  path: "/ingredients/$id/edit",
   component: IngredientFormView,
 });
 
 const lowStockRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/low-stock',
+  path: "/low-stock",
   component: LowStockRiskView,
 });
 
 const expiringBatchesRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/expiring-batches',
+  path: "/expiring-batches",
   component: ExpiringBatchesView,
 });
 
 const suppliersRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/suppliers',
+  path: "/suppliers",
   component: SupplierManagementView,
 });
 
 const supplierPricingRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/supplier-pricing',
+  path: "/supplier-pricing",
   component: SupplierIngredientPricingView,
 });
 
 const orderSuggestionsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/order-suggestions',
+  path: "/order-suggestions",
   component: OrderSuggestionsView,
 });
 
 const purchaseOrdersRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/purchase-orders',
+  path: "/purchase-orders",
   component: PurchaseOrderView,
 });
 const goodsReceiptsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/goods-receipts',
+  path: "/goods-receipts",
   component: GoodsReceiptView,
 });
 
 const newGoodsReceiptRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/goods-receipts/new',
+  path: "/goods-receipts/new",
   component: GoodsReceiptView,
 });
 
 const supplierReturnsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/supplier-returns',
+  path: "/supplier-returns",
   component: SupplierReturnView,
 });
 
 const stockTransfersRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/stock-transfers',
+  path: "/stock-transfers",
   component: StockTransferView,
 });
 
 const stockCountsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/stock-counts',
+  path: "/stock-counts",
   component: StockCountView,
 });
 
 const stockTransactionsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/stock-transactions',
+  path: "/stock-transactions",
   component: StockTransactionView,
 });
 
 const productionOrdersRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/production-orders',
+  path: "/production-orders",
   component: ProductionOrderView,
 });
 
 const modifierGroupsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/modifier-groups',
+  path: "/modifier-groups",
   component: ModifierGroupManagementView,
 });
 
 const menusRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/menus',
+  path: "/menus",
   component: MenuManagementView,
 });
 
 const campaignsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/campaigns',
+  path: "/campaigns",
   component: CampaignManagementView,
 });
 
 const productsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/products',
+  path: "/products",
   component: ProductManagementView,
 });
 
 const recipesRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/recipes',
+  path: "/recipes",
   component: RecipeManagementView,
 });
 
 const recipeNewRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/recipes/new',
+  path: "/recipes/new",
   component: () => <RecipeFormView mode="create" />,
 });
 
 const recipeEditRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/recipes/$recipeId/edit',
+  path: "/recipes/$recipeId/edit",
   component: () => {
     const params = recipeEditRoute.useParams();
     return <RecipeFormView mode="edit" recipeId={params.recipeId} />;
@@ -439,26 +573,44 @@ const recipeEditRoute = createRoute({
 
 const reportsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/reports',
+  path: "/reports",
   component: ReportsView,
 });
 
 const forbiddenRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/403',
+  path: "/403",
   component: ForbiddenView,
 });
 
 const settingsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/settings',
+  path: "/settings",
   component: SettingsView,
 });
 
 const adminRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
-  path: '/admin',
+  path: "/admin",
   component: AdminView,
+});
+
+const organizationUnitsAdminRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/admin/organization-units",
+  component: OrganizationUnitManagementView,
+});
+
+const usersAdminRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/admin/users",
+  component: UserManagementView,
+});
+
+const rolesAdminRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/admin/roles",
+  component: RoleManagementView,
 });
 
 const routeTree = rootRoute.addChildren([
@@ -501,12 +653,15 @@ const routeTree = rootRoute.addChildren([
     forbiddenRoute,
     settingsRoute,
     adminRoute,
+    organizationUnitsAdminRoute,
+    usersAdminRoute,
+    rolesAdminRoute,
   ]),
 ]);
 
 export const router = createRouter({ routeTree });
 
-declare module '@tanstack/react-router' {
+declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;
   }

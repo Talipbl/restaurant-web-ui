@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useRouterState } from '@tanstack/react-router';
-import { Bell, PanelLeft } from 'lucide-react';
+import { Bell, PanelLeft, Sun, Moon, Monitor } from 'lucide-react';
 import { useAuthSnapshot } from '../../auth/authService';
 import { useLocalization } from '../../context/AbpContext';
 import { RestaurantProvider } from '../../context/RestaurantContext';
+import { ThemeProvider, useTheme } from '../../context/ThemeContext';
 import Sidebar from '../Sidebar';
 import Breadcrumbs from './Breadcrumbs';
 import OrganizationUnitSelector from './OrganizationUnitSelector';
@@ -16,9 +17,39 @@ export interface AppLayoutProps {
   children?: React.ReactNode;
 }
 
-export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
+const ThemeToggleButton: React.FC = () => {
+  const { themeMode, cycleThemeMode, effectiveTheme } = useTheme();
+  const { l } = useLocalization();
+
+  const getLabel = () => {
+    if (themeMode === 'auto') return `${l('ThemeAuto', 'Otomatik (Güneş Batımı)')} [${effectiveTheme === 'dark' ? 'Koyu' : 'Açık'}]`;
+    if (themeMode === 'dark') return l('ThemeDark', 'Koyu Mod');
+    return l('ThemeLight', 'Açık Mod');
+  };
+
+  return (
+    <button
+      type="button"
+      className="btn btn-outline btn-icon"
+      onClick={cycleThemeMode}
+      style={{ borderRadius: '8px', width: '36px', height: '36px', padding: 0 }}
+      title={getLabel()}
+      aria-label="Toggle Theme"
+    >
+      {themeMode === 'auto' ? (
+        <Monitor size={16} color={effectiveTheme === 'dark' ? '#60A5FA' : '#64748B'} />
+      ) : themeMode === 'dark' ? (
+        <Moon size={16} color="#60A5FA" />
+      ) : (
+        <Sun size={16} color="#F59E0B" />
+      )}
+    </button>
+  );
+};
+
+export const AppLayoutContent: React.FC<AppLayoutProps> = ({ children }) => {
   const { user } = useAuthSnapshot();
-  const { l, currentLanguage } = useLocalization();
+  const { l } = useLocalization();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
     try {
@@ -46,15 +77,6 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   useEffect(() => {
     document.title = `GustoERP | ${currentTitle}`;
   }, [currentTitle]);
-
-  const localeCode =
-    currentLanguage === 'en' ? 'en-US' : currentLanguage === 'ru' ? 'ru-RU' : 'tr-TR';
-  const currentDateStr = new Date().toLocaleDateString(localeCode, {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    weekday: 'long',
-  });
 
   return (
     <RestaurantProvider>
@@ -104,6 +126,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               >
                 <Bell size={16} color="#64748B" />
               </button>
+              <ThemeToggleButton />
             </div>
           </header>
 
@@ -117,5 +140,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
     </RestaurantProvider>
   );
 };
+
+export const AppLayout: React.FC<AppLayoutProps> = (props) => (
+  <ThemeProvider>
+    <AppLayoutContent {...props} />
+  </ThemeProvider>
+);
 
 export default AppLayout;

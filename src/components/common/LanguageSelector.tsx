@@ -43,23 +43,19 @@ export const LanguageSelector: React.FC = () => {
     <div ref={dropdownRef} style={{ position: 'relative', display: 'inline-block' }}>
       <button
         type="button"
+        className="btn btn-outline"
         onClick={() => setIsOpen(!isOpen)}
         style={{
           display: 'flex',
           alignItems: 'center',
           gap: '0.5rem',
           padding: '0.4rem 0.75rem',
-          background: '#FFFFFF',
-          border: '1px solid #CBD5E1',
           borderRadius: '8px',
-          color: '#334155',
           fontSize: '0.85rem',
           fontWeight: 600,
           cursor: 'pointer',
           transition: 'all 0.2s ease',
         }}
-        onMouseEnter={(e) => (e.currentTarget.style.background = '#F8FAFC')}
-        onMouseLeave={(e) => (e.currentTarget.style.background = '#FFFFFF')}
       >
         <span style={{ fontSize: '1.1rem' }}>{FLAG_EMOJIS[currentLanguage] || <Globe size={16} />}</span>
         <span>{currentLangInfo.displayName}</span>
@@ -68,14 +64,13 @@ export const LanguageSelector: React.FC = () => {
 
       {isOpen && (
         <div
+          className="card"
           style={{
             position: 'absolute',
             top: 'calc(100% + 6px)',
             right: 0,
             zIndex: 1000,
             minWidth: '150px',
-            background: '#FFFFFF',
-            border: '1px solid #E2E8F0',
             borderRadius: '10px',
             boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)',
             padding: '4px',
@@ -95,8 +90,6 @@ export const LanguageSelector: React.FC = () => {
                   justifyContent: 'space-between',
                   gap: '0.5rem',
                   padding: '0.5rem 0.75rem',
-                  background: isSelected ? '#E0F2FE' : 'transparent',
-                  color: isSelected ? '#0284C7' : '#334155',
                   border: 'none',
                   borderRadius: '6px',
                   fontSize: '0.85rem',
@@ -104,12 +97,6 @@ export const LanguageSelector: React.FC = () => {
                   cursor: 'pointer',
                   textAlign: 'left',
                   transition: 'background 0.15s ease',
-                }}
-                onMouseEnter={(e) => {
-                  if (!isSelected) e.currentTarget.style.background = '#F8FAFC';
-                }}
-                onMouseLeave={(e) => {
-                  if (!isSelected) e.currentTarget.style.background = 'transparent';
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>

@@ -58,9 +58,9 @@ export const OrganizationUnitSelector: React.FC<OrganizationUnitSelectorProps> =
         width: isSidebar ? '100%' : 'auto',
       }}
     >
-      {/* Branch Selector Main Button */}
       <button
         type="button"
+        className={!isBranchSelected ? 'btn btn-warning' : 'btn btn-outline'}
         onClick={() => setIsOpen(!isOpen)}
         style={
           isSidebar
@@ -71,28 +71,19 @@ export const OrganizationUnitSelector: React.FC<OrganizationUnitSelectorProps> =
                 justifyContent: 'space-between',
                 padding: '0.55rem 0.75rem',
                 borderRadius: '10px',
-                background: !isBranchSelected
-                  ? 'rgba(245, 158, 11, 0.25)'
-                  : 'rgba(255, 255, 255, 0.08)',
-                border: !isBranchSelected
-                  ? '1px solid #F59E0B'
-                  : '1px solid rgba(255, 255, 255, 0.14)',
-                color: !isBranchSelected ? '#FBBF24' : '#E2E8F0',
                 fontSize: '0.825rem',
-                fontWeight: 700,
+                fontWeight: 600,
                 margin: '0.5rem 0',
                 cursor: 'pointer',
                 transition: 'all 0.2s ease',
+                boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
               }
             : {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.5rem',
                 padding: '0.45rem 0.85rem',
-                background: !isBranchSelected ? '#FEF3C7' : '#F1F5F9',
-                border: !isBranchSelected ? '2px solid #F59E0B' : '1px solid #CBD5E1',
                 borderRadius: '10px',
-                color: !isBranchSelected ? '#92400E' : '#0F172A',
                 fontSize: '0.825rem',
                 fontWeight: !isBranchSelected ? 800 : 600,
                 cursor: 'pointer',
@@ -105,14 +96,14 @@ export const OrganizationUnitSelector: React.FC<OrganizationUnitSelectorProps> =
           {!isBranchSelected ? (
             <AlertCircle size={16} className="text-amber-600 animate-bounce" />
           ) : (
-            <Store size={15} color="#FFB800" />
+            <Store size={15} color="#D97706" />
           )}
           <span>{displayName}</span>
         </div>
         <ChevronDown
           size={14}
           style={{
-            color: isSidebar ? '#94A3B8' : '#64748B',
+            color: '#475569',
             transform: isOpen ? 'rotate(180deg)' : 'none',
             transition: 'transform 0.2s',
           }}
@@ -130,10 +121,10 @@ export const OrganizationUnitSelector: React.FC<OrganizationUnitSelectorProps> =
                   left: 0,
                   right: 0,
                   zIndex: 1000,
-                  background: '#043247',
-                  border: '1px solid #084865',
+                  background: '#FFFFFF',
+                  border: '1px solid #E2E8F0',
                   borderRadius: '10px',
-                  boxShadow: '0 10px 25px rgba(0, 0, 0, 0.4)',
+                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
                   padding: '6px',
                 }
               : {
@@ -158,7 +149,7 @@ export const OrganizationUnitSelector: React.FC<OrganizationUnitSelectorProps> =
               padding: '0.4rem 0.6rem',
               fontSize: '0.725rem',
               fontWeight: 700,
-              color: isSidebar ? '#94A3B8' : '#64748B',
+              color: '#64748B',
               textTransform: 'uppercase',
               letterSpacing: '0.05em',
             }}
@@ -207,8 +198,8 @@ export const OrganizationUnitSelector: React.FC<OrganizationUnitSelectorProps> =
                           justifyContent: 'space-between',
                           gap: '0.5rem',
                           padding: '0.55rem 0.75rem',
-                          background: isSelected ? 'rgba(255, 184, 0, 0.15)' : 'transparent',
-                          color: isSelected ? '#FFB800' : '#E2E8F0',
+                          background: isSelected ? '#DBEAFE' : 'transparent',
+                          color: isSelected ? '#1D4ED8' : '#334155',
                           border: 'none',
                           borderRadius: '6px',
                           fontSize: '0.825rem',
@@ -240,7 +231,7 @@ export const OrganizationUnitSelector: React.FC<OrganizationUnitSelectorProps> =
                   onMouseEnter={(e) => {
                     if (!isSelected) {
                       e.currentTarget.style.background = isSidebar
-                        ? 'rgba(255, 255, 255, 0.08)'
+                        ? '#F1F5F9'
                         : '#F8FAFC';
                     }
                   }}

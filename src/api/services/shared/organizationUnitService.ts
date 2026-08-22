@@ -1,4 +1,5 @@
 import apiClient from '../../apiClient';
+import type { PagedResultDto } from './pagedResultDto';
 
 export interface OrganizationUnitLookupDto {
   id: string;
@@ -7,7 +8,51 @@ export interface OrganizationUnitLookupDto {
   parentId?: string | null;
 }
 
-export type OrganizationUnitDto = OrganizationUnitLookupDto;
+export interface OrganizationUnitDto extends OrganizationUnitLookupDto {
+  memberCount?: number;
+  childCount?: number;
+}
+
+export interface OrganizationUnitListInput {
+  filter?: string;
+  skipCount?: number;
+  maxResultCount?: number;
+  sorting?: string;
+}
+
+export interface CreateOrganizationUnitDto {
+  displayName: string;
+  parentId?: string | null;
+}
+
+export interface UpdateOrganizationUnitDto {
+  displayName: string;
+}
+
+export interface MoveOrganizationUnitDto {
+  newParentId?: string | null;
+}
+
+export interface OrganizationUnitUserDto {
+  id: string;
+  userName: string;
+  name?: string;
+  surname?: string;
+  email?: string;
+  phoneNumber?: string;
+}
+
+export interface UserLookupDto {
+  id: string;
+  userName: string;
+  name?: string;
+  surname?: string;
+  email?: string;
+}
+
+export interface OrganizationUnitUsersInput extends OrganizationUnitListInput {
+  organizationUnitId?: string;
+}
 
 export interface OrganizationUnitContextDto {
   currentOrganizationUnitId?: string | null;
@@ -23,6 +68,10 @@ export interface SetCurrentOrganizationUnitDto {
 const CONTEXT_ENDPOINT = '/shared/organization-unit-contexts';
 const UNITS_ENDPOINT = '/shared/organization-units';
 
+function getItems<T>(data: T[] | { items?: T[] }): T[] {
+  return Array.isArray(data) ? data : data.items || [];
+}
+
 let contextRequest: Promise<OrganizationUnitContextDto> | null = null;
 
 export const organizationUnitService = {
@@ -32,8 +81,10 @@ export const organizationUnitService = {
 
   async getAll(): Promise<OrganizationUnitLookupDto[]> {
     try {
-      const { data } = await apiClient.get<OrganizationUnitLookupDto[]>(UNITS_ENDPOINT);
-      return data;
+      const { data } = await apiClient.get<PagedResultDto<OrganizationUnitLookupDto>>(UNITS_ENDPOINT, {
+        params: { maxResultCount: 1000 },
+      });
+      return getItems(data);
     } catch {
       const ctx = await this.getContext();
       return ctx.accessibleOrganizationUnits || [];
@@ -42,8 +93,8 @@ export const organizationUnitService = {
 
   async getRoots(): Promise<OrganizationUnitLookupDto[]> {
     try {
-      const { data } = await apiClient.get<OrganizationUnitLookupDto[]>(`${UNITS_ENDPOINT}/roots`);
-      return data;
+      const { data } = await apiClient.get<{ items: OrganizationUnitLookupDto[] }>(`${UNITS_ENDPOINT}/roots`);
+      return getItems(data);
     } catch {
       const all = await this.getAll();
       return all.filter((u) => !u.parentId);
@@ -52,10 +103,10 @@ export const organizationUnitService = {
 
   async getChildren(parentId: string): Promise<OrganizationUnitLookupDto[]> {
     try {
-      const { data } = await apiClient.get<OrganizationUnitLookupDto[]>(`${UNITS_ENDPOINT}/children`, {
+      const { data } = await apiClient.get<{ items: OrganizationUnitLookupDto[] }>(`${UNITS_ENDPOINT}/children`, {
         params: { parentId },
       });
-      return data;
+      return getItems(data);
     } catch {
       const all = await this.getAll();
       return all.filter((u) => u.parentId === parentId);
@@ -117,6 +168,53 @@ export const organizationUnitService = {
     } catch (error) {
       console.warn('ClearCurrentOrganizationUnit API çağrısı uyarısı:', error);
     }
+  },
+
+  async getPage(input: OrganizationUnitListInput = {}): Promise<PagedResultDto<OrganizationUnitDto>> {
+    const { data } = await apiClient.get<PagedResultDto<OrganizationUnitDto>>(UNITS_ENDPOINT, { params: input });
+    return data;
+  },
+
+  async get(id: string): Promise<OrganizationUnitDto> {
+    const { data } = await apiClient.get<OrganizationUnitDto>(`${UNITS_ENDPOINT}/${id}`);
+    return data;
+  },
+
+  async create(input: CreateOrganizationUnitDto): Promise<OrganizationUnitDto> {
+    const { data } = await apiClient.post<OrganizationUnitDto>(UNITS_ENDPOINT, input);
+    return data;
+  },
+
+  async update(id: string, input: UpdateOrganizationUnitDto): Promise<OrganizationUnitDto> {
+    const { data } = await apiClient.put<OrganizationUnitDto>(`${UNITS_ENDPOINT}/${id}`, input);
+    return data;
+  },
+
+  async move(id: string, input: MoveOrganizationUnitDto): Promise<OrganizationUnitDto> {
+    const { data } = await apiClient.put<OrganizationUnitDto>(`${UNITS_ENDPOINT}/${id}/move`, input);
+    return data;
+  },
+
+  async remove(id: string): Promise<void> {
+    await apiClient.delete(`${UNITS_ENDPOINT}/${id}`);
+  },
+
+  async getUsers(id: string, input: OrganizationUnitUsersInput = {}): Promise<PagedResultDto<OrganizationUnitUserDto>> {
+    const { data } = await apiClient.get<PagedResultDto<OrganizationUnitUserDto>>(`${UNITS_ENDPOINT}/${id}/users`, { params: input });
+    return data;
+  },
+
+  async getAvailableUsers(input: OrganizationUnitUsersInput): Promise<PagedResultDto<UserLookupDto>> {
+    const { data } = await apiClient.get<PagedResultDto<UserLookupDto>>(`${UNITS_ENDPOINT}/available-users`, { params: input });
+    return data;
+  },
+
+  async addUser(id: string, userId: string): Promise<void> {
+    await apiClient.post(`${UNITS_ENDPOINT}/${id}/users`, { userId });
+  },
+
+  async removeUser(id: string, userId: string): Promise<void> {
+    await apiClient.delete(`${UNITS_ENDPOINT}/${id}/users/${userId}`);
   },
 };
 

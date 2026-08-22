@@ -183,18 +183,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
               )}
             </Link>
 
-            {/* Desktop Collapse / Expand Pin Toggle Button */}
-            {setIsCollapsed && (
-              <button
-                type="button"
-                className="sidebar-collapse-btn"
-                onClick={() => setIsCollapsed((prev) => !prev)}
-                title={isCollapsed ? l('ExpandSidebar', 'Menüyü Sabitle (Genişlet)') : l('CollapseSidebar', 'Menüyü Daralt')}
-                aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              >
-                {isCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
-              </button>
-            )}
           </div>
 
           {/* Functional Sidebar Branch Selector Dropdown (Shown when expanded) */}
@@ -286,14 +274,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           onClick={() => toggleModule(mod.id)}
                           title={displayName}
                         >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                            <Icon className="sidebar-item-icon" />
-                            <span>{displayName}</span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', overflow: 'hidden', flex: 1, minWidth: 0 }}>
+                            <Icon className="sidebar-item-icon" style={{ flexShrink: 0 }} />
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayName}</span>
                           </div>
                           {isItemExpanded ? (
-                            <ChevronDown size={14} color={isParentActive ? '#012130' : '#94A3B8'} />
+                            <ChevronDown size={14} color={isParentActive ? '#1D4ED8' : '#64748B'} style={{ flexShrink: 0 }} />
                           ) : (
-                            <ChevronRight size={14} color={isParentActive ? '#012130' : '#94A3B8'} />
+                            <ChevronRight size={14} color={isParentActive ? '#1D4ED8' : '#64748B'} style={{ flexShrink: 0 }} />
                           )}
                         </div>
 
@@ -308,9 +296,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                     to={sub.path}
                                     className={`sidebar-subitem ${isSubActive ? 'active' : ''}`}
                                     onClick={() => setIsOpen(false)}
+                                    title={subDisplayName}
                                   >
-                                    <Circle size={5} fill={isSubActive ? '#FFB800' : 'none'} color={isSubActive ? '#FFB800' : '#64748B'} />
-                                    <span>{subDisplayName}</span>
+                                    <Circle
+                                      size={5}
+                                      fill={isSubActive ? '#1D4ED8' : '#64748B'}
+                                      color={isSubActive ? '#1D4ED8' : '#64748B'}
+                                      style={{ flexShrink: 0 }}
+                                    />
+                                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 }}>
+                                      {subDisplayName}
+                                    </span>
                                   </Link>
                                 </li>
                               );
@@ -325,8 +321,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         onClick={() => setIsOpen(false)}
                         title={displayName}
                       >
-                        <Icon className="sidebar-item-icon" />
-                        <span>{displayName}</span>
+                        <Icon className="sidebar-item-icon" style={{ flexShrink: 0 }} />
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 }}>{displayName}</span>
                       </Link>
                     )}
                   </li>
@@ -349,9 +345,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               width: '100%',
               justifyContent: 'center',
               gap: '0.5rem',
-              background: 'rgba(239, 68, 68, 0.12)',
-              color: '#FCA5A5',
-              border: '1px solid rgba(239, 68, 68, 0.25)',
+              background: '#FEF2F2',
+              color: '#EF4444',
+              border: '1px solid #FECACA',
               fontSize: '0.8rem',
               padding: isExpanded ? '0.55rem 0.75rem' : '0.55rem',
               marginBottom: '0.65rem',

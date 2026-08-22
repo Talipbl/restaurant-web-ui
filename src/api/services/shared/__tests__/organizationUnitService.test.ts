@@ -6,6 +6,7 @@ vi.mock('../../../apiClient', () => ({
   default: {
     get: vi.fn(),
     post: vi.fn(),
+    put: vi.fn(),
     delete: vi.fn(),
   },
 }));
@@ -54,5 +55,27 @@ describe('organizationUnitService', () => {
     expect(apiClient.delete).toHaveBeenCalledWith(
       '/shared/organization-unit-contexts/clear-current-ou'
     );
+  });
+
+  it('getPage requests the ABP paged organization-unit contract', async () => {
+    const page = { totalCount: 1, items: [{ id: 'ou-1', displayName: 'Merkez', memberCount: 2, childCount: 0 }] };
+    (apiClient.get as any).mockResolvedValueOnce({ data: page });
+
+    await expect(organizationUnitService.getPage({ filter: 'Merkez', skipCount: 10, maxResultCount: 20 }))
+      .resolves.toEqual(page);
+
+    expect(apiClient.get).toHaveBeenCalledWith('/shared/organization-units', {
+      params: { filter: 'Merkez', skipCount: 10, maxResultCount: 20 },
+    });
+  });
+
+  it('getUsers takes organization-unit id from the route and sends paging as query parameters', async () => {
+    (apiClient.get as any).mockResolvedValueOnce({ data: { totalCount: 0, items: [] } });
+
+    await organizationUnitService.getUsers('ou-1', { filter: 'ayse', maxResultCount: 10 });
+
+    expect(apiClient.get).toHaveBeenCalledWith('/shared/organization-units/ou-1/users', {
+      params: { filter: 'ayse', maxResultCount: 10 },
+    });
   });
 });

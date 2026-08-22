@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 
 import { useLocalization } from '../../context/AbpContext';
+import { useTheme } from '../../context/ThemeContext';
 
 interface DashboardViewProps {
   onNavigate: (tab: string) => void;
@@ -19,6 +20,7 @@ interface DashboardViewProps {
 
 export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   const { l } = useLocalization();
+  const { greeting } = useTheme();
   const [activeTab, setActiveTab] = useState<'daily' | 'weekly'>('daily');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -87,7 +89,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
             Operasyonel Durum: Aktif
           </div>
           <h1 className="hero-banner-title" style={{ fontSize: '1.75rem', fontWeight: 800, margin: '0 0 0.4rem 0' }}>
-            İyi Günler, <span style={{ color: '#FFB800' }}>GustoERP</span> Paneline Hoş Geldiniz
+            {greeting}, <span style={{ color: '#FFB800' }}>GustoERP</span> Paneline Hoş Geldiniz
           </h1>
           <p className="hero-banner-subtitle" style={{ fontSize: '0.875rem', color: '#E2E8F0', margin: 0, opacity: 0.95 }}>
             Bugün Nişantaşı şubesinde yoğun bir öğle servisi bekleniyor. Mevcut stok seviyeleri yeterli.
@@ -104,11 +106,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               <div style={{ fontSize: '0.725rem', fontWeight: 700, color: '#64748B', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
                 AÇIK SİPARİŞLER
               </div>
-              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0F172A', marginTop: '0.25rem' }}>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.25rem' }}>
                 18
               </div>
             </div>
-            <div style={{ padding: '0.65rem', borderRadius: '12px', background: '#E0F2FE', color: '#0284C7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ padding: '0.65rem', borderRadius: '12px', background: 'rgba(2, 132, 199, 0.15)', color: '#0284C7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <ClipboardList size={20} />
             </div>
           </div>
@@ -127,11 +129,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               <div style={{ fontSize: '0.725rem', fontWeight: 700, color: '#64748B', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
                 BUGÜNKÜ TOPLAM CİRO
               </div>
-              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0F172A', marginTop: '0.25rem' }}>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.25rem' }}>
                 ₺48,250.00
               </div>
             </div>
-            <div style={{ padding: '0.65rem', borderRadius: '12px', background: '#E0F2FE', color: '#0284C7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ padding: '0.65rem', borderRadius: '12px', background: 'rgba(2, 132, 199, 0.15)', color: '#0284C7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <TrendingUp size={20} />
             </div>
           </div>
@@ -150,11 +152,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               <div style={{ fontSize: '0.725rem', fontWeight: 700, color: '#64748B', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
                 ORTALAMA SERVİS SÜRESİ
               </div>
-              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0F172A', marginTop: '0.25rem' }}>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.25rem' }}>
                 14.2 dk
               </div>
             </div>
-            <div style={{ padding: '0.65rem', borderRadius: '12px', background: '#E0F2FE', color: '#0284C7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ padding: '0.65rem', borderRadius: '12px', background: 'rgba(2, 132, 199, 0.15)', color: '#0284C7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Clock size={20} />
             </div>
           </div>
@@ -173,11 +175,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               <div style={{ fontSize: '0.725rem', fontWeight: 700, color: '#64748B', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
                 MÜŞTERİ MEMNUNİYETİ
               </div>
-              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0F172A', marginTop: '0.25rem' }}>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.25rem' }}>
                 4.8/5
               </div>
             </div>
-            <div style={{ padding: '0.65rem', borderRadius: '12px', background: '#E0F2FE', color: '#0284C7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ padding: '0.65rem', borderRadius: '12px', background: 'rgba(2, 132, 199, 0.15)', color: '#0284C7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Users size={20} />
             </div>
           </div>
@@ -196,42 +198,38 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
         <div className="card dashboard-col-left" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', padding: '1.5rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+              <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0 }}>
                 Saatlik Satış Trendi
               </h3>
-              <p style={{ fontSize: '0.8rem', color: '#64748B', margin: '0.25rem 0 0 0' }}>
+              <p style={{ fontSize: '0.8rem', color: '#94A3B8', margin: '0.25rem 0 0 0' }}>
                 Gün içindeki yoğunluk ve gelir dağılımı
               </p>
             </div>
-            <div style={{ display: 'flex', background: '#F1F5F9', padding: '3px', borderRadius: '8px', gap: '2px' }}>
+            <div style={{ display: 'flex', padding: '3px', borderRadius: '8px', gap: '2px' }}>
               <button
+                type="button"
                 onClick={() => setActiveTab('weekly')}
+                className={`btn ${activeTab === 'weekly' ? 'btn-outline' : ''}`}
                 style={{
                   padding: '0.35rem 0.85rem',
                   fontSize: '0.775rem',
                   fontWeight: 600,
-                  border: 'none',
                   borderRadius: '6px',
                   cursor: 'pointer',
-                  background: activeTab === 'weekly' ? '#FFFFFF' : 'transparent',
-                  color: activeTab === 'weekly' ? '#0F172A' : '#64748B',
-                  boxShadow: activeTab === 'weekly' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
                 }}
               >
                 Haftalık
               </button>
               <button
+                type="button"
                 onClick={() => setActiveTab('daily')}
+                className={`btn ${activeTab === 'daily' ? 'btn-outline' : ''}`}
                 style={{
                   padding: '0.35rem 0.85rem',
                   fontSize: '0.775rem',
                   fontWeight: 600,
-                  border: 'none',
                   borderRadius: '6px',
                   cursor: 'pointer',
-                  background: activeTab === 'daily' ? '#FFFFFF' : 'transparent',
-                  color: activeTab === 'daily' ? '#0F172A' : '#64748B',
-                  boxShadow: activeTab === 'daily' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
                 }}
               >
                 Günlük
@@ -299,21 +297,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
         <div className="dashboard-col-right" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {/* Low Stock Warning Card */}
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', padding: '1.25rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', borderBottom: '1px solid #F1F5F9', paddingBottom: '0.75rem' }}>
-              <Clock size={18} color="#DC2626" />
-              <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '0.75rem' }}>
+              <Clock size={18} color="#EF4444" />
+              <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: 0 }}>
                 Kritik Stok Uyarıları
               </h3>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {/* Item 1 */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0.75rem', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #F1F5F9' }}>
+              <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0.75rem', borderRadius: '10px' }}>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: '0.825rem', color: '#0F172A' }}>Taze Somon</div>
-                  <div style={{ fontSize: '0.725rem', color: '#64748B' }}>Kalan: 2.4 kg (Eşik: 5 kg)</div>
+                  <div style={{ fontWeight: 700, fontSize: '0.825rem' }}>Taze Somon</div>
+                  <div style={{ fontSize: '0.725rem', opacity: 0.7 }}>Kalan: 2.4 kg (Eşik: 5 kg)</div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => onNavigate('ingredients')}
                   className="btn btn-outline"
                   style={{ fontSize: '0.675rem', padding: '0.3rem 0.6rem', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700, borderRadius: '6px' }}
@@ -323,12 +322,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               </div>
 
               {/* Item 2 */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0.75rem', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #F1F5F9' }}>
+              <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0.75rem', borderRadius: '10px' }}>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: '0.825rem', color: '#0F172A' }}>Zeytinyağı (Sızma)</div>
-                  <div style={{ fontSize: '0.725rem', color: '#64748B' }}>Kalan: 4 Lt (Eşik: 10 Lt)</div>
+                  <div style={{ fontWeight: 700, fontSize: '0.825rem' }}>Zeytinyağı (Sızma)</div>
+                  <div style={{ fontSize: '0.725rem', opacity: 0.7 }}>Kalan: 4 Lt (Eşik: 10 Lt)</div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => onNavigate('ingredients')}
                   className="btn btn-outline"
                   style={{ fontSize: '0.675rem', padding: '0.3rem 0.6rem', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700, borderRadius: '6px' }}
@@ -338,12 +338,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               </div>
 
               {/* Item 3 */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0.75rem', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #F1F5F9' }}>
+              <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0.75rem', borderRadius: '10px' }}>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: '0.825rem', color: '#0F172A' }}>Süt (Tam Yağlı)</div>
-                  <div style={{ fontSize: '0.725rem', color: '#64748B' }}>Kalan: 12 Lt (Eşik: 20 Lt)</div>
+                  <div style={{ fontWeight: 700, fontSize: '0.825rem' }}>Süt (Tam Yağlı)</div>
+                  <div style={{ fontSize: '0.725rem', opacity: 0.7 }}>Kalan: 12 Lt (Eşik: 20 Lt)</div>
                 </div>
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#DC2626', padding: '0.2rem 0.5rem' }}>
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#EF4444', padding: '0.2rem 0.5rem' }}>
                   Beklemede
                 </span>
               </div>

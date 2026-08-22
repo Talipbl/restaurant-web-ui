@@ -1,74 +1,248 @@
-import React from 'react';
-import { Shield, ExternalLink, Users, KeyRound, Building, FileText, Code } from 'lucide-react';
-import { useLocalization } from '../../context/AbpContext';
+import React, { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import {
+  ArrowRight,
+  Building2,
+  Code,
+  ExternalLink,
+  KeyRound,
+  Shield,
+  ShieldCheck,
+  UserCheck,
+  UserRound,
+  Users,
+} from "lucide-react";
+import PageHeader from "../../components/common/PageHeader";
+import { StatsGrid, StatCard } from "../../components/common/StatsCard";
+import { usePermission } from "../../context/AbpContext";
+import { identityService } from "../../api/services/identity/identityService";
+import { organizationUnitService } from "../../api/services/shared/organizationUnitService";
 
+interface AdminModuleCard {
+  title: string;
+  description: string;
+  icon: React.ComponentType<{ className?: string; size?: number }>;
+  to: "/admin/users" | "/admin/roles" | "/admin/organization-units";
+  permission: string;
+  badgeText: string;
+  colorClass: {
+    bg: string;
+    border: string;
+    text: string;
+    hoverBorder: string;
+  };
+}
+
+const adminModules: AdminModuleCard[] = [
+  {
+    title: "Kullanıcı Yönetimi",
+    description:
+      "Sistem kullanıcılarını, erişim şifrelerini, e-posta adreslerini ve aktif hesap durumlarını yönetin.",
+    icon: UserRound,
+    to: "/admin/users",
+    permission: "AbpIdentity.Users",
+    badgeText: "Hesaplar & Yetkiler",
+    colorClass: {
+      bg: "bg-blue-50",
+      border: "border-blue-200",
+      text: "text-blue-600",
+      hoverBorder: "hover:border-blue-400",
+    },
+  },
+  {
+    title: "Rol ve İzin Yönetimi",
+    description:
+      "Sistem rollerini tanımlayın, ABP izin matrisi üzerinden detaylı yetkilendirme yapılandırın.",
+    icon: KeyRound,
+    to: "/admin/roles",
+    permission: "AbpIdentity.Roles",
+    badgeText: "İzin Matrisi",
+    colorClass: {
+      bg: "bg-indigo-50",
+      border: "border-indigo-200",
+      text: "text-indigo-600",
+      hoverBorder: "hover:border-indigo-400",
+    },
+  },
+  {
+    title: "Organizasyon Birimleri",
+    description:
+      "Şube ve departman hiyerarşisini oluşturun, birim üye atamalarını organize edin.",
+    icon: Building2,
+    to: "/admin/organization-units",
+    permission: "Shared.OrganizationUnits.View",
+    badgeText: "Hiyerarşi & Şubeler",
+    colorClass: {
+      bg: "bg-emerald-50",
+      border: "border-emerald-200",
+      text: "text-emerald-600",
+      hoverBorder: "hover:border-emerald-400",
+    },
+  },
+];
+
+// ──────────────────────────────────────────────
+// Administration Overview View
+// ──────────────────────────────────────────────
 export const AdminView: React.FC = () => {
-  const { l } = useLocalization();
-  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'https://localhost:44361';
+  const { isGranted } = usePermission();
+  const apiBaseUrl =
+    import.meta.env.VITE_API_BASE_URL || "https://localhost:44361";
   const swaggerUrl = `${apiBaseUrl}/swagger`;
 
-  const adminLinks = [
-    { title: 'Kullanıcı Yönetimi (ABP Users)', desc: 'Sistem kullanıcıları, hesap oluşturma ve şifre sıfırlama', icon: Users, url: `${swaggerUrl}/index.html` },
-    { title: 'Rol ve İzin Yönetimi (ABP Roles)', desc: 'Rol tanımları, yetkilendirme matrisi ve izin kuralları', icon: KeyRound, url: `${swaggerUrl}/index.html` },
-    { title: 'Tenant (Kiracı) Yönetimi', desc: 'Çok kiracılı (Multi-Tenancy) şube ve işletme hesapları', icon: Building, url: `${swaggerUrl}/index.html` },
-    { title: 'Sistem Audit Logs', desc: 'Tüm kullanıcı işlem ve erişim kütükleri denetim kaydı', icon: FileText, url: `${swaggerUrl}/index.html` },
-  ];
+  const [stats, setStats] = useState({
+    userCount: 0,
+    roleCount: 0,
+    unitCount: 0,
+    loading: true,
+  });
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchCounts = async () => {
+      try {
+        const [usersRes, rolesRes, unitsRes] = await Promise.allSettled([
+          isGranted("AbpIdentity.Users")
+            ? identityService.getUsers({ maxResultCount: 1 })
+            : null,
+          isGranted("AbpIdentity.Roles")
+            ? identityService.getRoles({ maxResultCount: 1 })
+            : null,
+          isGranted("Shared.OrganizationUnits.View")
+            ? organizationUnitService.getPage({ maxResultCount: 1 })
+            : null,
+        ]);
+
+        if (!isMounted) return;
+
+        setStats({
+          userCount:
+            usersRes.status === "fulfilled" && usersRes.value
+              ? usersRes.value.totalCount ?? usersRes.value.items?.length ?? 0
+              : 0,
+          roleCount:
+            rolesRes.status === "fulfilled" && rolesRes.value
+              ? rolesRes.value.totalCount ?? rolesRes.value.items?.length ?? 0
+              : 0,
+          unitCount:
+            unitsRes.status === "fulfilled" && unitsRes.value
+              ? unitsRes.value.totalCount ?? unitsRes.value.items?.length ?? 0
+              : 0,
+          loading: false,
+        });
+      } catch {
+        if (isMounted) {
+          setStats((prev) => ({ ...prev, loading: false }));
+        }
+      }
+    };
+
+    void fetchCounts();
+    return () => {
+      isMounted = false;
+    };
+  }, [isGranted]);
+
+  const accessibleModules = adminModules.filter((mod) =>
+    isGranted(mod.permission),
+  );
 
   return (
-    <div>
-      <div className="page-header">
-        <div>
-          <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <Shield color="#ef4444" size={28} />
-            <span>Yönetici & Kimlik Portalı (ABP Identity)</span>
-          </h1>
-          <p className="page-description">ABP Framework Identity modülü kullanıcı, rol ve yetkilendirme servisi.</p>
-        </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Yönetim ve Yetkiler"
+        description="Sistem kullanıcıları, güvenlik rolleri, erişim izinleri ve organizasyon yapısını yönetin."
+        icon={Shield}
+        iconColor="text-emerald-600"
+        badgeBgClass="bg-emerald-500/10"
+        badgeBorderClass="border-emerald-500/20"
+        actions={
+          <a
+            href={swaggerUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-secondary shadow-2xs"
+          >
+            <Code size={16} />
+            <span>Swagger API Docs</span>
+            <ExternalLink size={14} />
+          </a>
+        }
+      />
 
-        <a href={swaggerUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Code size={18} color="#10b981" />
-          <span>Swagger API UI Aç</span>
-          <ExternalLink size={14} />
-        </a>
-      </div>
+      {/* Summary Statistics Grid */}
+      <StatsGrid columns={4}>
+        <StatCard
+          title="Sistem Kullanıcıları"
+          value={stats.loading ? "…" : stats.userCount}
+          icon={Users}
+          iconColor="text-blue-600"
+          iconBgClass="bg-blue-50"
+          subtext="Kayıtlı aktif hesaplar"
+        />
+        <StatCard
+          title="Tanımlı Roller"
+          value={stats.loading ? "…" : stats.roleCount}
+          icon={ShieldCheck}
+          iconColor="text-indigo-600"
+          iconBgClass="bg-indigo-50"
+          subtext="Erişim rolleri"
+        />
+        <StatCard
+          title="Organizasyon Birimleri"
+          value={stats.loading ? "…" : stats.unitCount}
+          icon={Building2}
+          iconColor="text-emerald-600"
+          iconBgClass="bg-emerald-50"
+          subtext="Şube & departmanlar"
+        />
+        <StatCard
+          title="Güvenlik Altyapısı"
+          value="ABP Identity"
+          icon={UserCheck}
+          iconColor="text-amber-600"
+          iconBgClass="bg-amber-50"
+          subtext="OAuth2 / OpenID Connect"
+        />
+      </StatsGrid>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.25rem', marginTop: '1rem' }}>
-        {adminLinks.map((link, idx) => {
-          const Icon = link.icon;
+      {/* Admin Modules Navigation Cards */}
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        {accessibleModules.map((mod) => {
+          const Icon = mod.icon;
           return (
-            <a
-              key={idx}
-              href={link.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="card"
-              style={{
-                textDecoration: 'none',
-                color: 'inherit',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                transition: 'border-color 0.2s',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.borderColor = '#10b981')}
-              onMouseLeave={(e) => (e.currentTarget.style.borderColor = '#27272a')}
+            <Link
+              key={mod.to}
+              to={mod.to}
+              className={`group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${mod.colorClass.hoverBorder}`}
             >
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                  <div style={{ padding: '0.75rem', borderRadius: '12px', background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444' }}>
+                <div className="mb-4 flex items-center justify-between">
+                  <div
+                    className={`flex h-12 w-12 items-center justify-center rounded-xl border ${mod.colorClass.bg} ${mod.colorClass.border} ${mod.colorClass.text} shadow-2xs transition-transform group-hover:scale-105`}
+                  >
                     <Icon size={24} />
                   </div>
-                  <ExternalLink size={16} color="#a1a1aa" />
+                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                    {mod.badgeText}
+                  </span>
                 </div>
-                <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '0.35rem', color: '#f4f4f5' }}>{link.title}</h3>
-                <p style={{ fontSize: '0.85rem', color: '#a1a1aa', margin: 0 }}>{link.desc}</p>
+                <h2 className="text-lg font-bold text-slate-900 transition-colors group-hover:text-emerald-600">
+                  {mod.title}
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-slate-500">
+                  {mod.description}
+                </p>
               </div>
 
-              <div style={{ marginTop: '1.25rem', paddingTop: '0.75rem', borderTop: '1px solid #27272a', fontSize: '0.8rem', fontWeight: 600, color: '#10b981', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                <span>Swagger Portalı Üzerinden Yönet</span>
-                <ExternalLink size={12} />
+              <div className="mt-6 flex items-center gap-1 text-xs font-bold text-slate-700 transition-colors group-hover:text-emerald-600">
+                <span>Yönetime Git</span>
+                <ArrowRight
+                  size={14}
+                  className="transition-transform group-hover:translate-x-1"
+                />
               </div>
-            </a>
+            </Link>
           );
         })}
       </div>
