@@ -67,6 +67,7 @@ export const GoodsReceiptView: React.FC = () => {
   const [documents, setDocuments] = useState<GoodsReceiptDto[]>([]);
   const [sentOrders, setSentOrders] = useState<PurchaseOrderDto[]>([]);
   const [listLoading, setListLoading] = useState(true);
+  const [sentOrdersLoading, setSentOrdersLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   // Selected Doc for Detail Drawer
@@ -87,21 +88,35 @@ export const GoodsReceiptView: React.FC = () => {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
-  // Load documents and sent orders for list
+  // Load receipt documents for the list. Sent orders are requested only when their picker opens.
   const loadListData = useCallback(async () => {
     setListLoading(true);
     try {
-      const [docsRes, ordersRes] = await Promise.all([
-        goodsReceiptService.getList({ maxResultCount: 200, sorting: 'creationTime desc' }),
-        purchaseOrderService.getList({ status: PURCHASE_ORDER_STATUS.Sent, maxResultCount: 200 }),
-      ]);
+      const docsRes = await goodsReceiptService.getList({ maxResultCount: 200, sorting: 'creationTime desc' });
       setDocuments(docsRes.items || []);
-      setSentOrders(ordersRes.items || []);
     } catch (err: any) {
       const parsed = parseApiError(err, 'Mal kabul verileri yüklenemedi.');
       setToast({ message: `${parsed.title}: ${parsed.message}`, type: 'error' });
     } finally {
       setListLoading(false);
+    }
+  }, []);
+
+  const openOrderSelectModal = useCallback(async () => {
+    setIsOrderSelectModalOpen(true);
+    setSentOrdersLoading(true);
+    try {
+      const result = await purchaseOrderService.getList({
+        status: PURCHASE_ORDER_STATUS.Sent,
+        maxResultCount: 200,
+      });
+      setSentOrders(result.items || []);
+    } catch (err: any) {
+      const parsed = parseApiError(err, 'Mal kabul bekleyen siparişler yüklenemedi.');
+      setToast({ message: `${parsed.title}: ${parsed.message}`, type: 'error' });
+      setSentOrders([]);
+    } finally {
+      setSentOrdersLoading(false);
     }
   }, []);
 
@@ -732,7 +747,7 @@ export const GoodsReceiptView: React.FC = () => {
                   type="button"
                   id="new-goods-receipt-btn"
                   className="btn btn-primary"
-                  onClick={() => setIsOrderSelectModalOpen(true)}
+                  onClick={openOrderSelectModal}
                 >
                   <Plus size={16} />
                   <span>Yeni Mal Kabul</span>
@@ -808,7 +823,7 @@ export const GoodsReceiptView: React.FC = () => {
               </p>
               <button
                 type="button"
-                onClick={() => setIsOrderSelectModalOpen(true)}
+                onClick={openOrderSelectModal}
                 className="btn btn-primary text-xs mx-auto"
               >
                 <Plus size={14} />
@@ -938,7 +953,12 @@ export const GoodsReceiptView: React.FC = () => {
               </button>
             </div>
 
-            {sentOrders.length === 0 ? (
+            {sentOrdersLoading ? (
+              <div className="py-12 flex flex-col items-center gap-2 text-slate-400 text-xs">
+                <Loader2 size={24} className="animate-spin text-emerald-600" />
+                <p>{l('Loading', 'Yükleniyor...')}</p>
+              </div>
+            ) : sentOrders.length === 0 ? (
               <div className="py-12 text-center text-slate-400 text-xs space-y-2">
                 <Truck size={28} className="mx-auto text-slate-300" />
                 <p>{l('NoOrdersPendingGoodsReceipt', 'Şu anda mal kabul bekleyen gönderilmiş sipariş bulunmamaktadır.')}</p>

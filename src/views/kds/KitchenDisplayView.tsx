@@ -12,7 +12,6 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { ProductStockMode } from '../../api/models/commerce';
 import {
   OrderLineStatus,
   OrderStatus,
@@ -20,11 +19,6 @@ import {
   type OrderDto,
   type OrderLineDto,
 } from '../../api/services/order/orderService';
-import { productService, type ProductLookupDto } from '../../api/services/product/productService';
-import {
-  productVariantService,
-  type ProductComponentDto,
-} from '../../api/services/product/productVariantService';
 import BranchRequiredNotice from '../../components/common/BranchRequiredNotice';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
@@ -148,68 +142,6 @@ export default function KitchenDisplayView() {
     refetchInterval: POLLING_INTERVAL_MS,
     refetchIntervalInBackground: false,
   });
-
-  // Fetch Products lookup for names and stock modes
-  const productsQuery = useQuery({
-    queryKey: ['kds', 'products', currentOuId],
-    queryFn: async (): Promise<ProductLookupDto[]> => {
-      const [availableRes, lookupRes] = await Promise.all([
-        currentOuId
-          ? productService.getAvailableProducts(currentOuId, { maxResultCount: 500 }).catch(() => ({ items: [] }))
-          : Promise.resolve({ items: [] }),
-        productService.getLookup().catch(() => []),
-      ]);
-
-      const map = new Map<string, ProductLookupDto>();
-      (lookupRes || []).forEach((p) => p?.id && map.set(p.id, p));
-      (availableRes.items || []).forEach((p) => p?.id && map.set(p.id, p));
-      return Array.from(map.values());
-    },
-    enabled: isBranchSelected,
-    staleTime: 60_000,
-  });
-
-  const productNames = useMemo(
-    () => new Map(productsQuery.data?.map((p) => [p.id, p.name]) ?? []),
-    [productsQuery.data]
-  );
-
-  const productLookupMap = useMemo(
-    () => new Map(productsQuery.data?.map((p) => [p.id, p]) ?? []),
-    [productsQuery.data]
-  );
-
-  const compositeVariantIds = useMemo(() => {
-    const variantIds = new Set<string>();
-    (ordersQuery.data ?? []).forEach((order) => {
-      order.lines.forEach((line) => {
-        const lookup = productLookupMap.get(line.productVariantId);
-        if (lookup?.stockMode === ProductStockMode.Composite) {
-          variantIds.add(line.productVariantId);
-        }
-      });
-    });
-    return Array.from(variantIds).sort();
-  }, [ordersQuery.data, productLookupMap]);
-
-  // Fetch Composite Product Recipe Components
-  const componentsQuery = useQuery({
-    queryKey: ['kds', 'components', currentOuId, compositeVariantIds.join(',')],
-    queryFn: async (): Promise<Record<string, ProductComponentDto[]>> => {
-      if (compositeVariantIds.length === 0) return {};
-      const results = await Promise.all(
-        compositeVariantIds.map(async (varId) => {
-          const comps = await productVariantService.getComponents(varId, currentOuId ?? undefined).catch(() => []);
-          return [varId, comps] as const;
-        })
-      );
-      return Object.fromEntries(results);
-    },
-    enabled: isBranchSelected && compositeVariantIds.length > 0,
-    staleTime: 60_000,
-  });
-
-  const componentsMap = componentsQuery.data ?? {};
 
   // Split orders into the 3 columns:
   // Column 1: Sırada Bekleyenler (queue) -> mutfağa gönderilmiş, henüz hazırlığa alınmamış satırlar
@@ -376,11 +308,11 @@ export default function KitchenDisplayView() {
 
   const connectionStatus: ConnectionStatus = !isOnline
     ? 'offline'
-    : ordersQuery.isError || productsQuery.isError
+    : ordersQuery.isError
     ? 'degraded'
     : 'online';
 
-  const isLoading = ordersQuery.isLoading || productsQuery.isLoading;
+  const isLoading = ordersQuery.isLoading;
 
   return (
     <section className="min-h-screen bg-slate-950 p-4 sm:p-6 text-slate-50 flex flex-col font-sans select-none overflow-x-hidden">
@@ -433,9 +365,7 @@ export default function KitchenDisplayView() {
             orders={queueOrders}
             filterText={columnFilters.queue}
             onFilterChange={(val) => setColumnFilters((prev) => ({ ...prev, queue: val }))}
-            productNames={productNames}
             organizationUnitId={currentOuId ?? undefined}
-            componentsMap={componentsMap}
             isSubmitting={markReadyMutation.isPending}
             onAction={handleAction}
             emptyMessage={t('KdsNoPendingOrders')}
@@ -450,9 +380,7 @@ export default function KitchenDisplayView() {
             orders={inPrepOrders}
             filterText={columnFilters.in_progress}
             onFilterChange={(val) => setColumnFilters((prev) => ({ ...prev, in_progress: val }))}
-            productNames={productNames}
             organizationUnitId={currentOuId ?? undefined}
-            componentsMap={componentsMap}
             isSubmitting={markReadyMutation.isPending}
             onAction={handleAction}
             emptyMessage={t('KdsNoPrepOrders')}
@@ -467,9 +395,7 @@ export default function KitchenDisplayView() {
             orders={readyOrders}
             filterText={columnFilters.ready}
             onFilterChange={(val) => setColumnFilters((prev) => ({ ...prev, ready: val }))}
-            productNames={productNames}
             organizationUnitId={currentOuId ?? undefined}
-            componentsMap={componentsMap}
             isSubmitting={markDeliveredMutation.isPending}
             onAction={handleAction}
             emptyMessage={t('KdsNoReadyPickupOrders')}
@@ -511,9 +437,7 @@ interface KdsColumnViewProps {
   orders: KdsOrder[];
   filterText: string;
   onFilterChange: (val: string) => void;
-  productNames: Map<string, string>;
   organizationUnitId?: string;
-  componentsMap: Record<string, ProductComponentDto[]>;
   isSubmitting: boolean;
   onAction: (orderId: string, lineIds: number[], actionType: 'start' | 'ready' | 'deliver') => void;
   emptyMessage: string;
@@ -527,9 +451,7 @@ function KdsColumnView({
   orders,
   filterText,
   onFilterChange,
-  productNames,
   organizationUnitId,
-  componentsMap,
   isSubmitting,
   onAction,
   emptyMessage,
@@ -601,8 +523,6 @@ function KdsColumnView({
             order={order}
             lines={order.lines}
             column={columnType}
-            productNames={productNames}
-            componentsMap={componentsMap}
             organizationUnitId={organizationUnitId}
             isSubmitting={isSubmitting}
             onAction={onAction}

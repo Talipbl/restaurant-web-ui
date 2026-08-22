@@ -38,6 +38,7 @@ import CampaignFormDrawer, {
 import Toast from '../../components/common/Toast';
 import PageHeader from '../../components/common/PageHeader';
 import { StatsGrid, StatCard } from '../../components/common/StatsCard';
+import { Select } from '../../components/common/Select';
 import StatusBadge from '../../components/common/StatusBadge';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { CampaignDiscountType, MenuDaysOfWeek, SalesChannel } from '../../api/models/commerce';
@@ -495,64 +496,52 @@ export const CampaignManagementView: React.FC = () => {
 
           {/* Status Filter */}
           <div>
-            <select
+            <Select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="form-select text-xs w-full"
-            >
-              <option value="all">{l('AllStatusesOption', 'Tüm Durumlar')}</option>
-              <option value="active">{l('ActiveOnly', 'Yalnızca Aktif')}</option>
-              <option value="passive">{l('InactiveOnly', 'Yalnızca Pasif')}</option>
-            </select>
+              onChange={(val) => setStatusFilter(val as any)}
+              options={[
+                { value: 'all', label: l('AllStatusesOption', 'Tüm Durumlar') },
+                { value: 'active', label: l('ActiveOnly', 'Yalnızca Aktif') },
+                { value: 'passive', label: l('InactiveOnly', 'Yalnızca Pasif') },
+              ]}
+            />
           </div>
 
           {/* Discount Type Filter */}
           <div>
-            <select
-              value={discountTypeFilter}
-              onChange={(e) =>
-                setDiscountTypeFilter(e.target.value === 'all' ? 'all' : Number(e.target.value))
-              }
-              className="form-select text-xs w-full"
-            >
-              <option value="all">{l('AllDiscountTypes', 'Tüm İndirim Tipleri')}</option>
-              <option value={CampaignDiscountType.Percentage}>{l('PercentageDiscount', 'Yüzdelik (%) İndirim')}</option>
-              <option value={CampaignDiscountType.FixedAmount}>{l('FixedAmountDiscount', 'Sabit (₺) İndirim')}</option>
-            </select>
+            <Select
+              value={String(discountTypeFilter)}
+              onChange={(val) => setDiscountTypeFilter(val === 'all' ? 'all' : Number(val))}
+              options={[
+                { value: 'all', label: l('AllDiscountTypes', 'Tüm İndirim Tipleri') },
+                { value: String(CampaignDiscountType.Percentage), label: l('PercentageDiscount', 'Yüzdelik (%) İndirim') },
+                { value: String(CampaignDiscountType.FixedAmount), label: l('FixedAmountDiscount', 'Sabit (₺) İndirim') },
+              ]}
+            />
           </div>
 
           {/* Channel Filter */}
           <div>
-            <select
-              value={channelFilter}
-              onChange={(e) =>
-                setChannelFilter(e.target.value === 'all' ? 'all' : (Number(e.target.value) as SalesChannel))
-              }
-              className="form-select text-xs w-full"
-            >
-              <option value="all">{l('AllSalesChannels', 'Tüm Satış Kanalları')}</option>
-              {SALES_CHANNELS.map((sc) => (
-                <option key={sc.id} value={sc.id}>
-                  {sc.label}
-                </option>
-              ))}
-            </select>
+            <Select
+              value={String(channelFilter)}
+              onChange={(val) => setChannelFilter(val === 'all' ? 'all' : (Number(val) as SalesChannel))}
+              options={[
+                { value: 'all', label: l('AllSalesChannels', 'Tüm Satış Kanalları') },
+                ...SALES_CHANNELS.map((sc) => ({ value: String(sc.id), label: sc.label })),
+              ]}
+            />
           </div>
 
           {/* Branch Filter */}
           <div>
-            <select
+            <Select
               value={branchFilter}
-              onChange={(e) => setBranchFilter(e.target.value)}
-              className="form-select text-xs w-full"
-            >
-              <option value="all">{l('AllBranchesOption', 'Tüm Şubeler')}</option>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.displayName || b.id}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setBranchFilter(val)}
+              options={[
+                { value: 'all', label: l('AllBranchesOption', 'Tüm Şubeler') },
+                ...branches.map((b) => ({ value: b.id, label: b.displayName || b.id })),
+              ]}
+            />
           </div>
         </div>
       </div>

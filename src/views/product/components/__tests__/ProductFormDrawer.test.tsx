@@ -174,8 +174,9 @@ describe('ProductFormDrawer Component', () => {
     expect(screen.getByText('Stok Davranışı')).toBeInTheDocument();
     expect(screen.getByText('Şubeler')).toBeInTheDocument();
 
-    // Verify hierarchical categories
-    expect(screen.getByText('Yiyecekler (FOOD)')).toBeInTheDocument();
+    // Open category select portal
+    fireEvent.click(screen.getByLabelText(/Kategori/i));
+    expect(screen.getAllByText('Yiyecekler (FOOD)').length).toBeGreaterThan(0);
     expect(screen.getByText('— ↳ Burgerler (BGR)')).toBeInTheDocument();
     // Inactive category should NOT be in options
     expect(screen.queryByText(/Eski Menü/i)).not.toBeInTheDocument();
@@ -288,7 +289,8 @@ describe('ProductFormDrawer Component', () => {
     fireEvent.click(screen.getByText('Temel Bilgiler'));
     fireEvent.change(screen.getByLabelText(/Ürün Adı/i), { target: { value: 'Kombo Menü' } });
     fireEvent.change(screen.getByLabelText(/Ürün Kodu/i), { target: { value: 'COMBO_MENU' } });
-    fireEvent.change(screen.getByLabelText(/Kategori/i), { target: { value: 'cat-burgers' } });
+    fireEvent.click(screen.getAllByRole('combobox')[0]);
+    fireEvent.click(screen.getByText(/Burgerler/i));
     fireEvent.click(screen.getByText('Satış & Menü'));
     fireEvent.change(screen.getByLabelText(/Satış Fiyatı/i), { target: { value: '250' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ürünü Kaydet' }));
@@ -321,7 +323,8 @@ describe('ProductFormDrawer Component', () => {
 
     fireEvent.change(screen.getByLabelText(/Ürün Adı/i), { target: { value: 'Cheeseburger' } });
     fireEvent.change(screen.getByLabelText(/Ürün Kodu/i), { target: { value: 'PRD_DUP_01' } });
-    fireEvent.change(screen.getByLabelText(/Kategori/i), { target: { value: 'cat-burgers' } });
+    fireEvent.click(screen.getAllByRole('combobox')[0]);
+    fireEvent.click(screen.getByText(/Burgerler/i));
 
     fireEvent.click(screen.getByText('Satış & Menü'));
     fireEvent.change(screen.getByLabelText(/Satış Fiyatı/i), { target: { value: '120' } });

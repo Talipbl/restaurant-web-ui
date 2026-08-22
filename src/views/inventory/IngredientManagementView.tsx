@@ -32,6 +32,7 @@ import {
 } from '../../api/services';
 import PageHeader from '../../components/common/PageHeader';
 import { StatsGrid, StatCard } from '../../components/common/StatsCard';
+import { Select, AsyncSelect } from '../../components/common/Select';
 import StatusBadge from '../../components/common/StatusBadge';
 import Toast from '../../components/common/Toast';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
@@ -57,7 +58,21 @@ export const IngredientManagementView: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'passive'>('all');
   const [stockLevelFilter, setStockLevelFilter] = useState<'all' | 'low'>('all');
   const [selectedSupplierId, setSelectedSupplierId] = useState('');
+  const [selectedSupplierTitle, setSelectedSupplierTitle] = useState('');
   const [sorting, setSorting] = useState<string>('name');
+
+  const loadSupplierOptions = useCallback(async (filter: string): Promise<{ value: string; label: string }[]> => {
+    if (filter.trim().length < 2) return [];
+    const result = await supplierService.getList({
+      filter: filter.trim(),
+      isActive: true,
+      maxResultCount: 50,
+    });
+    return (result.items || []).map((supplier) => ({
+      value: supplier.id,
+      label: supplier.title,
+    }));
+  }, []);
 
   // Detail Drawer state
   const [isDetailDrawerOpen, setIsDetailDrawerOpen] = useState(false);
@@ -76,22 +91,18 @@ export const IngredientManagementView: React.FC = () => {
         statusFilter === 'active' ? true : statusFilter === 'passive' ? false : undefined;
       const lowStockParam = stockLevelFilter === 'low' ? true : undefined;
 
-      const [res, suppRes] = await Promise.all([
-        ingredientService.getList({
-          filter: searchQuery.trim() || undefined,
-          isActive: activeParam,
-          isBelowReorderPoint: lowStockParam,
-          supplierId: selectedSupplierId || undefined,
-          sorting: sorting || 'name',
-          skipCount: 0,
-          maxResultCount: 250,
-        }),
-        supplierService.getList({ maxResultCount: 200, isActive: true }).catch(() => ({ items: [] })),
-      ]);
+      const res = await ingredientService.getList({
+        filter: searchQuery.trim() || undefined,
+        isActive: activeParam,
+        isBelowReorderPoint: lowStockParam,
+        supplierId: selectedSupplierId || undefined,
+        sorting: sorting || 'name',
+        skipCount: 0,
+        maxResultCount: 250,
+      });
 
       setIngredients(res.items || []);
       setTotalCount(res.totalCount ?? res.items?.length ?? 0);
-      setSuppliers(suppRes.items || []);
     } catch (err: any) {
       setIngredients([]);
       const parsed = parseApiError(err, 'Hammadde listesi sunucudan alınamadı.');
@@ -372,39 +383,40 @@ export const IngredientManagementView: React.FC = () => {
           </div>
 
           {/* 2. Status Filter */}
-          <select
-            className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer"
+          <Select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as any)}
-          >
-            <option value="all">{l('AllStatusesActiveInactive', 'Tüm Durumlar (Aktif & Pasif)')}</option>
-            <option value="active">{l('ActiveMaterialsOnly', 'Yalnızca Aktif Malzemeler')}</option>
-            <option value="passive">{l('InactiveMaterialsOnly', 'Yalnızca Pasif Malzemeler')}</option>
-          </select>
+            onChange={(val) => setStatusFilter(val as any)}
+            options={[
+              { value: 'all', label: l('AllStatusesActiveInactive', 'Tüm Durumlar (Aktif & Pasif)') },
+              { value: 'active', label: l('ActiveMaterialsOnly', 'Yalnızca Aktif Malzemeler') },
+              { value: 'passive', label: l('InactiveMaterialsOnly', 'Yalnızca Pasif Malzemeler') },
+            ]}
+          />
 
           {/* 3. Stock Level Filter */}
-          <select
-            className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer"
+          <Select
             value={stockLevelFilter}
-            onChange={(e) => setStockLevelFilter(e.target.value as any)}
-          >
-            <option value="all">{l('AllStockLevels', 'Tüm Stok Seviyeleri')}</option>
-            <option value="low">{l('CriticalStockBelowReorderPoint', 'Kritik Stok (Yeniden Sipariş Noktası Altı)')}</option>
-          </select>
+            onChange={(val) => setStockLevelFilter(val as any)}
+            options={[
+              { value: 'all', label: l('AllStockLevels', 'Tüm Stok Seviyeleri') },
+              { value: 'low', label: l('CriticalStockBelowReorderPoint', 'Kritik Stok (Yeniden Sipariş Noktası Altı)') },
+            ]}
+          />
 
           {/* 4. Supplier Filter */}
-          <select
-            className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer"
+          <AsyncSelect
             value={selectedSupplierId}
-            onChange={(e) => setSelectedSupplierId(e.target.value)}
-          >
-            <option value="">{l('AllSuppliersOption', 'Tüm Tedarikçiler')}</option>
-            {suppliers.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.title}
-              </option>
-            ))}
-          </select>
+            selectedLabel={selectedSupplierTitle}
+            loadOptions={loadSupplierOptions}
+            placeholder={l('AllSuppliersOption', 'Tüm Tedarikçiler')}
+            minQueryLength={2}
+            minQueryMessage={l('EnterAtLeastTwoCharacters', 'Aramak için en az 2 karakter girin.')}
+            isClearable
+            onChange={(value, option) => {
+              setSelectedSupplierId(value);
+              setSelectedSupplierTitle(option?.label || '');
+            }}
+          />
         </div>
       </div>
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   AlertTriangle,
   Flame,
@@ -22,7 +22,6 @@ import {
   supplierService,
   type LowStockIngredientDto,
   type IngredientDto,
-  type SupplierDto,
 } from '../../api/services';
 import PageHeader from '../../components/common/PageHeader';
 import { StatsGrid, StatCard } from '../../components/common/StatsCard';
@@ -32,6 +31,7 @@ import EmptyState from '../../components/common/EmptyState';
 import Toast from '../../components/common/Toast';
 import { parseApiError } from '../../utils/apiErrorHandler';
 import IngredientDetailDrawer from './components/IngredientDetailDrawer';
+import { AsyncSelect, type Option } from '../../components/common/Select';
 
 export const LowStockRiskView: React.FC = () => {
   const { l } = useLocalization();
@@ -39,7 +39,6 @@ export const LowStockRiskView: React.FC = () => {
   const navigate = useNavigate();
 
   const [items, setItems] = useState<LowStockIngredientDto[]>([]);
-  const [suppliers, setSuppliers] = useState<SupplierDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
@@ -56,10 +55,7 @@ export const LowStockRiskView: React.FC = () => {
     if (!isBranchSelected) return;
     setLoading(true);
     try {
-      const [res, suppRes] = await Promise.all([
-        ingredientService.getLowStock({ maxResultCount: 500 }),
-        supplierService.getList({ maxResultCount: 200, isActive: true }).catch(() => ({ items: [] })),
-      ]);
+      const res = await ingredientService.getLowStock({ maxResultCount: 500 });
 
       const rawItems = (res as any)?.items || (Array.isArray(res) ? res : []);
 
@@ -96,7 +92,6 @@ export const LowStockRiskView: React.FC = () => {
       });
 
       setItems(processed);
-      setSuppliers(suppRes.items || []);
     } catch (err: any) {
       setItems([]);
       const parsed = parseApiError(err, 'Düşük stok listesi yüklenemedi.');
@@ -113,6 +108,22 @@ export const LowStockRiskView: React.FC = () => {
       fetchLowStockData();
     }
   }, [currentOuId, isBranchSelected]);
+
+  const loadSupplierOptions = useCallback(async (query: string): Promise<Option[]> => {
+    const filter = query.trim();
+    if (filter.length < 2) return [];
+
+    const response = await supplierService.getList({
+      filter,
+      isActive: true,
+      maxResultCount: 50,
+    });
+
+    return (response.items || []).map((supplier) => ({
+      value: supplier.id,
+      label: supplier.code ? `${supplier.title} (${supplier.code})` : supplier.title,
+    }));
+  }, []);
 
   if (!isBranchSelected) {
     return <BranchRequiredNotice moduleName="Düşük Stok & Risk Yönetimi" />;
@@ -357,22 +368,24 @@ export const LowStockRiskView: React.FC = () => {
             ],
             onChange: (val) => setRiskFilter(val as any),
           },
-          {
-            key: 'supplier',
-            label: 'Tedarikçi',
-            value: selectedSupplierId,
-            options: [
-              { label: 'Tüm Tedarikçiler', value: '' },
-              ...suppliers.map((s) => ({ label: s.title, value: s.id })),
-            ],
-            onChange: setSelectedSupplierId,
-          },
         ]}
         onResetFilters={() => {
           setSearchQuery('');
           setRiskFilter('all');
           setSelectedSupplierId('');
         }}
+        extraActions={
+          <AsyncSelect
+            value={selectedSupplierId}
+            onChange={setSelectedSupplierId}
+            loadOptions={loadSupplierOptions}
+            placeholder={l('AllSuppliersOption', 'Tüm Tedarikçiler')}
+            minQueryLength={2}
+            minQueryMessage={l('SearchSupplierMinimumChars', 'Tedarikçi aramak için en az 2 karakter girin.')}
+            isClearable
+            className="w-72"
+          />
+        }
       />
 
       {/* Risk Tablosu */}

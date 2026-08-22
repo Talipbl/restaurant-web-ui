@@ -10,7 +10,7 @@ import {
   Edit3,
 } from 'lucide-react';
 import Drawer from '../../../components/common/Drawer';
-import { useUnsavedChangesWarning } from '../../../hooks/useUnsavedChangesWarning';
+import { useUnsavedGuard } from '../../../hooks/useUnsavedGuard';
 import {
   supplierService,
   type SupplierDto,
@@ -100,18 +100,14 @@ export const SupplierFormDrawer: React.FC<SupplierFormDrawerProps> = ({
     );
   }, [form, initialForm]);
 
-  useUnsavedChangesWarning(isOpen && isDirty());
+  const { guardClose } = useUnsavedGuard({
+    isDirty: isOpen && isDirty(),
+  });
 
   const handleRequestClose = useCallback(() => {
     if (submitting) return;
-    if (isDirty()) {
-      const confirmed = window.confirm(
-        'Kaydedilmemiş değişiklikleriniz var. Çıkmak istediğinize emin misiniz?'
-      );
-      if (!confirmed) return;
-    }
-    onClose();
-  }, [isDirty, submitting, onClose]);
+    guardClose(onClose);
+  }, [submitting, guardClose, onClose]);
 
   const loadData = useCallback(async () => {
     setFieldErrors({});

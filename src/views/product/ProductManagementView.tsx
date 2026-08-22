@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Utensils, Plus, Edit, Trash2, PackageCheck, Layers, Power } from 'lucide-react';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
@@ -24,6 +24,10 @@ export const ProductManagementView: React.FC = () => {
   const { isGranted } = usePermission();
 
   const [products, setProducts] = useState<ProductDto[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
+  const [sorting, setSorting] = useState('name asc');
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ParsedApiError | null>(null);
@@ -45,21 +49,31 @@ export const ProductManagementView: React.FC = () => {
 
   const [variantProduct, setVariantProduct] = useState<ProductDto | null>(null);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const [prodRes, catRes] = await Promise.all([
-        productService.getList({ maxResultCount: 500 }),
+        productService.getList({
+          filter: searchQuery.trim() || undefined,
+          categoryId: selectedCategoryId || undefined,
+          isActive: activeFilter === 'active' ? true : activeFilter === 'passive' ? false : undefined,
+          isAvailableInMenu: menuFilter === 'visible' ? true : menuFilter === 'hidden' ? false : undefined,
+          sorting,
+          skipCount: (currentPage - 1) * pageSize,
+          maxResultCount: pageSize,
+        }),
         categoryService.getList(),
       ]);
       setProducts(prodRes.items || []);
+      setTotalCount(prodRes.totalCount ?? prodRes.items?.length ?? 0);
       setCategories(catRes || []);
       // Ürün listesi backend'den varyantlarıyla birlikte gelir; N adet ek varyant isteği yapma.
       const entries = (prodRes.items || []).map((item) => [item.id, item.variants || []] as const);
       setVariantSummaries(Object.fromEntries(entries));
     } catch (err: any) {
       setProducts([]);
+      setTotalCount(0);
       setCategories([]);
       setVariantSummaries({});
       const parsed = parseApiError(err, 'Ürün listesi sunucudan alınamadı.');
@@ -71,11 +85,15 @@ export const ProductManagementView: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [activeFilter, currentPage, menuFilter, pageSize, searchQuery, selectedCategoryId, sorting]);
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedCategoryId, activeFilter, menuFilter]);
 
   const handleOpenAddModal = () => {
     setFormModalMode('create');
@@ -132,21 +150,7 @@ export const ProductManagementView: React.FC = () => {
     }
   };
 
-  // Filtered Products list
-  const filteredProducts = products.filter((p) => {
-    const matchesSearch =
-      !searchQuery.trim() ||
-      p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (p.code && p.code.toLowerCase().includes(searchQuery.toLowerCase()));
-
-    const matchesCategory = !selectedCategoryId || p.categoryId === selectedCategoryId;
-    const matchesActive = !activeFilter || (activeFilter === 'active' ? p.isActive : !p.isActive);
-    const matchesMenu = !menuFilter || (menuFilter === 'visible' ? p.isAvailableInMenu !== false : p.isAvailableInMenu === false);
-
-    return matchesSearch && matchesCategory && matchesActive && matchesMenu;
-  });
-
-  const totalProducts = products.length;
+  const totalProducts = totalCount;
   const activeProducts = products.filter((p) => p.isActive).length;
 
   const columns: Column<ProductDto>[] = [
@@ -311,12 +315,25 @@ export const ProductManagementView: React.FC = () => {
 
       {/* Veri Tablosu */}
       <DataTable
-        data={filteredProducts}
+        data={products}
         columns={columns}
         keyExtractor={(p) => p.id}
         loading={loading}
         error={error}
         onRetry={fetchData}
+        serverSide={{
+          totalCount,
+          currentPage,
+          pageSize,
+          onPageChange: setCurrentPage,
+          onPageSizeChange: (size) => { setPageSize(size); setCurrentPage(1); },
+          sortColumn: sorting.split(' ')[0],
+          sortDirection: sorting.endsWith('desc') ? 'desc' : 'asc',
+          onSortChange: (column, direction) => {
+            setSorting(column ? `${column} ${direction}` : 'name asc');
+            setCurrentPage(1);
+          },
+        }}
         emptyText="Henüz Ürün Eklenmedi"
         emptySubtext="Menünüze yeni bir ürün ekleyerek satışa başlayabilirsiniz."
         emptyAction={

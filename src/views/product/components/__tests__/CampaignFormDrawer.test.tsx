@@ -5,10 +5,9 @@ import CampaignFormDrawer, { DAYS_OF_WEEK } from '../CampaignFormDrawer';
 import { campaignService, type CampaignDto } from '../../../../api/services/product/campaignService';
 import { productService, categoryService, organizationUnitService } from '../../../../api/services';
 import { menuService } from '../../../../api/services/product/menuService';
-import { productVariantService } from '../../../../api/services/product/productVariantService';
 import { CampaignDiscountType, MenuDaysOfWeek, SalesChannel } from '../../../../api/models/commerce';
 
-const { mockBranches, mockCategories, mockMenus, mockProducts, mockVariants, mockCampaign } = vi.hoisted(() => {
+const { mockBranches, mockCategories, mockMenus, mockProducts, mockCampaign } = vi.hoisted(() => {
   const branches = [
     { id: 'ou-1', displayName: 'Kadıköy Şubesi' },
     { id: 'ou-2', displayName: 'Beşiktaş Şubesi' },
@@ -75,8 +74,7 @@ const { mockBranches, mockCategories, mockMenus, mockProducts, mockVariants, moc
     mockBranches: branches,
     mockCategories: categories,
     mockMenus: menus,
-    mockProducts: products,
-    mockVariants: variants,
+    mockProducts: products.map((product) => ({ ...product, variants })),
     mockCampaign: campaign,
   };
 });
@@ -119,12 +117,6 @@ vi.mock('../../../../api/services', () => ({
 vi.mock('../../../../api/services/product/menuService', () => ({
   menuService: {
     getList: vi.fn().mockImplementation(() => Promise.resolve(mockMenus)),
-  },
-}));
-
-vi.mock('../../../../api/services/product/productVariantService', () => ({
-  productVariantService: {
-    getList: vi.fn().mockImplementation(() => Promise.resolve(mockVariants)),
   },
 }));
 

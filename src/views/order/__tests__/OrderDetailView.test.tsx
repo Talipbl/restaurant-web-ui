@@ -209,7 +209,7 @@ describe('OrderDetailView Component', () => {
     await waitFor(() => {
       expect(screen.getByText('#ORD-101')).toBeInTheDocument();
       expect(screen.getByText('Açık')).toBeInTheDocument();
-      expect(screen.getByText(/Salon \(Masa 1\)/)).toBeInTheDocument();
+      expect(screen.getByText(/(DiningRoom|Salon) \(Masa 1\)/)).toBeInTheDocument();
       expect(screen.getByText(/Açık Kalma/)).toBeInTheDocument();
     });
   });

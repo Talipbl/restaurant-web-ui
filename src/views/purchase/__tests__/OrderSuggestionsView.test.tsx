@@ -6,7 +6,6 @@ import {
   orderSuggestionService,
   supplierService,
   supplierIngredientService,
-  ingredientService,
 } from '../../../api/services';
 import { AbpProvider } from '../../../context/AbpContext';
 
@@ -38,10 +37,6 @@ vi.mock('../../../api/services', async (importOriginal) => {
     supplierIngredientService: {
       current: vi.fn(),
     },
-    ingredientService: {
-      getList: vi.fn(),
-      get: vi.fn(),
-    },
   };
 });
 
@@ -68,6 +63,10 @@ const mockSuggestions = [
     ingredientName: 'Un (Baklavalık)',
     ingredientCode: 'ING-UN',
     baseUnitCode: 'kg',
+    allowedPurchaseUnits: [
+      { code: 'kg', label: 'kg (Ana Birim)', conversionFactor: 1 },
+      { code: 'çuval', label: 'çuval (50 kg)', conversionFactor: 50 },
+    ],
     currentStock: 15,
     reorderPoint: 50,
     targetStockLevel: 100,
@@ -91,6 +90,10 @@ const mockSuggestions = [
     ingredientName: 'Zeytinyağı (Riviera)',
     ingredientCode: 'ING-ZYT',
     baseUnitCode: 'lt',
+    allowedPurchaseUnits: [
+      { code: 'lt', label: 'lt (Ana Birim)', conversionFactor: 1 },
+      { code: 'teneke', label: 'teneke (18 lt)', conversionFactor: 18 },
+    ],
     currentStock: 5,
     reorderPoint: 20,
     targetStockLevel: 40,
@@ -115,26 +118,6 @@ const mockSuppliers = [
   { id: 'sup-2', title: 'Beta Tarım Ltd.', isActive: true },
 ];
 
-const mockIngredients = [
-  {
-    id: 'ing-1',
-    name: 'Un (Baklavalık)',
-    baseUnitCode: 'kg',
-    unitConversions: [
-      { id: 'uc-1', unitCode: 'çuval', conversionFactor: 50, isForPurchase: true },
-      { id: 'uc-2', unitCode: 'paket', conversionFactor: 1, isForPurchase: false },
-    ],
-  },
-  {
-    id: 'ing-2',
-    name: 'Zeytinyağı (Riviera)',
-    baseUnitCode: 'lt',
-    unitConversions: [
-      { id: 'uc-3', unitCode: 'teneke', conversionFactor: 18, isForPurchase: true },
-    ],
-  },
-];
-
 const renderComponent = () =>
   render(
     <AbpProvider>
@@ -153,11 +136,6 @@ describe('OrderSuggestionsView Component', () => {
     vi.mocked(supplierService.getList).mockImplementation(async () => ({
       totalCount: 2,
       items: mockSuppliers as any,
-    }));
-
-    vi.mocked(ingredientService.getList).mockImplementation(async () => ({
-      totalCount: 2,
-      items: mockIngredients as any,
     }));
 
     vi.mocked(supplierIngredientService.current).mockImplementation(async (supId, ingId) => {
@@ -188,7 +166,7 @@ describe('OrderSuggestionsView Component', () => {
     expect(screen.getByText(/Varsayılan teslim süresi/i)).toBeInTheDocument();
   });
 
-  it('renders purchase unit dropdown with allowed units (base unit + isForPurchase conversions)', async () => {
+  it('uses purchase units returned with suggestions without loading ingredients', async () => {
     renderComponent();
 
     expect(await screen.findByText('Un (Baklavalık)')).toBeInTheDocument();
@@ -199,15 +177,23 @@ describe('OrderSuggestionsView Component', () => {
     expect(screen.queryByText(/paket/i)).not.toBeInTheDocument();
   });
 
-  it('allows selecting a supplier for an unpriced item and auto-fetches active price', async () => {
+  it('loads suppliers only when searching and fetches the selected supplier price', async () => {
     renderComponent();
 
     expect(await screen.findByText('Zeytinyağı (Riviera)')).toBeInTheDocument();
+    expect(supplierService.getList).not.toHaveBeenCalled();
 
-    const selects = screen.getAllByRole('combobox');
-    // First select is supplier 1, second is unit 1, third is supplier 2, fourth is unit 2
-    // Select Beta Tarım Ltd for second ingredient
-    fireEvent.change(selects[2], { target: { value: 'sup-2' } });
+    fireEvent.click(screen.getByRole('button', { name: /Tedarikçi Seçiniz/i }));
+    fireEvent.change(screen.getByPlaceholderText('Ara...'), { target: { value: 'Beta' } });
+
+    await waitFor(() => {
+      expect(supplierService.getList).toHaveBeenCalledWith({
+        filter: 'Beta',
+        isActive: true,
+        maxResultCount: 50,
+      });
+    });
+    fireEvent.click(await screen.findByText('Beta Tarım Ltd.'));
 
     await waitFor(() => {
       expect(supplierIngredientService.current).toHaveBeenCalledWith('sup-2', 'ing-2');

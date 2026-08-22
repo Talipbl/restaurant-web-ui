@@ -4,7 +4,6 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import KitchenDisplayView from '../KitchenDisplayView';
 import { orderService, OrderLineStatus, OrderStatus, ServiceType } from '../../../api/services/order/orderService';
-import { productService } from '../../../api/services/product/productService';
 import { productVariantService } from '../../../api/services/product/productVariantService';
 import { recipeService } from '../../../api/services/product/recipeService';
 import { ProductStockMode } from '../../../api/models/commerce';
@@ -38,13 +37,6 @@ vi.mock('../../../api/services/order/orderService', async (importOriginal) => {
   };
 });
 
-vi.mock('../../../api/services/product/productService', () => ({
-  productService: {
-    getAvailableProducts: vi.fn(),
-    getLookup: vi.fn(),
-  },
-}));
-
 vi.mock('../../../api/services/product/productVariantService', () => ({
   productVariantService: {
     getComponents: vi.fn(),
@@ -70,29 +62,7 @@ describe('KitchenDisplayView', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     restaurantContext.isBranchSelected = true;
-    vi.mocked(productService.getLookup).mockResolvedValue([]);
     vi.mocked(recipeService.getList).mockResolvedValue({ totalCount: 0, items: [] });
-    vi.mocked(productService.getAvailableProducts).mockResolvedValue({
-      totalCount: 2,
-      items: [
-        {
-          id: 'product-1',
-          productId: 'product-root-1',
-          name: 'Hamburger',
-          code: 'HAMBURGER',
-          price: 100,
-          stockMode: ProductStockMode.Recipe,
-        },
-        {
-          id: 'variant-combo-1',
-          productId: 'product-root-2',
-          name: 'Cheeseburger Menü - Efsane Cheeseburger Menü',
-          code: 'CHEESEBURGER_MENU',
-          price: 180,
-          stockMode: ProductStockMode.Composite,
-        },
-      ],
-    });
     vi.mocked(productVariantService.getComponents).mockResolvedValue([
       {
         id: 'comp-1',
@@ -158,6 +128,7 @@ describe('KitchenDisplayView', () => {
             {
               id: 10,
               productVariantId: 'product-1',
+              productVariantName: 'Hamburger',
               quantity: 1,
               unitPrice: 100,
               lineTotal: 100,
@@ -169,7 +140,7 @@ describe('KitchenDisplayView', () => {
                 { modifierGroupId: 'g-4', modifierOptionId: 'o-4', name: 'Acı sos', extraCharge: 0 },
               ],
             },
-            { id: 11, productVariantId: 'product-1', quantity: 1, unitPrice: 100, lineTotal: 100, status: OrderLineStatus.Ready },
+            { id: 11, productVariantId: 'product-1', productVariantName: 'Hamburger', quantity: 1, unitPrice: 100, lineTotal: 100, status: OrderLineStatus.Ready },
           ],
           payments: [],
           creationTime: '2026-08-15T12:00:00.000Z',
@@ -204,6 +175,8 @@ describe('KitchenDisplayView', () => {
             {
               id: 20,
               productVariantId: 'variant-combo-1',
+              productVariantName: 'Cheeseburger Menü - Efsane Cheeseburger Menü',
+              stockMode: ProductStockMode.Composite,
               quantity: 1,
               unitPrice: 180,
               lineTotal: 180,
@@ -221,6 +194,7 @@ describe('KitchenDisplayView', () => {
     await waitFor(() => {
       expect(screen.getByText('Cheeseburger Menü - Efsane Cheeseburger Menü')).toBeInTheDocument();
     });
+    expect(productVariantService.getComponents).not.toHaveBeenCalled();
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Reçete/i })).toBeInTheDocument();
@@ -228,6 +202,8 @@ describe('KitchenDisplayView', () => {
     const toggleButton = screen.getByRole('button', { name: /Reçete/i });
 
     fireEvent.click(toggleButton);
+
+    await waitFor(() => expect(productVariantService.getComponents).toHaveBeenCalledWith('variant-combo-1', 'ou-1'));
 
     await waitFor(() => {
       expect(screen.getByText(/Double Cheeseburger \/ 150 gr/)).toBeInTheDocument();

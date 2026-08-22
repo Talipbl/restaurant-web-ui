@@ -13,6 +13,7 @@ export interface OrderSuggestionDto {
   ingredientName: string;
   ingredientCode: string;
   baseUnitCode: string;
+  allowedPurchaseUnits: OrderSuggestionPurchaseUnitDto[];
   currentStock: number;
   reorderPoint: number;
   targetStockLevel?: number | null;
@@ -30,6 +31,12 @@ export interface OrderSuggestionDto {
   currency?: string | null;
   minimumOrderQuantity?: number | null;
   selectionReason: number;
+}
+
+export interface OrderSuggestionPurchaseUnitDto {
+  code: string;
+  label: string;
+  conversionFactor: number;
 }
 
 export interface OrderSuggestionLineInputDto {

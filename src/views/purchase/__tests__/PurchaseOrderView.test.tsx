@@ -133,6 +133,7 @@ describe('PurchaseOrderView Component', () => {
     renderComponent();
 
     expect(await screen.findByText('Satın Alma Siparişleri')).toBeInTheDocument();
+    expect(supplierService.getList).not.toHaveBeenCalled();
     expect(screen.getByText('PO-2026-001')).toBeInTheDocument();
     expect(screen.getByText('PO-2026-002')).toBeInTheDocument();
     expect(screen.getAllByText('Özgür Gıda A.Ş.').length).toBeGreaterThanOrEqual(1);
@@ -178,8 +179,17 @@ describe('PurchaseOrderView Component', () => {
 
     expect(await screen.findByText('Yeni Satın Alma Siparişi')).toBeInTheDocument();
 
-    const supplierSelect = screen.getByLabelText(/Tedarikçi Firma/i);
-    fireEvent.change(supplierSelect, { target: { value: 'sup-1' } });
+    fireEvent.click(screen.getByRole('button', { name: /Tedarikçi Seçiniz/i }));
+    fireEvent.change(screen.getByPlaceholderText('Ara...'), { target: { value: 'Özgür' } });
+
+    await waitFor(() => {
+      expect(supplierService.getList).toHaveBeenCalledWith({
+        filter: 'Özgür',
+        isActive: true,
+        maxResultCount: 50,
+      });
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Özgür Gıda A.Ş.' }));
 
     const submitBtn = screen.getByRole('button', { name: 'Taslak Siparişi Oluştur' });
     fireEvent.click(submitBtn);

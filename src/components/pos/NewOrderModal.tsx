@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Utensils, ShoppingBag, Truck } from 'lucide-react';
 import { ServiceType, type TableDto } from '../../api/services';
 import { useLocalization } from '../../context/AbpContext';
+import { Select } from '../common/Select';
 
 interface NewOrderModalProps {
   isOpen: boolean;
@@ -184,26 +185,15 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
                   {l('NoEmptyTablesFound', 'Sistemde tanımlı boş masa bulunamadı. Genel sipariş oluşturulacaktır.')}
                 </div>
               ) : (
-                <select
-                  className="form-select"
+                <Select
                   value={selectedTableId}
-                  onChange={e => setSelectedTableId(e.target.value)}
-                  style={{
-                    height: '48px',
-                    borderRadius: '14px',
-                    fontSize: '0.95rem',
-                    fontWeight: 600,
-                    background: '#F8FAFC',
-                    borderColor: '#CBD5E1'
-                  }}
-                >
-                  <option value="">-- {l('SelectEmptyTable', 'Boş Masa Seçin')} --</option>
-                  {displayTables.map(t => (
-                    <option key={t.id} value={t.id}>
-                      {l('Tables', 'Masa')} {t.tableNumber} {t.isOccupied ? `(${l('OccupiedTable', 'Dolu')})` : `(${l('EmptyTable', 'Boş')})`}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setSelectedTableId(val)}
+                  placeholder={`-- ${l('SelectEmptyTable', 'Boş Masa Seçin')} --`}
+                  options={displayTables.map((t) => ({
+                    value: t.id,
+                    label: `${l('Tables', 'Masa')} ${t.tableNumber} ${t.isOccupied ? `(${l('OccupiedTable', 'Dolu')})` : `(${l('EmptyTable', 'Boş')})`}`,
+                  }))}
+                />
               )}
             </div>
           )}

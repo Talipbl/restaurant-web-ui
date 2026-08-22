@@ -55,6 +55,17 @@ export interface DataTableProps<T> {
   emptySubtext?: string;
   emptyAction?: React.ReactNode;
   emptyMessage?: string;
+  /** Sayfa, sıralama ve toplam kayıt sayısı API tarafından yönetildiğinde kullanılır. */
+  serverSide?: {
+    totalCount: number;
+    currentPage: number;
+    pageSize: number;
+    onPageChange: (page: number) => void;
+    onPageSizeChange: (pageSize: number) => void;
+    sortColumn?: string | null;
+    sortDirection?: 'asc' | 'desc';
+    onSortChange?: (column: string | null, direction: 'asc' | 'desc') => void;
+  };
 }
 
 export function DataTable<T extends Record<string, any>>({
@@ -75,6 +86,7 @@ export function DataTable<T extends Record<string, any>>({
   emptySubtext,
   emptyAction,
   emptyMessage,
+  serverSide,
 }: DataTableProps<T>) {
   const { l } = useLocalization();
 
@@ -95,6 +107,7 @@ export function DataTable<T extends Record<string, any>>({
 
   // ── 1. Search Filtering ───────────────────────────────────────────────────
   const filteredData = useMemo(() => {
+    if (serverSide) return normalizedData;
     if (!searchQuery.trim()) return normalizedData;
 
     const query = searchQuery.toLowerCase().trim();
@@ -109,10 +122,11 @@ export function DataTable<T extends Record<string, any>>({
         (val) => val !== null && val !== undefined && String(val).toLowerCase().includes(query)
       );
     });
-  }, [normalizedData, searchQuery, searchFields]);
+  }, [normalizedData, searchQuery, searchFields, serverSide]);
 
   // ── 2. Sorting ────────────────────────────────────────────────────────────
   const sortedData = useMemo(() => {
+    if (serverSide) return filteredData;
     if (!Array.isArray(filteredData)) return [];
     if (!sortColumn) return filteredData;
 
@@ -133,20 +147,29 @@ export function DataTable<T extends Record<string, any>>({
 
       return sortDirection === 'asc' ? comp : -comp;
     });
-  }, [filteredData, sortColumn, sortDirection]);
+  }, [filteredData, sortColumn, sortDirection, serverSide]);
 
   // ── 3. Pagination ─────────────────────────────────────────────────────────
-  const totalItems = sortedData.length;
-  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
-  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const effectivePageSize = serverSide?.pageSize ?? pageSize;
+  const totalItems = serverSide?.totalCount ?? sortedData.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / effectivePageSize));
+  const safeCurrentPage = Math.min(serverSide?.currentPage ?? currentPage, totalPages);
 
   const paginatedData = useMemo(() => {
-    const start = (safeCurrentPage - 1) * pageSize;
+    if (serverSide) return sortedData;
+    const start = (safeCurrentPage - 1) * effectivePageSize;
     return sortedData.slice(start, start + pageSize);
-  }, [sortedData, safeCurrentPage, pageSize]);
+  }, [sortedData, safeCurrentPage, pageSize, effectivePageSize, serverSide]);
 
   const handleSort = (key: string, sortable?: boolean) => {
     if (!sortable) return;
+    if (serverSide?.onSortChange) {
+      const activeColumn = serverSide.sortColumn;
+      const activeDirection = serverSide.sortDirection ?? 'asc';
+      if (activeColumn !== key) return serverSide.onSortChange(key, 'asc');
+      if (activeDirection === 'asc') return serverSide.onSortChange(key, 'desc');
+      return serverSide.onSortChange(null, 'asc');
+    }
     if (sortColumn === key) {
       if (sortDirection === 'asc') setSortDirection('desc');
       else {
@@ -159,8 +182,10 @@ export function DataTable<T extends Record<string, any>>({
     }
   };
 
-  const startRecordIndex = totalItems === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1;
-  const endRecordIndex = Math.min(safeCurrentPage * pageSize, totalItems);
+  const activeSortColumn = serverSide?.sortColumn ?? sortColumn;
+  const activeSortDirection = serverSide?.sortDirection ?? sortDirection;
+  const startRecordIndex = totalItems === 0 ? 0 : (safeCurrentPage - 1) * effectivePageSize + 1;
+  const endRecordIndex = Math.min(safeCurrentPage * effectivePageSize, totalItems);
 
   return (
     <div className="space-y-4">
@@ -224,7 +249,7 @@ export function DataTable<T extends Record<string, any>>({
             <TableHeader>
               <TableRow>
                 {columns.map((col) => {
-                  const isSorted = sortColumn === col.key;
+                  const isSorted = activeSortColumn === col.key;
                   return (
                     <TableHead
                       key={col.key}
@@ -237,7 +262,7 @@ export function DataTable<T extends Record<string, any>>({
                         {col.sortable && (
                           <span className={isSorted ? 'opacity-100' : 'opacity-40'}>
                             {isSorted ? (
-                              sortDirection === 'asc' ? (
+                              activeSortDirection === 'asc' ? (
                                 <ArrowUp className="size-3.5 text-emerald-600" />
                               ) : (
                                 <ArrowDown className="size-3.5 text-emerald-600" />
@@ -290,10 +315,14 @@ export function DataTable<T extends Record<string, any>>({
             <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-500 font-medium pl-2 border-l border-slate-200">
               <span>{l('RowsPerPage', 'Sayfa başına')}</span>
               <select
-                value={pageSize}
+                value={effectivePageSize}
                 onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setCurrentPage(1);
+                  const nextPageSize = Number(e.target.value);
+                  if (serverSide) serverSide.onPageSizeChange(nextPageSize);
+                  else {
+                    setPageSize(nextPageSize);
+                    setCurrentPage(1);
+                  }
                 }}
                 className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
               >
@@ -314,7 +343,7 @@ export function DataTable<T extends Record<string, any>>({
                 variant="outline"
                 size="icon"
                 disabled={safeCurrentPage === 1}
-                onClick={() => setCurrentPage(1)}
+                onClick={() => serverSide ? serverSide.onPageChange(1) : setCurrentPage(1)}
                 title={l('FirstPage', 'İlk Sayfa')}
                 className="h-8 w-8"
               >
@@ -324,7 +353,7 @@ export function DataTable<T extends Record<string, any>>({
                 variant="outline"
                 size="icon"
                 disabled={safeCurrentPage === 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                onClick={() => serverSide ? serverSide.onPageChange(Math.max(1, safeCurrentPage - 1)) : setCurrentPage((p) => Math.max(1, p - 1))}
                 title={l('PreviousPage', 'Önceki Sayfa')}
                 className="h-8 w-8"
               >
@@ -339,7 +368,7 @@ export function DataTable<T extends Record<string, any>>({
                 variant="outline"
                 size="icon"
                 disabled={safeCurrentPage === totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                onClick={() => serverSide ? serverSide.onPageChange(Math.min(totalPages, safeCurrentPage + 1)) : setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 title="Sonraki Sayfa"
                 className="h-8 w-8"
               >
@@ -349,7 +378,7 @@ export function DataTable<T extends Record<string, any>>({
                 variant="outline"
                 size="icon"
                 disabled={safeCurrentPage === totalPages}
-                onClick={() => setCurrentPage(totalPages)}
+                onClick={() => serverSide ? serverSide.onPageChange(totalPages) : setCurrentPage(totalPages)}
                 title="Son Sayfa"
                 className="h-8 w-8"
               >

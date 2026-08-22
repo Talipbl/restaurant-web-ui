@@ -55,7 +55,8 @@ import { buildHierarchicalCategoryOptions, type HierarchicalCategoryOption } fro
 import { productSchema } from '../../../schemas/product';
 import Drawer from '../../../components/common/Drawer';
 import UnitSelect from '../../../components/common/UnitSelect';
-import { useUnsavedChangesWarning } from '../../../hooks/useUnsavedChangesWarning';
+import { Select } from '../../../components/common/Select';
+import { useUnsavedGuard } from '../../../hooks/useUnsavedGuard';
 
 export interface ProductFormDrawerProps {
   isOpen: boolean;
@@ -335,20 +336,15 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
     );
   }, [form, initialForm]);
 
-  useUnsavedChangesWarning(isOpen && isDirty());
+  const { guardClose } = useUnsavedGuard({
+    isDirty: isOpen && isDirty(),
+  });
 
   // Safe close with dirty confirmation
   const handleRequestClose = useCallback(() => {
     if (submitting) return;
-
-    if (isDirty()) {
-      const confirmed = window.confirm(
-        'Kaydedilmemiş değişiklikleriniz var. Formu kapatmak istediğinize emin misiniz?'
-      );
-      if (!confirmed) return;
-    }
-    onClose();
-  }, [isDirty, submitting, onClose]);
+    guardClose(onClose);
+  }, [submitting, guardClose, onClose]);
 
   // Fetch initial datasets
   const loadInitialData = useCallback(async () => {
@@ -1085,29 +1081,18 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                 >
                   Kategori <span className="text-rose-500">*</span>
                 </label>
-                <div className="relative">
-                  <select
-                    id="product-category"
-                    value={form.categoryId}
-                    onChange={(e) => handleFieldChange('categoryId', e.target.value)}
-                    disabled={submitting}
-                    className={`w-full px-3.5 py-2.5 rounded-xl border text-slate-900 text-sm font-medium focus:outline-none transition-all appearance-none cursor-pointer disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed bg-white ${
-                      fieldErrors.categoryId
-                        ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
-                        : 'border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
-                    }`}
-                  >
-                    <option value="" disabled>
-                      -- Kategori Seçiniz --
-                    </option>
-                    {hierarchicalCategories.map((opt) => (
-                      <option key={opt.id} value={opt.id}>
-                        {opt.displayName}
-                      </option>
-                    ))}
-                  </select>
-                  <FolderTree className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
+                <Select
+                  id="product-category"
+                  value={form.categoryId}
+                  onChange={(val) => handleFieldChange('categoryId', val)}
+                  disabled={submitting}
+                  options={hierarchicalCategories.map((opt) => ({
+                    value: opt.id,
+                    label: opt.displayName,
+                  }))}
+                  placeholder="-- Kategori Seçiniz --"
+                  error={Boolean(fieldErrors.categoryId)}
+                />
                 {fieldErrors.categoryId && (
                   <p className="mt-1 text-xs text-rose-500 font-medium flex items-center gap-1">
                     <AlertCircle className="w-3.5 h-3.5" />

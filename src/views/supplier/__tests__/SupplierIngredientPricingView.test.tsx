@@ -186,18 +186,44 @@ describe('SupplierIngredientPricingView', () => {
   it('filters by supplier when supplier dropdown is selected', async () => {
     renderComponent();
 
-    await waitFor(() => {
-      expect(screen.getByText('Tüm Tedarikçiler')).toBeInTheDocument();
-    });
+    expect(supplierService.getList).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Tüm Tedarikçiler' }));
+    fireEvent.change(screen.getByPlaceholderText('Ara...'), { target: { value: 'Özgür' } });
 
-    const supplierSelect = screen.getByDisplayValue('Tüm Tedarikçiler');
-    fireEvent.change(supplierSelect, { target: { value: 'sup-1' } });
+    await waitFor(() => {
+      expect(supplierService.getList).toHaveBeenCalledWith({
+        filter: 'Özgür',
+        isActive: true,
+        maxResultCount: 50,
+      });
+    });
+    const supplierOption = (await screen.findAllByText('Özgür Gıda A.Ş.')).find((element) =>
+      Boolean(element.closest('button'))
+    );
+    fireEvent.click(supplierOption!);
 
     await waitFor(() => {
       expect(supplierIngredientService.getList).toHaveBeenCalledWith(
         expect.objectContaining({ supplierId: 'sup-1' })
       );
     });
+  });
+
+  it('loads ingredients only when searching in the ingredient filter', async () => {
+    renderComponent();
+
+    expect(ingredientService.getList).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Tüm Malzemeler' }));
+    fireEvent.change(screen.getByPlaceholderText('Ara...'), { target: { value: 'Un' } });
+
+    await waitFor(() => {
+      expect(ingredientService.getList).toHaveBeenCalledWith({
+        filter: 'Un',
+        isActive: true,
+        maxResultCount: 50,
+      });
+    });
+    expect(await screen.findByText('Un (Baklavalık) (ING-UN)')).toBeInTheDocument();
   });
 
   it('opens Form Drawer when Yeni Fiyat Ekle button is clicked', async () => {

@@ -30,13 +30,12 @@ import {
   supplierService,
   ingredientService,
   type SupplierIngredientDto,
-  type SupplierDto,
-  type IngredientDto,
 } from '../../api/services';
 import { parseApiError } from '../../utils/apiErrorHandler';
 import queryClient from '../../api/queryClient';
 import SupplierIngredientFormDrawer from './components/SupplierIngredientFormDrawer';
 import SupplierPriceComparisonDrawer from './components/SupplierPriceComparisonDrawer';
+import { AsyncSelect, type Option } from '../../components/common/Select';
 
 const PAGE_SIZE_DEFAULT = 20;
 
@@ -48,10 +47,6 @@ export const SupplierIngredientPricingView: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
-
-  // Lookups for filters
-  const [suppliers, setSuppliers] = useState<SupplierDto[]>([]);
-  const [ingredients, setIngredients] = useState<IngredientDto[]>([]);
 
   // Filter state
   const [searchQuery, setSearchQuery] = useState('');
@@ -78,21 +73,34 @@ export const SupplierIngredientPricingView: React.FC = () => {
   const [deletingItem, setDeletingItem] = useState<SupplierIngredientDto | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Load lookups once
-  useEffect(() => {
-    const loadLookups = async () => {
-      try {
-        const [supRes, ingRes] = await Promise.all([
-          supplierService.getList({ maxResultCount: 300 }),
-          ingredientService.getList({ maxResultCount: 500 }),
-        ]);
-        setSuppliers(supRes.items || []);
-        setIngredients(ingRes.items || []);
-      } catch {
-        // non-blocking
-      }
-    };
-    loadLookups();
+  const loadSupplierOptions = useCallback(async (query: string): Promise<Option[]> => {
+    const filter = query.trim();
+    if (filter.length < 2) return [];
+
+    const response = await supplierService.getList({
+      filter,
+      isActive: true,
+      maxResultCount: 50,
+    });
+    return (response.items || []).map((supplier) => ({
+      value: supplier.id,
+      label: supplier.code ? `${supplier.title} (${supplier.code})` : supplier.title,
+    }));
+  }, []);
+
+  const loadIngredientOptions = useCallback(async (query: string): Promise<Option[]> => {
+    const filter = query.trim();
+    if (filter.length < 2) return [];
+
+    const response = await ingredientService.getList({
+      filter,
+      isActive: true,
+      maxResultCount: 50,
+    });
+    return (response.items || []).map((ingredient) => ({
+      value: ingredient.ingredientDefinitionId || ingredient.id,
+      label: ingredient.code ? `${ingredient.name} (${ingredient.code})` : ingredient.name,
+    }));
   }, []);
 
   // Fetch prices with filters
@@ -383,34 +391,28 @@ export const SupplierIngredientPricingView: React.FC = () => {
           </div>
 
           {/* Supplier Filter */}
-          <select
-            id="supplier-filter"
+          <AsyncSelect
             value={selectedSupplierId}
-            onChange={(e) => setSelectedSupplierId(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer"
-          >
-            <option value="">{l('AllSuppliersOption', 'Tüm Tedarikçiler')}</option>
-            {suppliers.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.title}
-              </option>
-            ))}
-          </select>
+            onChange={setSelectedSupplierId}
+            loadOptions={loadSupplierOptions}
+            placeholder={l('AllSuppliersOption', 'Tüm Tedarikçiler')}
+            minQueryLength={2}
+            minQueryMessage={l('SearchSupplierMinimumChars', 'Tedarikçi aramak için en az 2 karakter girin.')}
+            isClearable
+            className="w-full"
+          />
 
           {/* Ingredient Filter */}
-          <select
-            id="ingredient-filter"
+          <AsyncSelect
             value={selectedIngredientId}
-            onChange={(e) => setSelectedIngredientId(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer"
-          >
-            <option value="">{l('AllMaterialsOption', 'Tüm Malzemeler')}</option>
-            {ingredients.map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.name}
-              </option>
-            ))}
-          </select>
+            onChange={setSelectedIngredientId}
+            loadOptions={loadIngredientOptions}
+            placeholder={l('AllMaterialsOption', 'Tüm Malzemeler')}
+            minQueryLength={2}
+            minQueryMessage={l('SearchIngredientMinimumChars', 'Hammadde aramak için en az 2 karakter girin.')}
+            isClearable
+            className="w-full"
+          />
 
           {/* Status Filter */}
           <select

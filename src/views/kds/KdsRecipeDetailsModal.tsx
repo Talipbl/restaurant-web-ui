@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { BookOpen, LoaderCircle, PackageOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { recipeService, type RecipeDto } from '../../api/services/product/recipeService';
-import type { ProductComponentDto } from '../../api/services/product/productVariantService';
+import { productVariantService } from '../../api/services/product/productVariantService';
+import { ProductStockMode } from '../../api/models/commerce';
 import { Badge } from '../../components/ui/badge';
 import {
   Dialog,
@@ -19,7 +20,7 @@ interface KdsRecipeDetailsModalProps {
   productName: string;
   lineQuantity: number;
   organizationUnitId?: string;
-  components: ProductComponentDto[];
+  stockMode?: ProductStockMode;
 }
 
 function formatQuantity(value: number): string {
@@ -85,7 +86,7 @@ export function KdsRecipeDetailsModal({
   productName,
   lineQuantity,
   organizationUnitId,
-  components,
+  stockMode,
 }: KdsRecipeDetailsModalProps) {
   const { t } = useTranslation();
   const recipeQuery = useQuery({
@@ -99,9 +100,18 @@ export function KdsRecipeDetailsModal({
       });
       return result.items[0] ?? null;
     },
+    enabled: open && stockMode === ProductStockMode.Composite,
+    staleTime: 60_000,
+  });
+
+  const componentsQuery = useQuery({
+    queryKey: ['kds', 'components', productVariantId, organizationUnitId],
+    queryFn: () => productVariantService.getComponents(productVariantId, organizationUnitId),
     enabled: open,
     staleTime: 60_000,
   });
+
+  const components = componentsQuery.data ?? [];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

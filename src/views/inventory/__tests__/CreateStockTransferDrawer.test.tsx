@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import CreateStockTransferDrawer from '../components/CreateStockTransferDrawer';
-import { stockTransferService } from '../../../api/services';
+import { stockTransferService, ingredientService } from '../../../api/services';
 import { AbpProvider } from '../../../context/AbpContext';
 
 const mockIngredients = [
@@ -42,7 +42,6 @@ describe('CreateStockTransferDrawer Component', () => {
           sourceOuId="ou-1"
           sourceOuName="Kadıköy Şubesi"
           availableOus={mockAvailableOus as any}
-          ingredients={mockIngredients as any}
           onSuccess={vi.fn()}
         />
       </AbpProvider>
@@ -62,7 +61,7 @@ describe('CreateStockTransferDrawer Component', () => {
     expect(options).toContain('Merkez Depo');
   });
 
-  it('handles non-array or undefined availableOus and ingredients safely without throwing', () => {
+  it('handles undefined availableOus safely without throwing', () => {
     render(
       <AbpProvider>
         <CreateStockTransferDrawer
@@ -71,7 +70,6 @@ describe('CreateStockTransferDrawer Component', () => {
           sourceOuId="ou-1"
           sourceOuName="Kadıköy Şubesi"
           availableOus={undefined as any}
-          ingredients={null as any}
           onSuccess={vi.fn()}
         />
       </AbpProvider>
@@ -87,6 +85,10 @@ describe('CreateStockTransferDrawer Component', () => {
       id: 'tr-new',
       transferNumber: 'TR-2026-999',
     } as any);
+    vi.spyOn(ingredientService, 'getList').mockResolvedValue({
+      totalCount: 2,
+      items: mockIngredients as any,
+    });
 
     render(
       <AbpProvider>
@@ -96,7 +98,6 @@ describe('CreateStockTransferDrawer Component', () => {
           sourceOuId="ou-1"
           sourceOuName="Kadıköy Şubesi"
           availableOus={mockAvailableOus as any}
-          ingredients={mockIngredients as any}
           onSuccess={handleSuccess}
         />
       </AbpProvider>
@@ -106,9 +107,10 @@ describe('CreateStockTransferDrawer Component', () => {
     const targetSelect = screen.getByLabelText(/Varış Şubesi/i);
     fireEvent.change(targetSelect, { target: { value: 'ou-2' } });
 
-    // Select Ingredient
-    const ingSelect = screen.getByLabelText(/Malzeme Seçimi/i);
-    fireEvent.change(ingSelect, { target: { value: 'ing-1' } });
+    // Search and select ingredient
+    fireEvent.click(screen.getByRole('button', { name: /Malzeme Seçiniz/i }));
+    fireEvent.change(screen.getByPlaceholderText('Ara...'), { target: { value: 'Un' } });
+    fireEvent.click(await screen.findByText('Un (Baklavalık) (ING-UN) — [kg]'));
 
     // Click Add Line Button
     const addBtn = screen.getByTitle('Listeye Ekle');

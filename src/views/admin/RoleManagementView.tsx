@@ -21,6 +21,7 @@ import {
 import DataTable, { type Column } from "../../components/common/DataTable";
 import Drawer from "../../components/common/Drawer";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
+import { useUnsavedGuard } from "../../hooks/useUnsavedGuard";
 import FormField from "../../components/common/FormField";
 import PageHeader from "../../components/common/PageHeader";
 import Toast from "../../components/common/Toast";
@@ -69,7 +70,6 @@ export const RoleManagementView: React.FC = () => {
   const [permissionsLoading, setPermissionsLoading] = useState(false);
   const [permissionsSaving, setPermissionsSaving] = useState(false);
   const [confirmingPermissions, setConfirmingPermissions] = useState(false);
-  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const [initialPermissionSnapshot, setInitialPermissionSnapshot] =
     useState("");
   const [permissionQuery, setPermissionQuery] = useState("");
@@ -228,12 +228,16 @@ export const RoleManagementView: React.FC = () => {
   const hasUnsavedPermissionChanges =
     getPermissionSnapshot(permissionGroups) !== initialPermissionSnapshot;
 
+  const { guardClose } = useUnsavedGuard({
+    isDirty: Boolean(permissionRole) && hasUnsavedPermissionChanges,
+    onSave: async () => {
+      await handleSavePermissions();
+    },
+    message: "Yaptığınız izin değişiklikleri kaydedilmedi. Kapatmak istediğinize emin misiniz?",
+  });
+
   const handleClosePermissions = () => {
-    if (hasUnsavedPermissionChanges) {
-      setConfirmingDiscard(true);
-      return;
-    }
-    setPermissionRole(null);
+    guardClose(() => setPermissionRole(null));
   };
 
   const columns: Column<IdentityRoleDto>[] = [
@@ -672,20 +676,6 @@ export const RoleManagementView: React.FC = () => {
         onClose={() => setConfirmingPermissions(false)}
       />
 
-      {/* Discard Permissions Confirm */}
-      <ConfirmDialog
-        isOpen={confirmingDiscard}
-        title={l('UnsavedChanges', 'Kaydedilmemiş Değişiklikler')}
-        message="Yaptığınız izin değişiklikleri kaydedilmedi. Kapatmak istediğinize emin misiniz?"
-        confirmText="Kapat ve Çık"
-        cancelText="Geri Dön"
-        variant="danger"
-        onConfirm={() => {
-          setConfirmingDiscard(false);
-          setPermissionRole(null);
-        }}
-        onClose={() => setConfirmingDiscard(false)}
-      />
     </div>
   );
 };

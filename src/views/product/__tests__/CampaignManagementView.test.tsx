@@ -144,8 +144,8 @@ describe('CampaignManagementView Component', () => {
     fireEvent.change(searchInput, { target: { value: '' } });
 
     // Status filter: active only
-    const statusSelect = screen.getByDisplayValue('Tüm Durumlar');
-    fireEvent.change(statusSelect, { target: { value: 'active' } });
+    fireEvent.click(screen.getAllByRole('combobox')[0]);
+    fireEvent.click(screen.getByText('Yalnızca Aktif'));
 
     expect(screen.getByText('Burger Menü %15 İndirim')).toBeInTheDocument();
     expect(screen.queryByText('Tüm Siparişlerde 25 TL İndirim')).not.toBeInTheDocument();

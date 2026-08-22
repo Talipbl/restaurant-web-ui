@@ -68,20 +68,9 @@ describe('KdsOrderCard Component', () => {
   });
 
   it('renders order number, service type and line items', () => {
-    const productNames = new Map([['var-pizza-1', 'Pizza Margherita']]);
-    const componentsMap = {
-      'var-pizza-1': [
-        {
-          id: 'comp-1',
-          componentProductVariantId: 'var-cheese',
-          componentProductVariantName: 'Mozzarella 150g',
-          quantity: 1,
-        },
-      ],
-    };
     const onActionMock = vi.fn();
 
-    renderCard({ order: sampleOrder, lines: sampleOrder.lines, column: 'queue', productNames, componentsMap, onAction: onActionMock });
+    renderCard({ order: sampleOrder, lines: sampleOrder.lines, column: 'queue', onAction: onActionMock });
 
     expect(screen.getByText('#1243')).toBeInTheDocument();
     expect(screen.getByText('Pizza Margherita')).toBeInTheDocument();
@@ -90,10 +79,9 @@ describe('KdsOrderCard Component', () => {
   });
 
   it('triggers onAction callback when primary action button is clicked', () => {
-    const productNames = new Map([['var-pizza-1', 'Pizza Margherita']]);
     const onActionMock = vi.fn();
 
-    renderCard({ order: sampleOrder, lines: sampleOrder.lines, column: 'in_progress', productNames, componentsMap: {}, onAction: onActionMock });
+    renderCard({ order: sampleOrder, lines: sampleOrder.lines, column: 'in_progress', onAction: onActionMock });
 
     const actionBtn = screen.getByRole('button', { name: /KdsMarkReady/i });
     fireEvent.click(actionBtn);
@@ -104,14 +92,13 @@ describe('KdsOrderCard Component', () => {
   it('starts the KDS timer from the time sent to the kitchen, not the order creation time', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-08-22T12:00:00.000Z'));
-    const productNames = new Map([['var-pizza-1', 'Pizza Margherita']]);
     const order = {
       ...sampleOrder,
       creationTime: '2026-08-22T10:00:00.000Z',
       lines: [{ ...sampleOrder.lines[0], firedAt: '2026-08-22T11:55:00.000Z' }],
     };
 
-    renderCard({ order, lines: order.lines, column: 'queue', productNames, componentsMap: {} });
+    renderCard({ order, lines: order.lines, column: 'queue' });
 
     expect(screen.getByText('05:00')).toBeInTheDocument();
   });

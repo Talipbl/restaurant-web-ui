@@ -22,6 +22,7 @@ import ModifierGroupFormDrawer from './components/ModifierGroupFormDrawer';
 import Toast from '../../components/common/Toast';
 import PageHeader from '../../components/common/PageHeader';
 import { StatsGrid, StatCard } from '../../components/common/StatsCard';
+import { Select } from '../../components/common/Select';
 import StatusBadge from '../../components/common/StatusBadge';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { ModifierSelectionType } from '../../api/models/commerce';
@@ -395,28 +396,28 @@ export const ModifierGroupManagementView: React.FC = () => {
 
           {/* Status Filter */}
           <div>
-            <select
+            <Select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="form-select text-xs w-full"
-            >
-              <option value="all">{l('AllStatusesOption', 'Tüm Durumlar')}</option>
-              <option value="active">{l('ActiveOnly', 'Yalnızca Aktif')}</option>
-              <option value="passive">{l('InactiveOnly', 'Yalnızca Pasif')}</option>
-            </select>
+              onChange={(val) => setStatusFilter(val as any)}
+              options={[
+                { value: 'all', label: l('AllStatusesOption', 'Tüm Durumlar') },
+                { value: 'active', label: l('ActiveOnly', 'Yalnızca Aktif') },
+                { value: 'passive', label: l('InactiveOnly', 'Yalnızca Pasif') },
+              ]}
+            />
           </div>
 
           {/* Selection Type Filter */}
           <div>
-            <select
+            <Select
               value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value as any)}
-              className="form-select text-xs w-full"
-            >
-              <option value="all">{l('AllSelectionTypes', 'Tüm Seçim Tipleri')}</option>
-              <option value="single">{l('SingleSelect', 'Tekli Seçim (Single)')}</option>
-              <option value="multi">{l('MultiSelect', 'Çoklu Seçim (Multi)')}</option>
-            </select>
+              onChange={(val) => setTypeFilter(val as any)}
+              options={[
+                { value: 'all', label: l('AllSelectionTypes', 'Tüm Seçim Tipleri') },
+                { value: 'single', label: l('SingleSelect', 'Tekli Seçim (Single)') },
+                { value: 'multi', label: l('MultiSelect', 'Çoklu Seçim (Multi)') },
+              ]}
+            />
           </div>
         </div>
       </div>

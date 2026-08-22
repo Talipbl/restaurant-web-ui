@@ -1,6 +1,7 @@
 import { useLocalization } from '../../context/AbpContext';
 import React from 'react';
 import { Search, X, SlidersHorizontal, ChevronDown } from 'lucide-react';
+import { Select } from './Select';
 
 export interface FilterSelectOption {
   value: string;
@@ -88,26 +89,13 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         {activeDropdowns.map((filter) => {
           const isSelected = Boolean(filter.value && filter.value !== 'all');
           return (
-            <div key={filter.key} className="relative inline-flex items-center min-w-[130px]">
-              <select
+            <div key={filter.key} className="min-w-[140px]">
+              <Select
                 value={filter.value}
-                onChange={(e) => filter.onChange(e.target.value)}
-                className={`w-full appearance-none pl-3 pr-8 py-2 text-xs md:text-sm font-medium rounded-xl border transition-all cursor-pointer focus:outline-none focus:border-blue-500 ${
-                  isSelected
-                    ? 'border-blue-500 bg-blue-50/40 text-blue-700 font-semibold'
-                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
-                }`}
-              >
-                <option value="">{filter.placeholder || filter.label}</option>
-                {(filter.options || []).map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                size={14}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                onChange={(val) => filter.onChange(val)}
+                placeholder={filter.placeholder || filter.label}
+                options={filter.options}
+                className={isSelected ? 'border-blue-500 bg-blue-50/40 text-blue-700 font-semibold' : ''}
               />
             </div>
           );

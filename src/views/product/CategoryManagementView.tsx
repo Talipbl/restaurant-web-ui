@@ -21,6 +21,7 @@ import CategoryFormDrawer from './components/CategoryFormDrawer';
 import Toast from '../../components/common/Toast';
 import PageHeader from '../../components/common/PageHeader';
 import { StatsGrid, StatCard } from '../../components/common/StatsCard';
+import { Select } from '../../components/common/Select';
 import StatusBadge from '../../components/common/StatusBadge';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { parseApiError, type ParsedApiError } from '../../utils/apiErrorHandler';
@@ -378,13 +379,28 @@ export const CategoryManagementView: React.FC = () => {
 
       {/* Veri Tablosu */}
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label={l('CategoryStatusFilter', 'Kategori durumu filtresi')} className="form-select text-xs" value={activeFilter} onChange={(event) => setActiveFilter(event.target.value as typeof activeFilter)}>
-          <option value="all">{l('AllStatuses', 'Tüm durumlar')}</option><option value="active">{l('Active', 'Aktif')}</option><option value="passive">{l('Passive', 'Pasif')}</option>
-        </select>
-        <select aria-label={l('ParentCategoryFilter', 'Üst kategori filtresi')} className="form-select text-xs" value={parentFilter} onChange={(event) => setParentFilter(event.target.value)}>
-          <option value="all">{l('AllCategories', 'Tüm kategoriler')}</option><option value="root">{l('MainCategories', 'Ana kategoriler')}</option>
-          {categories.filter((category) => category.isActive !== false).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-        </select>
+        <Select
+          value={activeFilter}
+          onChange={(val) => setActiveFilter(val as typeof activeFilter)}
+          options={[
+            { value: 'all', label: l('AllStatuses', 'Tüm durumlar') },
+            { value: 'active', label: l('Active', 'Aktif') },
+            { value: 'passive', label: l('Passive', 'Pasif') },
+          ]}
+          className="w-40"
+        />
+        <Select
+          value={parentFilter}
+          onChange={(val) => setParentFilter(val)}
+          options={[
+            { value: 'all', label: l('AllCategories', 'Tüm kategoriler') },
+            { value: 'root', label: l('MainCategories', 'Ana kategoriler') },
+            ...categories
+              .filter((category) => category.isActive !== false)
+              .map((category) => ({ value: category.id, label: category.name })),
+          ]}
+          className="w-48"
+        />
       </div>
       <DataTable
         data={filteredCategories}

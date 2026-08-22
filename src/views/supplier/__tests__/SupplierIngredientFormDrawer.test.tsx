@@ -83,6 +83,46 @@ describe('SupplierIngredientFormDrawer Component', () => {
     });
   });
 
+  it('loads supplier and ingredient options only after searching', async () => {
+    render(
+      <AbpProvider>
+        <SupplierIngredientFormDrawer
+          isOpen={true}
+          onClose={vi.fn()}
+          mode="create"
+          onSuccess={vi.fn()}
+        />
+      </AbpProvider>
+    );
+
+    expect(supplierService.getList).not.toHaveBeenCalled();
+    expect(ingredientService.getList).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /Tedarikçi Seçiniz/i }));
+    fireEvent.change(screen.getByPlaceholderText('Ara...'), { target: { value: 'Özgür' } });
+    await waitFor(() => {
+      expect(supplierService.getList).toHaveBeenCalledWith({
+        filter: 'Özgür',
+        isActive: true,
+        maxResultCount: 50,
+      });
+    });
+    fireEvent.click(await screen.findByText('Özgür Gıda A.Ş.'));
+
+    fireEvent.click(screen.getByRole('button', { name: /Malzeme Seçiniz/i }));
+    fireEvent.change(screen.getByPlaceholderText('Ara...'), { target: { value: 'Un' } });
+    await waitFor(() => {
+      expect(ingredientService.getList).toHaveBeenCalledWith({
+        filter: 'Un',
+        isActive: true,
+        maxResultCount: 50,
+      });
+    });
+    fireEvent.click(await screen.findByText('Un (Baklavalık) (kg) — ING-UN'));
+
+    expect(screen.getByText(/çuval \(50 kg\)/i)).toBeInTheDocument();
+  });
+
   it('validates date range when validTo is earlier than validFrom', async () => {
     render(
       <AbpProvider>

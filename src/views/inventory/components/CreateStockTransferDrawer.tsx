@@ -1,5 +1,5 @@
 import { useLocalization } from '../../../context/AbpContext';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   ArrowLeftRight,
   Plus,
@@ -13,6 +13,7 @@ import {
 import Drawer from '../../../components/common/Drawer';
 import {
   stockTransferService,
+  ingredientService,
   type CreateStockTransferDto,
   type CreateStockTransferLineDto,
   type StockTransferDto,
@@ -20,6 +21,7 @@ import {
   type OrganizationUnitLookupDto,
 } from '../../../api/services';
 import { parseApiError } from '../../../utils/apiErrorHandler';
+import { AsyncSelect, type Option } from '../../../components/common/Select';
 
 interface CreateStockTransferDrawerProps {
   isOpen: boolean;
@@ -27,7 +29,6 @@ interface CreateStockTransferDrawerProps {
   sourceOuId: string;
   sourceOuName: string;
   availableOus: OrganizationUnitLookupDto[];
-  ingredients: IngredientDto[];
   onSuccess: (created: StockTransferDto) => void;
 }
 
@@ -45,7 +46,6 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
   sourceOuId,
   sourceOuName,
   availableOus,
-  ingredients,
   onSuccess,
 }) => {
   const { l } = useLocalization();
@@ -55,21 +55,19 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
 
   // Current row add state
   const [selectedIngredientId, setSelectedIngredientId] = useState('');
+  const [selectedIngredient, setSelectedIngredient] = useState<IngredientDto | null>(null);
   const [inputQuantity, setInputQuantity] = useState<number | string>(1);
   const [inputUnitCode, setInputUnitCode] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
+  const ingredientCacheRef = useRef(new Map<string, IngredientDto>());
 
   // Normalize lists safely
   const safeOus: OrganizationUnitLookupDto[] = useMemo(() => {
     return Array.isArray(availableOus) ? availableOus : (availableOus as any)?.items || [];
   }, [availableOus]);
-
-  const safeIngredients: IngredientDto[] = useMemo(() => {
-    return Array.isArray(ingredients) ? ingredients : (ingredients as any)?.items || [];
-  }, [ingredients]);
 
   // Filter available target branches (exclude source)
   const targetBranchOptions = useMemo(() => {
@@ -84,18 +82,40 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
     setNotes('');
     setLines([]);
     setSelectedIngredientId('');
+    setSelectedIngredient(null);
     setInputQuantity(1);
     setInputUnitCode('');
     setErrors({});
     setGeneralError(null);
   }, [isOpen]);
 
+  const loadIngredientOptions = useCallback(async (query: string): Promise<Option[]> => {
+    const filter = query.trim();
+    if (filter.length < 2) return [];
+
+    const response = await ingredientService.getList({
+      filter,
+      isActive: true,
+      maxResultCount: 50,
+    });
+
+    return (response.items || []).map((ingredient) => {
+      const ingredientKey = ingredient.ingredientDefinitionId || ingredient.id;
+      ingredientCacheRef.current.set(ingredientKey, ingredient);
+      return {
+        value: ingredientKey,
+        label: `${ingredient.name}${ingredient.code ? ` (${ingredient.code})` : ''} — [${ingredient.baseUnitCode}]`,
+      };
+    });
+  }, []);
+
   // Handle ingredient selection change
   const handleIngredientChange = (ingId: string) => {
     setSelectedIngredientId(ingId);
     setErrors((prev) => ({ ...prev, ingredient: '' }));
 
-    const ing = safeIngredients.find((i) => (i.ingredientDefinitionId || i.id) === ingId);
+    const ing = ingredientCacheRef.current.get(ingId) || null;
+    setSelectedIngredient(ing);
     if (ing) {
       setInputUnitCode(ing.baseUnitCode || '');
     } else {
@@ -116,7 +136,7 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
       errs.quantity = 'Miktar 0’dan büyük olmalıdır.';
     }
 
-    const ing = safeIngredients.find((i) => (i.ingredientDefinitionId || i.id) === selectedIngredientId);
+    const ing = selectedIngredient;
     if (!ing) return;
 
     const ingKey = ing.ingredientDefinitionId || ing.id;
@@ -143,6 +163,7 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
 
     // Reset line inputs
     setSelectedIngredientId('');
+    setSelectedIngredient(null);
     setInputQuantity(1);
     setInputUnitCode('');
     setErrors({});
@@ -347,30 +368,16 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
               >
                 Malzeme Seçimi
               </label>
-              <select
-                id="transfer-ingredient-select"
+              <AsyncSelect
                 value={selectedIngredientId}
-                onChange={(e) => handleIngredientChange(e.target.value)}
-                className={`w-full px-3 py-2 rounded-xl border text-xs bg-white text-slate-900 focus:outline-none ${
-                  errors.ingredient
-                    ? 'border-rose-400'
-                    : 'border-slate-300 focus:border-emerald-500'
-                }`}
-              >
-                <option value="">{l('ChooseMaterial', '-- Malzeme Seçiniz --')}</option>
-                {safeIngredients.map((ing) => {
-                  const ingKey = ing.ingredientDefinitionId || ing.id;
-                  return (
-                    <option
-                      key={ingKey}
-                      value={ingKey}
-                      disabled={lines.some((l) => l.ingredientId === ingKey)}
-                    >
-                      {ing.name} {ing.code ? `(${ing.code})` : ''} — [{ing.baseUnitCode}]
-                    </option>
-                  );
-                })}
-              </select>
+                onChange={handleIngredientChange}
+                loadOptions={loadIngredientOptions}
+                placeholder={l('ChooseMaterial', 'Malzeme ara...')}
+                minQueryLength={2}
+                minQueryMessage={l('SearchIngredientMinimumChars', 'Hammadde aramak için en az 2 karakter girin.')}
+                isClearable
+                className={errors.ingredient ? 'ring-1 ring-rose-400 rounded-xl' : ''}
+              />
             </div>
 
             {/* Quantity */}

@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import TouchNumpad from '../../components/common/TouchNumpad';
 import PaymentDrawer from '../../components/pos/PaymentDrawer';
+import { Select } from '../../components/common/Select';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import { useRestaurant } from '../../context/RestaurantContext';
 import BranchRequiredNotice from '../../components/common/BranchRequiredNotice';
@@ -1197,7 +1198,7 @@ export const PosTerminalView: React.FC = () => {
           <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.35rem', marginBottom: '0.5rem' }}>
               {[
-                { type: ServiceType.Table, label: l('DiningRoom', 'DiningRoom'), icon: UtensilsCrossed },
+                { type: ServiceType.Table, label: l('DiningRoom', 'Salon'), icon: UtensilsCrossed },
                 { type: ServiceType.Takeout, label: l('Takeout', 'Gel-Al'), icon: ShoppingBag },
                 { type: ServiceType.Delivery, label: l('Delivery', 'Paket'), icon: Bike },
               ].map((item) => {
@@ -1235,25 +1236,23 @@ export const PosTerminalView: React.FC = () => {
               <label style={{ display: 'block', marginBottom: '0.25rem', color: '#475569', fontSize: '0.72rem', fontWeight: 800 }}>
                 {l('SalesChannel', 'Satış Kanalı')}
               </label>
-              <select
-                className="form-input"
-                value={selectedSalesChannel}
-                disabled={!currentOrder?.isDraft}
+              <Select
                 data-testid="pos-sales-channel-select"
-                onChange={(event) => {
-                  const salesChannel = Number(event.target.value) as SalesChannel;
+                value={String(selectedSalesChannel)}
+                disabled={!currentOrder?.isDraft}
+                onChange={(val) => {
+                  const salesChannel = Number(val) as SalesChannel;
                   setSelectedSalesChannel(salesChannel);
                   setActiveOrders((previous) => previous.map((order) =>
                     order.id === currentOrder?.id ? { ...order, salesChannel } : order
                   ));
                 }}
-                style={{ minHeight: '34px', width: '100%', borderRadius: '8px', fontSize: '0.78rem', fontWeight: 600 }}
-                title={currentOrder?.isDraft ? undefined : l('SalesChannelImmutable', 'Satış kanalı sipariş açıldıktan sonra değiştirilemez.')}
-              >
-                <option value={SalesChannel.InStore}>{l('SalesChannelInStore', 'Mağaza içi')}</option>
-                <option value={SalesChannel.Phone}>{l('SalesChannelPhone', 'Telefon')}</option>
-                <option value={SalesChannel.OnlinePlatform}>{l('SalesChannelOnline', 'Online platform')}</option>
-              </select>
+                options={[
+                  { value: String(SalesChannel.InStore), label: l('SalesChannelInStore', 'Mağaza içi') },
+                  { value: String(SalesChannel.Phone), label: l('SalesChannelPhone', 'Telefon') },
+                  { value: String(SalesChannel.OnlinePlatform), label: l('SalesChannelOnline', 'Online platform') },
+                ]}
+              />
               {!currentOrder?.isDraft && (
                 <span style={{ display: 'block', marginTop: '0.2rem', color: '#64748b', fontSize: '0.68rem' }}>
                   {l('SalesChannelImmutable', 'Satış kanalı sipariş açıldıktan sonra değiştirilemez.')}
@@ -1263,21 +1262,18 @@ export const PosTerminalView: React.FC = () => {
 
             {/* Masa Seçimi (Yalnız Salon servisinde) */}
             {selectedServiceType === ServiceType.Table && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <select
-                  className="form-input"
-                  value={selectedTableId}
-                  onChange={(e) => handleRequestTableChange(e.target.value)}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%' }}>
+                <Select
                   data-testid="pos-table-select"
-                  style={{ minHeight: '38px', width: '100%', borderRadius: '8px', fontSize: '0.82rem', fontWeight: 600 }}
-                >
-                  <option value="">{l('SelectTableRequired', '-- Masa Seçiniz (Zorunlu) --')}</option>
-                  {tables.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {l('Table', 'Masa')} {t.number || t.tableNumber} {t.isOccupied ? l('OccupiedInParentheses', '(Dolu)') : l('EmptyInParentheses', '(Boş)')}
-                    </option>
-                  ))}
-                </select>
+                  value={selectedTableId}
+                  onChange={(val) => handleRequestTableChange(val)}
+                  placeholder={l('SelectTableRequired', '-- Masa Seçiniz (Zorunlu) --')}
+                  options={tables.map((t) => ({
+                    value: t.id,
+                    label: `${l('Table', 'Masa')} ${t.number || t.tableNumber} ${t.isOccupied ? l('OccupiedInParentheses', '(Dolu)') : l('EmptyInParentheses', '(Boş)')}`,
+                  }))}
+                  className="w-full"
+                />
               </div>
             )}
           </div>
@@ -2192,19 +2188,18 @@ export const PosTerminalView: React.FC = () => {
                 <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '0.35rem' }}>
                   {l('WasteReason', 'Zayi Nedeni')}
                 </label>
-                <select
-                  className="form-input"
-                  value={wasteReason}
-                  onChange={(e) => setWasteReason(Number(e.target.value) as WasteReason)}
-                  style={{ minHeight: '38px', width: '100%', borderRadius: '8px' }}
-                >
-                  <option value={WasteReason.Dropped}>{l('WasteReasonDropped', 'Düşürüldü')}</option>
-                  <option value={WasteReason.WrongOrder}>{l('WasteReasonWrongOrder', 'Yanlış Sipariş')}</option>
-                  <option value={WasteReason.CustomerReturn}>{l('CustomerReturn', 'Müşteri İadesi')}</option>
-                  <option value={WasteReason.CookingError}>{l('CookingError', 'Pişirme Hatası')}</option>
-                  <option value={WasteReason.ExpiredOrSpoiled}>Son Kullanma / Bozulma</option>
-                  <option value={WasteReason.Other}>{l('WasteReasonOther', 'Diğer')}</option>
-                </select>
+                <Select
+                  value={String(wasteReason)}
+                  onChange={(val) => setWasteReason(Number(val) as WasteReason)}
+                  options={[
+                    { value: String(WasteReason.Dropped), label: l('WasteReasonDropped', 'Düşürüldü') },
+                    { value: String(WasteReason.WrongOrder), label: l('WasteReasonWrongOrder', 'Yanlış Sipariş') },
+                    { value: String(WasteReason.CustomerReturn), label: l('CustomerReturn', 'Müşteri İadesi') },
+                    { value: String(WasteReason.CookingError), label: l('CookingError', 'Pişirme Hatası') },
+                    { value: String(WasteReason.ExpiredOrSpoiled), label: 'Son Kullanma / Bozulma' },
+                    { value: String(WasteReason.Other), label: l('WasteReasonOther', 'Diğer') },
+                  ]}
+                />
               </div>
 
               <div>

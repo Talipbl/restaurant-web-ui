@@ -34,6 +34,7 @@ import MenuFormDrawer, {
 import Toast from '../../components/common/Toast';
 import PageHeader from '../../components/common/PageHeader';
 import { StatsGrid, StatCard } from '../../components/common/StatsCard';
+import { Select } from '../../components/common/Select';
 import StatusBadge from '../../components/common/StatusBadge';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { MenuDaysOfWeek, SalesChannel } from '../../api/models/commerce';
@@ -488,47 +489,41 @@ export const MenuManagementView: React.FC = () => {
 
           {/* Status Filter */}
           <div>
-            <select
+            <Select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="form-select text-xs w-full"
-            >
-              <option value="all">{l('AllStatusesOption', 'Tüm Durumlar')}</option>
-              <option value="active">{l('ActiveOnly', 'Yalnızca Aktif')}</option>
-              <option value="passive">{l('InactiveOnly', 'Yalnızca Pasif')}</option>
-            </select>
+              onChange={(val) => setStatusFilter(val as any)}
+              options={[
+                { value: 'all', label: l('AllStatusesOption', 'Tüm Durumlar') },
+                { value: 'active', label: l('ActiveOnly', 'Yalnızca Aktif') },
+                { value: 'passive', label: l('InactiveOnly', 'Yalnızca Pasif') },
+              ]}
+            />
           </div>
 
           {/* Sales Channel Filter */}
           <div>
-            <select
-              value={channelFilter}
-              onChange={(e) =>
-                setChannelFilter(e.target.value === 'all' ? 'all' : (Number(e.target.value) as SalesChannel))
-              }
-              className="form-select text-xs w-full"
-            >
-              <option value="all">{l('AllSalesChannels', 'Tüm Satış Kanalları')}</option>
-              <option value={SalesChannel.InStore}>Salon (Masa)</option>
-              <option value={SalesChannel.Phone}>Gel-Al / Telefon</option>
-              <option value={SalesChannel.OnlinePlatform}>Online Platform</option>
-            </select>
+            <Select
+              value={String(channelFilter)}
+              onChange={(val) => setChannelFilter(val === 'all' ? 'all' : (Number(val) as SalesChannel))}
+              options={[
+                { value: 'all', label: l('AllSalesChannels', 'Tüm Satış Kanalları') },
+                { value: String(SalesChannel.InStore), label: 'Salon (Masa)' },
+                { value: String(SalesChannel.Phone), label: 'Gel-Al / Telefon' },
+                { value: String(SalesChannel.OnlinePlatform), label: 'Online Platform' },
+              ]}
+            />
           </div>
 
           {/* Branch Filter */}
           <div>
-            <select
+            <Select
               value={branchFilter}
-              onChange={(e) => setBranchFilter(e.target.value)}
-              className="form-select text-xs w-full"
-            >
-              <option value="all">Tüm Şubeler ({branches.length})</option>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.displayName}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setBranchFilter(val)}
+              options={[
+                { value: 'all', label: `Tüm Şubeler (${branches.length})` },
+                ...branches.map((b) => ({ value: b.id, label: b.displayName })),
+              ]}
+            />
           </div>
         </div>
       </div>

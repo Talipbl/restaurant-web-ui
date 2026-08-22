@@ -26,7 +26,6 @@ import {
   productionOrderService,
   getProductionOrderNumber,
   type ProductionOrderDto,
-  type ProducibleRecipeDto,
 } from '../../api/services';
 import { parseApiError } from '../../utils/apiErrorHandler';
 
@@ -36,7 +35,6 @@ export const ProductionOrderView: React.FC = () => {
   const activeBranchName = currentOu?.displayName || 'Seçili Şube';
 
   const [orders, setOrders] = useState<ProductionOrderDto[]>([]);
-  const [producibleRecipes, setProducibleRecipes] = useState<ProducibleRecipeDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
@@ -50,32 +48,24 @@ export const ProductionOrderView: React.FC = () => {
   const [isCreateDrawerOpen, setIsCreateDrawerOpen] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
 
-  // Load orders and producible recipes
+  // Production order records already include recipe and output ingredient details.
   const loadData = useCallback(async () => {
     if (!isBranchSelected) return;
 
     setLoading(true);
     try {
-      const [ordRes, recRes] = await Promise.all([
-        productionOrderService.getList({
-          recipeId: selectedRecipeFilter || undefined,
-          fromDate: fromDate || undefined,
-          toDate: toDate || undefined,
-          maxResultCount: 300,
-        }),
-        productionOrderService.getProducibleRecipes().catch(() => []),
-      ]);
+      const ordRes = await productionOrderService.getList({
+        recipeId: selectedRecipeFilter || undefined,
+        fromDate: fromDate || undefined,
+        toDate: toDate || undefined,
+        maxResultCount: 300,
+      });
 
       const ordItems = Array.isArray(ordRes)
         ? ordRes
         : (ordRes as any)?.items || [];
 
-      const recItems = Array.isArray(recRes)
-        ? recRes
-        : (recRes as any)?.items || [];
-
       setOrders(ordItems);
-      setProducibleRecipes(recItems);
     } catch (err: any) {
       const parsed = parseApiError(err, 'Üretim emirleri yüklenemedi.');
       setToast({ message: `${parsed.title}: ${parsed.message}`, type: 'error' });
@@ -123,6 +113,18 @@ export const ProductionOrderView: React.FC = () => {
       );
     });
   }, [orders, searchQuery]);
+
+  const recipeFilterOptions = useMemo(() => {
+    const uniqueRecipes = new Map<string, { recipeId: string; label: string }>();
+    orders.forEach((order) => {
+      if (!order.recipeId || uniqueRecipes.has(order.recipeId)) return;
+      uniqueRecipes.set(order.recipeId, {
+        recipeId: order.recipeId,
+        label: order.recipeName || order.outputIngredientName || order.recipeId,
+      });
+    });
+    return [...uniqueRecipes.values()];
+  }, [orders]);
 
   // Metrics
   const totalProductionCount = orders.length;
@@ -249,11 +251,10 @@ export const ProductionOrderView: React.FC = () => {
               className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500"
             >
               <option value="">{l('AllRecipesOption', 'Tüm Reçeteler')}</option>
-              {producibleRecipes.map((r) => {
-                const recipeId = r.recipeId || r.id;
+              {recipeFilterOptions.map((recipe) => {
                 return (
-                  <option key={recipeId} value={recipeId}>
-                    {r.name} {r.code ? `(${r.code})` : ''}
+                  <option key={recipe.recipeId} value={recipe.recipeId}>
+                    {recipe.label}
                   </option>
                 );
               })}

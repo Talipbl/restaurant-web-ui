@@ -60,21 +60,6 @@ const mockOrders = [
   },
 ];
 
-const mockRecipes = [
-  {
-    id: 'rec-1',
-    name: 'Pizza Hamuru Reçetesi',
-    outputIngredientName: 'Hazır Pizza Hamuru',
-    outputUnitCode: 'Adet',
-  },
-  {
-    id: 'rec-2',
-    name: 'Domates Sosu Reçetesi',
-    outputIngredientName: 'Özel Pizza Sosu',
-    outputUnitCode: 'kg',
-  },
-];
-
 describe('ProductionOrderView Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -93,9 +78,6 @@ describe('ProductionOrderView Component', () => {
       items: mockOrders as any,
     });
 
-    vi.spyOn(productionOrderService, 'getProducibleRecipes').mockResolvedValue(
-      mockRecipes as any
-    );
   });
 
   it('renders production orders table with both orderNumber and productionOrderNumber DTO fields', async () => {

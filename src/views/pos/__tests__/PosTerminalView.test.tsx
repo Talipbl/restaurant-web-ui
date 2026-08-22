@@ -316,9 +316,8 @@ describe('PosTerminalView Component', () => {
       expect(screen.getByText('Liste fiyatı 180.00 ₺')).toBeInTheDocument();
     });
 
-    fireEvent.change(screen.getByTestId('pos-sales-channel-select'), {
-      target: { value: String(SalesChannel.Phone) },
-    });
+    fireEvent.click(screen.getByTestId('pos-sales-channel-select'));
+    fireEvent.click(screen.getByText('Telefon'));
 
     await waitFor(() => {
       expect(productService.getAvailableProducts).toHaveBeenLastCalledWith(
@@ -427,9 +426,12 @@ describe('PosTerminalView Component', () => {
     });
 
     // Select table
-    const tableSelect = screen.getByTestId('pos-table-select');
-    fireEvent.change(tableSelect, { target: { value: 'tbl-1' } });
-    fireEvent.change(screen.getByTestId('pos-sales-channel-select'), { target: { value: String(SalesChannel.Phone) } });
+    fireEvent.click(screen.getByTestId('pos-table-select'));
+    fireEvent.click(screen.getByText(/Masa 1/i));
+
+    // Select sales channel
+    fireEvent.click(screen.getByTestId('pos-sales-channel-select'));
+    fireEvent.click(screen.getByText(/Telefon/i));
 
     // Add item
     fireEvent.click(screen.getByTestId('product-card-variant-1'));

@@ -22,12 +22,10 @@ import {
 import { useRestaurant } from '../../context/RestaurantContext';
 import {
   stockTransferService,
-  ingredientService,
   organizationUnitService,
   STOCK_TRANSFER_STATUS,
   STOCK_TRANSFER_STATUS_CONFIG,
   type StockTransferDto,
-  type IngredientDto,
   type OrganizationUnitLookupDto,
 } from '../../api/services';
 import BranchRequiredNotice from '../../components/common/BranchRequiredNotice';
@@ -57,7 +55,6 @@ export const StockTransferView: React.FC = () => {
 
   // Data State
   const [transfers, setTransfers] = useState<StockTransferDto[]>([]);
-  const [ingredients, setIngredients] = useState<IngredientDto[]>([]);
   const [availableOus, setAvailableOus] = useState<OrganizationUnitLookupDto[]>([]);
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
@@ -82,9 +79,8 @@ export const StockTransferView: React.FC = () => {
 
     setLoading(true);
     try {
-      const [transferRes, ingRes, ouRes] = await Promise.all([
+      const [transferRes, ouRes] = await Promise.all([
         stockTransferService.getList({}),
-        ingredientService.getList({ maxResultCount: 1000 }).catch(() => ({ items: [] })),
         organizationUnitService.getAll().catch(() => []),
       ]);
 
@@ -92,16 +88,11 @@ export const StockTransferView: React.FC = () => {
         ? transferRes
         : (transferRes as any)?.items || [];
 
-      const ingItems = Array.isArray(ingRes)
-        ? ingRes
-        : (ingRes as any)?.items || [];
-
       const ouItems = Array.isArray(ouRes)
         ? ouRes
         : (ouRes as any)?.items || (ouRes as any)?.accessibleOrganizationUnits || [];
 
       setTransfers(transferItems);
-      setIngredients(ingItems);
       setAvailableOus(ouItems);
     } catch (err: any) {
       const parsed = parseApiError(err, 'Stok transferleri yüklenirken hata oluştu.');
@@ -598,7 +589,6 @@ export const StockTransferView: React.FC = () => {
         sourceOuId={currentOuId || ''}
         sourceOuName={currentOuName}
         availableOus={availableOus}
-        ingredients={ingredients}
         onSuccess={(created) => {
           setTransfers((prev) => [created, ...prev]);
           setSelectedTransferId(created.id);

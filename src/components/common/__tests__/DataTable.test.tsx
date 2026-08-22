@@ -1,6 +1,6 @@
 import React from 'react';
-import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import DataTable from '../DataTable';
 import { AbpProvider } from '../../../context/AbpContext';
 
@@ -50,5 +50,29 @@ describe('DataTable resilience', () => {
       </AbpProvider>
     );
     expect(screen.getByText('Paged Item')).toBeInTheDocument();
+  });
+
+  it('uses API-provided total count and delegates page changes in server-side mode', () => {
+    const onPageChange = vi.fn();
+    render(
+      <AbpProvider>
+        <DataTable
+          data={[{ id: 51, name: 'Sunucudan gelen kayıt' }]}
+          columns={[{ key: 'name', title: 'Ad' }]}
+          keyExtractor={(item) => item.id}
+          serverSide={{
+            totalCount: 125,
+            currentPage: 2,
+            pageSize: 50,
+            onPageChange,
+            onPageSizeChange: vi.fn(),
+          }}
+        />
+      </AbpProvider>
+    );
+
+    expect(screen.getByText(/51-100 \/ toplam 125 kayıt/)).toBeInTheDocument();
+    fireEvent.click(screen.getByTitle('Sonraki Sayfa'));
+    expect(onPageChange).toHaveBeenCalledWith(3);
   });
 });

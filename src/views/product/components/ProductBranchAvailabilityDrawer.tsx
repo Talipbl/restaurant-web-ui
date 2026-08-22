@@ -27,7 +27,7 @@ import {
 } from '../../../api/services';
 import Drawer from '../../../components/common/Drawer';
 import StatusBadge from '../../../components/common/StatusBadge';
-import { useUnsavedChangesWarning } from '../../../hooks/useUnsavedChangesWarning';
+import { useUnsavedGuard } from '../../../hooks/useUnsavedGuard';
 
 export interface ProductBranchAvailabilityDrawerProps {
   isOpen: boolean;
@@ -141,18 +141,14 @@ export const ProductBranchAvailabilityDrawer: React.FC<ProductBranchAvailability
     };
   }, [initialOuIds, selectedOuIds, accessibleOus]);
 
-  useUnsavedChangesWarning(isOpen && diff.hasChanges);
+  const { guardClose } = useUnsavedGuard({
+    isDirty: isOpen && diff.hasChanges,
+  });
 
   // Dirty check on close
   const handleRequestClose = () => {
     if (submitting) return;
-    if (diff.hasChanges) {
-      const confirmed = window.confirm(
-        'Şube seçimlerinde kaydedilmemiş değişiklikleriniz var. Kapatmak istediğinize emin misiniz?'
-      );
-      if (!confirmed) return;
-    }
-    onClose();
+    guardClose(onClose);
   };
 
   const handleToggle = (ouId: string) => {

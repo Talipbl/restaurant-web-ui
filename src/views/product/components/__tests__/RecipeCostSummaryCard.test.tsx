@@ -75,8 +75,8 @@ describe('RecipeCostSummaryCard Component', () => {
       />
     );
 
-    expect(screen.getAllByText('₺30.00').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('₺60.00').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText((content) => content.includes('₺30.00')).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText((content) => content.includes('₺60.00')).length).toBeGreaterThanOrEqual(1);
   });
 
   it('triggers onRefresh when independent Yenile button is clicked', () => {

@@ -51,10 +51,10 @@ describe('StockTransactionView Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
-    vi.spyOn(ingredientService, 'getLookup').mockResolvedValue([
-      { id: 'ing-1', name: 'Un (Tip 1)', code: 'ING-UN', baseUnitCode: 'kg', unitCost: 20, ingredientDefinitionId: 'def-1' },
-      { id: 'ing-2', name: 'Taze Süt', code: 'ING-SUT', baseUnitCode: 'litre', unitCost: 30, ingredientDefinitionId: 'def-2' },
-    ] as any);
+    vi.spyOn(ingredientService, 'getList').mockResolvedValue({
+      totalCount: 1,
+      items: [{ id: 'ing-1', name: 'Un (Tip 1)', code: 'ING-UN', baseUnitCode: 'kg', unitCost: 20, isActive: true }],
+    } as any);
 
     vi.spyOn(stockTransactionService, 'getList').mockResolvedValue({
       totalCount: 2,
@@ -113,5 +113,27 @@ describe('StockTransactionView Component', () => {
 
     expect(screen.getByText('Un (Tip 1)')).toBeInTheDocument();
     expect(screen.queryByText('Taze Süt')).not.toBeInTheDocument();
+  });
+
+  it('loads ingredients only when searching in the ingredient filter', async () => {
+    render(
+      <AbpProvider>
+        <StockTransactionView />
+      </AbpProvider>
+    );
+
+    expect(ingredientService.getList).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Hammadde ara...' }));
+    fireEvent.change(screen.getByPlaceholderText('Ara...'), { target: { value: 'Un' } });
+
+    await waitFor(() => {
+      expect(ingredientService.getList).toHaveBeenCalledWith({
+        filter: 'Un',
+        isActive: true,
+        maxResultCount: 50,
+      });
+    });
+
+    expect(await screen.findByText('Un (Tip 1) (ING-UN)')).toBeInTheDocument();
   });
 });

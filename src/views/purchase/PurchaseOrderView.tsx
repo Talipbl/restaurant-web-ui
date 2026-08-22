@@ -24,6 +24,7 @@ import PageHeader from '../../components/common/PageHeader';
 import { StatsGrid, StatCard } from '../../components/common/StatsCard';
 import Toast from '../../components/common/Toast';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import { AsyncSelect, type Option } from '../../components/common/Select';
 import CreatePurchaseOrderDrawer from './components/CreatePurchaseOrderDrawer';
 import PurchaseOrderDetailDrawer from './components/PurchaseOrderDetailDrawer';
 import {
@@ -32,7 +33,6 @@ import {
   PURCHASE_ORDER_STATUS,
   PURCHASE_ORDER_STATUS_CONFIG,
   type PurchaseOrderDto,
-  type SupplierDto,
   type PurchaseOrderTransitionAction,
 } from '../../api/services';
 import { parseApiError } from '../../utils/apiErrorHandler';
@@ -53,7 +53,6 @@ export const PurchaseOrderView: React.FC = () => {
   const navigate = useNavigate();
 
   const [orders, setOrders] = useState<PurchaseOrderDto[]>([]);
-  const [suppliers, setSuppliers] = useState<SupplierDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,6 +61,7 @@ export const PurchaseOrderView: React.FC = () => {
   // Filters
   const [activeTab, setActiveTab] = useState<string>('all');
   const [selectedSupplierId, setSelectedSupplierId] = useState<string>('');
+  const [selectedSupplierTitle, setSelectedSupplierTitle] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Modals & Drawers
@@ -79,12 +79,8 @@ export const PurchaseOrderView: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const [orderRes, supRes] = await Promise.all([
-        purchaseOrderService.getList({ maxResultCount: 200, sorting: 'creationTime desc' }),
-        supplierService.getList({ isActive: true, maxResultCount: 300 }),
-      ]);
+      const orderRes = await purchaseOrderService.getList({ maxResultCount: 200, sorting: 'creationTime desc' });
       setOrders(orderRes.items || []);
-      setSuppliers(supRes.items || []);
     } catch (err: any) {
       const parsed = parseApiError(err, 'Satın alma siparişleri yüklenemedi.');
       setError(parsed.message);
@@ -92,6 +88,19 @@ export const PurchaseOrderView: React.FC = () => {
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  const loadSupplierOptions = useCallback(async (filter: string): Promise<Option[]> => {
+    if (filter.trim().length < 2) return [];
+    const result = await supplierService.getList({
+      filter: filter.trim(),
+      isActive: true,
+      maxResultCount: 50,
+    });
+    return (result.items || []).map((supplier) => ({
+      value: supplier.id,
+      label: supplier.title,
+    }));
   }, []);
 
   useEffect(() => {
@@ -288,24 +297,27 @@ export const PurchaseOrderView: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            <select
+            <AsyncSelect
               value={selectedSupplierId}
-              onChange={(e) => setSelectedSupplierId(e.target.value)}
-              className="w-full sm:w-60 px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500 font-medium"
-            >
-              <option value="">{l('AllSuppliersOption', 'Tüm Tedarikçiler')}</option>
-              {suppliers.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title}
-                </option>
-              ))}
-            </select>
+              selectedLabel={selectedSupplierTitle}
+              loadOptions={loadSupplierOptions}
+              placeholder={l('AllSuppliersOption', 'Tüm Tedarikçiler')}
+              minQueryLength={2}
+              minQueryMessage={l('EnterAtLeastTwoCharacters', 'Aramak için en az 2 karakter girin.')}
+              isClearable
+              className="w-full sm:w-60 text-xs"
+              onChange={(value, option) => {
+                setSelectedSupplierId(value);
+                setSelectedSupplierTitle(option?.label || '');
+              }}
+            />
 
             {(selectedSupplierId || searchQuery) && (
               <button
                 type="button"
                 onClick={() => {
                   setSelectedSupplierId('');
+                  setSelectedSupplierTitle('');
                   setSearchQuery('');
                 }}
                 className="btn btn-secondary text-xs shrink-0"
@@ -536,7 +548,6 @@ export const PurchaseOrderView: React.FC = () => {
       <CreatePurchaseOrderDrawer
         isOpen={isCreateDrawerOpen}
         onClose={() => setIsCreateDrawerOpen(false)}
-        suppliers={suppliers}
         onSuccess={(newOrder) => {
           setOrders((prev) => [newOrder, ...prev]);
           setSelectedOrderId(newOrder.id);

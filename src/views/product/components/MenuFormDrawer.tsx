@@ -32,7 +32,7 @@ import {
   type CategoryDto,
   type OrganizationUnitLookupDto,
 } from '../../../api/services';
-import { productVariantService, type ProductVariantDto } from '../../../api/services/product/productVariantService';
+import type { ProductVariantDto } from '../../../api/services/product/productVariantService';
 import { MenuDaysOfWeek, SalesChannel } from '../../../api/models/commerce';
 import { parseApiError } from '../../../utils/apiErrorHandler';
 import { useLocalization, usePermission } from '../../../context/AbpContext';
@@ -128,47 +128,12 @@ export const MenuFormDrawer: React.FC<Props> = ({
       setCategories(catList || []);
 
       const prods: ProductDto[] = prodRes?.items || [];
-      // Fetch variants for products
-      const mapped = await Promise.all(
-        prods.map(async (p) => {
-          try {
-            const vars = await productVariantService.getList(p.id);
-            return {
-              product: p,
-              variants: vars && vars.length > 0 ? vars : [
-                {
-                  id: p.id,
-                  productId: p.id,
-                  name: p.name,
-                  code: p.code,
-                  price: p.price,
-                  unit: p.unit,
-                  isActive: p.isActive,
-                  isDefault: true,
-                  stockMode: p.stockMode,
-                } as any,
-              ],
-            };
-          } catch {
-            return {
-              product: p,
-              variants: [
-                {
-                  id: p.id,
-                  productId: p.id,
-                  name: p.name,
-                  code: p.code,
-                  price: p.price,
-                  unit: p.unit,
-                  isActive: p.isActive,
-                  isDefault: true,
-                  stockMode: p.stockMode,
-                } as any,
-              ],
-            };
-          }
-        })
-      );
+      // The products endpoint already includes variants. Reusing that projection
+      // prevents an extra request for every product when the drawer opens.
+      const mapped = prods.map((product) => ({
+        product,
+        variants: product.variants ?? [],
+      }));
       setProductsWithVariants(mapped);
     } catch (err) {
       console.warn('Failed to load menu form metadata:', err);

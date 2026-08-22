@@ -5,6 +5,7 @@
 
 import apiClient from '../../apiClient';
 import { SalesChannel } from '../../models/commerce';
+import { ProductStockMode } from '../../models/commerce';
 
 export { SalesChannel } from '../../models/commerce';
 
@@ -59,6 +60,7 @@ export interface OrderLineDto {
   productVariantId: string;
   productName?: string;
   productVariantName?: string;
+  stockMode?: ProductStockMode;
   name?: string;
   quantity: number;
   unitPrice: number;

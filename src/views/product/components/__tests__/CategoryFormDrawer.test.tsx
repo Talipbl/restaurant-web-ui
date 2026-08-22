@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import CategoryFormDrawer, { buildHierarchicalCategoryOptions } from '../CategoryFormDrawer';
 import { categoryService, type ProductCategoryDto } from '../../../../api/services/product/categoryService';
+import UnsavedChangesProvider from '../../../../context/UnsavedChangesContext';
 
 vi.mock('../../../../context/AbpContext', () => ({
   useLocalization: () => ({
@@ -151,6 +152,8 @@ describe('CategoryFormDrawer Component', () => {
       expect(categoryService.getList).toHaveBeenCalledTimes(1);
     });
 
+    const selectTrigger = screen.getByRole('combobox');
+    fireEvent.click(selectTrigger);
     expect(screen.getByText('İçecekler (DRINKS)')).toBeInTheDocument();
     expect(screen.queryByText(/Pasif Kategori/i)).not.toBeInTheDocument();
   });
@@ -407,16 +410,16 @@ describe('CategoryFormDrawer Component', () => {
     confirmSpy.mockRestore();
   });
 
-  it('asks for confirmation when closing with unsaved changes', () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
-
+  it('shows UnsavedChangesModal when closing with unsaved changes', async () => {
     render(
-      <CategoryFormDrawer
-        isOpen={true}
-        onClose={handleClose}
-        mode="create"
-        onSuccess={handleSuccess}
-      />
+      <UnsavedChangesProvider>
+        <CategoryFormDrawer
+          isOpen={true}
+          onClose={handleClose}
+          mode="create"
+          onSuccess={handleSuccess}
+        />
+      </UnsavedChangesProvider>
     );
 
     const nameInput = screen.getByLabelText(/Kategori Adı/i);
@@ -425,16 +428,13 @@ describe('CategoryFormDrawer Component', () => {
     const cancelBtn = screen.getByRole('button', { name: 'Vazgeç' });
     fireEvent.click(cancelBtn);
 
-    expect(confirmSpy).toHaveBeenCalledWith(
-      'Kaydedilmemiş değişiklikleriniz var. Çıkmak istediğinize emin misiniz?'
-    );
+    await waitFor(() => {
+      expect(screen.getByText('Kaydedilmemiş Değişiklikler')).toBeInTheDocument();
+    });
     expect(handleClose).not.toHaveBeenCalled();
 
-    // Now test with user confirming
-    confirmSpy.mockReturnValue(true);
-    fireEvent.click(cancelBtn);
+    // Clicking "Değişiklikleri Yoksay" closes the drawer
+    fireEvent.click(screen.getByText('Değişiklikleri Yoksay'));
     expect(handleClose).toHaveBeenCalledTimes(1);
-
-    confirmSpy.mockRestore();
   });
 });

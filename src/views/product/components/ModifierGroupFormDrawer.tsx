@@ -19,6 +19,7 @@ import {
   Building2,
 } from 'lucide-react';
 import Drawer from '../../../components/common/Drawer';
+import { Select } from '../../../components/common/Select';
 import {
   modifierGroupService,
   type ModifierGroupDto,
@@ -479,15 +480,15 @@ export const ModifierGroupFormDrawer: React.FC<Props> = ({
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 Seçim Tipi *
               </label>
-              <select
-                value={selectionType}
-                onChange={(e) => setSelectionType(Number(e.target.value) as ModifierSelectionType)}
+              <Select
+                value={String(selectionType)}
+                onChange={(val) => setSelectionType(Number(val) as ModifierSelectionType)}
                 disabled={!canEdit}
-                className="form-select text-xs w-full font-medium"
-              >
-                <option value={ModifierSelectionType.Single}>{l('SingleSelectMin1', 'Tekli Seçim (Single = 1)')}</option>
-                <option value={ModifierSelectionType.Multi}>{l('MultiSelectMin2', 'Çoklu Seçim (Multi = 2)')}</option>
-              </select>
+                options={[
+                  { value: String(ModifierSelectionType.Single), label: l('SingleSelectMin1', 'Tekli Seçim (Single = 1)') },
+                  { value: String(ModifierSelectionType.Multi), label: l('MultiSelectMin2', 'Çoklu Seçim (Multi = 2)') },
+                ]}
+              />
             </div>
 
             <div>

@@ -37,7 +37,7 @@ vi.mock('../../../api/services/product/recipeService', () => ({
 
 vi.mock('../../../api/services/product/productService', () => ({
   productService: {
-    getLookup: vi.fn(),
+    getList: vi.fn(),
   },
 }));
 
@@ -86,10 +86,14 @@ describe('RecipeManagementView Standard List View', () => {
     },
   ];
 
-  const mockProducts = [
-    { id: 'variant-1', productId: 'prod-1', name: 'Dana Antrikot Izgara', code: 'ANTRIKOT', price: 650, stockMode: 0 },
-    { id: 'variant-2', productId: 'prod-2', name: 'Deniz Mahsülleri Risotto', code: 'RISOTTO', price: 520, stockMode: 0 },
-  ];
+  const mockProducts = {
+    items: [
+      {
+        id: 'prod-1', name: 'Dana Antrikot Izgara', code: 'ANTRIKOT', price: 650, isActive: true,
+        variants: [{ id: 'variant-1', name: 'Porsiyon', code: 'ANTRIKOT-1', isActive: true }],
+      },
+    ],
+  };
 
   const mockBranches = [
     { id: 'ou-1', displayName: 'Kadıköy-1' },
@@ -99,7 +103,7 @@ describe('RecipeManagementView Standard List View', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     (recipeService.getList as any).mockResolvedValue({ totalCount: 2, items: mockRecipes });
-    (productService.getLookup as any).mockResolvedValue(mockProducts);
+    (productService.getList as any).mockResolvedValue(mockProducts);
     (organizationUnitService.getAll as any).mockResolvedValue(mockBranches);
     (organizationUnitService.getContext as any).mockResolvedValue({
       currentOrganizationUnitId: 'ou-1',
@@ -158,6 +162,31 @@ describe('RecipeManagementView Standard List View', () => {
       expect(screen.getByText('Risotto reçetesi')).toBeInTheDocument();
     });
     expect(screen.queryByText('Izgara antrikot porsiyon reçetesi')).not.toBeInTheDocument();
+  });
+
+  it('searches products and variants on demand before applying the variant filter', async () => {
+    render(<RecipeManagementView />);
+
+    expect(productService.getList).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ürün / varyant ara...' }));
+    fireEvent.change(screen.getByPlaceholderText('Ara...'), { target: { value: 'Antrikot' } });
+
+    await waitFor(() => {
+      expect(productService.getList).toHaveBeenCalledWith({
+        filter: 'Antrikot',
+        isActive: true,
+        maxResultCount: 50,
+      });
+    });
+
+    fireEvent.click(await screen.findByText('Dana Antrikot Izgara — Porsiyon'));
+
+    await waitFor(() => {
+      expect(recipeService.getList).toHaveBeenLastCalledWith(expect.objectContaining({
+        productVariantId: 'variant-1',
+      }));
+    });
   });
 
 

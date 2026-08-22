@@ -15,6 +15,8 @@ export { AdvancedFilterDrawer } from './AdvancedFilterDrawer';
 export type { AdvancedFilterDrawerProps, FilterCategoryOption } from './AdvancedFilterDrawer';
 export { Modal, ModalHeader, ModalBody, ModalFooter } from './Modal';
 export { ConfirmDialog } from './ConfirmDialog';
+export { UnsavedChangesModal } from './UnsavedChangesModal';
+export type { UnsavedChangesModalProps } from './UnsavedChangesModal';
 export { Toast } from './Toast';
 export { FormField } from './FormField';
 export { Select, AsyncSelect } from './Select';

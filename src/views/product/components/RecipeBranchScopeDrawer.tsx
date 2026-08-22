@@ -23,6 +23,7 @@ import {
 import { recipeService } from '../../../api/services/product/recipeService';
 import Drawer from '../../../components/common/Drawer';
 import ConfirmDialog from '../../../components/common/ConfirmDialog';
+import { useUnsavedGuard } from '../../../hooks/useUnsavedGuard';
 import { parseApiError } from '../../../utils/apiErrorHandler';
 import { useLocalization } from '../../../context/AbpContext';
 
@@ -66,8 +67,6 @@ export const RecipeBranchScopeDrawer: React.FC<RecipeBranchScopeDrawerProps> = (
   const [initialScopeSnapshot, setInitialScopeSnapshot] = useState<'tenant-wide' | 'specific'>(initialBranchScope);
   const [initialOuIdsSnapshot, setInitialOuIdsSnapshot] = useState<string[]>(initialBranchIds);
 
-  // Unsaved dialog
-  const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -174,13 +173,14 @@ export const RecipeBranchScopeDrawer: React.FC<RecipeBranchScopeDrawerProps> = (
     setSelectedOuIds([]);
   };
 
+  const { guardClose } = useUnsavedGuard({
+    isDirty: isOpen && diff.hasChanges,
+    message: "Şube seçimlerinizde kaydedilmemiş değişiklikler var. Çıkmak istediğinize emin misiniz? Yapılan değişiklikler kaybolacaktır.",
+  });
+
   // Safe Close with unsaved changes check
   const handleSafeClose = () => {
-    if (diff.hasChanges) {
-      setShowUnsavedDialog(true);
-    } else {
-      onClose();
-    }
+    guardClose(onClose);
   };
 
   const handleSave = async () => {
@@ -503,21 +503,6 @@ export const RecipeBranchScopeDrawer: React.FC<RecipeBranchScopeDrawerProps> = (
           )}
         </div>
       </Drawer>
-
-      {/* ── TERK ETME UYARISI DİYALOĞU ──────────────────────────────────── */}
-      <ConfirmDialog
-        isOpen={showUnsavedDialog}
-        onClose={() => setShowUnsavedDialog(false)}
-        onConfirm={() => {
-          setShowUnsavedDialog(false);
-          onClose();
-        }}
-        title={l('UnsavedChanges', 'Kaydedilmemiş Değişiklikler')}
-        message="Şube seçimlerinizde kaydedilmemiş değişiklikler var. Çıkmak istediğinize emin misiniz? Yapılan değişiklikler kaybolacaktır."
-        confirmText="Değişiklikleri Yok Say ve Çık"
-        cancelText="Düzenlemeye Devam Et"
-        variant="warning"
-      />
     </>
   );
 };

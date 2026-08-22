@@ -126,6 +126,22 @@ describe('GoodsReceiptView Component', () => {
     expect(screen.getByText('Özgür Gıda A.Ş.')).toBeInTheDocument();
     expect(screen.getByText('2424.00 TRY')).toBeInTheDocument();
     expect(screen.getByText('Stoğa İşlendi')).toBeInTheDocument();
+    expect(purchaseOrderService.getList).not.toHaveBeenCalled();
+  });
+
+  it('loads sent purchase orders only when the order picker opens', async () => {
+    renderComponent();
+
+    expect(await screen.findByText('Mal Kabul Belgeleri')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Yeni Mal Kabul/i }));
+
+    await waitFor(() => {
+      expect(purchaseOrderService.getList).toHaveBeenCalledWith({
+        status: PURCHASE_ORDER_STATUS.Sent,
+        maxResultCount: 200,
+      });
+    });
+    expect(await screen.findByText('PO-2026-002')).toBeInTheDocument();
   });
 
   it('opens goods receipt form when URL has purchaseOrderId parameter', async () => {

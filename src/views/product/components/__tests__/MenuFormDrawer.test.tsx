@@ -8,7 +8,6 @@ import {
   categoryService,
   organizationUnitService,
 } from '../../../../api/services';
-import { productVariantService } from '../../../../api/services/product/productVariantService';
 import { MenuDaysOfWeek, SalesChannel } from '../../../../api/models/commerce';
 
 const mockBranches = [
@@ -20,19 +19,6 @@ const mockCategories = [
   { id: 'cat-1', name: 'Burgerler', code: 'CAT-BRG' },
   { id: 'cat-2', name: 'İçecekler', code: 'CAT-DRK' },
 ];
-
-const mockProducts = {
-  items: [
-    {
-      id: 'prod-1',
-      name: 'Klasik Burger',
-      code: 'PRD-KB',
-      price: 200,
-      categoryId: 'cat-1',
-      isActive: true,
-    },
-  ],
-};
 
 const mockVariants = [
   {
@@ -52,6 +38,20 @@ const mockVariants = [
     isActive: true,
   },
 ];
+
+const mockProducts = {
+  items: [
+    {
+      id: 'prod-1',
+      name: 'Klasik Burger',
+      code: 'PRD-KB',
+      price: 200,
+      categoryId: 'cat-1',
+      isActive: true,
+      variants: mockVariants,
+    },
+  ],
+};
 
 vi.mock('../../../../context/AbpContext', () => ({
   useLocalization: () => ({
@@ -81,12 +81,6 @@ vi.mock('../../../../api/services', () => ({
   },
 }));
 
-vi.mock('../../../../api/services/product/productVariantService', () => ({
-  productVariantService: {
-    getList: vi.fn(),
-  },
-}));
-
 describe('MenuFormDrawer Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -96,7 +90,6 @@ describe('MenuFormDrawer Component', () => {
     } as any);
     vi.mocked(categoryService.getList).mockResolvedValue(mockCategories as any);
     vi.mocked(productService.getList).mockResolvedValue(mockProducts as any);
-    vi.mocked(productVariantService.getList).mockResolvedValue(mockVariants as any);
   });
 
   it('renders create mode with all days active by default', async () => {

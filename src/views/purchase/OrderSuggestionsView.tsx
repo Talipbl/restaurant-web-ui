@@ -29,16 +29,14 @@ import StatusBadge from '../../components/common/StatusBadge';
 import Toast from '../../components/common/Toast';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import BranchRequiredNotice from '../../components/common/BranchRequiredNotice';
+import { AsyncSelect, type Option } from '../../components/common/Select';
 import { useRestaurant } from '../../context/RestaurantContext';
 import {
   orderSuggestionService,
   supplierService,
   supplierIngredientService,
-  ingredientService,
   type OrderSuggestionDto,
   type OrderSuggestionLineInputDto,
-  type SupplierDto,
-  type IngredientDto,
   type PurchaseOrderDto,
   ORDER_SUGGESTION_REASONS,
 } from '../../api/services';
@@ -57,8 +55,6 @@ export const OrderSuggestionsView: React.FC = () => {
   const { currentOuId, currentOu, isBranchSelected } = useRestaurant();
 
   const [suggestions, setSuggestions] = useState<OrderSuggestionDto[]>([]);
-  const [suppliers, setSuppliers] = useState<SupplierDto[]>([]);
-  const [ingredients, setIngredients] = useState<IngredientDto[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [converting, setConverting] = useState(false);
@@ -70,19 +66,18 @@ export const OrderSuggestionsView: React.FC = () => {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [createdOrders, setCreatedOrders] = useState<PurchaseOrderDto[] | null>(null);
 
-  // Load suppliers and ingredients with conversions for dropdowns
-  useEffect(() => {
-    Promise.all([
-      supplierService.getList({ isActive: true, maxResultCount: 300 }),
-      ingredientService.getList({ isActive: true, maxResultCount: 500 }),
-    ])
-      .then(([supRes, ingRes]) => {
-        setSuppliers(supRes.items || []);
-        setIngredients(ingRes.items || []);
-      })
-      .catch(() => {
-        // non-blocking
-      });
+  const loadSupplierOptions = useCallback(async (filter: string): Promise<Option[]> => {
+    if (filter.trim().length < 2) return [];
+
+    const result = await supplierService.getList({
+      filter: filter.trim(),
+      isActive: true,
+      maxResultCount: 50,
+    });
+    return (result.items || []).map((supplier) => ({
+      value: supplier.id,
+      label: supplier.title,
+    }));
   }, []);
 
   // Fetch suggestions for selected OU
@@ -135,44 +130,27 @@ export const OrderSuggestionsView: React.FC = () => {
 
   // Calculate allowed purchase units for an ingredient
   const getAllowedPurchaseUnits = (
-    ingredientDefinitionId: string,
+    availableUnits: AllowedUnitOption[] | undefined,
     baseUnitCode: string,
     currentPurchaseUnitCode?: string
   ): AllowedUnitOption[] => {
-    const ing = ingredients.find(
-      (i) => i.id === ingredientDefinitionId || i.ingredientDefinitionId === ingredientDefinitionId
-    );
-
     const units: AllowedUnitOption[] = [];
     const seenCodes = new Set<string>();
 
-    const baseUnit = ing?.baseUnitCode || baseUnitCode;
-    if (baseUnit) {
-      const bCode = baseUnit.trim();
-      units.push({
-        code: bCode,
-        label: `${bCode} (Ana Birim)`,
+    (availableUnits || []).forEach((unit) => {
+      const code = unit.code?.trim();
+      if (!code || seenCodes.has(code.toLowerCase())) return;
+      units.push({ ...unit, code });
+      seenCodes.add(code.toLowerCase());
+    });
+
+    if (baseUnitCode && !seenCodes.has(baseUnitCode.toLowerCase())) {
+      units.unshift({
+        code: baseUnitCode,
+        label: `${baseUnitCode} (Ana Birim)`,
         conversionFactor: 1,
       });
-      seenCodes.add(bCode.toLowerCase());
-    }
-
-    if (ing?.unitConversions) {
-      ing.unitConversions.forEach((uc) => {
-        const uCode = (uc.unitCode || uc.fromUnitCode || uc.toUnitCode || '').trim();
-        if (
-          uc.isForPurchase &&
-          uCode &&
-          !seenCodes.has(uCode.toLowerCase())
-        ) {
-          units.push({
-            code: uCode,
-            label: `${uCode} (${uc.conversionFactor} ${baseUnit})`,
-            conversionFactor: uc.conversionFactor || 1,
-          });
-          seenCodes.add(uCode.toLowerCase());
-        }
-      });
+      seenCodes.add(baseUnitCode.toLowerCase());
     }
 
     // Ensure currently assigned purchase unit code is in options if not found
@@ -209,10 +187,11 @@ export const OrderSuggestionsView: React.FC = () => {
     ingredientDefinitionId: string,
     newQuantityVal: number | string,
     currentPurchaseUnitCode: string,
-    baseUnitCode: string
+    baseUnitCode: string,
+    allowedPurchaseUnits: AllowedUnitOption[] | undefined
   ) => {
     const numQty = typeof newQuantityVal === 'number' ? newQuantityVal : parseFloat(newQuantityVal) || 0;
-    const allowedUnits = getAllowedPurchaseUnits(ingredientDefinitionId, baseUnitCode, currentPurchaseUnitCode);
+    const allowedUnits = getAllowedPurchaseUnits(allowedPurchaseUnits, baseUnitCode, currentPurchaseUnitCode);
     const unitOption = allowedUnits.find(
       (u) => u.code.toLowerCase() === currentPurchaseUnitCode.toLowerCase()
     );
@@ -235,9 +214,10 @@ export const OrderSuggestionsView: React.FC = () => {
   const handlePurchaseUnitChange = (
     ingredientDefinitionId: string,
     newPurchaseUnitCode: string,
-    baseUnitCode: string
+    baseUnitCode: string,
+    allowedPurchaseUnits: AllowedUnitOption[] | undefined
   ) => {
-    const allowedUnits = getAllowedPurchaseUnits(ingredientDefinitionId, baseUnitCode, newPurchaseUnitCode);
+    const allowedUnits = getAllowedPurchaseUnits(allowedPurchaseUnits, baseUnitCode, newPurchaseUnitCode);
     const unitOption = allowedUnits.find(
       (u) => u.code.toLowerCase() === newPurchaseUnitCode.toLowerCase()
     );
@@ -257,8 +237,11 @@ export const OrderSuggestionsView: React.FC = () => {
   };
 
   // Supplier change handler with auto price lookup
-  const handleSupplierChange = async (ingredientDefinitionId: string, newSupplierId: string) => {
-    const selectedSupplier = suppliers.find((s) => s.id === newSupplierId);
+  const handleSupplierChange = async (
+    ingredientDefinitionId: string,
+    newSupplierId: string,
+    supplierTitle?: string
+  ) => {
 
     // If cleared
     if (!newSupplierId) {
@@ -281,11 +264,11 @@ export const OrderSuggestionsView: React.FC = () => {
     // Set supplier info immediately
     setSuggestions((prev) =>
       prev.map((row) => {
-        if (row.ingredientDefinitionId !== ingredientDefinitionId) return row;
-        return {
-          ...row,
-          supplierId: newSupplierId,
-          supplierTitle: selectedSupplier?.title || '',
+          if (row.ingredientDefinitionId !== ingredientDefinitionId) return row;
+          return {
+            ...row,
+            supplierId: newSupplierId,
+            supplierTitle: supplierTitle || '',
         };
       })
     );
@@ -383,7 +366,7 @@ export const OrderSuggestionsView: React.FC = () => {
     const map = new Map<string, { supplierTitle: string; count: number; total: number }>();
     selectedRows.forEach((r) => {
       const sId = r.supplierId || 'unknown';
-      const sTitle = r.supplierTitle || suppliers.find((s) => s.id === sId)?.title || sId;
+      const sTitle = r.supplierTitle || sId;
       const rowTotal = (Number(r.suggestedPurchaseQuantity) || 0) * (Number(r.unitPrice) || 0);
       const existing = map.get(sId) || { supplierTitle: sTitle, count: 0, total: 0 };
       map.set(sId, {
@@ -396,7 +379,7 @@ export const OrderSuggestionsView: React.FC = () => {
       supplierId,
       ...data,
     }));
-  }, [selectedRows, suppliers]);
+  }, [selectedRows]);
 
   // Convert to Purchase Orders execution
   const handleConvert = async () => {
@@ -625,7 +608,7 @@ export const OrderSuggestionsView: React.FC = () => {
                   const isSelected = selectedIds.includes(row.ingredientDefinitionId);
 
                   const allowedUnits = getAllowedPurchaseUnits(
-                    row.ingredientDefinitionId,
+                    row.allowedPurchaseUnits,
                     row.baseUnitCode,
                     row.purchaseUnitCode
                   );
@@ -697,7 +680,8 @@ export const OrderSuggestionsView: React.FC = () => {
                                   row.ingredientDefinitionId,
                                   e.target.value,
                                   row.purchaseUnitCode,
-                                  row.baseUnitCode
+                                  row.baseUnitCode,
+                                  row.allowedPurchaseUnits
                                 )
                               }
                               className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
@@ -713,28 +697,28 @@ export const OrderSuggestionsView: React.FC = () => {
                       <td className="px-3 py-3 align-top">
                         <div className="space-y-1.5">
                           <div className="relative">
-                            <select
+                            <AsyncSelect
                               value={row.supplierId || ''}
+                              selectedLabel={row.supplierTitle || undefined}
                               disabled={isPriceLoading}
-                              onChange={(e) =>
+                              loadOptions={loadSupplierOptions}
+                              minQueryLength={2}
+                              minQueryMessage={l('EnterAtLeastTwoCharacters', 'Aramak için en az 2 karakter girin.')}
+                              isClearable
+                              placeholder={l('ChooseSupplier', '-- Tedarikçi Seçiniz --')}
+                              onChange={(value, option) =>
                                 handleSupplierChange(
                                   row.ingredientDefinitionId,
-                                  e.target.value
+                                  value,
+                                  option?.label
                                 )
                               }
-                              className={`w-full px-2.5 py-1.5 rounded-lg border text-xs font-semibold bg-white text-slate-900 focus:outline-none focus:border-emerald-500 ${
+                              className={`text-xs ${
                                 !hasSupplier
-                                  ? 'border-rose-300 bg-rose-50/40 text-rose-900'
-                                  : 'border-slate-300'
+                                  ? 'ring-1 ring-rose-300 rounded-xl'
+                                  : ''
                               }`}
-                            >
-                              <option value="">{l('ChooseSupplier', '-- Tedarikçi Seçiniz --')}</option>
-                              {suppliers.map((s) => (
-                                <option key={s.id} value={s.id}>
-                                  {s.title}
-                                </option>
-                              ))}
-                            </select>
+                            />
                             {isPriceLoading && (
                               <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600 absolute right-6 top-1/2 -translate-y-1/2 pointer-events-none" />
                             )}
@@ -768,7 +752,8 @@ export const OrderSuggestionsView: React.FC = () => {
                               handlePurchaseUnitChange(
                                 row.ingredientDefinitionId,
                                 e.target.value,
-                                row.baseUnitCode
+                                row.baseUnitCode,
+                                row.allowedPurchaseUnits
                               )
                             }
                             className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white text-slate-900 focus:outline-none focus:border-emerald-500"

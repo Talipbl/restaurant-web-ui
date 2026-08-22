@@ -4,7 +4,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { recipeService, type RecipeDto } from '../../api/services/product/recipeService';
-import { productService, type ProductLookupDto } from '../../api/services/product/productService';
+import { productService } from '../../api/services/product/productService';
 import {
   organizationUnitService,
   type OrganizationUnitLookupDto,
@@ -12,6 +12,7 @@ import {
 import PageHeader from '../../components/common/PageHeader';
 import { StatsGrid, StatCard } from '../../components/common/StatsCard';
 import FilterBar from '../../components/common/FilterBar';
+import { AsyncSelect, type Option } from '../../components/common/Select';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import Toast from '../../components/common/Toast';
 import { parseApiError, type ParsedApiError } from '../../utils/apiErrorHandler';
@@ -22,7 +23,10 @@ export const RecipeManagementView: React.FC = () => {
   const navigate = useNavigate();
 
   const [recipes, setRecipes] = useState<RecipeDto[]>([]);
-  const [products, setProducts] = useState<ProductLookupDto[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
+  const [sorting, setSorting] = useState('name asc');
   const [branches, setBranches] = useState<OrganizationUnitLookupDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ParsedApiError | null>(null);
@@ -58,17 +62,16 @@ export const RecipeManagementView: React.FC = () => {
         isActive: selectedStatus === 'active' ? true : selectedStatus === 'passive' ? false : undefined,
         organizationUnitId:
           effectiveBranchId && effectiveBranchId !== 'tenant-wide' ? effectiveBranchId : undefined,
-        maxResultCount: 500,
+        sorting,
+        skipCount: (currentPage - 1) * pageSize,
+        maxResultCount: pageSize,
       };
 
-      const [recRes, prodRes] = await Promise.all([
-        recipeService.getList(apiFilters),
-        productService.getLookup(),
-      ]);
+      const recRes = await recipeService.getList(apiFilters);
 
       const items = recRes?.items || (Array.isArray(recRes) ? recRes : []);
       setRecipes(items);
-      setProducts(Array.isArray(prodRes) ? prodRes : []);
+      setTotalCount(recRes?.totalCount ?? items.length);
 
       let branchList = ouCtx?.accessibleOrganizationUnits || [];
       if (!branchList.length) {
@@ -77,6 +80,7 @@ export const RecipeManagementView: React.FC = () => {
       setBranches(branchList);
     } catch (err: any) {
       setRecipes([]);
+      setTotalCount(0);
       const parsed = parseApiError(err, 'Reçete listesi sunucudan alınamadı.');
       setError(parsed);
       setToast({
@@ -86,11 +90,45 @@ export const RecipeManagementView: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [searchQuery, selectedProductVariantId, selectedStatus, selectedBranchId]);
+  }, [searchQuery, selectedProductVariantId, selectedStatus, selectedBranchId, currentPage, pageSize, sorting]);
+
+  const loadProductVariantOptions = useCallback(async (query: string): Promise<Option[]> => {
+    const filter = query.trim();
+    if (filter.length < 2) return [];
+
+    const response = await productService.getList({
+      filter,
+      isActive: true,
+      maxResultCount: 50,
+    });
+
+    const normalizedFilter = filter.toLocaleLowerCase('tr-TR');
+    return (response?.items || []).flatMap((product) => {
+      const productMatches = [product.name, product.code]
+        .filter(Boolean)
+        .some((value) => value!.toLocaleLowerCase('tr-TR').includes(normalizedFilter));
+
+      return (product.variants || [])
+        .filter((variant) => {
+          if (productMatches) return true;
+          return [variant.name, variant.code]
+            .filter(Boolean)
+            .some((value) => value!.toLocaleLowerCase('tr-TR').includes(normalizedFilter));
+        })
+        .map((variant) => ({
+          value: variant.id,
+          label: `${product.name} — ${variant.name}`,
+        }));
+    });
+  }, []);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedProductVariantId, selectedStatus, selectedBranchId]);
 
   const handleToggleStatus = async (recipe: RecipeDto) => {
     try {
@@ -139,36 +177,20 @@ export const RecipeManagementView: React.FC = () => {
     }
   };
 
-  // Client-side fallback filter (API çağrısının yanı sıra UI anlık yanıt verir)
+  // API filtreleri sonuç kümesini belirler; bu ek filtre, kullanıcı yazarken mevcut sayfanın
+  // gecikmesiz güncellenmesini sağlar.
   const filteredRecipes = recipes.filter((r) => {
     const q = searchQuery.toLowerCase().trim();
-    const matchesSearch =
-      !q ||
+    return !q ||
       (r.name && r.name.toLowerCase().includes(q)) ||
       (r.outputProductName && r.outputProductName.toLowerCase().includes(q)) ||
       (r.outputIngredientDefinitionName && r.outputIngredientDefinitionName.toLowerCase().includes(q)) ||
       (r.description && r.description.toLowerCase().includes(q));
-
-    const matchesProduct = !selectedProductVariantId || r.outputProductVariantId === selectedProductVariantId;
-
-    const matchesStatus =
-      !selectedStatus ||
-      (selectedStatus === 'active' && r.isActive) ||
-      (selectedStatus === 'passive' && !r.isActive);
-
-    const ouIds = r.organizationUnitIds || [];
-    const matchesBranch =
-      !selectedBranchId ||
-      (selectedBranchId === 'tenant-wide'
-        ? ouIds.length === 0
-        : ouIds.includes(selectedBranchId));
-
-    return matchesSearch && matchesProduct && matchesStatus && matchesBranch;
   });
 
-  const totalRecipes = filteredRecipes.length;
-  const activeRecipes = filteredRecipes.filter((r) => r.isActive).length;
-  const branchScopedRecipes = filteredRecipes.filter((r) => (r.organizationUnitIds || []).length > 0).length;
+  const totalRecipes = totalCount;
+  const activeRecipes = recipes.filter((r) => r.isActive).length;
+  const branchScopedRecipes = recipes.filter((r) => (r.organizationUnitIds || []).length > 0).length;
 
   const columns: Column<RecipeDto>[] = [
     {
@@ -372,13 +394,6 @@ export const RecipeManagementView: React.FC = () => {
         searchPlaceholder="Ürün veya reçete adı ara..."
         filters={[
           {
-            key: 'productVariantId',
-            label: 'Tüm Ürünler / Varyantlar',
-            value: selectedProductVariantId,
-            options: products.map((p) => ({ label: p.name, value: p.id })),
-            onChange: setSelectedProductVariantId,
-          },
-          {
             key: 'branchId',
             label: 'Tüm Şubeler',
             value: selectedBranchId,
@@ -405,6 +420,18 @@ export const RecipeManagementView: React.FC = () => {
           setSelectedBranchId('');
           setSelectedStatus('');
         }}
+        extraActions={
+          <AsyncSelect
+            value={selectedProductVariantId}
+            onChange={setSelectedProductVariantId}
+            loadOptions={loadProductVariantOptions}
+            placeholder="Ürün / varyant ara..."
+            minQueryLength={2}
+            minQueryMessage="Ürün veya varyant aramak için en az 2 karakter girin."
+            isClearable
+            className="w-72"
+          />
+        }
       />
 
       {/* Veri Tablosu - DataTable */}
@@ -415,6 +442,19 @@ export const RecipeManagementView: React.FC = () => {
         loading={loading}
         error={error}
         onRetry={fetchData}
+        serverSide={{
+          totalCount,
+          currentPage,
+          pageSize,
+          onPageChange: setCurrentPage,
+          onPageSizeChange: (size) => { setPageSize(size); setCurrentPage(1); },
+          sortColumn: sorting.split(' ')[0],
+          sortDirection: sorting.endsWith('desc') ? 'desc' : 'asc',
+          onSortChange: (column, direction) => {
+            setSorting(column ? `${column} ${direction}` : 'name asc');
+            setCurrentPage(1);
+          },
+        }}
         emptyText="Henüz Reçete Eklenmedi"
         emptySubtext="Menünüzdeki ürünler veya yarı mamuller için hammadde reçeteleri tanımlayarak maliyet takibi yapabilirsiniz."
         emptyAction={

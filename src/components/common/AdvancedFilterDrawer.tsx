@@ -1,6 +1,7 @@
 import React from 'react';
 import { SlidersHorizontal, Check, RotateCcw, X, Search } from 'lucide-react';
 import Drawer from './Drawer';
+import { Select } from './Select';
 
 export interface FilterCategoryOption {
   id: string;
@@ -166,37 +167,25 @@ export const AdvancedFilterDrawer: React.FC<AdvancedFilterDrawerProps> = ({
             <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">
               REÇETE DURUMU
             </label>
-            <select
+            <Select
               value={selectedStatus}
-              onChange={(e) => onStatusChange(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
-            >
-              {statusOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => onStatusChange(val)}
+              options={statusOptions}
+            />
           </div>
         )}
 
-        {/* Şube Kapsamı Section */}
+        {/* ŞUBE KAPSAMI Section */}
         {branchOptions && branchOptions.length > 0 && onBranchChange && (
           <div className="border-t border-slate-100 pt-5">
             <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">
               ŞUBE KAPSAMI
             </label>
-            <select
+            <Select
               value={selectedBranch || 'all'}
-              onChange={(e) => onBranchChange(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
-            >
-              {branchOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => onBranchChange(val)}
+              options={branchOptions}
+            />
           </div>
         )}
 

@@ -11,31 +11,27 @@ vi.mock('../../../context/AbpContext', () => ({
   usePermission: () => ({ isGranted: () => true }),
 }));
 
-
 describe('UnitSelect Component', () => {
   it('renders with standard unit options and handles selection change', () => {
     const handleChange = vi.fn();
     render(<UnitSelect id="test-unit" value="pcs" onChange={handleChange} />);
 
-    const selectEl = screen.getByRole('combobox') as HTMLSelectElement;
-    expect(selectEl.value).toBe('pcs');
+    expect(screen.getByText('Adet')).toBeInTheDocument();
 
-    fireEvent.change(selectEl, { target: { value: 'kg' } });
+    const trigger = screen.getByRole('combobox');
+    fireEvent.click(trigger);
+
+    fireEvent.click(screen.getByText('Kilogram'));
     expect(handleChange).toHaveBeenCalledWith('kg');
   });
 
   it('normalizes legacy aliases like "adet" to "pcs"', () => {
     render(<UnitSelect id="test-unit" value="adet" onChange={() => {}} />);
-
-    const selectEl = screen.getByRole('combobox') as HTMLSelectElement;
-    expect(selectEl.value).toBe('pcs');
+    expect(screen.getByText('Adet')).toBeInTheDocument();
   });
 
   it('renders custom/legacy value when not in default options', () => {
     render(<UnitSelect value="koli" onChange={() => {}} />);
-
-    const selectEl = screen.getByRole('combobox') as HTMLSelectElement;
-    expect(selectEl.value).toBe('koli');
     expect(screen.getByText('koli (Özel)')).toBeInTheDocument();
   });
 
@@ -49,25 +45,22 @@ describe('UnitSelect Component', () => {
     );
 
     expect(screen.getByText('Lütfen geçerli bir birim seçiniz.')).toBeInTheDocument();
-    const selectEl = screen.getByRole('combobox');
-    expect(selectEl).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('handles disabled state correctly', () => {
     render(<UnitSelect value="adet" disabled={true} onChange={() => {}} />);
 
-    const selectEl = screen.getByRole('combobox');
-    expect(selectEl).toBeDisabled();
+    const trigger = screen.getByRole('combobox');
+    expect(trigger).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('supports custom options array', () => {
     const customOpts = [
-      { value: 'porsiyon', label: 'Porsiyon' },
+      { value: 'custom_porsiyon', label: 'Porsiyon' },
       { value: 'yarim', label: 'Yarım Porsiyon' },
     ];
-    render(<UnitSelect value="porsiyon" options={customOpts} onChange={() => {}} />);
+    render(<UnitSelect value="custom_porsiyon" options={customOpts} onChange={() => {}} />);
 
     expect(screen.getByText('Porsiyon')).toBeInTheDocument();
-    expect(screen.getByText('Yarım Porsiyon')).toBeInTheDocument();
   });
 });

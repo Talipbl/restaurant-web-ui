@@ -70,10 +70,6 @@ describe('IngredientManagementView Component', () => {
       totalCount: 2,
       items: mockIngredients as any,
     });
-    vi.mocked(supplierService.getList).mockResolvedValue({
-      totalCount: 0,
-      items: [],
-    });
   });
 
   it('renders ingredient list, metrics, stock values, and unit conversion counts', async () => {
@@ -129,8 +125,20 @@ describe('IngredientManagementView Component', () => {
       </AbpProvider>
     );
 
-    await screen.findByRole('option', { name: 'Test Tedarikçi' });
-    fireEvent.change(screen.getAllByRole('combobox')[2], { target: { value: 'supplier-1' } });
+    expect(supplierService.getList).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tüm Tedarikçiler' }));
+    fireEvent.change(screen.getByPlaceholderText('Ara...'), { target: { value: 'Test' } });
+
+    await waitFor(() => {
+      expect(supplierService.getList).toHaveBeenCalledWith({
+        filter: 'Test',
+        isActive: true,
+        maxResultCount: 50,
+      });
+    });
+
+    fireEvent.click(await screen.findByText('Test Tedarikçi'));
 
     await waitFor(() => {
       expect(ingredientService.getList).toHaveBeenCalledWith(

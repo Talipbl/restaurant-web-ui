@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Clock, BookOpen, Flame, CheckCircle, PackageCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { OrderDto, OrderLineDto, ServiceType } from '../../api/services/order/orderService';
-import type { ProductComponentDto } from '../../api/services/product/productVariantService';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
@@ -15,8 +14,6 @@ interface KdsOrderCardProps {
   order: OrderDto;
   lines: OrderLineDto[];
   column: KdsColumnType;
-  productNames: Map<string, string>;
-  componentsMap: Record<string, ProductComponentDto[]>;
   organizationUnitId?: string;
   isSubmitting: boolean;
   onAction: (orderId: string, lineIds: number[], actionType: 'start' | 'ready' | 'deliver') => void;
@@ -43,8 +40,6 @@ export function KdsOrderCard({
   order,
   lines,
   column,
-  productNames,
-  componentsMap,
   organizationUnitId,
   isSubmitting,
   onAction,
@@ -139,9 +134,7 @@ export function KdsOrderCard({
             const isModifierExpanded = expandedModifierLines.has(line.id);
             const visibleModifiers = isModifierExpanded ? modifiers : modifiers.slice(0, 3);
             const hasHiddenModifiers = modifiers.length > visibleModifiers.length;
-            const components = componentsMap[line.productVariantId] ?? [];
             const productName =
-              productNames.get(line.productVariantId) ||
               line.productVariantName ||
               line.productName ||
               line.name ||
@@ -201,7 +194,6 @@ export function KdsOrderCard({
 
       {lines.map((line) => {
         const productName =
-          productNames.get(line.productVariantId) ||
           line.productVariantName ||
           line.productName ||
           line.name ||
@@ -215,7 +207,7 @@ export function KdsOrderCard({
             productName={productName}
             lineQuantity={line.quantity}
             organizationUnitId={organizationUnitId}
-            components={componentsMap[line.productVariantId] ?? []}
+            stockMode={line.stockMode}
           />
         );
       })}

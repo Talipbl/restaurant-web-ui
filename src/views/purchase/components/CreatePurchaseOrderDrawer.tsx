@@ -1,5 +1,5 @@
 import { useLocalization } from '../../../context/AbpContext';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   ShoppingBag,
   Truck,
@@ -10,9 +10,10 @@ import {
   Loader2,
 } from 'lucide-react';
 import Drawer from '../../../components/common/Drawer';
+import { AsyncSelect, type Option } from '../../../components/common/Select';
 import {
   purchaseOrderService,
-  type SupplierDto,
+  supplierService,
   type PurchaseOrderDto,
   type PurchaseOrderInput,
 } from '../../../api/services';
@@ -21,20 +22,19 @@ import { parseApiError } from '../../../utils/apiErrorHandler';
 interface CreatePurchaseOrderDrawerProps {
   isOpen: boolean;
   onClose: () => void;
-  suppliers: SupplierDto[];
   onSuccess: (order: PurchaseOrderDto) => void;
 }
 
 export const CreatePurchaseOrderDrawer: React.FC<CreatePurchaseOrderDrawerProps> = ({
   isOpen,
   onClose,
-  suppliers,
   onSuccess,
 }) => {
   const { l } = useLocalization();
   const getTodayString = () => new Date().toISOString().slice(0, 10);
 
   const [supplierId, setSupplierId] = useState('');
+  const [selectedSupplierTitle, setSelectedSupplierTitle] = useState('');
   const [orderDate, setOrderDate] = useState(getTodayString());
   const [expectedDeliveryDate, setExpectedDeliveryDate] = useState('');
   const [currency, setCurrency] = useState('TRY');
@@ -48,6 +48,7 @@ export const CreatePurchaseOrderDrawer: React.FC<CreatePurchaseOrderDrawerProps>
     if (!isOpen) return;
 
     setSupplierId('');
+    setSelectedSupplierTitle('');
     setOrderDate(getTodayString());
     setExpectedDeliveryDate('');
     setCurrency('TRY');
@@ -55,6 +56,19 @@ export const CreatePurchaseOrderDrawer: React.FC<CreatePurchaseOrderDrawerProps>
     setErrors({});
     setGeneralError(null);
   }, [isOpen]);
+
+  const loadSupplierOptions = useCallback(async (filter: string): Promise<Option[]> => {
+    if (filter.trim().length < 2) return [];
+    const result = await supplierService.getList({
+      filter: filter.trim(),
+      isActive: true,
+      maxResultCount: 50,
+    });
+    return (result.items || []).map((supplier) => ({
+      value: supplier.id,
+      label: supplier.code ? `${supplier.title} (${supplier.code})` : supplier.title,
+    }));
+  }, []);
 
   const validate = (): boolean => {
     const errs: Record<string, string> = {};
@@ -153,27 +167,32 @@ export const CreatePurchaseOrderDrawer: React.FC<CreatePurchaseOrderDrawerProps>
         {/* 1. Supplier Selection */}
         <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3.5">
           <div>
-            <label htmlFor="create-po-supplier" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
               Tedarikçi Firma <span className="text-rose-500">*</span>
             </label>
-            <select
-              id="create-po-supplier"
+            <AsyncSelect
               value={supplierId}
+              selectedLabel={selectedSupplierTitle}
               disabled={submitting}
-              onChange={(e) => setSupplierId(e.target.value)}
-              className={`w-full px-3.5 py-2.5 rounded-xl border text-sm bg-white text-slate-900 focus:outline-none ${
+              loadOptions={loadSupplierOptions}
+              placeholder={l('ChooseSupplier', '-- Tedarikçi Seçiniz --')}
+              minQueryLength={2}
+              minQueryMessage={l('EnterAtLeastTwoCharacters', 'Aramak için en az 2 karakter girin.')}
+              isClearable
+              onChange={(value, option) => {
+                setSupplierId(value);
+                setSelectedSupplierTitle(option?.label || '');
+                setErrors((previous) => {
+                  const { supplierId: _supplierId, ...remaining } = previous;
+                  return remaining;
+                });
+              }}
+              className={`w-full ${
                 errors.supplierId
-                  ? 'border-rose-400 focus:border-rose-500'
-                  : 'border-slate-300 focus:border-emerald-500'
+                  ? 'ring-1 ring-rose-400 rounded-xl'
+                  : ''
               }`}
-            >
-              <option value="">{l('ChooseSupplier', '-- Tedarikçi Seçiniz --')}</option>
-              {suppliers.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title} {s.code ? `(${s.code})` : ''}
-                </option>
-              ))}
-            </select>
+            />
             {errors.supplierId && (
               <p className="mt-1 text-xs text-rose-500 font-medium">{errors.supplierId}</p>
             )}

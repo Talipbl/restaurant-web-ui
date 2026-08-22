@@ -30,8 +30,9 @@ import {
 } from '../../../api/services';
 import { ingredientSchema, ingredientUnitConversionSchema } from '../../../schemas/inventory';
 import Drawer from '../../../components/common/Drawer';
+import { Select } from '../../../components/common/Select';
 import UnitSelect from '../../../components/common/UnitSelect';
-import { useUnsavedChangesWarning } from '../../../hooks/useUnsavedChangesWarning';
+import { useUnsavedGuard } from '../../../hooks/useUnsavedGuard';
 import { parseApiError } from '../../../utils/apiErrorHandler';
 import { ALLERGEN_OPTIONS } from '../../../constants/allergens';
 import { useLocalization } from '../../../context/AbpContext';
@@ -148,18 +149,14 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
     );
   }, [form, initialForm]);
 
-  useUnsavedChangesWarning(isOpen && isDirty());
+  const { guardClose } = useUnsavedGuard({
+    isDirty: isOpen && isDirty(),
+  });
 
   const handleRequestClose = useCallback(() => {
     if (submitting) return;
-    if (isDirty()) {
-      const confirmed = window.confirm(
-        'Kaydedilmemiş değişiklikleriniz var. Formu kapatmak istediğinize emin misiniz?'
-      );
-      if (!confirmed) return;
-    }
-    onClose();
-  }, [isDirty, submitting, onClose]);
+    guardClose(onClose);
+  }, [submitting, guardClose, onClose]);
 
   // Load Initial Data
   const loadInitialData = useCallback(async () => {
@@ -877,18 +874,17 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
                   <label htmlFor="ingredient-currency" className="block text-xs font-semibold text-slate-700 mb-1">
                     Para Birimi
                   </label>
-                  <select
-                    id="ingredient-currency"
+                  <Select
                     value={form.currency}
-                    onChange={(e) => handleFieldChange('currency', e.target.value)}
+                    onChange={(val) => handleFieldChange('currency', val)}
                     disabled={submitting}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500 cursor-pointer"
-                  >
-                    <option value="TRY">{l('TurkishLiraTry', 'Türk Lirası (₺ TRY)')}</option>
-                    <option value="USD">{l('UsDollar', 'Amerikan Doları ($ USD)')}</option>
-                    <option value="EUR">Euro (€ EUR)</option>
-                    <option value="GBP">{l('BritishPoundGbp', 'İngiliz Sterlini (£ GBP)')}</option>
-                  </select>
+                    options={[
+                      { value: 'TRY', label: l('TurkishLiraTry', 'Türk Lirası (₺ TRY)') },
+                      { value: 'USD', label: l('UsDollar', 'Amerikan Doları ($ USD)') },
+                      { value: 'EUR', label: 'Euro (€ EUR)' },
+                      { value: 'GBP', label: l('BritishPoundGbp', 'İngiliz Sterlini (£ GBP)') },
+                    ]}
+                  />
                 </div>
               </div>
 

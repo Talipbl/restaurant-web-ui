@@ -38,7 +38,7 @@ import {
   type CategoryDto,
   type OrganizationUnitLookupDto,
 } from '../../../api/services';
-import { productVariantService, type ProductVariantDto } from '../../../api/services/product/productVariantService';
+import type { ProductVariantDto } from '../../../api/services/product/productVariantService';
 import { CampaignDiscountType, MenuDaysOfWeek, SalesChannel } from '../../../api/models/commerce';
 import { parseApiError } from '../../../utils/apiErrorHandler';
 import { useLocalization, usePermission } from '../../../context/AbpContext';
@@ -179,34 +179,11 @@ export const CampaignFormDrawer: React.FC<Props> = ({
       setCategories(catRes || []);
       setMenus(menuRes || []);
 
-      const prods = prodRes?.items || [];
-      const prodsWithVariants = await Promise.all(
-        prods.map(async (p) => {
-          try {
-            const variants = await productVariantService.getList(p.id);
-            return { product: p, variants: variants || [] };
-          } catch {
-            return {
-              product: p,
-              variants: [
-                {
-                  id: p.id,
-                  productId: p.id,
-                  name: p.name,
-                  code: p.code || '',
-                  price: p.price,
-                  currency: p.currency,
-                  unit: p.unit || '',
-                  stockMode: p.stockMode ?? 0,
-                  isActive: p.isActive,
-                  isDefault: true,
-                  displayOrder: 0,
-                },
-              ],
-            };
-          }
-        })
-      );
+      // The products endpoint includes variants, so no per-product requests are needed.
+      const prodsWithVariants = (prodRes?.items || []).map((product: ProductDto) => ({
+        product,
+        variants: product.variants ?? [],
+      }));
       setCatalogProducts(prodsWithVariants);
     } catch (err) {
       console.warn('Failed to load lookups for campaign drawer:', err);

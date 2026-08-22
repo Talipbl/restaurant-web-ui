@@ -20,6 +20,7 @@ import { logout } from '../auth/authService';
 import { useLocalization, usePermission } from '../context/AbpContext';
 import LanguageSelector from './common/LanguageSelector';
 import OrganizationUnitSelector from './common/OrganizationUnitSelector';
+import LogoutModal from './common/LogoutModal';
 import { NAVIGATION_MODULES, type NavModuleItem } from '../config/navigation';
 
 interface SidebarProps {
@@ -107,10 +108,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }));
   };
 
-  const handleLogout = async () => {
-    const ok = window.confirm(l('AreYouSureToLogout', 'Oturumu kapatmak / kasayı kilitlemek istediğinize emin misiniz?', 'Shared'));
-    if (ok) {
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const handleOpenLogoutModal = () => {
+    setIsLogoutModalOpen(true);
+  };
+
+  const handleConfirmLogout = async () => {
+    try {
+      setIsLoggingOut(true);
       await logout();
+    } catch (err) {
+      console.error('OIDC logout hatası:', err);
+    } finally {
+      setIsLoggingOut(false);
+      setIsLogoutModalOpen(false);
     }
   };
 
@@ -138,7 +151,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <LanguageSelector />
           <button
             className="btn btn-danger btn-icon"
-            onClick={handleLogout}
+            onClick={handleOpenLogoutModal}
             title={l('Logout', 'Çıkış Yap', 'Shared')}
             style={{ minWidth: '40px', minHeight: '40px' }}
           >
@@ -339,7 +352,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Vardiya / Kasa Kilitle Button */}
           <button
             type="button"
-            onClick={handleLogout}
+            onClick={handleOpenLogoutModal}
             className={`btn ${!isExpanded ? 'btn-icon sidebar-bottom-compact-btn' : ''}`}
             style={{
               width: '100%',
@@ -386,7 +399,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </div>
                 </div>
                 <button
-                  onClick={handleLogout}
+                  onClick={handleOpenLogoutModal}
                   style={{
                     background: 'transparent',
                     border: 'none',
@@ -410,6 +423,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </div>
       </aside>
+
+      <LogoutModal
+        isOpen={isLogoutModalOpen}
+        onClose={() => setIsLogoutModalOpen(false)}
+        onConfirmLogout={handleConfirmLogout}
+        user={user}
+        isLoggingOut={isLoggingOut}
+      />
     </>
   );
 };

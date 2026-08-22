@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   History,
   ArrowDownLeft,
@@ -24,7 +24,6 @@ import {
   ingredientService,
   getStockTransactionInfo,
   type StockTransactionDto,
-  type IngredientLookupDto,
   type IngredientDto,
 } from '../../api/services';
 import PageHeader from '../../components/common/PageHeader';
@@ -33,6 +32,7 @@ import FilterBar from '../../components/common/FilterBar';
 import StockTransactionDetailDrawer from './components/StockTransactionDetailDrawer';
 import StockTransactionFormDrawer from './components/StockTransactionFormDrawer';
 import IngredientDetailDrawer from './components/IngredientDetailDrawer';
+import { AsyncSelect, type Option } from '../../components/common/Select';
 
 export const StockTransactionView: React.FC = () => {
   const { l } = useLocalization();
@@ -43,11 +43,15 @@ export const StockTransactionView: React.FC = () => {
   const initialIngredientId = rawSearch?.ingredientId || '';
 
   const [transactions, setTransactions] = useState<StockTransactionDto[]>([]);
-  const [ingredients, setIngredients] = useState<IngredientLookupDto[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
+  const [sorting, setSorting] = useState('creationTime desc');
   const [loading, setLoading] = useState(true);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [selectedIngredientId, setSelectedIngredientId] = useState<string>(initialIngredientId);
   const [selectedType, setSelectedType] = useState<string>('all');
   const [startDate, setStartDate] = useState<string>('');
@@ -62,16 +66,7 @@ export const StockTransactionView: React.FC = () => {
   const [selectedIngredientForDetail, setSelectedIngredientForDetail] = useState<IngredientDto | null>(null);
   const [isIngredientDrawerOpen, setIsIngredientDrawerOpen] = useState(false);
 
-  const fetchIngredients = async () => {
-    try {
-      const data = await ingredientService.getLookup();
-      setIngredients(data || []);
-    } catch {
-      setIngredients([]);
-    }
-  };
-
-  const fetchTransactions = async () => {
+  const fetchTransactions = useCallback(async () => {
     // Validate date range: if startDate > endDate, do not send query
     if (startDate && endDate && startDate > endDate) {
       setDateError('Başlangıç tarihi bitiş tarihinden sonra olamaz.');
@@ -87,43 +82,63 @@ export const StockTransactionView: React.FC = () => {
         type: selectedType !== 'all' ? selectedType : undefined,
         startDate: startDate ? new Date(startDate).toISOString() : undefined,
         endDate: endDate ? new Date(`${endDate}T23:59:59.999Z`).toISOString() : undefined,
-        filter: searchQuery || undefined,
-        maxResultCount: 500,
+        filter: debouncedSearchQuery || undefined,
+        sorting,
+        skipCount: (currentPage - 1) * pageSize,
+        maxResultCount: pageSize,
       });
       setTransactions(res.items || []);
+      setTotalCount(res.totalCount ?? res.items?.length ?? 0);
     } catch {
       setTransactions([]);
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchIngredients();
-  }, []);
+  }, [currentPage, debouncedSearchQuery, endDate, pageSize, selectedIngredientId, selectedType, sorting, startDate]);
 
   useEffect(() => {
     fetchTransactions();
-  }, [selectedIngredientId, selectedType, startDate, endDate]);
+  }, [fetchTransactions]);
 
-  // Client-side quick filter for text search within the fetched ledger
-  const filteredTransactions = useMemo(() => {
-    return transactions.filter((t) => {
-      const name = t.ingredientName || '';
-      const ref = t.referenceNumber || t.referenceId || t.referenceType || '';
-      const batch = t.batchNumber || '';
-      const note = t.note || t.description || '';
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedIngredientId, selectedType, startDate, endDate, searchQuery]);
 
-      const matchesSearch =
-        !searchQuery.trim() ||
-        name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        ref.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        batch.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        note.toLowerCase().includes(searchQuery.toLowerCase());
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearchQuery(searchQuery), 300);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
 
-      return matchesSearch;
+  const loadIngredientOptions = useCallback(async (query: string): Promise<Option[]> => {
+    const filter = query.trim();
+    if (filter.length < 2) return [];
+
+    const response = await ingredientService.getList({
+      filter,
+      isActive: true,
+      maxResultCount: 50,
     });
-  }, [transactions, searchQuery]);
+
+    return (response.items || []).map((ingredient) => ({
+      value: ingredient.id,
+      label: `${ingredient.name} (${ingredient.code || 'ING'})`,
+    }));
+  }, []);
+
+  // API tüm sonuç kümesinde arar; yeni yanıt gelene dek mevcut sayfada anlık geri bildirim verir.
+  const filteredTransactions = useMemo(() => {
+    const query = searchQuery.trim().toLocaleLowerCase('tr-TR');
+    if (!query) return transactions;
+    return transactions.filter((transaction) => [
+      transaction.ingredientName,
+      transaction.referenceNumber,
+      transaction.referenceId,
+      transaction.referenceType,
+      transaction.batchNumber,
+      transaction.note,
+      transaction.description,
+    ].some((value) => value?.toLocaleLowerCase('tr-TR').includes(query)));
+  }, [searchQuery, transactions]);
 
   const handleOpenTransactionDetail = (t: StockTransactionDto) => {
     setSelectedTransaction(t);
@@ -137,13 +152,11 @@ export const StockTransactionView: React.FC = () => {
       setIsIngredientDrawerOpen(true);
     } catch {
       // Fallback
-      const found = ingredients.find((i) => i.id === ingredientId);
       setSelectedIngredientForDetail({
         id: ingredientId,
-        name: found?.name || 'Hammadde',
-        code: found?.code,
-        baseUnitCode: found?.baseUnitCode || 'adet',
-        unitCost: found?.unitCost || 0,
+        name: 'Hammadde',
+        baseUnitCode: 'adet',
+        unitCost: 0,
         currency: 'TRY',
         currentStock: 0,
         reorderPoint: 0,
@@ -154,12 +167,11 @@ export const StockTransactionView: React.FC = () => {
   };
 
   // Statistics
-  const totalCount = filteredTransactions.length;
-  const inTransactions = filteredTransactions.filter((t) => {
+  const inTransactions = transactions.filter((t) => {
     const info = getStockTransactionInfo(t);
     return info.isIncoming;
   });
-  const outTransactions = filteredTransactions.filter((t) => {
+  const outTransactions = transactions.filter((t) => {
     const info = getStockTransactionInfo(t);
     return !info.isIncoming;
   });
@@ -391,16 +403,6 @@ export const StockTransactionView: React.FC = () => {
           searchPlaceholder="Hammadde, parti no veya referans ara..."
           filters={[
             {
-              key: 'ingredient',
-              label: 'Hammadde',
-              value: selectedIngredientId,
-              options: [
-                { label: 'Tüm Hammaddeler', value: '' },
-                ...ingredients.map((i) => ({ label: `${i.name} (${i.code || 'ING'})`, value: i.id })),
-              ],
-              onChange: setSelectedIngredientId,
-            },
-            {
               key: 'type',
               label: 'İşlem Tipi',
               value: selectedType,
@@ -425,6 +427,18 @@ export const StockTransactionView: React.FC = () => {
             setEndDate('');
             setDateError(null);
           }}
+          extraActions={
+            <AsyncSelect
+              value={selectedIngredientId}
+              onChange={setSelectedIngredientId}
+              loadOptions={loadIngredientOptions}
+              placeholder="Hammadde ara..."
+              minQueryLength={2}
+              minQueryMessage="Hammadde aramak için en az 2 karakter girin."
+              isClearable
+              className="w-72"
+            />
+          }
         />
 
         {/* Tarih Aralığı Seçicileri */}
@@ -477,6 +491,19 @@ export const StockTransactionView: React.FC = () => {
         columns={columns}
         keyExtractor={(t) => t.id}
         loading={loading}
+        serverSide={{
+          totalCount,
+          currentPage,
+          pageSize,
+          onPageChange: setCurrentPage,
+          onPageSizeChange: (size) => { setPageSize(size); setCurrentPage(1); },
+          sortColumn: sorting.split(' ')[0],
+          sortDirection: sorting.endsWith('asc') ? 'asc' : 'desc',
+          onSortChange: (column, direction) => {
+            setSorting(column ? `${column} ${direction}` : 'creationTime desc');
+            setCurrentPage(1);
+          },
+        }}
         emptyText="Henüz stok hareketi bulunmuyor."
         emptySubtext="Giriş, çıkış, sayım, transfer veya zayi işlemleri gerçekleştikçe defter kayıtları burada listelenir."
         actions={(t) => (

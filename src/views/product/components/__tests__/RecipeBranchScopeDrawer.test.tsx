@@ -4,6 +4,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import RecipeBranchScopeDrawer from '../RecipeBranchScopeDrawer';
 import { organizationUnitService } from '../../../../api/services/shared/organizationUnitService';
 import { recipeService } from '../../../../api/services/product/recipeService';
+import UnsavedChangesProvider from '../../../../context/UnsavedChangesContext';
 
 vi.mock('../../../../context/AbpContext', () => ({
   useLocalization: () => ({
@@ -177,15 +178,17 @@ describe('RecipeBranchScopeDrawer Component', () => {
     const handleSave = vi.fn();
 
     render(
-      <RecipeBranchScopeDrawer
-        isOpen={true}
-        onClose={handleClose}
-        recipeId="rec-001"
-        recipeName="Dana Antrikot Izgara"
-        initialBranchScope="specific"
-        initialBranchIds={['ou-1']}
-        onSave={handleSave}
-      />
+      <UnsavedChangesProvider>
+        <RecipeBranchScopeDrawer
+          isOpen={true}
+          onClose={handleClose}
+          recipeId="rec-001"
+          recipeName="Dana Antrikot Izgara"
+          initialBranchScope="specific"
+          initialBranchIds={['ou-1']}
+          onSave={handleSave}
+        />
+      </UnsavedChangesProvider>
     );
 
     await waitFor(() => {

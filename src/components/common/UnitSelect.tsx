@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
-import { ChevronDown, AlertCircle } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { UNIT_OPTIONS, type UnitOption, normalizeUnitCode } from '../../constants/units';
+import { Select, type Option } from './Select';
 
 export interface UnitSelectProps {
   id?: string;
@@ -16,6 +17,7 @@ export interface UnitSelectProps {
   required?: boolean;
   'aria-label'?: string;
   groupByCategory?: boolean;
+  isClearable?: boolean;
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -27,7 +29,6 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 export const UnitSelect: React.FC<UnitSelectProps> = ({
   id,
-  name,
   value = '',
   onChange,
   options = UNIT_OPTIONS,
@@ -36,9 +37,9 @@ export const UnitSelect: React.FC<UnitSelectProps> = ({
   className = '',
   selectClassName = '',
   error = false,
-  required = false,
-  'aria-label': ariaLabel,
   groupByCategory = false,
+  isClearable = false,
+  'aria-label': ariaLabel,
 }) => {
   const normalizedValue = normalizeUnitCode(value);
 
@@ -54,83 +55,39 @@ export const UnitSelect: React.FC<UnitSelectProps> = ({
           opt.value.toLowerCase() === norm.toLowerCase()
       );
       if (!exists) {
-        list.unshift({
-          value: trimmed,
-          label: `${trimmed} (Özel)`,
-          category: 'custom',
-        } as any);
+        list.push({ value: trimmed, label: trimmed });
       }
     }
     return list;
   }, [options, value]);
 
-  // Group options by category if requested
-  const grouped = useMemo(() => {
-    if (!groupByCategory) return null;
-    const map = new Map<string, typeof mergedOptions>();
-    mergedOptions.forEach((opt) => {
-      const cat = opt.category || 'custom';
-      if (!map.has(cat)) {
-        map.set(cat, []);
-      }
-      map.get(cat)!.push(opt);
-    });
-    return map;
-  }, [groupByCategory, mergedOptions]);
+  // Convert to Select Option format
+  const selectOptions: Option[] = useMemo(() => {
+    return mergedOptions.map((opt) => ({
+      value: opt.value,
+      label: groupByCategory && (opt as any).category
+        ? `[${CATEGORY_LABELS[(opt as any).category] || (opt as any).category}] ${opt.label}`
+        : opt.label,
+    }));
+  }, [mergedOptions, groupByCategory]);
 
   const hasError = Boolean(error);
   const errorMessage = typeof error === 'string' ? error : undefined;
 
   return (
     <div className={`w-full ${className}`}>
-      <div className="relative">
-        <select
-          id={id}
-          name={name}
-          value={normalizedValue || value}
-          onChange={(e) => onChange && onChange(e.target.value)}
-          disabled={disabled}
-          required={required}
-          aria-label={ariaLabel}
-          aria-invalid={hasError}
-          className={`w-full appearance-none px-3.5 py-2.5 bg-white border rounded-xl text-sm font-medium transition-all focus:outline-none focus:ring-2 disabled:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-400 shadow-2xs pr-10 cursor-pointer ${
-            hasError
-              ? 'border-rose-300 text-rose-900 focus:border-rose-500 focus:ring-rose-500/20'
-              : 'border-slate-300 text-slate-900 focus:border-emerald-500 focus:ring-emerald-500/20'
-          } ${selectClassName}`}
-        >
-          {placeholder && (
-            <option value="" disabled={required}>
-              {placeholder}
-            </option>
-          )}
-
-          {grouped ? (
-            Array.from(grouped.entries()).map(([catKey, items]) => (
-              <optgroup
-                key={catKey}
-                label={CATEGORY_LABELS[catKey] || catKey}
-              >
-                {items.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </optgroup>
-            ))
-          ) : (
-            mergedOptions.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))
-          )}
-        </select>
-        <ChevronDown
-          size={16}
-          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
-        />
-      </div>
+      <Select
+        id={id}
+        aria-label={ariaLabel}
+        value={normalizedValue || value}
+        onChange={onChange}
+        disabled={disabled}
+        options={selectOptions}
+        placeholder={placeholder}
+        error={hasError}
+        isClearable={isClearable}
+        className={selectClassName}
+      />
       {errorMessage && (
         <p className="mt-1 text-xs text-rose-500 font-medium flex items-center gap-1">
           <AlertCircle className="w-3.5 h-3.5 shrink-0" />

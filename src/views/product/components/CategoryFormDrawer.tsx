@@ -17,7 +17,8 @@ import {
   type UpdateProductCategoryDto,
 } from '../../../api/services/product/categoryService';
 import Drawer from '../../../components/common/Drawer';
-import { useUnsavedChangesWarning } from '../../../hooks/useUnsavedChangesWarning';
+import { Select } from '../../../components/common/Select';
+import { useUnsavedGuard } from '../../../hooks/useUnsavedGuard';
 import { parseApiError } from '../../../utils/apiErrorHandler';
 import { useLocalization } from '../../../context/AbpContext';
 
@@ -198,20 +199,15 @@ export const CategoryFormDrawer: React.FC<CategoryFormDrawerProps> = ({
     );
   }, [form, initialForm]);
 
-  useUnsavedChangesWarning(isOpen && isDirty());
+  const { guardClose } = useUnsavedGuard({
+    isDirty: isOpen && isDirty(),
+  });
 
   // Safe close with dirty confirmation
   const handleRequestClose = useCallback(() => {
     if (submitting) return;
-
-    if (isDirty()) {
-      const confirmed = window.confirm(
-        l('YouHaveUnsavedChanges', 'Kaydedilmemiş değişiklikleriniz var. Çıkmak istediğinize emin misiniz?')
-      );
-      if (!confirmed) return;
-    }
-    onClose();
-  }, [isDirty, submitting, onClose]);
+    guardClose(onClose);
+  }, [submitting, guardClose, onClose]);
 
   // Load category details and hierarchical parent options when opened
   const loadData = useCallback(async () => {
@@ -641,27 +637,17 @@ export const CategoryFormDrawer: React.FC<CategoryFormDrawerProps> = ({
               >
                 Üst Kategori
               </label>
-              <div className="relative">
-                <select
-                  id="parent-category"
-                  value={form.parentCategoryId}
-                  onChange={(e) => handleFieldChange('parentCategoryId', e.target.value)}
-                  disabled={submitting || loadingLookup}
-                  className={`w-full px-3.5 py-2.5 rounded-xl border text-slate-900 text-sm font-medium focus:outline-none transition-all appearance-none cursor-pointer disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed bg-white ${
-                    fieldErrors.parentCategoryId
-                      ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
-                      : 'border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
-                  }`}
-                >
-                  <option value="">{l('RootCategoryNoParent', '-- Ana Kategori (Üst Kategori Yok) --')}</option>
-                  {parentOptions.map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.displayName}
-                    </option>
-                  ))}
-                </select>
-                <FolderTree className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              </div>
+              <Select
+                value={form.parentCategoryId}
+                onChange={(val) => handleFieldChange('parentCategoryId', val)}
+                disabled={submitting || loadingLookup}
+                options={[
+                  { value: '', label: l('RootCategoryNoParent', '-- Ana Kategori (Üst Kategori Yok) --') },
+                  ...parentOptions.map((opt) => ({ value: opt.id, label: opt.displayName })),
+                ]}
+                placeholder={l('RootCategoryNoParent', '-- Ana Kategori (Üst Kategori Yok) --')}
+                error={Boolean(fieldErrors.parentCategoryId)}
+              />
               {fieldErrors.parentCategoryId && (
                 <p className="mt-1 text-xs text-rose-500 font-medium flex items-center gap-1">
                   <AlertCircle className="w-3.5 h-3.5" />

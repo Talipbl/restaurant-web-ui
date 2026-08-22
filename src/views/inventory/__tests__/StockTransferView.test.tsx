@@ -4,7 +4,6 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import StockTransferView from '../StockTransferView';
 import {
   stockTransferService,
-  ingredientService,
   organizationUnitService,
   STOCK_TRANSFER_STATUS,
 } from '../../../api/services';
@@ -97,14 +96,6 @@ describe('StockTransferView Component', () => {
     vi.spyOn(stockTransferService, 'getList').mockResolvedValue({
       totalCount: 2,
       items: mockTransfers as any,
-    });
-
-    vi.spyOn(ingredientService, 'getList').mockResolvedValue({
-      totalCount: 2,
-      items: [
-        { id: 'ing-1', name: 'Un (Tip 1)', baseUnitCode: 'kg' } as any,
-        { id: 'ing-2', name: 'Zeytinyağı', baseUnitCode: 'litre' } as any,
-      ],
     });
 
     vi.spyOn(organizationUnitService, 'getAll').mockResolvedValue([

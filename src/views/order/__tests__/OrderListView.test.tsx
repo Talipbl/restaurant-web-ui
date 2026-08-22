@@ -189,8 +189,8 @@ describe('OrderListView Component', () => {
     });
 
     // Select Takeout (Gel-Al = 2)
-    const select = screen.getByRole('combobox');
-    fireEvent.change(select, { target: { value: String(ServiceType.Takeout) } });
+    fireEvent.click(screen.getByRole('combobox'));
+    fireEvent.click(screen.getAllByText('Gel-Al').pop()!);
 
     await waitFor(() => {
       expect(orderService.getList).toHaveBeenCalledWith(

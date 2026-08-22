@@ -4,6 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import queryClient from './api/queryClient';
 import { AuthProvider } from './auth/authService';
 import { AbpProvider } from './context/AbpContext';
+import { UnsavedChangesProvider } from './context/UnsavedChangesContext';
 import { AppRouter } from './router';
 
 const App: React.FC = () => {
@@ -11,7 +12,9 @@ const App: React.FC = () => {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <AbpProvider>
-          <AppRouter />
+          <UnsavedChangesProvider>
+            <AppRouter />
+          </UnsavedChangesProvider>
         </AbpProvider>
       </AuthProvider>
     </QueryClientProvider>

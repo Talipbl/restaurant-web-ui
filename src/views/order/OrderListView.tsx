@@ -21,6 +21,7 @@ import { useLocalization } from '../../context/AbpContext';
 import { useRestaurant } from '../../context/RestaurantContext';
 import BranchRequiredNotice from '../../components/common/BranchRequiredNotice';
 import EmptyState from '../../components/common/EmptyState';
+import { Select } from '../../components/common/Select';
 import {
   orderService,
   OrderStatus,
@@ -498,22 +499,21 @@ export const OrderListView: React.FC = () => {
           </div>
 
           {/* Servis Türü Seçici */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', minWidth: '180px' }}>
             <Filter size={15} color="#64748b" />
-            <select
-              className="form-input"
-              value={serviceTypeFilter}
-              onChange={(e) => {
-                const val = e.target.value;
+            <Select
+              value={String(serviceTypeFilter)}
+              onChange={(val) => {
                 setServiceTypeFilter(val === 'ALL' ? 'ALL' : (Number(val) as ServiceType));
               }}
-              style={{ minHeight: '38px', borderRadius: '10px', fontSize: '0.8rem', paddingRight: '1.5rem' }}
-            >
-              <option value="ALL">{l('AllServiceTypes', 'Tüm Servis Türleri')}</option>
-              <option value={ServiceType.Table}>{l('DiningRoom', 'DiningRoom')}</option>
-              <option value={ServiceType.Takeout}>{l('Takeout', 'Gel-Al')}</option>
-              <option value={ServiceType.Delivery}>{l('Delivery', 'Paket')}</option>
-            </select>
+              options={[
+                { value: 'ALL', label: l('AllServiceTypes', 'Tüm Servis Türleri') },
+                { value: String(ServiceType.Table), label: l('DiningRoom', 'Salon') },
+                { value: String(ServiceType.Takeout), label: l('Takeout', 'Gel-Al') },
+                { value: String(ServiceType.Delivery), label: l('Delivery', 'Paket') },
+              ]}
+              className="flex-1"
+            />
           </div>
         </div>
       </div>

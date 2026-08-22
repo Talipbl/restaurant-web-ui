@@ -67,7 +67,6 @@ describe('LowStockRiskView Component', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(supplierService.getList).mockResolvedValue({ totalCount: 0, items: [] } as any);
   });
 
   it('renders branch required notice if no active branch is selected', async () => {
@@ -125,6 +124,36 @@ describe('LowStockRiskView Component', () => {
       expect(screen.queryByText('Un (Tip 1)')).not.toBeInTheDocument();
       expect(screen.getByText('Tam Yağlı Süt')).toBeInTheDocument();
     });
+  });
+
+  it('loads suppliers only when searching in the supplier filter', async () => {
+    vi.mocked(ingredientService.getLowStock).mockResolvedValue(mockLowStockItems as any);
+    vi.mocked(supplierService.getList).mockResolvedValue({
+      totalCount: 1,
+      items: [{ id: 'supplier-1', title: 'Sütçü Tedarik', isActive: true }],
+    } as any);
+
+    render(
+      <AbpProvider>
+        <RestaurantContext.Provider value={defaultRestaurantContext}>
+          <LowStockRiskView />
+        </RestaurantContext.Provider>
+      </AbpProvider>
+    );
+
+    expect(supplierService.getList).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Tüm Tedarikçiler' }));
+    fireEvent.change(screen.getByPlaceholderText('Ara...'), { target: { value: 'Süt' } });
+
+    await waitFor(() => {
+      expect(supplierService.getList).toHaveBeenCalledWith({
+        filter: 'Süt',
+        isActive: true,
+        maxResultCount: 50,
+      });
+    });
+
+    expect(await screen.findByText('Sütçü Tedarik')).toBeInTheDocument();
   });
 
   it('renders empty state when there are no low stock items in the branch', async () => {
