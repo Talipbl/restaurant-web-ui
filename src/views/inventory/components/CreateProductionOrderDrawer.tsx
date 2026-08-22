@@ -387,7 +387,7 @@ export const CreateProductionOrderDrawer: React.FC<CreateProductionOrderDrawerPr
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {preview.requirements.map((req) => (
+                      {(preview.requirements || []).map((req) => (
                         <tr
                           key={req.ingredientDefinitionId}
                           className={`transition-colors ${
