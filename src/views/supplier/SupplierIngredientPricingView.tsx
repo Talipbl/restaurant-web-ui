@@ -1,3 +1,4 @@
+import { useLocalization } from '../../context/AbpContext';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   DollarSign,
@@ -40,6 +41,7 @@ import SupplierPriceComparisonDrawer from './components/SupplierPriceComparisonD
 const PAGE_SIZE_DEFAULT = 20;
 
 export const SupplierIngredientPricingView: React.FC = () => {
+  const { l } = useLocalization();
   // List state
   const [items, setItems] = useState<SupplierIngredientDto[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -313,8 +315,8 @@ export const SupplierIngredientPricingView: React.FC = () => {
 
       {/* Page Header */}
       <PageHeader
-        title="Tedarikçi Fiyat Listesi"
-        description="Tedarikçi bazlı alış fiyatları, KDV, geçerlilik tarihleri ve malzeme karşılaştırmaları."
+        title={l('SupplierPriceList', 'Tedarikçi Fiyat Listesi')}
+        description={l('SupplierPurchasePricesVatValidityAndComparison', 'Tedarikçi bazlı alış fiyatları, KDV, geçerlilik tarihleri ve malzeme karşılaştırmaları.')}
         icon={DollarSign}
         actions={
           <button
@@ -332,7 +334,7 @@ export const SupplierIngredientPricingView: React.FC = () => {
       {/* Stat Cards */}
       <StatsGrid columns={4}>
         <StatCard
-          title="Toplam Fiyat Tanımı"
+          title={l('TotalPriceDefinition', 'Toplam Fiyat Tanımı')}
           value={totalCount}
           icon={DollarSign}
           iconColor="text-sky-600"
@@ -346,14 +348,14 @@ export const SupplierIngredientPricingView: React.FC = () => {
           iconBgClass="bg-emerald-50"
         />
         <StatCard
-          title="Tedarikçi Sayısı"
+          title={l('SupplierCount', 'Tedarikçi Sayısı')}
           value={uniqueSuppliersCount}
           icon={Truck}
           iconColor="text-amber-600"
           iconBgClass="bg-amber-50"
         />
         <StatCard
-          title="Fiyatlı Malzeme"
+          title={l('PricedIngredient', 'Fiyatlı Malzeme')}
           value={uniqueIngredientsCount}
           icon={Package}
           iconColor="text-violet-600"
@@ -373,7 +375,7 @@ export const SupplierIngredientPricingView: React.FC = () => {
             <input
               type="text"
               id="price-search"
-              placeholder="Tedarikçi, malzeme veya kod ara..."
+              placeholder={l('SearchBySupplierMaterialOrCode', 'Tedarikçi, malzeme veya kod ara...')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
@@ -387,7 +389,7 @@ export const SupplierIngredientPricingView: React.FC = () => {
             onChange={(e) => setSelectedSupplierId(e.target.value)}
             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer"
           >
-            <option value="">Tüm Tedarikçiler</option>
+            <option value="">{l('AllSuppliersOption', 'Tüm Tedarikçiler')}</option>
             {suppliers.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.title}
@@ -402,7 +404,7 @@ export const SupplierIngredientPricingView: React.FC = () => {
             onChange={(e) => setSelectedIngredientId(e.target.value)}
             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer"
           >
-            <option value="">Tüm Malzemeler</option>
+            <option value="">{l('AllMaterialsOption', 'Tüm Malzemeler')}</option>
             {ingredients.map((i) => (
               <option key={i.id} value={i.id}>
                 {i.name}
@@ -417,9 +419,9 @@ export const SupplierIngredientPricingView: React.FC = () => {
             onChange={(e) => setStatusFilter(e.target.value as any)}
             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer"
           >
-            <option value="all">Tüm Durumlar</option>
-            <option value="active">Yalnızca Aktif</option>
-            <option value="passive">Yalnızca Pasif</option>
+            <option value="all">{l('AllStatusesOption', 'Tüm Durumlar')}</option>
+            <option value="active">{l('ActiveOnly', 'Yalnızca Aktif')}</option>
+            <option value="passive">{l('InactiveOnly', 'Yalnızca Pasif')}</option>
           </select>
         </div>
       </div>
@@ -430,7 +432,7 @@ export const SupplierIngredientPricingView: React.FC = () => {
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
             <div>
-              <span className="font-bold block">Veri Alınamadı</span>
+              <span className="font-bold block">{l('DataUnavailable', 'Veri Alınamadı')}</span>
               <p className="text-rose-700 text-[11px]">{error}</p>
             </div>
           </div>
@@ -455,7 +457,7 @@ export const SupplierIngredientPricingView: React.FC = () => {
             <button
               type="button"
               className="btn btn-secondary btn-icon"
-              title="Fiyatları Karşılaştır"
+              title={l('ComparePricesAction', 'Fiyatları Karşılaştır')}
               onClick={() => handleOpenCompare(item)}
             >
               <Scale size={15} />
@@ -465,7 +467,7 @@ export const SupplierIngredientPricingView: React.FC = () => {
             <button
               type="button"
               className="btn btn-secondary btn-icon"
-              title="Düzenle"
+              title={l('Edit', 'Düzenle')}
               onClick={() => handleOpenEdit(item)}
             >
               <Edit size={15} />
@@ -542,12 +544,12 @@ export const SupplierIngredientPricingView: React.FC = () => {
       {/* Delete Confirm Dialog */}
       <ConfirmDialog
         isOpen={Boolean(deletingItem)}
-        title="Fiyat Tanımını Sil"
+        title={l('DeletePriceDefinition', 'Fiyat Tanımını Sil')}
         message={
           <span>
             <strong>"{deletingItem?.supplierTitle || 'Tedarikçi'}"</strong> firmasına ait{' '}
             <strong>"{deletingItem?.ingredientName || 'Malzeme'}"</strong> fiyat tanımını silmek istediğinize
-            emin misiniz? <span className="text-slate-500">Bu işlem geri alınamaz.</span>
+            emin misiniz? <span className="text-slate-500">{l('ActionCannotBeUndone', 'Bu işlem geri alınamaz.')}</span>
           </span>
         }
         confirmText="Evet, Sil"

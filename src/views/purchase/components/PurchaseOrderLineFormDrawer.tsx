@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Package,
@@ -45,6 +46,7 @@ export const PurchaseOrderLineFormDrawer: React.FC<PurchaseOrderLineFormDrawerPr
   ingredients,
   onSubmit,
 }) => {
+  const { l } = useLocalization();
   const isCreate = mode === 'create';
 
   const [ingredientDefinitionId, setIngredientDefinitionId] = useState('');
@@ -298,7 +300,7 @@ export const PurchaseOrderLineFormDrawer: React.FC<PurchaseOrderLineFormDrawerPr
                     : 'border-slate-300 focus:border-emerald-500'
                 }`}
               >
-                <option value="">-- Malzeme Seçiniz --</option>
+                <option value="">{l('ChooseMaterial', '-- Malzeme Seçiniz --')}</option>
                 {ingredients.map((i) => (
                   <option key={i.id} value={getIngredientDefinitionId(i)}>
                     {i.name} {i.code ? `(${i.code})` : ''}
@@ -374,10 +376,10 @@ export const PurchaseOrderLineFormDrawer: React.FC<PurchaseOrderLineFormDrawerPr
                 }`}
               >
                 {!selectedIngredient ? (
-                  <option value="">-- Önce Malzeme Seçiniz --</option>
+                  <option value="">{l('SelectMaterialFirst', '-- Önce Malzeme Seçiniz --')}</option>
                 ) : (
                   <>
-                    <option value="">-- Alış Birimi Seçiniz --</option>
+                    <option value="">{l('SelectPurchaseUnit', '-- Alış Birimi Seçiniz --')}</option>
                     {allowedPurchaseUnits.map((u) => (
                       <option key={u.code} value={u.code}>
                         {u.label}
@@ -474,7 +476,7 @@ export const PurchaseOrderLineFormDrawer: React.FC<PurchaseOrderLineFormDrawerPr
               </strong>
             </div>
             <div className="pt-1.5 border-t border-emerald-200 flex items-center justify-between text-sm">
-              <span className="font-bold text-emerald-950">Satır Toplamı:</span>
+              <span className="font-bold text-emerald-950">{l('LineTotal', 'Satır Toplamı:')}</span>
               <strong className="font-black text-emerald-700">
                 {totalAmount.toFixed(2)} {currency}
               </strong>

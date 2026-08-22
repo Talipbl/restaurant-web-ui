@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Building2,
@@ -45,6 +46,7 @@ export const ProductBranchAvailabilityDrawer: React.FC<ProductBranchAvailability
   onSuccess,
   onErrorToast,
 }) => {
+  const { l } = useLocalization();
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -219,7 +221,7 @@ export const ProductBranchAvailabilityDrawer: React.FC<ProductBranchAvailability
       {/* Real-time Diff Summary Card */}
       <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 shadow-xs flex items-center justify-between gap-4 flex-wrap text-xs">
         <div className="flex items-center gap-2 font-bold text-slate-900">
-          <span>Değişiklik Özeti:</span>
+          <span>{l('ChangeSummary', 'Değişiklik Özeti:')}</span>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap text-xs font-semibold">
@@ -274,7 +276,7 @@ export const ProductBranchAvailabilityDrawer: React.FC<ProductBranchAvailability
               <span>Kaydediliyor...</span>
             </>
           ) : (
-            <span>Değişiklikleri Kaydet</span>
+            <span>{l('SaveChanges', 'Değişiklikleri Kaydet')}</span>
           )}
         </button>
       </div>
@@ -286,7 +288,7 @@ export const ProductBranchAvailabilityDrawer: React.FC<ProductBranchAvailability
       isOpen={isOpen}
       onClose={handleRequestClose}
       title={`${product.name} — Şube Satışa Açıklık`}
-      subtitle="Ürünün hangi şubelerde satışta olduğunu yönetin ve yetkilendirmeleri kaydedin."
+      subtitle={l('ManageBranchAvailabilityForProduct', 'Ürünün hangi şubelerde satışta olduğunu yönetin ve yetkilendirmeleri kaydedin.')}
       icon={Building2}
       placement="right"
       widthClass="max-w-2xl"
@@ -295,7 +297,7 @@ export const ProductBranchAvailabilityDrawer: React.FC<ProductBranchAvailability
       {loading ? (
         <div className="py-20 flex flex-col items-center justify-center text-center space-y-3">
           <Loader2 className="w-9 h-9 text-emerald-600 animate-spin" />
-          <p className="text-sm font-medium text-slate-600">Şube yetkilendirme verileri yükleniyor...</p>
+          <p className="text-sm font-medium text-slate-600">{l('LoadingBranchAuthorizationData', 'Şube yetkilendirme verileri yükleniyor...')}</p>
         </div>
       ) : (
         <div className="space-y-5">
@@ -303,7 +305,7 @@ export const ProductBranchAvailabilityDrawer: React.FC<ProductBranchAvailability
           <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-2.5 text-xs">
             <Info className="w-4.5 h-4.5 text-amber-600 shrink-0 mt-0.5" />
             <div className="leading-relaxed">
-              <span className="font-bold">Önemli Bilgilendirme:</span> Kaydettiğinizde, sunucudaki
+              <span className="font-bold">{l('ImportantNotice', 'Önemli Bilgilendirme:')}</span> Kaydettiğinizde, sunucudaki
               şube listesi seçimlerinizle tamamen senkronize edilir. Seçili olmayan şubelerde bu ürün
               satışa kapatılacaktır.
             </div>
@@ -347,7 +349,7 @@ export const ProductBranchAvailabilityDrawer: React.FC<ProductBranchAvailability
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Şube adı veya kodu ile ara..."
+                  placeholder={l('SearchByBranchNameOrCode', 'Şube adı veya kodu ile ara...')}
                   className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
                 />
                 {searchQuery && (
@@ -403,7 +405,7 @@ export const ProductBranchAvailabilityDrawer: React.FC<ProductBranchAvailability
                     : 'text-emerald-700 hover:bg-emerald-50'
                 }`}
               >
-                <span>Satışa Açık</span>
+                <span>{l('OpenForSale', 'Satışa Açık')}</span>
                 <span
                   className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full font-bold ${
                     activeTab === 'active' ? 'bg-emerald-700 text-white' : 'bg-emerald-100 text-emerald-800'
@@ -421,7 +423,7 @@ export const ProductBranchAvailabilityDrawer: React.FC<ProductBranchAvailability
                     : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
-                <span>Satışa Kapalı</span>
+                <span>{l('ClosedForSale', 'Satışa Kapalı')}</span>
                 <span
                   className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full font-bold ${
                     activeTab === 'inactive' ? 'bg-slate-800 text-white' : 'bg-slate-200 text-slate-700'
@@ -532,7 +534,7 @@ export const ProductBranchAvailabilityDrawer: React.FC<ProductBranchAvailability
             {filteredOus.length === 0 && (
               <div className="p-8 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1">
                 <Building2 className="w-8 h-8 text-slate-300 mx-auto" />
-                <p className="text-xs font-semibold text-slate-700">Filtreye uygun şube bulunamadı</p>
+                <p className="text-xs font-semibold text-slate-700">{l('NoBranchMatchesFilter', 'Filtreye uygun şube bulunamadı')}</p>
                 <p className="text-[11px] text-slate-400">
                   Arama kriterlerinizi veya filtre sekmesini değiştirmeyi deneyebilirsiniz.
                 </p>

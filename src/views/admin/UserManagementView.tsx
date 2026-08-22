@@ -28,7 +28,7 @@ import { StatsGrid, StatCard } from "../../components/common/StatsCard";
 import { parseApiError } from "../../utils/apiErrorHandler";
 import { useAuthSnapshot } from "../../auth/authService";
 import Pagination from "../../components/common/Pagination";
-import { usePermission } from "../../context/AbpContext";
+import { usePermission, useLocalization } from '../../context/AbpContext';
 
 const PAGE_SIZE_DEFAULT = 20;
 
@@ -48,6 +48,7 @@ interface UserEditorState {
 // User Management View
 // ──────────────────────────────────────────────
 export const UserManagementView: React.FC = () => {
+  const { l } = useLocalization();
   const { user: authUser } = useAuthSnapshot();
   const { isGranted } = usePermission();
   const [users, setUsers] = useState<IdentityUserDto[]>([]);
@@ -324,8 +325,8 @@ export const UserManagementView: React.FC = () => {
       )}
 
       <PageHeader
-        title="Kullanıcı Yönetimi"
-        description="Sistem kullanıcılarını, rollerini, erişim bilgilerini ve hesap durumlarını yönetin."
+        title={l('UserManagement', 'Kullanıcı Yönetimi')}
+        description={l('ManageSystemUsersRolesAndAccess', 'Sistem kullanıcılarını, rollerini, erişim bilgilerini ve hesap durumlarını yönetin.')}
         icon={UserRound}
         iconColor="text-blue-600"
         badgeBgClass="bg-blue-500/10"
@@ -338,7 +339,7 @@ export const UserManagementView: React.FC = () => {
               onClick={handleOpenCreate}
             >
               <Plus size={16} />
-              <span>Yeni Kullanıcı</span>
+              <span>{l('NewUser', 'Yeni Kullanıcı')}</span>
             </button>
           )
         }
@@ -347,36 +348,36 @@ export const UserManagementView: React.FC = () => {
       {/* Stats Summary */}
       <StatsGrid columns={4}>
         <StatCard
-          title="Toplam Kullanıcı"
+          title={l('TotalUsers', 'Toplam Kullanıcı')}
           value={loading ? "…" : totalCount}
           icon={Users}
           iconColor="text-blue-600"
           iconBgClass="bg-blue-50"
-          subtext="Sistemdeki toplam hesaplar"
+          subtext={l('TotalSystemAccounts', 'Sistemdeki toplam hesaplar')}
         />
         <StatCard
-          title="Aktif Hesaplar"
+          title={l('ActiveAccounts', 'Aktif Hesaplar')}
           value={loading ? "…" : activeCount}
           icon={UserCheck}
           iconColor="text-emerald-600"
           iconBgClass="bg-emerald-50"
-          subtext="Sisteme erişebilen kullanıcılar"
+          subtext={l('ActiveUsersSubtext', 'Sisteme erişebilen kullanıcılar')}
         />
         <StatCard
-          title="Pasif Hesaplar"
+          title={l('PassiveAccounts', 'Pasif Hesaplar')}
           value={loading ? "…" : passiveCount}
           icon={UserX}
           iconColor="text-slate-500"
           iconBgClass="bg-slate-100"
-          subtext="Devre dışı bırakılanlar"
+          subtext={l('PassiveUsersSubtext', 'Devre dışı bırakılanlar')}
         />
         <StatCard
-          title="Tanımlı Roller"
+          title={l('DefinedRoles', 'Tanımlı Roller')}
           value={roles.length}
           icon={Shield}
           iconColor="text-indigo-600"
           iconBgClass="bg-indigo-50"
-          subtext="Atanabilir güvenlik rolleri"
+          subtext={l('AssignableSecurityRoles', 'Atanabilir güvenlik rolleri')}
         />
       </StatsGrid>
 
@@ -416,7 +417,7 @@ export const UserManagementView: React.FC = () => {
               <button
                 type="button"
                 className="btn btn-secondary btn-icon"
-                title="Düzenle"
+                title={l('Edit', 'Düzenle')}
                 onClick={() => void handleOpenEdit(user)}
               >
                 <Pencil size={15} />
@@ -486,10 +487,10 @@ export const UserManagementView: React.FC = () => {
       >
         <div className="space-y-5">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FormField label="Kullanıcı adı" required>
+            <FormField label={l('Username', 'Kullanıcı adı')} required>
               <input
                 className="form-input w-full"
-                placeholder="Örn: ahmet.yilmaz"
+                placeholder={l('ExampleUsername', 'Örn: ahmet.yilmaz')}
                 value={editor?.userName || ""}
                 onChange={(event) =>
                   setEditor((current) =>
@@ -504,7 +505,7 @@ export const UserManagementView: React.FC = () => {
               <input
                 type="email"
                 className="form-input w-full"
-                placeholder="Örn: ahmet@example.com"
+                placeholder={l('ExampleEmail', 'Örn: ahmet@example.com')}
                 value={editor?.email || ""}
                 onChange={(event) =>
                   setEditor((current) =>
@@ -518,7 +519,7 @@ export const UserManagementView: React.FC = () => {
             <FormField label="Ad">
               <input
                 className="form-input w-full"
-                placeholder="Örn: Ahmet"
+                placeholder={l('ExampleFirstName', 'Örn: Ahmet')}
                 value={editor?.name || ""}
                 onChange={(event) =>
                   setEditor((current) =>
@@ -532,7 +533,7 @@ export const UserManagementView: React.FC = () => {
             <FormField label="Soyad">
               <input
                 className="form-input w-full"
-                placeholder="Örn: Yılmaz"
+                placeholder={l('ExampleLastName', 'Örn: Yılmaz')}
                 value={editor?.surname || ""}
                 onChange={(event) =>
                   setEditor((current) =>
@@ -543,10 +544,10 @@ export const UserManagementView: React.FC = () => {
                 }
               />
             </FormField>
-            <FormField label="Telefon Numarası">
+            <FormField label={l('PhoneNumber', 'Telefon Numarası')}>
               <input
                 className="form-input w-full"
-                placeholder="Örn: +90 555 000 00 00"
+                placeholder={l('ExamplePhoneNumber', 'Örn: +90 555 000 00 00')}
                 value={editor?.phoneNumber || ""}
                 onChange={(event) =>
                   setEditor((current) =>
@@ -638,7 +639,7 @@ export const UserManagementView: React.FC = () => {
       {/* Delete Dialog */}
       <ConfirmDialog
         isOpen={Boolean(deletingUser)}
-        title="Kullanıcıyı Sil"
+        title={l('DeleteUser', 'Kullanıcıyı Sil')}
         message={
           <span>
             <strong>{deletingUser?.userName}</strong> kullanıcısını silmek

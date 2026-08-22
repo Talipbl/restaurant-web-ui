@@ -1,3 +1,4 @@
+import { useLocalization } from '../../context/AbpContext';
 import React from 'react';
 import { Search, X, SlidersHorizontal, ChevronDown } from 'lucide-react';
 
@@ -45,6 +46,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   extraActions,
   className = '',
 }) => {
+  const { l } = useLocalization();
   const activeDropdowns = dropdownFilters || filters || [];
   const totalActiveFilters =
     activeDropdowns.filter((f) => Boolean(f.value && f.value !== 'all')).length +
@@ -74,7 +76,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 type="button"
                 onClick={() => onSearchChange('')}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-md hover:bg-slate-100 transition-colors cursor-pointer"
-                title="Aramayı Temizle"
+                title={l('ClearSearch', 'Aramayı Temizle')}
               >
                 <X size={14} />
               </button>

@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useLocalization } from '../../../context/AbpContext';
 import {
   Calculator,
   RefreshCw,
@@ -68,6 +69,7 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
   onRefresh,
   recipeId,
 }) => {
+  const { l } = useLocalization();
   const [isTableExpanded, setIsTableExpanded] = useState<boolean>(true);
   const [isChannelsExpanded, setIsChannelsExpanded] = useState<boolean>(false);
 
@@ -222,7 +224,7 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
         <div className="flex items-center justify-between gap-2 mb-1">
           <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-100">
             <Calculator className="size-4 opacity-90" />
-            <span>Reçete Maliyet Özeti</span>
+            <span>{l('RecipeCostSummary', 'Reçete Maliyet Özeti')}</span>
           </div>
 
           {/* Standalone Refresh Button */}
@@ -244,7 +246,7 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
         {error ? (
           <div className="py-2 text-rose-200 text-sm font-semibold flex items-center gap-2">
             <AlertTriangle className="size-5 shrink-0" />
-            <span>Maliyet bilgisi alınamadı</span>
+            <span>{l('CostInfoUnavailable', 'Maliyet bilgisi alınamadı')}</span>
           </div>
         ) : !isCostAvailable && !loading ? (
           <div className="py-2 text-blue-100 text-sm font-semibold flex items-center gap-2">
@@ -254,9 +256,9 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
         ) : (
           <div>
             <div className="text-3xl font-extrabold font-mono tracking-tight flex items-baseline gap-1.5">
-              <span>₺{totalCost.toFixed(2)}</span>
+              <span>{`₺${totalCost.toFixed(2)}`}</span>
             </div>
-            <div className="text-xs font-semibold text-blue-100 mt-0.5">Toplam Reçete Maliyeti</div>
+            <div className="text-xs font-semibold text-blue-100 mt-0.5">{l('TotalRecipeCost', 'Toplam Reçete Maliyeti')}</div>
             <div className="flex items-center gap-1 text-[11px] text-blue-200/90 mt-1">
               <Clock className="size-3" />
               <span>Son Hesaplama: {formattedTime}</span>
@@ -271,7 +273,7 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
           <div className="flex items-start gap-2">
             <AlertTriangle className="size-4 text-rose-600 shrink-0 mt-0.5" />
             <div>
-              <p className="font-bold">Maliyet API Hatası</p>
+              <p className="font-bold">{l('CostApiError', 'Maliyet API Hatası')}</p>
               <p className="text-rose-700 mt-0.5">{error}</p>
             </div>
           </div>
@@ -307,14 +309,14 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
             <span className="text-slate-400 italic">Veri yok</span>
           ) : (
             <strong className="text-slate-900 font-mono text-sm">
-              ₺{costPerPortion.toFixed(2)} / 1 {getUnitLabel(portionUnit)}
+              {`₺${costPerPortion.toFixed(2)}`} / 1 {getUnitLabel(portionUnit)}
             </strong>
           )}
         </div>
 
         {/* Varyant Varsayılan Fiyatı (FED-17) */}
         <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-          <span className="font-medium text-slate-600">Varyant Varsayılan Fiyatı:</span>
+          <span className="font-medium text-slate-600">{l('VariantDefaultPrice', 'Varyant Varsayılan Fiyatı:')}</span>
           <strong className="text-slate-900 font-mono text-sm">
             {variantDefaultPrice > 0 ? `₺${variantDefaultPrice.toFixed(2)}` : 'Belirlenmedi'}
           </strong>
@@ -325,7 +327,7 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
           <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
             <div className="flex items-center gap-1">
               <Building2 className="size-3.5 text-indigo-600" />
-              <span className="font-medium text-slate-600">Şube Özel Fiyatı:</span>
+              <span className="font-medium text-slate-600">{l('BranchSpecificPrice', 'Şube Özel Fiyatı:')}</span>
               {branchName && <span className="text-[10px] text-slate-400">({branchName})</span>}
             </div>
             <strong className="text-indigo-900 font-mono text-sm">₺{branchPrice.toFixed(2)}</strong>
@@ -334,7 +336,7 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
 
         {/* Brüt Kâr Marjı */}
         <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-          <span className="font-medium text-slate-600">Brüt Kâr Marjı:</span>
+          <span className="font-medium text-slate-600">{l('GrossProfitMargin', 'Brüt Kâr Marjı:')}</span>
           <span className={`px-2 py-0.5 rounded-md font-bold text-xs border ${marginBadge.bgClass}`}>
             {marginBadge.label}
           </span>
@@ -346,10 +348,10 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
           {isBelowMinThreshold ? (
             <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[11px]">
               <ShieldAlert className="size-3.5 text-rose-600" />
-              <span>Eşik Altında!</span>
+              <span>{l('BelowThreshold', 'Eşik Altında!')}</span>
             </div>
           ) : effectiveSalePrice > 0 ? (
-            <span className="text-emerald-700 font-semibold text-[11px]">Eşik Üzerinde (Güvenli)</span>
+            <span className="text-emerald-700 font-semibold text-[11px]">{l('AboveThresholdSafe', 'Eşik Üzerinde (Güvenli)')}</span>
           ) : (
             <span className="text-slate-400 text-[11px]">-</span>
           )}
@@ -495,7 +497,7 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
           >
             <div className="flex items-center gap-2">
               <DollarSign className="size-3.5 text-emerald-600" />
-              <span>Fiyat & Kâr Simülatörü (FED-40)</span>
+              <span>{l('PriceProfitSimulator', 'Fiyat & Kâr Simülatörü (FED-40)')}</span>
             </div>
             <ArrowUpRight className="size-3.5 text-slate-400 group-hover:text-blue-600" />
           </a>
@@ -508,7 +510,7 @@ export const RecipeCostSummaryCard: React.FC<RecipeCostSummaryCardProps> = ({
           >
             <div className="flex items-center gap-2">
               <Sparkles className="size-3.5 text-indigo-600" />
-              <span>Menü Mühendisliği Matrisi (FED-41)</span>
+              <span>{l('MenuEngineeringMatrix', 'Menü Mühendisliği Matrisi (FED-41)')}</span>
             </div>
             <ArrowUpRight className="size-3.5 text-slate-400 group-hover:text-blue-600" />
           </a>

@@ -147,7 +147,7 @@ export const OrderListView: React.FC = () => {
     switch (type) {
       case ServiceType.Table:
         return {
-          label: tableNumber ? `Salon (Masa ${tableNumber})` : 'Salon',
+          label: tableNumber ? `Salon (Masa ${tableNumber})` : 'DiningRoom',
           bgColor: '#f0f9ff',
           color: '#0369a1',
           borderColor: '#bae6fd',
@@ -171,7 +171,7 @@ export const OrderListView: React.FC = () => {
         };
       default:
         return {
-          label: 'Salon',
+          label: 'DiningRoom',
           bgColor: '#f0f9ff',
           color: '#0369a1',
           borderColor: '#bae6fd',
@@ -224,7 +224,7 @@ export const OrderListView: React.FC = () => {
               {l('OrdersList', 'Siparişler & Geçmiş')}
             </h1>
             <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.2rem' }}>
-              {currentOu?.displayName || 'Şube'} • {l('AllOrdersManagement', 'Tüm servis türleri ve sipariş durumları')}
+              {currentOu?.displayName || l('Branch', 'Şube')} • {l('AllOrdersManagement', 'Tüm servis türleri ve sipariş durumları')}
             </div>
           </div>
         </div>
@@ -510,7 +510,7 @@ export const OrderListView: React.FC = () => {
               style={{ minHeight: '38px', borderRadius: '10px', fontSize: '0.8rem', paddingRight: '1.5rem' }}
             >
               <option value="ALL">{l('AllServiceTypes', 'Tüm Servis Türleri')}</option>
-              <option value={ServiceType.Table}>{l('Salon', 'Salon')}</option>
+              <option value={ServiceType.Table}>{l('DiningRoom', 'DiningRoom')}</option>
               <option value={ServiceType.Takeout}>{l('Takeout', 'Gel-Al')}</option>
               <option value={ServiceType.Delivery}>{l('Delivery', 'Paket')}</option>
             </select>

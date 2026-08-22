@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React from 'react';
 import { AlertTriangle, Power, ExternalLink, X } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
@@ -17,6 +18,7 @@ export const IngredientRecipeDependencyModal: React.FC<IngredientRecipeDependenc
   ingredient,
   onDeactivate,
 }) => {
+  const { l } = useLocalization();
   const navigate = useNavigate();
 
   if (!isOpen || !ingredient) return null;
@@ -34,8 +36,8 @@ export const IngredientRecipeDependencyModal: React.FC<IngredientRecipeDependenc
   return (
     <Modal isOpen={isOpen} onClose={onClose} maxWidthClass="max-w-[500px]">
       <ModalHeader
-        title="Malzeme Silinemez: Aktif Reçete Bağımlılığı"
-        subtitle="Bu hammadde bir veya daha fazla aktif menü reçetesinde kullanılmaktadır."
+        title={l('MaterialCannotBeDeletedActiveRecipeDependency', 'Malzeme Silinemez: Aktif Reçete Bağımlılığı')}
+        subtitle={l('IngredientUsedInActiveRecipes', 'Bu hammadde bir veya daha fazla aktif menü reçetesinde kullanılmaktadır.')}
         icon={AlertTriangle}
         onClose={onClose}
       />
@@ -55,13 +57,13 @@ export const IngredientRecipeDependencyModal: React.FC<IngredientRecipeDependenc
           </div>
 
           <div className="space-y-2 text-xs text-slate-600">
-            <p className="font-semibold text-slate-800">Önerilen Çözümler:</p>
+            <p className="font-semibold text-slate-800">{l('SuggestedSolutions', 'Önerilen Çözümler:')}</p>
             <ul className="list-disc list-inside space-y-1 pl-1">
               <li>
-                <strong>Malzemeyi Pasife Alın:</strong> Artık sipariş verilmesini engeller ancak mevcut reçete ve geçmiş kayıt bütünlüğünü korur.
+                <strong>{l('DeactivateMaterial', 'Malzemeyi Pasife Alın:')}</strong> Artık sipariş verilmesini engeller ancak mevcut reçete ve geçmiş kayıt bütünlüğünü korur.
               </li>
               <li>
-                <strong>Reçetelerden Çıkarın:</strong> İlgili reçeteleri güncelleyip bu malzemeyi alternatif bir ürünle değiştirdikten sonra silebilirsiniz.
+                <strong>{l('RemoveFromRecipes', 'Reçetelerden Çıkarın:')}</strong> İlgili reçeteleri güncelleyip bu malzemeyi alternatif bir ürünle değiştirdikten sonra silebilirsiniz.
               </li>
             </ul>
           </div>
@@ -78,7 +80,7 @@ export const IngredientRecipeDependencyModal: React.FC<IngredientRecipeDependenc
               onClick={handleNavigateToRecipes}
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-colors cursor-pointer"
             >
-              <span>Reçetelere Git</span>
+              <span>{l('GoToRecipes', 'Reçetelere Git')}</span>
               <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
             </button>
 

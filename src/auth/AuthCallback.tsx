@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { handleAuthCallback } from './authService';
+import { useLocalization } from '../context/AbpContext';
 
 const AuthCallback: React.FC = () => {
   const navigate = useNavigate();
+  const { l } = useLocalization();
   const [error, setError] = useState<string | null>(null);
   // StrictMode bu component'i dev modda iki kez mount eder; authorization code
   // tek kullanımlıktır, bu yüzden exchange isteğinin yalnızca bir kez atılmasını garanti ediyoruz.
@@ -21,9 +23,9 @@ const AuthCallback: React.FC = () => {
       })
       .catch((err) => {
         console.error('Auth callback hatası:', err);
-        setError('Kimlik doğrulama sırasında bir hata oluştu. Lütfen tekrar giriş yapmayı deneyin.');
+        setError(l('AuthCallbackError', 'Kimlik doğrulama sırasında bir hata oluştu. Lütfen tekrar giriş yapmayı deneyin.'));
       });
-  }, [navigate]);
+  }, [navigate, l]);
 
   if (error) {
     return (
@@ -50,7 +52,7 @@ const AuthCallback: React.FC = () => {
             fontWeight: 600
           }}
         >
-          Ana Sayfaya Dön
+          {l('BackToHome', 'Ana Sayfaya Dön')}
         </button>
       </div>
     );
@@ -76,7 +78,7 @@ const AuthCallback: React.FC = () => {
         animation: 'spin 0.8s linear infinite'
       }} />
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-      <p>Giriş doğrulanıyor...</p>
+      <p>{l('VerifyingLogin', 'Giriş doğrulanıyor...')}</p>
     </div>
   );
 };

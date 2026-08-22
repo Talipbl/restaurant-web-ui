@@ -4,6 +4,15 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import CategoryFormDrawer, { buildHierarchicalCategoryOptions } from '../CategoryFormDrawer';
 import { categoryService, type ProductCategoryDto } from '../../../../api/services/product/categoryService';
 
+vi.mock('../../../../context/AbpContext', () => ({
+  useLocalization: () => ({
+    l: (key: string, def?: string) => def || key,
+  }),
+  useAbp: () => ({ config: {}, isGranted: () => true }),
+  usePermission: () => ({ isGranted: () => true }),
+}));
+
+
 vi.mock('../../../../api/services/product/categoryService', () => ({
   categoryService: {
     get: vi.fn(),

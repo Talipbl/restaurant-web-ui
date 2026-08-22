@@ -1,3 +1,4 @@
+import { useLocalization } from '../../context/AbpContext';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   ShoppingCart,
@@ -51,6 +52,7 @@ interface AllowedUnitOption {
 }
 
 export const OrderSuggestionsView: React.FC = () => {
+  const { l } = useLocalization();
   const navigate = useNavigate();
   const { currentOuId, currentOu, isBranchSelected } = useRestaurant();
 
@@ -119,12 +121,12 @@ export const OrderSuggestionsView: React.FC = () => {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Sipariş Önerileri"
-          description="Düşük stok seviyeleri ve günlük tüketim hızına göre otomatik sipariş önerileri."
+          title={l('OrderSuggestionsLabel', 'Sipariş Önerileri')}
+          description={l('LowStockAutoOrderSuggestions', 'Düşük stok seviyeleri ve günlük tüketim hızına göre otomatik sipariş önerileri.')}
           icon={ShoppingCart}
         />
         <BranchRequiredNotice
-          title="Şube Seçimi Gerekli"
+          title={l('BranchSelectionRequired', 'Şube Seçimi Gerekli')}
           message="Sipariş önerileri şube stok seviyelerine göre hesaplanmaktadır. Lütfen işlem yapmak için bir şube seçiniz."
         />
       </div>
@@ -480,7 +482,7 @@ export const OrderSuggestionsView: React.FC = () => {
 
       {/* Page Header */}
       <PageHeader
-        title="Sipariş Önerileri"
+        title={l('OrderSuggestionsLabel', 'Sipariş Önerileri')}
         description={`${currentOu?.displayName || 'Seçili Şube'} için düşük stok ve günlük tüketim hızına göre otomatik hesaplanmış sipariş önerileri.`}
         icon={ShoppingCart}
         actions={
@@ -512,30 +514,30 @@ export const OrderSuggestionsView: React.FC = () => {
       {/* Stat Cards */}
       <StatsGrid columns={4}>
         <StatCard
-          title="Toplam Öneri Kalemi"
+          title={l('TotalSuggestedItems', 'Toplam Öneri Kalemi')}
           value={totalSuggestionsCount}
           icon={ShoppingCart}
           iconColor="text-sky-600"
           iconBgClass="bg-sky-50"
         />
         <StatCard
-          title="Siparişe Hazır"
+          title={l('ReadyForOrder', 'Siparişe Hazır')}
           value={readyCount}
           icon={CheckCircle2}
           iconColor="text-emerald-600"
           iconBgClass="bg-emerald-50"
-          subtext="Fiyatı ve tedarikçisi tanımlı"
+          subtext={l('PriceAndSupplierDefined', 'Fiyatı ve tedarikçisi tanımlı')}
         />
         <StatCard
-          title="Fiyat Eşlemesi Gerekli"
+          title={l('PriceMatchRequired', 'Fiyat Eşlemesi Gerekli')}
           value={missingPriceCount}
           icon={AlertTriangle}
           iconColor="text-rose-600"
           iconBgClass="bg-rose-50"
-          subtext="Fiyatı olmayan malzemeler"
+          subtext={l('IngredientsWithoutPrice', 'Fiyatı olmayan malzemeler')}
         />
         <StatCard
-          title="Tahmini Sipariş Tutarı"
+          title={l('EstimatedOrderAmount', 'Tahmini Sipariş Tutarı')}
           value={`₺${estimatedTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
           icon={DollarSign}
           iconColor="text-violet-600"
@@ -548,7 +550,7 @@ export const OrderSuggestionsView: React.FC = () => {
       <div className="p-3.5 rounded-2xl bg-sky-50/80 border border-sky-200 text-sky-950 text-xs flex items-start gap-3 shadow-2xs">
         <Info className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
         <div className="leading-relaxed">
-          <span className="font-bold block">Kalıcı Olmayan (Dinamik) Öneri Listesi</span>
+          <span className="font-bold block">{l('NonPersistentDynamicSuggestionList', 'Kalıcı Olmayan (Dinamik) Öneri Listesi')}</span>
           <p className="text-slate-600 text-[11px] mt-0.5">
             Bu öneriler anlık stok seviyeleri, günlük tüketim hızı ve tedarikçi fiyat matrisine göre anında hesaplanmıştır.
             Sayfayı yenilediğinizde güncel verilerle baştan oluşturulur.
@@ -562,7 +564,7 @@ export const OrderSuggestionsView: React.FC = () => {
           <div className="flex items-center gap-2.5">
             <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
             <div>
-              <span className="font-bold block">Veri Alınamadı</span>
+              <span className="font-bold block">{l('DataUnavailable', 'Veri Alınamadı')}</span>
               <p className="text-rose-700 text-[11px]">{error}</p>
             </div>
           </div>
@@ -577,14 +579,14 @@ export const OrderSuggestionsView: React.FC = () => {
       {loading ? (
         <div className="py-24 flex flex-col items-center justify-center gap-3 text-slate-500 bg-white rounded-2xl border border-slate-200 shadow-xs">
           <RefreshCw className="w-8 h-8 text-emerald-600 animate-spin" />
-          <p className="text-sm font-medium">Sipariş önerileri hesaplanıyor...</p>
+          <p className="text-sm font-medium">{l('CalculatingOrderSuggestions', 'Sipariş önerileri hesaplanıyor...')}</p>
         </div>
       ) : suggestions.length === 0 ? (
         <div className="py-20 text-center rounded-2xl bg-white border border-slate-200 shadow-xs p-8 space-y-3">
           <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
             <CheckCircle2 size={24} />
           </div>
-          <h4 className="text-base font-bold text-slate-800">Tüm Stok Seviyeleri Yeterli</h4>
+          <h4 className="text-base font-bold text-slate-800">{l('AllStockLevelsSufficient', 'Tüm Stok Seviyeleri Yeterli')}</h4>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
             Şu anda kritik seviyenin altında veya yeniden sipariş noktasına ulaşmış malzeme bulunmamaktadır.
           </p>
@@ -603,13 +605,13 @@ export const OrderSuggestionsView: React.FC = () => {
                       onChange={handleToggleSelectAll}
                       disabled={validSuggestions.length === 0}
                       className="rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-                      title="Geçerli tüm satırları seç"
+                      title={l('SelectAllValidLines', 'Geçerli tüm satırları seç')}
                     />
                   </th>
                   <th className="px-3 py-3 min-w-[200px]">Malzeme & Stok Seviyesi</th>
-                  <th className="px-3 py-3 min-w-[140px]">Önerilen Miktar</th>
-                  <th className="px-3 py-3 min-w-[200px]">Seçilen Tedarikçi</th>
-                  <th className="px-3 py-3 min-w-[140px]">Alış Birimi</th>
+                  <th className="px-3 py-3 min-w-[140px]">{l('SuggestedQuantity', 'Önerilen Miktar')}</th>
+                  <th className="px-3 py-3 min-w-[200px]">{l('SelectedSupplier', 'Seçilen Tedarikçi')}</th>
+                  <th className="px-3 py-3 min-w-[140px]">{l('PurchaseUnit', 'Alış Birimi')}</th>
                   <th className="px-3 py-3 min-w-[150px]">Birim Fiyat & KDV</th>
                   <th className="px-3 py-3 min-w-[160px]">Tavsiye Nedeni</th>
                 </tr>
@@ -726,7 +728,7 @@ export const OrderSuggestionsView: React.FC = () => {
                                   : 'border-slate-300'
                               }`}
                             >
-                              <option value="">-- Tedarikçi Seçiniz --</option>
+                              <option value="">{l('ChooseSupplier', '-- Tedarikçi Seçiniz --')}</option>
                               {suppliers.map((s) => (
                                 <option key={s.id} value={s.id}>
                                   {s.title}
@@ -750,7 +752,7 @@ export const OrderSuggestionsView: React.FC = () => {
                                 className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 hover:text-emerald-700 hover:underline cursor-pointer"
                               >
                                 <ExternalLink size={10} />
-                                <span>Fiyat Eşle</span>
+                                <span>{l('MatchPrice', 'Fiyat Eşle')}</span>
                               </button>
                             </div>
                           )}
@@ -868,7 +870,7 @@ export const OrderSuggestionsView: React.FC = () => {
       {/* Confirmation Dialog */}
       <ConfirmDialog
         isOpen={isConfirmOpen}
-        title="Taslak Siparişlere Dönüştür"
+        title={l('ConvertToDraftOrders', 'Taslak Siparişlere Dönüştür')}
         message={
           <div className="space-y-3 text-xs text-slate-600">
             <p>
@@ -876,7 +878,7 @@ export const OrderSuggestionsView: React.FC = () => {
             </p>
 
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <span className="font-bold text-slate-700 block">Oluşturulacak Sipariş Özeti:</span>
+              <span className="font-bold text-slate-700 block">{l('OrderToBeCreatedSummary', 'Oluşturulacak Sipariş Özeti:')}</span>
               <ul className="divide-y divide-slate-100">
                 {groupedOrdersPreview.map((g) => (
                   <li key={g.supplierId} className="py-1 flex items-center justify-between text-[11px]">
@@ -956,7 +958,7 @@ export const OrderSuggestionsView: React.FC = () => {
                   navigate({ to: '/purchase-orders' as any });
                 }}
               >
-                <span>Satın Alma Siparişlerine Git</span>
+                <span>{l('GoToPurchaseOrders', 'Satın Alma Siparişlerine Git')}</span>
                 <ArrowRight size={15} />
               </button>
             </div>

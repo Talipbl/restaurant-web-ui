@@ -427,7 +427,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={mode === 'create' ? 'Yeni Kampanya & İndirim Oluştur' : `${campaign?.name || 'Kampanya'} Düzenle`}
-      subtitle="Sipariş satırlarına otomatik uygulanacak kampanya ve indirim kuralları"
+      subtitle={l('AutoAppliedCampaignAndDiscountRules', 'Sipariş satırlarına otomatik uygulanacak kampanya ve indirim kuralları')}
       icon={Tag}
       widthClass="max-w-4xl"
     >
@@ -444,7 +444,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
             }`}
           >
             <Tag size={13} />
-            <span>1. İndirim & Bilgiler</span>
+            <span>{l('Key1IndirimBilgiler', '1. İndirim & Bilgiler')}</span>
           </button>
 
           <button
@@ -457,7 +457,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
             }`}
           >
             <Calendar size={13} />
-            <span>2. Zaman & Geçerlilik</span>
+            <span>{l('Key2ZamanGecerlilik', '2. Zaman & Geçerlilik')}</span>
           </button>
 
           <button
@@ -496,7 +496,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
             }`}
           >
             <Sparkles size={13} />
-            <span>5. Özet & Önizleme</span>
+            <span>{l('Key5OzetOnizleme', '5. Özet & Önizleme')}</span>
           </button>
         </div>
 
@@ -505,7 +505,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
           <div className="space-y-4 animate-in fade-in duration-150">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Kampanya Adı *</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">{l('CampaignName', 'Kampanya Adı *')}</label>
                 <input
                   type="text"
                   value={name}
@@ -513,7 +513,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
                     setName(e.target.value);
                     if (formErrors.name) setFormErrors((p) => ({ ...p, name: '' }));
                   }}
-                  placeholder="Örn: Hafta Sonu %15 Burger İndirimi"
+                  placeholder={l('ExampleCampaignName', 'Örn: Hafta Sonu %15 Burger İndirimi')}
                   className={`form-input text-xs w-full ${formErrors.name ? 'border-rose-400 bg-rose-50' : ''}`}
                 />
                 {formErrors.name && <p className="text-[11px] text-rose-500 mt-1 font-medium">{formErrors.name}</p>}
@@ -528,7 +528,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
                     setCode(e.target.value.toUpperCase());
                     if (formErrors.code) setFormErrors((p) => ({ ...p, code: '' }));
                   }}
-                  placeholder="Örn: CMP-BURGER15"
+                  placeholder={l('ExampleComponentCode', 'Örn: CMP-BURGER15')}
                   className={`form-input text-xs w-full font-mono uppercase ${
                     formErrors.code ? 'border-rose-400 bg-rose-50' : ''
                   }`}
@@ -539,7 +539,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
 
             {/* Discount Type Selector Cards */}
             <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-700">İndirim Tipi *</label>
+              <label className="block text-xs font-bold text-slate-700">{l('DiscountType', 'İndirim Tipi *')}</label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
@@ -560,7 +560,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
                     <Percent size={18} />
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-slate-900">Yüzdelik İndirim (%)</h4>
+                    <h4 className="text-xs font-bold text-slate-900">{l('PercentageDiscount', 'Yüzdelik İndirim (%)')}</h4>
                     <p className="text-[11px] text-slate-500 mt-0.5">
                       Sipariş satır tutarından belirlenen oranda yüzde indirimi uygular (örn: %15).
                     </p>
@@ -586,7 +586,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
                     <DollarSign size={18} />
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-slate-900">Sabit Tutar İndirimi (₺)</h4>
+                    <h4 className="text-xs font-bold text-slate-900">{l('FixedAmountDiscountTry', 'Sabit Tutar İndirimi (₺)')}</h4>
                     <p className="text-[11px] text-slate-500 mt-0.5">
                       Sipariş satır birim fiyatından doğrudan sabit tutar düşer (örn: 25.00 ₺).
                     </p>
@@ -627,7 +627,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Öncelik / Görüntüleme Sırası</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">{l('PriorityDisplayOrder', 'Öncelik / Görüntüleme Sırası')}</label>
                 <input
                   type="number"
                   min="0"
@@ -636,7 +636,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
                   placeholder="0"
                   className="form-input text-xs w-full"
                 />
-                <p className="text-[10px] text-slate-400 mt-1">Düşük sayı daha yüksek öncelik belirtir.</p>
+                <p className="text-[10px] text-slate-400 mt-1">{l('LowerNumberMeansHigherPriority', 'Düşük sayı daha yüksek öncelik belirtir.')}</p>
               </div>
             </div>
 
@@ -659,7 +659,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
             <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
               <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
                 <Calendar size={15} className="text-slate-600" />
-                <span>Geçerlilik Tarih Aralığı (Opsiyonel)</span>
+                <span>{l('ValidityDateRangeOptional', 'Geçerlilik Tarih Aralığı (Opsiyonel)')}</span>
               </div>
               <p className="text-[11px] text-slate-500">
                 Boş bırakılırsa kampanya tarih kısıtlaması olmaksızın sürekli geçerli olur.
@@ -667,7 +667,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Başlangıç Tarihi</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">{l('StartDate', 'Başlangıç Tarihi')}</label>
                   <input
                     type="date"
                     value={validFrom}
@@ -677,7 +677,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Bitiş Tarihi</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">{l('EndDate', 'Bitiş Tarihi')}</label>
                   <input
                     type="date"
                     value={validTo}
@@ -695,7 +695,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
             <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
               <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
                 <Clock size={15} className="text-slate-600" />
-                <span>Gün İçi Saat Aralığı (Opsiyonel)</span>
+                <span>{l('IntradayTimeRangeOptional', 'Gün İçi Saat Aralığı (Opsiyonel)')}</span>
               </div>
               <p className="text-[11px] text-slate-500">
                 Happy Hour veya Gece Menüsü gibi belirli saatlerde indirim sağlamak için başlangıç ve bitiş saatini giriniz.
@@ -703,7 +703,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Başlangıç Saati</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">{l('StartTime', 'Başlangıç Saati')}</label>
                   <input
                     type="time"
                     value={startTime}
@@ -713,7 +713,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Bitiş Saati</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">{l('EndTime', 'Bitiş Saati')}</label>
                   <input
                     type="time"
                     value={endTime}
@@ -732,7 +732,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
                 <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center gap-2.5 animate-in fade-in duration-150">
                   <Moon size={16} className="text-amber-600 shrink-0" />
                   <div>
-                    <span className="font-bold block">Geceye Taşan Saat Aralığı</span>
+                    <span className="font-bold block">{l('OvernightTimeRange', 'Geceye Taşan Saat Aralığı')}</span>
                     <span className="text-[11px] text-amber-800">
                       Başlangıç saati ({startTime}) bitiş saatinden ({endTime}) büyük olduğu için kampanya gece yarısını aşarak ertesi gün sabahına kadar geçerli olacaktır.
                     </span>
@@ -744,7 +744,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
             {/* Applicable Days Bitmask Selector */}
             <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <span className="text-xs font-bold text-slate-900">Geçerli Günler</span>
+                <span className="text-xs font-bold text-slate-900">{l('ValidDays', 'Geçerli Günler')}</span>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
@@ -827,7 +827,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
                 <div>
                   <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                     <Building2 size={15} className="text-slate-600" />
-                    <span>Geçerli Şubeler</span>
+                    <span>{l('ValidBranches', 'Geçerli Şubeler')}</span>
                   </h4>
                   <p className="text-[11px] text-slate-500 mt-0.5">
                     Kampanyanın uygulanacağı şubeleri seçiniz.
@@ -878,7 +878,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
                 <div>
                   <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                     <Radio size={15} className="text-slate-600" />
-                    <span>Satış Kanalları</span>
+                    <span>{l('SalesChannels', 'Satış Kanalları')}</span>
                   </h4>
                   <p className="text-[11px] text-slate-500 mt-0.5">
                     Kampanyanın geçerli olacağı satış kanallarını seçiniz.
@@ -947,7 +947,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
               <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-2">
                 <CheckCircle2 size={16} className="text-emerald-600 shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold block">Tüm Ürünler / Menü Geneli Kapsam</span>
+                  <span className="font-bold block">{l('AllProductsMenuWideScope', 'Tüm Ürünler / Menü Geneli Kapsam')}</span>
                   <span className="text-[11px] text-emerald-800">
                     Aşağıdaki ürün, kategori ve menü listeleri boş bırakıldığında kampanya tüm ürün varyantlarına otomatik uygulanır.
                   </span>
@@ -1063,7 +1063,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
                     type="text"
                     value={variantSearch}
                     onChange={(e) => setVariantSearch(e.target.value)}
-                    placeholder="Ürün veya varyant ara..."
+                    placeholder={l('SearchProductOrVariant', 'Ürün veya varyant ara...')}
                     className="form-input text-xs pl-8.5 w-full"
                   />
                 </div>
@@ -1072,7 +1072,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
                   onChange={(e) => setSelectedCategoryFilter(e.target.value)}
                   className="form-select text-xs w-full"
                 >
-                  <option value="all">Tüm Kategoriler</option>
+                  <option value="all">{l('AllCategoriesOption', 'Tüm Kategoriler')}</option>
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -1150,10 +1150,10 @@ export const CampaignFormDrawer: React.FC<Props> = ({
             <div className="p-3.5 rounded-xl bg-violet-50/80 border border-violet-200 text-xs text-violet-950 space-y-1">
               <div className="font-bold flex items-center gap-1.5">
                 <Sparkles size={15} className="text-violet-600" />
-                <span>Tek Kampanya & Stacking Kuralı</span>
+                <span>{l('SingleCampaignStackingRule', 'Tek Kampanya & Stacking Kuralı')}</span>
               </div>
               <p className="text-[11px] text-violet-800 leading-relaxed">
-                Bir sipariş satırına yalnızca <strong>en avantajlı tek kampanya</strong> otomatik olarak uygulanır (stacking/üst üste binme yoktur).
+                Bir sipariş satırına yalnızca <strong>{l('BestSingleCampaign', 'en avantajlı tek kampanya')}</strong> otomatik olarak uygulanır (stacking/üst üste binme yoktur).
                 POS terminali ve adisyon ekranları kampanya indirimini backend sipariş satırı snapshot'ından okuyarak gösterir.
               </p>
             </div>
@@ -1172,14 +1172,14 @@ export const CampaignFormDrawer: React.FC<Props> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <span className="text-slate-500 block">Tarih Kapsamı:</span>
+                  <span className="text-slate-500 block">{l('DateScope', 'Tarih Kapsamı:')}</span>
                   <strong>
                     {validFrom || validTo ? `${validFrom || 'Başlangıçtan'} ➔ ${validTo || 'Süresiz'}` : 'Tüm Tarihler (Sürekli)'}
                   </strong>
                 </div>
 
                 <div>
-                  <span className="text-slate-500 block">Saat Kapsamı:</span>
+                  <span className="text-slate-500 block">{l('TimeScope', 'Saat Kapsamı:')}</span>
                   <strong>
                     {startTime && endTime ? (
                       <span className="flex items-center gap-1">
@@ -1193,7 +1193,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
                 </div>
 
                 <div>
-                  <span className="text-slate-500 block">Geçerli Günler:</span>
+                  <span className="text-slate-500 block">{l('ValidDays', 'Geçerli Günler:')}</span>
                   <strong>
                     {applicableDays === MenuDaysOfWeek.All
                       ? 'Her Gün'
@@ -1204,7 +1204,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
                 </div>
 
                 <div>
-                  <span className="text-slate-500 block">Şube & Kanal Kapsamı:</span>
+                  <span className="text-slate-500 block">{l('BranchAndChannelScope', 'Şube & Kanal Kapsamı:')}</span>
                   <strong>
                     {selectedBranchIds.length === 0 ? 'Tüm Şubeler' : `${selectedBranchIds.length} Şube`} •{' '}
                     {selectedSalesChannels.length === 0 ? 'Tüm Kanallar' : `${selectedSalesChannels.length} Kanal`}
@@ -1212,7 +1212,7 @@ export const CampaignFormDrawer: React.FC<Props> = ({
                 </div>
 
                 <div className="sm:col-span-2">
-                  <span className="text-slate-500 block">Ürün & Kategori Kapsamı:</span>
+                  <span className="text-slate-500 block">{l('ProductAndCategoryScope', 'Ürün & Kategori Kapsamı:')}</span>
                   <strong>
                     {isScopeEmpty
                       ? 'Tüm Ürünler (Menü Geneli)'

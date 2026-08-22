@@ -394,7 +394,7 @@ export const MenuFormDrawer: React.FC<Props> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={mode === 'create' ? 'Yeni Menü Tanımla' : `Menüyü Düzenle: ${menu?.name || ''}`}
-      subtitle="Zaman, gün, şube ve satış kanalına göre ürün varyantlarının sunulacağı menüyü yapılandırın."
+      subtitle={l('ConfigureMenuByTimeDayBranchAndChannel', 'Zaman, gün, şube ve satış kanalına göre ürün varyantlarının sunulacağı menüyü yapılandırın.')}
       placement="right"
       widthClass="max-w-3xl"
       footer={
@@ -425,7 +425,7 @@ export const MenuFormDrawer: React.FC<Props> = ({
           <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">
             <AlertCircle size={16} className="text-rose-600 shrink-0 mt-0.5" />
             <div className="flex-1">
-              <p className="font-bold">Kayıt Hatası</p>
+              <p className="font-bold">{l('RecordError', 'Kayıt Hatası')}</p>
               <p className="mt-0.5 text-rose-700">{formError}</p>
             </div>
           </div>
@@ -447,7 +447,7 @@ export const MenuFormDrawer: React.FC<Props> = ({
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Örn: Sabah Kahvaltısı, Gece Burger Menüsü, Ana Menü"
+                placeholder={l('ExampleMenuNames', 'Örn: Sabah Kahvaltısı, Gece Burger Menüsü, Ana Menü')}
                 disabled={!canEdit}
                 className="form-input text-xs w-full font-medium"
                 required
@@ -462,7 +462,7 @@ export const MenuFormDrawer: React.FC<Props> = ({
                 type="text"
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="Örn: MENU-BRK, MENU-NIGHT"
+                placeholder={l('ExampleMenuCodes', 'Örn: MENU-BRK, MENU-NIGHT')}
                 disabled={!canEdit}
                 className="form-input text-xs w-full font-mono font-semibold uppercase"
                 required
@@ -489,7 +489,7 @@ export const MenuFormDrawer: React.FC<Props> = ({
         <div className="space-y-3.5 pt-2">
           <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5 pb-2 border-b border-slate-100">
             <Clock size={14} className="text-emerald-600" />
-            <span>2. Zaman & Gün Geçerliliği</span>
+            <span>{l('Key2ZamanGunGecerliligi', '2. Zaman & Gün Geçerliliği')}</span>
           </h4>
 
           {/* Time pickers */}
@@ -505,7 +505,7 @@ export const MenuFormDrawer: React.FC<Props> = ({
                 disabled={!canEdit}
                 className="form-input text-xs w-full font-medium"
               />
-              <span className="text-[10px] text-slate-400 mt-0.5 block">Tüm gün için boş bırakın.</span>
+              <span className="text-[10px] text-slate-400 mt-0.5 block">{l('LeaveEmptyForAllDay', 'Tüm gün için boş bırakın.')}</span>
             </div>
 
             <div>
@@ -519,7 +519,7 @@ export const MenuFormDrawer: React.FC<Props> = ({
                 disabled={!canEdit}
                 className="form-input text-xs w-full font-medium"
               />
-              <span className="text-[10px] text-slate-400 mt-0.5 block">Tüm gün için boş bırakın.</span>
+              <span className="text-[10px] text-slate-400 mt-0.5 block">{l('LeaveEmptyForAllDay', 'Tüm gün için boş bırakın.')}</span>
             </div>
           </div>
 
@@ -627,14 +627,14 @@ export const MenuFormDrawer: React.FC<Props> = ({
         <div className="space-y-3.5 pt-2">
           <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5 pb-2 border-b border-slate-100">
             <Building2 size={14} className="text-emerald-600" />
-            <span>3. Şube & Satış Kanalı Kapsamı</span>
+            <span>{l('Key3SubeSatisKanali', '3. Şube & Satış Kanalı Kapsamı')}</span>
           </h4>
 
           {/* Şube Kapsamı */}
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-xs font-bold text-slate-900 block">Şube Kapsamı</span>
+                <span className="text-xs font-bold text-slate-900 block">{l('BranchScopeHeader', 'Şube Kapsamı')}</span>
                 <span className="text-[11px] text-slate-500">
                   {selectedOuIds.length === 0
                     ? 'Tüm şubelerde geçerlidir (Varsayılan).'
@@ -680,7 +680,7 @@ export const MenuFormDrawer: React.FC<Props> = ({
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-xs font-bold text-slate-900 block">Satış Kanalı Kapsamı</span>
+                <span className="text-xs font-bold text-slate-900 block">{l('SalesChannelScope', 'Satış Kanalı Kapsamı')}</span>
                 <span className="text-[11px] text-slate-500">
                   {selectedChannels.length === 0
                     ? 'Tüm satış kanallarında geçerlidir (Varsayılan).'
@@ -766,7 +766,7 @@ export const MenuFormDrawer: React.FC<Props> = ({
                 type="text"
                 value={variantSearch}
                 onChange={(e) => setVariantSearch(e.target.value)}
-                placeholder="Ürün veya varyant ara..."
+                placeholder={l('SearchProductOrVariant', 'Ürün veya varyant ara...')}
                 className="form-input text-xs w-full pl-8"
               />
             </div>
@@ -876,7 +876,7 @@ export const MenuFormDrawer: React.FC<Props> = ({
                 <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs space-y-1.5 text-sky-900">
                   <div className="font-bold flex items-center gap-1.5">
                     <Info size={14} className="text-sky-600" />
-                    <span>Kaydetme Öncesi Varyant Değişiklik Özeti (Full-Replace)</span>
+                    <span>{l('VariantChangeSummaryBeforeSaveFullReplace', 'Kaydetme Öncesi Varyant Değişiklik Özeti (Full-Replace)')}</span>
                   </div>
                   <div className="text-[11px] text-sky-800 space-y-0.5 pl-5">
                     {variantDiff.addedCount > 0 && (
@@ -894,7 +894,7 @@ export const MenuFormDrawer: React.FC<Props> = ({
               ) : (
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500 flex items-center gap-2">
                   <Check size={14} className="text-emerald-600" />
-                  <span>Varyant seçiminde bekleyen değişiklik bulunmuyor.</span>
+                  <span>{l('NoPendingChangeInVariantSelection', 'Varyant seçiminde bekleyen değişiklik bulunmuyor.')}</span>
                 </div>
               )}
             </div>

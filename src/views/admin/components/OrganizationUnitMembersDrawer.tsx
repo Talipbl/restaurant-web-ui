@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useCallback, useEffect, useState } from "react";
 import { Loader2, Plus, Trash2, UserCheck, Users } from "lucide-react";
 import {
@@ -28,6 +29,7 @@ type ToastState = { message: string; type: "success" | "error" } | null;
 export const OrganizationUnitMembersDrawer: React.FC<
   OrganizationUnitMembersDrawerProps
 > = ({ isOpen, organizationUnit, onClose, onMembershipChanged }) => {
+  const { l } = useLocalization();
   const [members, setMembers] = useState<OrganizationUnitUserDto[]>([]);
   const [availableUsers, setAvailableUsers] = useState<UserLookupDto[]>([]);
   const [loading, setLoading] = useState(false);
@@ -154,7 +156,7 @@ export const OrganizationUnitMembersDrawer: React.FC<
       <Drawer
         isOpen={isOpen}
         onClose={onClose}
-        title="Birim Üye Yönetimi"
+        title={l('UnitMemberManagement', 'Birim Üye Yönetimi')}
         subtitle={`${organizationUnit?.displayName || ""} birimine kullanıcı atayın veya mevcut üyeleri yönetin`}
         icon={Users}
         widthClass="max-w-xl"
@@ -183,7 +185,7 @@ export const OrganizationUnitMembersDrawer: React.FC<
               <Select
                 value={selectedUserId}
                 options={availableUserOptions}
-                placeholder="Atanabilir kullanıcı seçin…"
+                placeholder={l('SelectAssignableUser', 'Atanabilir kullanıcı seçin…')}
                 disabled={loading || adding}
                 onChange={setSelectedUserId}
                 className="flex-1 min-w-0"
@@ -209,7 +211,7 @@ export const OrganizationUnitMembersDrawer: React.FC<
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <UserCheck size={16} className="text-emerald-600" />
-                <span>Atanmış Birim Üyeleri</span>
+                <span>{l('AssignedUnitMembers', 'Atanmış Birim Üyeleri')}</span>
               </h3>
               <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
                 {members.length} Üye
@@ -220,7 +222,7 @@ export const OrganizationUnitMembersDrawer: React.FC<
               <SearchInput
                 value={memberSearch}
                 onChange={setMemberSearch}
-                placeholder="Üyelerde ara…"
+                placeholder={l('SearchMembers', 'Üyelerde ara…')}
               />
             )}
 
@@ -261,7 +263,7 @@ export const OrganizationUnitMembersDrawer: React.FC<
                       <button
                         type="button"
                         className="btn btn-secondary btn-icon text-rose-600 hover:bg-rose-50 hover:border-rose-200"
-                        title="Birimden çıkar"
+                        title={l('RemoveFromUnit', 'Birimden çıkar')}
                         onClick={() => setRemovingUser(user)}
                       >
                         <Trash2 size={15} />
@@ -277,7 +279,7 @@ export const OrganizationUnitMembersDrawer: React.FC<
 
       <ConfirmDialog
         isOpen={Boolean(removingUser)}
-        title="Kullanıcıyı Birimden Çıkar"
+        title={l('RemoveUserUnit', 'Kullanıcıyı Birimden Çıkar')}
         message={
           <span>
             <strong>{removingUser && getMemberName(removingUser)}</strong> isimli

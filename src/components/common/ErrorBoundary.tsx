@@ -1,5 +1,6 @@
 import React, { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AlertOctagon, RefreshCw } from 'lucide-react';
+import i18n from '../../lib/i18n/i18n';
 
 interface Props {
   children: ReactNode;
@@ -52,12 +53,12 @@ export class ErrorBoundary extends Component<Props, State> {
               <AlertOctagon size={24} />
             </div>
             <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700 }}>
-              {this.props.fallbackTitle || 'Bu Sayfada Bir Aksaklık Oluştu'}
+              {this.props.fallbackTitle || i18n.t('ErrorBoundaryTitle', { defaultValue: 'Bu Sayfada Bir Aksaklık Oluştu' })}
             </h3>
           </div>
 
           <p style={{ fontSize: '0.9rem', color: '#a1a1aa', margin: '0 0 1rem 0', lineHeight: 1.5 }}>
-            Sayfa bileşeni yüklenirken beklenmeyen bir hata meydana geldi. Sol menüyü kullanarak diğer bölümlere geçiş yapabilir veya aşağıdaki buton ile yeniden deneyebilirsiniz.
+            {i18n.t('ErrorBoundaryMessage', { defaultValue: 'Sayfa bileşeni yüklenirken beklenmeyen bir hata meydana geldi. Sol menüyü kullanarak diğer bölümlere geçiş yapabilir veya aşağıdaki buton ile yeniden deneyebilirsiniz.' })}
           </p>
 
           {this.state.error && (
@@ -87,7 +88,7 @@ export class ErrorBoundary extends Component<Props, State> {
             style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
           >
             <RefreshCw size={16} />
-            <span>Ekranı Yeniden Dene</span>
+            <span>{i18n.t('RetryScreen', { defaultValue: 'Ekranı Yeniden Dene' })}</span>
           </button>
         </div>
       );

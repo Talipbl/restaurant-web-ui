@@ -3,6 +3,15 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import Drawer from '../Drawer';
 
+vi.mock('../../../context/AbpContext', () => ({
+  useLocalization: () => ({
+    l: (key: string, def?: string) => def || key,
+  }),
+  useAbp: () => ({ config: {}, isGranted: () => true }),
+  usePermission: () => ({ isGranted: () => true }),
+}));
+
+
 describe('Drawer Component', () => {
   it('does not render when isOpen is false', () => {
     render(

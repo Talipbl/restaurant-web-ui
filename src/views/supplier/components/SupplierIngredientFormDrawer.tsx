@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   DollarSign,
@@ -87,6 +88,7 @@ export const SupplierIngredientFormDrawer: React.FC<SupplierIngredientFormDrawer
   onSuccess,
   onErrorToast,
 }) => {
+  const { l } = useLocalization();
   const [form, setForm] = useState<FormState>(DEFAULT_FORM);
   const [initialForm, setInitialForm] = useState<FormState>(DEFAULT_FORM);
   const [suppliers, setSuppliers] = useState<SupplierDto[]>([]);
@@ -437,7 +439,7 @@ export const SupplierIngredientFormDrawer: React.FC<SupplierIngredientFormDrawer
           <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-start gap-2.5 text-xs animate-in fade-in">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
             <div>
-              <span className="font-bold block">İşlem Başarısız</span>
+              <span className="font-bold block">{l('TransactionFailed', 'İşlem Başarısız')}</span>
               <p className="text-rose-700 text-[11px] leading-relaxed mt-0.5">{generalError}</p>
             </div>
           </div>
@@ -455,7 +457,7 @@ export const SupplierIngredientFormDrawer: React.FC<SupplierIngredientFormDrawer
           {/* Supplier Select or Badge */}
           {fixedSupplierId ? (
             <div>
-              <span className="text-xs font-semibold text-slate-600 block mb-1">Tedarikçi:</span>
+              <span className="text-xs font-semibold text-slate-600 block mb-1">{l('Supplier', 'Tedarikçi:')}</span>
               <div className="px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-900 flex items-center justify-between">
                 <span>{fixedSupplierTitle || 'Seçili Tedarikçi'}</span>
                 <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
@@ -487,7 +489,7 @@ export const SupplierIngredientFormDrawer: React.FC<SupplierIngredientFormDrawer
                   : 'border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
                   }`}
               >
-                <option value="">-- Tedarikçi Seçiniz --</option>
+                <option value="">{l('ChooseSupplier', '-- Tedarikçi Seçiniz --')}</option>
                 {suppliers.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.title} {s.code ? `(${s.code})` : ''}
@@ -544,7 +546,7 @@ export const SupplierIngredientFormDrawer: React.FC<SupplierIngredientFormDrawer
                   : 'border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
                   }`}
               >
-                <option value="">-- Malzeme Seçiniz --</option>
+                <option value="">{l('ChooseMaterial', '-- Malzeme Seçiniz --')}</option>
                 {ingredients.map((i) => (
                   <option key={i.ingredientDefinitionId} value={i.ingredientDefinitionId}>
                     {i.name} ({i.baseUnitCode}) {i.code ? `- ${i.code}` : ''}
@@ -568,7 +570,7 @@ export const SupplierIngredientFormDrawer: React.FC<SupplierIngredientFormDrawer
             <input
               id="supplier-product-code"
               type="text"
-              placeholder="Örn: TED-UN-50KG"
+              placeholder={l('ExampleSupplierItemCode', 'Örn: TED-UN-50KG')}
               value={form.supplierProductCode}
               disabled={submitting}
               onChange={(e) => setForm((prev) => ({ ...prev, supplierProductCode: e.target.value }))}
@@ -620,10 +622,10 @@ export const SupplierIngredientFormDrawer: React.FC<SupplierIngredientFormDrawer
                   }`}
               >
                 {!selectedIngredient ? (
-                  <option value="">-- Önce Malzeme Seçiniz --</option>
+                  <option value="">{l('SelectMaterialFirst', '-- Önce Malzeme Seçiniz --')}</option>
                 ) : (
                   <>
-                    <option value="">-- Alış Birimi Seçiniz --</option>
+                    <option value="">{l('SelectPurchaseUnit', '-- Alış Birimi Seçiniz --')}</option>
                     {allowedPurchaseUnits.map((u) => (
                       <option key={u.code} value={u.code}>
                         {u.label}
@@ -641,7 +643,7 @@ export const SupplierIngredientFormDrawer: React.FC<SupplierIngredientFormDrawer
               ) : (
                 <p className="mt-1 text-[11px] text-slate-400 flex items-center gap-1">
                   <Info className="w-3 h-3 text-slate-400 shrink-0" />
-                  <span>Yalnızca ana birim veya satın almaya izin verilen dönüşüm birimleri seçilebilir.</span>
+                  <span>{l('OnlyBaseOrPurchaseConversionUnitsSelectable', 'Yalnızca ana birim veya satın almaya izin verilen dönüşüm birimleri seçilebilir.')}</span>
                 </p>
               )}
             </div>
@@ -718,7 +720,7 @@ export const SupplierIngredientFormDrawer: React.FC<SupplierIngredientFormDrawer
                   type="number"
                   min="0"
                   max="100"
-                  placeholder="Örn: 1, 10, 20"
+                  placeholder={l('ExampleOneTenTwenty', 'Örn: 1, 10, 20')}
                   value={form.taxRate}
                   disabled={submitting}
                   onChange={(e) => {
@@ -798,7 +800,7 @@ export const SupplierIngredientFormDrawer: React.FC<SupplierIngredientFormDrawer
                 <label htmlFor="valid-to" className="block text-xs font-semibold text-slate-700">
                   Geçerlilik Bitiş
                 </label>
-                <span className="text-[10px] text-slate-400">Boş = Açık Uçlu</span>
+                <span className="text-[10px] text-slate-400">{l('EmptyMeansOpenEnded', 'Boş = Açık Uçlu')}</span>
               </div>
               <input
                 id="valid-to"
@@ -839,7 +841,7 @@ export const SupplierIngredientFormDrawer: React.FC<SupplierIngredientFormDrawer
                   type="number"
                   min="0"
                   step="0.01"
-                  placeholder="Örn: 10"
+                  placeholder={l('ExampleTen', 'Örn: 10')}
                   value={form.minimumOrderQuantity}
                   disabled={submitting}
                   onChange={(e) => {
@@ -864,7 +866,7 @@ export const SupplierIngredientFormDrawer: React.FC<SupplierIngredientFormDrawer
                   id="lead-time-days"
                   type="number"
                   min="0"
-                  placeholder="Örn: 2"
+                  placeholder={l('ExampleTwo', 'Örn: 2')}
                   value={form.leadTimeDays}
                   disabled={submitting}
                   onChange={(e) => {
@@ -881,8 +883,8 @@ export const SupplierIngredientFormDrawer: React.FC<SupplierIngredientFormDrawer
           {/* Active / Passive toggle */}
           <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
             <div>
-              <span className="text-xs font-bold text-slate-800 block">Fiyat Satırı Durumu</span>
-              <span className="text-[11px] text-slate-500">Pasif fiyatlar sipariş önermelerinde dikkate alınmaz.</span>
+              <span className="text-xs font-bold text-slate-800 block">{l('PriceLineStatus', 'Fiyat Satırı Durumu')}</span>
+              <span className="text-[11px] text-slate-500">{l('InactivePricesExcludedFromOrderSuggestions', 'Pasif fiyatlar sipariş önermelerinde dikkate alınmaz.')}</span>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
               <input

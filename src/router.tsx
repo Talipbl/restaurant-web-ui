@@ -11,6 +11,7 @@ import {
 } from "@tanstack/react-router";
 import { abpAuth, useAuthSnapshot } from "./auth/authService";
 import { useLocalization, usePermission } from "./context/AbpContext";
+import i18n from "./lib/i18n/i18n";
 import Sidebar from "./components/Sidebar";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import { RestaurantProvider } from "./context/RestaurantContext";
@@ -143,7 +144,7 @@ const LoadingScreen: React.FC = () => (
       }}
     />
     <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-    <p style={{ fontSize: "0.9rem" }}>Yükleniyor...</p>
+    <p style={{ fontSize: "0.9rem" }}>{i18n.t('Loading', { defaultValue: 'Yükleniyor...' })}</p>
   </div>
 );
 
@@ -385,6 +386,7 @@ const indexRoute = createRoute({
 });
 
 const DashboardRouteComponent: React.FC = () => {
+  const { l } = useLocalization();
   const navigate = useNavigate();
   return <DashboardView onNavigate={(tab) => navigate({ to: `/${tab}` })} />;
 };
@@ -668,6 +670,7 @@ declare module "@tanstack/react-router" {
 }
 
 export const AppRouter: React.FC = () => {
+  const { l } = useLocalization();
   return (
     <Suspense fallback={<LoadingScreen />}>
       <RouterProvider router={router} />

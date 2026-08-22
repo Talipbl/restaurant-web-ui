@@ -35,6 +35,8 @@ export interface ProductCostSyncDrawerProps {
 
 type SyncStatus = 'idle' | 'processing' | 'success' | 'error';
 
+import { useLocalization } from '../../../context/AbpContext';
+
 export const ProductCostSyncDrawer: React.FC<ProductCostSyncDrawerProps> = ({
   isOpen,
   onClose,
@@ -50,6 +52,7 @@ export const ProductCostSyncDrawer: React.FC<ProductCostSyncDrawerProps> = ({
   currency = 'TL',
   onSuccess,
 }) => {
+  const { l } = useLocalization();
   const [confirmed, setConfirmed] = useState(false);
   const [status, setStatus] = useState<SyncStatus>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);

@@ -185,7 +185,10 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
 
   // ── 3. Load Initial & Lookup Data ────────────────────────────────────────
   useEffect(() => {
-    const loadLookups = async () => {
+    let isMounted = true;
+
+    const initData = async () => {
+      setLoading(mode === 'edit');
       try {
         const [prodRes, catRes, ingDefsRes, ingsRes, recRes, ouCtx] = await Promise.all([
           productService.getLookup(),
@@ -195,6 +198,8 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
           recipeService.getList({ maxResultCount: 1000 }),
           organizationUnitService.getContext(true).catch(() => ({ accessibleOrganizationUnits: [] })),
         ]);
+
+        if (!isMounted) return;
 
         const loadedProducts = Array.isArray(prodRes) ? prodRes : [];
         setProducts(loadedProducts);
@@ -208,24 +213,15 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
           branchList = await organizationUnitService.getAll().catch(() => []);
         }
         setBranches(branchList);
-      } catch (err) {
-        console.warn('Lookup yüklenirken hata oluştu:', err);
-      }
-    };
 
-    loadLookups();
-  }, []);
-
-  useEffect(() => {
-    if (mode === 'edit' && recipeId) {
-      const loadRecipe = async () => {
-        setLoading(true);
-        setError(null);
-        try {
+        if (mode === 'edit' && recipeId) {
+          setError(null);
           const [rec, costData] = await Promise.all([
             recipeService.get(recipeId),
             recipeService.calculateCost(recipeId).catch(() => null),
           ]);
+
+          if (!isMounted) return;
 
           if (costData) {
             setBackendCost(costData);
@@ -234,8 +230,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
           if (rec.outputProductVariantId) {
             setOutputType('main_product');
             setSelectedProductVariantId(rec.outputProductVariantId);
-            // Eşleşen ürün varyantını bul ve parent productId'yi ayarla
-            const matched = products.find((p) => p.id === rec.outputProductVariantId);
+            const matched = loadedProducts.find((p) => p.id === rec.outputProductVariantId);
             if (matched) {
               setSelectedParentProductId(matched.productId || matched.id);
             }
@@ -320,32 +315,43 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
             items: mappedItems,
             subRecipes: mappedSubRecipes,
           });
-        } catch (err: any) {
-          const parsed = parseApiError(err, 'Reçete detayları yüklenemedi.');
-          setError(parsed);
-        } finally {
+        } else {
+          setItems([]);
+          setSubRecipes([]);
+          setInitialData({
+            outputType: 'main_product',
+            selectedProductVariantId: '',
+            selectedOutputIngredientDefId: '',
+            name: '',
+            description: '',
+            portionSize: 1,
+            portionUnit: 'portion',
+            selectedBranchIds: [],
+            items: [],
+            subRecipes: [],
+          });
+        }
+      } catch (err: any) {
+        if (isMounted) {
+          console.warn('Lookup veya reçete yüklenirken hata oluştu:', err);
+          if (mode === 'edit') {
+            const parsed = parseApiError(err, 'Reçete detayları yüklenemedi.');
+            setError(parsed);
+          }
+        }
+      } finally {
+        if (isMounted) {
           setLoading(false);
         }
-      };
+      }
+    };
 
-      loadRecipe();
-    } else {
-      setItems([]);
-      setSubRecipes([]);
-      setInitialData({
-        outputType: 'main_product',
-        selectedProductVariantId: '',
-        selectedOutputIngredientDefId: '',
-        name: '',
-        description: '',
-        portionSize: 1,
-        portionUnit: 'portion',
-        selectedBranchIds: [],
-        items: [],
-        subRecipes: [],
-      });
-    }
-  }, [mode, recipeId, products]);
+    initData();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [mode, recipeId]);
 
 
   // ── 4. Unsaved Changes Guard & Memos ────────────────────────────────────
@@ -1044,7 +1050,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
             type="button"
             onClick={() => navigate({ to: '/recipes' })}
             className="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer shadow-2xs"
-            title="Geri Dön"
+            title={l('GoBack', 'Geri Dön')}
           >
             <ArrowLeft className="size-5" />
           </button>
@@ -1105,10 +1111,10 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                   type="button"
                   onClick={() => setIsProductCostSyncOpen(true)}
                   className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 transition-all cursor-pointer border border-blue-200"
-                  title="Hesaplanan reçete maliyetini ana menü ürününe yaz"
+                  title={l('WriteCalculatedRecipeCostToMainProduct', 'Hesaplanan reçete maliyetini ana menü ürününe yaz')}
                 >
                   <DollarSign className="size-4" />
-                  <span>Ürün Maliyetini Güncelle</span>
+                  <span>{l('UpdateProductCost', 'Ürün Maliyetini Güncelle')}</span>
                 </button>
               )}
 
@@ -1126,7 +1132,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                 }`}
               >
                 <History className="size-4" />
-                <span>Sürüm Geçmişi</span>
+                <span>{l('VersionHistory', 'Sürüm Geçmişi')}</span>
               </button>
             </>
           )}
@@ -1163,7 +1169,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
             }`}
           >
             <ChefHat className="size-4" />
-            <span>Reçete Düzenleyici</span>
+            <span>{l('RecipeEditor', 'Reçete Düzenleyici')}</span>
           </button>
 
           <button
@@ -1179,7 +1185,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
             }`}
           >
             <History className="size-4" />
-            <span>Sürüm Geçmişi & Karşılaştırma</span>
+            <span>{l('VersionHistoryAndComparison', 'Sürüm Geçmişi & Karşılaştırma')}</span>
             <span
               className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                 activeMainTab === 'versions'
@@ -1222,8 +1228,8 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                       : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
                   }`}
                 >
-                  <p className="font-bold text-sm">Ana Ürün</p>
-                  <p className="text-xs text-slate-500 mt-0.5">Satışa sunulan menü ürünü</p>
+                  <p className="font-bold text-sm">{l('MainProduct', 'Ana Ürün')}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{l('MenuProductOfferedForSale', 'Satışa sunulan menü ürünü')}</p>
                 </button>
 
                 <button
@@ -1235,8 +1241,8 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                       : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
                   }`}
                 >
-                  <p className="font-bold text-sm">Ara Ürün / Yarı Mamul</p>
-                  <p className="text-xs text-slate-500 mt-0.5">Stoğa giren hammadde üretimi</p>
+                  <p className="font-bold text-sm">{l('IntermediateSemiFinished', 'Ara Ürün / Yarı Mamul')}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{l('IngredientProductionAddedToStock', 'Stoğa giren hammadde üretimi')}</p>
                 </button>
 
                 <button
@@ -1248,8 +1254,8 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                       : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
                   }`}
                 >
-                  <p className="font-bold text-sm">Alt Reçete (Demet)</p>
-                  <p className="text-xs text-slate-500 mt-0.5">Yalnızca reçetelerde kullanılır</p>
+                  <p className="font-bold text-sm">{l('SubRecipeBundle', 'Alt Reçete (Demet)')}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{l('UsedOnlyInRecipes', 'Yalnızca reçetelerde kullanılır')}</p>
                 </button>
               </div>
             </div>
@@ -1262,7 +1268,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                 </label>
                 <input
                   type="text"
-                  placeholder="Örn: Dana Antrikot Izgara Reçetesi"
+                  placeholder={l('ExampleRecipeName', 'Örn: Dana Antrikot Izgara Reçetesi')}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 ${
@@ -1286,7 +1292,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                         formErrors.productId ? 'border-red-300 ring-2 ring-red-100' : 'border-slate-200 focus:ring-emerald-500'
                       }`}
                     >
-                      <option value="">-- Ürün Seçiniz --</option>
+                      <option value="">{l('ChooseProduct', '-- Ürün Seçiniz --')}</option>
                       {parentProducts.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name} {p.variantCount > 1 ? `(${p.variantCount} Varyant)` : ''}
@@ -1323,7 +1329,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                               formErrors.productId ? 'border-red-300 ring-2 ring-red-100' : 'border-slate-200 focus:ring-emerald-500'
                             }`}
                           >
-                            <option value="">-- Varyant Seçiniz --</option>
+                            <option value="">{l('ChooseVariant', '-- Varyant Seçiniz --')}</option>
                             {variantsForSelectedProduct.map((v) => (
                               <option key={v.id} value={v.id}>
                                 {v.name} ({v.code}) - {v.price} TL
@@ -1362,7 +1368,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                       formErrors.outputIngredientId ? 'border-red-300 ring-2 ring-red-100' : 'border-slate-200 focus:ring-emerald-500'
                     }`}
                   >
-                    <option value="">-- Ara Ürün / Hammadde Seçiniz --</option>
+                    <option value="">{l('SelectIntermediateOrIngredient', '-- Ara Ürün / Hammadde Seçiniz --')}</option>
                     {ingredientDefs.map((d) => (
                       <option key={d.id} value={d.id}>
                         {d.name} ({d.baseUnitCode})
@@ -1448,7 +1454,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors border border-blue-200 cursor-pointer self-start sm:self-auto"
                 >
                   <Edit2 className="size-3.5" />
-                  <span>Kapsamı Düzenle</span>
+                  <span>{l('EditScope', 'Kapsamı Düzenle')}</span>
                 </button>
               </div>
 
@@ -1457,7 +1463,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                 <div className="p-3.5 rounded-xl border border-blue-100 bg-blue-50/40 flex items-start gap-3 text-xs text-blue-900">
                   <Globe className="size-4 text-blue-600 shrink-0 mt-0.5" />
                   <div className="space-y-0.5">
-                    <p className="font-bold">Merkezi Reçete (Tenant Geneli)</p>
+                    <p className="font-bold">{l('CentralRecipeTenantWide', 'Merkezi Reçete (Tenant Geneli)')}</p>
                     <p className="text-blue-700 text-[11px] leading-relaxed">
                       Reçete restoran zincirinizdeki mevcut tüm şubelerde ve yeni açılacak şubelerde otomatik olarak geçerlidir.
                     </p>
@@ -1493,7 +1499,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                               type="button"
                               onClick={() => setSelectedBranchIds((prev) => prev.filter((ouId) => ouId !== id))}
                               className="p-0.5 rounded-md hover:bg-blue-200 text-blue-700 transition-colors cursor-pointer"
-                              title="Şubeyi kapsamdan çıkar"
+                              title={l('RemoveBranchFromScope', 'Şubeyi kapsamdan çıkar')}
                             >
                               <X className="size-3" />
                             </button>
@@ -1516,7 +1522,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                   <Layers className="size-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-slate-900">Reçete Satırları</h2>
+                  <h2 className="text-base font-bold text-slate-900">{l('RecipeLines', 'Reçete Satırları')}</h2>
                   <p className="text-xs text-slate-500">
                     Toplam {items.length} malzeme, {subRecipes.length} alt reçete kalemi
                   </p>
@@ -1540,7 +1546,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                   className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors cursor-pointer border border-indigo-200"
                 >
                   <GitBranch className="size-4" />
-                  <span>Alt Reçete Ekle</span>
+                  <span>{l('AddSubRecipe', 'Alt Reçete Ekle')}</span>
                 </button>
               </div>
             </div>
@@ -1557,9 +1563,9 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
             {items.length === 0 && subRecipes.length === 0 ? (
               <div className="p-8 text-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 space-y-3">
                 <Layers className="size-8 text-slate-400 mx-auto" />
-                <p className="text-sm font-semibold text-slate-700">Reçetede henüz satır bulunmuyor</p>
+                <p className="text-sm font-semibold text-slate-700">{l('NoLinesInRecipeYet', 'Reçetede henüz satır bulunmuyor')}</p>
                 <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  Reçetenizin maliyetini oluşturmak için yukarıdaki <strong>"Malzeme Ekle"</strong> veya <strong>"Alt Reçete Ekle"</strong> butonlarını kullanın.
+                  Reçetenizin maliyetini oluşturmak için yukarıdaki <strong>"Malzeme Ekle"</strong> veya <strong>{l('AddSubRecipe', '"Alt Reçete Ekle"')}</strong> butonlarını kullanın.
                 </p>
               </div>
             ) : (
@@ -1567,14 +1573,14 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                 <table className="w-full text-xs text-left">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider">
                     <tr>
-                      <th className="p-3 w-12 text-center">Sıra</th>
-                      <th className="p-3 w-28">Tür</th>
-                      <th className="p-3">Malzeme / Alt Reçete</th>
+                      <th className="p-3 w-12 text-center">{l('SortOrderLabel', 'Sıra')}</th>
+                      <th className="p-3 w-28">{l('TypeLabel', 'Tür')}</th>
+                      <th className="p-3">{l('MaterialOrSubRecipe', 'Malzeme / Alt Reçete')}</th>
                       <th className="p-3 text-right">Miktar & Birim</th>
                       <th className="p-3 text-center">Fire (%)</th>
                       <th className="p-3 text-right">Birim Maliyet</th>
                       <th className="p-3 text-right">Toplam Maliyet</th>
-                      <th className="p-3 w-24 text-center">İşlemler</th>
+                      <th className="p-3 w-24 text-center">{l('TransactionsLabel', 'İşlemler')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1601,7 +1607,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                                 disabled={idx === 0}
                                 onClick={() => handleMoveItem(idx, 'up')}
                                 className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-20 cursor-pointer"
-                                title="Yukarı Taşı"
+                                title={l('MoveUp', 'Yukarı Taşı')}
                               >
                                 <ChevronUp className="size-3.5" />
                               </button>
@@ -1613,7 +1619,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                                 disabled={idx === items.length - 1}
                                 onClick={() => handleMoveItem(idx, 'down')}
                                 className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-20 cursor-pointer"
-                                title="Aşağı Taşı"
+                                title={l('MoveDown', 'Aşağı Taşı')}
                               >
                                 <ChevronDown className="size-3.5" />
                               </button>
@@ -1677,7 +1683,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                                 type="button"
                                 onClick={() => handleOpenEditItemDrawer(item)}
                                 className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
-                                title="Malzemeyi Düzenle"
+                                title={l('EditMaterial', 'Malzemeyi Düzenle')}
                               >
                                 <Edit2 className="size-3.5" />
                               </button>
@@ -1715,7 +1721,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                                 disabled={idx === 0}
                                 onClick={() => handleMoveSubRecipe(idx, 'up')}
                                 className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-20 cursor-pointer"
-                                title="Yukarı Taşı"
+                                title={l('MoveUp', 'Yukarı Taşı')}
                               >
                                 <ChevronUp className="size-3.5" />
                               </button>
@@ -1727,7 +1733,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                                 disabled={idx === subRecipes.length - 1}
                                 onClick={() => handleMoveSubRecipe(idx, 'down')}
                                 className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-20 cursor-pointer"
-                                title="Aşağı Taşı"
+                                title={l('MoveDown', 'Aşağı Taşı')}
                               >
                                 <ChevronDown className="size-3.5" />
                               </button>
@@ -1784,7 +1790,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                                 type="button"
                                 onClick={() => handleOpenEditSubRecipeDrawer(sub)}
                                 className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
-                                title="Alt Reçeteyi Düzenle"
+                                title={l('EditSubRecipe', 'Alt Reçeteyi Düzenle')}
                               >
                                 <Edit2 className="size-3.5" />
                               </button>
@@ -1792,7 +1798,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                                 type="button"
                                 onClick={() => handleDeleteSubRecipe(idx)}
                                 className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
-                                title="Alt Reçeteyi Sil"
+                                title={l('DeleteSubRecipe', 'Alt Reçeteyi Sil')}
                               >
                                 <Trash2 className="size-3.5" />
                               </button>
@@ -1821,10 +1827,10 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
 
           {/* KART 3: HAZIRLIK NOTLARI */}
           <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-            <h2 className="text-base font-bold text-slate-900">Hazırlık Notları & Açıklama</h2>
+            <h2 className="text-base font-bold text-slate-900">{l('PrepNotesAndDescription', 'Hazırlık Notları & Açıklama')}</h2>
             <textarea
               rows={4}
-              placeholder="Hazırlık ve sunum aşamalarını, pişirme sürelerini buraya girebilirsiniz..."
+              placeholder={l('PrepAndPresentationStepsPlaceholder', 'Hazırlık ve sunum aşamalarını, pişirme sürelerini buraya girebilirsiniz...')}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="w-full p-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-y"
@@ -1882,7 +1888,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
               <div className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
                 <Scale className="size-4" />
               </div>
-              <span>Porsiyonlamayı Değiştir</span>
+              <span>{l('ChangePortioning', 'Porsiyonlamayı Değiştir')}</span>
             </button>
 
             <button
@@ -1893,7 +1899,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
               <div className="p-1.5 rounded-lg bg-sky-50 text-sky-600">
                 <Copy className="size-4" />
               </div>
-              <span>Benzerini Oluştur</span>
+              <span>{l('Duplicate', 'Benzerini Oluştur')}</span>
             </button>
 
             {currentMode === 'edit' && (
@@ -1920,7 +1926,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                   <div className="p-1.5 rounded-lg bg-red-50 text-red-600">
                     <Trash2 className="size-4" />
                   </div>
-                  <span>Reçeteyi Sil</span>
+                  <span>{l('DeleteRecipe', 'Reçeteyi Sil')}</span>
                 </button>
               </>
             )}
@@ -1958,7 +1964,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                 className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 transition-all shadow-md shadow-indigo-600/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
               >
                 <GitCompare className="size-4" />
-                <span>Seçili Sürümleri Karşılaştır</span>
+                <span>{l('CompareSelectedVersions', 'Seçili Sürümleri Karşılaştır')}</span>
               </button>
             </div>
 
@@ -1973,7 +1979,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                   onChange={(e) => setSelectedFromVersion(Number(e.target.value))}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:ring-2 focus:ring-indigo-500 cursor-pointer"
                 >
-                  <option value="">-- Kaynak Sürüm Seçiniz --</option>
+                  <option value="">{l('ChooseSourceVersion', '-- Kaynak Sürüm Seçiniz --')}</option>
                   {versionHistory.map((v) => (
                     <option key={v.id} value={v.versionNumber}>
                       v{v.versionNumber} ({new Date(v.validFrom).toLocaleDateString('tr-TR')} - {v.validTo ? new Date(v.validTo).toLocaleDateString('tr-TR') : 'Canlı'})
@@ -1995,7 +2001,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                   onChange={(e) => setSelectedToVersion(Number(e.target.value))}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:ring-2 focus:ring-indigo-500 cursor-pointer"
                 >
-                  <option value="">-- Hedef Sürüm Seçiniz --</option>
+                  <option value="">{l('ChooseTargetVersion', '-- Hedef Sürüm Seçiniz --')}</option>
                   {versionHistory.map((v) => (
                     <option key={v.id} value={v.versionNumber}>
                       v{v.versionNumber} ({new Date(v.validFrom).toLocaleDateString('tr-TR')} - {v.validTo ? new Date(v.validTo).toLocaleDateString('tr-TR') : 'Canlı'})
@@ -2034,14 +2040,14 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
             {loadingVersions ? (
               <div className="py-12 text-center text-slate-400 space-y-2">
                 <Loader2 className="size-6 animate-spin mx-auto text-blue-600" />
-                <p className="text-xs">Sürüm geçmişi yükleniyor...</p>
+                <p className="text-xs">{l('LoadingVersionHistory', 'Sürüm geçmişi yükleniyor...')}</p>
               </div>
             ) : versionHistoryError ? (
               <div className="p-4 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-800 flex items-start justify-between gap-3">
                 <div className="flex items-start gap-2.5">
                   <AlertCircle className="size-4 text-rose-600 shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-bold">Sürüm Geçmişi Yüklenemedi</p>
+                    <p className="font-bold">{l('VersionHistoryLoadFailed', 'Sürüm Geçmişi Yüklenemedi')}</p>
                     <p className="mt-0.5 text-rose-700">{versionHistoryError}</p>
                   </div>
                 </div>
@@ -2056,7 +2062,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
             ) : versionHistory.length === 0 ? (
               <div className="py-12 text-center text-slate-400 space-y-1">
                 <History className="size-8 mx-auto stroke-1 text-slate-300" />
-                <p className="text-xs font-medium">Bu reçeteye ait geçmiş sürüm kaydı bulunamadı.</p>
+                <p className="text-xs font-medium">{l('NoVersionHistoryForRecipe', 'Bu reçeteye ait geçmiş sürüm kaydı bulunamadı.')}</p>
               </div>
             ) : (
 
@@ -2064,12 +2070,12 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                      <th className="p-3.5">Sürüm</th>
-                      <th className="p-3.5">Geçerlilik Aralığı</th>
-                      <th className="p-3.5">İçerik Özeti</th>
+                      <th className="p-3.5">{l('VersionLabel', 'Sürüm')}</th>
+                      <th className="p-3.5">{l('ValidityRange', 'Geçerlilik Aralığı')}</th>
+                      <th className="p-3.5">{l('ContentSummary', 'İçerik Özeti')}</th>
                       <th className="p-3.5">Porsiyon</th>
-                      <th className="p-3.5 text-center">Karşılaştırma Seçimi</th>
-                      <th className="p-3.5 text-right">İşlemler</th>
+                      <th className="p-3.5 text-center">{l('ComparisonSelection', 'Karşılaştırma Seçimi')}</th>
+                      <th className="p-3.5 text-right">{l('TransactionsLabel', 'İşlemler')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -2148,7 +2154,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
                               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
                             >
                               <Eye className="size-3.5 text-slate-500" />
-                              <span>İçeriği İncele</span>
+                              <span>{l('ReviewContent', 'İçeriği İncele')}</span>
                             </button>
                           </td>
                         </tr>
@@ -2219,8 +2225,8 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
         maxWidthClass="max-w-[480px]"
       >
         <ModalHeader
-          title="Porsiyonlamayı Değiştir"
-          subtitle="Tüm malzeme miktarlarını orantılı ölçekleyin"
+          title={l('ChangePortioning', 'Porsiyonlamayı Değiştir')}
+          subtitle={l('ScaleAllMaterialQuantitiesProportionally', 'Tüm malzeme miktarlarını orantılı ölçekleyin')}
           icon={Scale}
           onClose={() => setIsPortionModalOpen(false)}
         />
@@ -2247,7 +2253,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700">Özel Çarpan</label>
+            <label className="text-xs font-bold text-slate-700">{l('CustomMultiplier', 'Özel Çarpan')}</label>
             <input
               type="number"
               min="0.1"
@@ -2301,7 +2307,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
           setIsOutputChangeConfirmOpen(false);
         }}
         onConfirm={handleConfirmOutputChange}
-        title="Reçete Çıktısını Değiştir"
+        title={l('ChangeRecipeOutput', 'Reçete Çıktısını Değiştir')}
         message="Reçetenin çıktısını değiştirmek, bağlı olduğu ürün/yarı mamulün maliyet hesaplamalarını ve sürüm geçmişi bağlamını etkileyecektir. Bu değişikliği onaylıyor musunuz?"
         confirmText="Evet, Değiştir"
         cancelText="Vazgeç"
@@ -2313,7 +2319,7 @@ export const RecipeFormView: React.FC<RecipeFormViewProps> = ({ mode, recipeId }
         isOpen={isDeleteDialogOpen}
         onClose={() => setIsDeleteDialogOpen(false)}
         onConfirm={handleDeleteRecipe}
-        title="Reçeteyi Sil"
+        title={l('DeleteRecipe', 'Reçeteyi Sil')}
         message="Bu reçeteyi silmek istediğinize emin misiniz? Bu işlem geri alınamaz."
         confirmText="Evet, Sil"
         cancelText="Vazgeç"

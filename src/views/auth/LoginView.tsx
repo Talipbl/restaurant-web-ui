@@ -8,9 +8,11 @@ import {
 } from 'lucide-react';
 import { getTenantFromSubdomain, loginRedirect } from '../../auth/authService';
 import LanguageSelector from '../../components/common/LanguageSelector';
+import { useLocalization } from '../../context/AbpContext';
 import './LoginView.css';
 
 export const LoginView: React.FC = () => {
+  const { l } = useLocalization();
   const [detectedTenant, setDetectedTenant] = useState<string | null>(null);
   const [manualTenant, setManualTenant] = useState<string>('');
   const [isEditingTenant, setIsEditingTenant] = useState(false);
@@ -35,7 +37,7 @@ export const LoginView: React.FC = () => {
     try {
       await loginRedirect(activeTenantName || undefined);
     } catch (err) {
-      console.error('OIDC PKCE Login hatası:', err);
+      console.error(l('LoginRedirectError', 'Kimlik sunucusuna yönlendirme hatası:'), err);
       setIsLoading(false);
     }
   };
@@ -59,18 +61,18 @@ export const LoginView: React.FC = () => {
             </div>
           </div>
 
-          <h1 className="login-welcome-title">Hoş Geldiniz</h1>
+          <h1 className="login-welcome-title">{l('WelcomeTitle', 'Hoş Geldiniz')}</h1>
           <p className="login-welcome-subtitle">
-            Restoran operasyonlarınızı tek bir noktadan yönetin.
+            {l('WelcomeSubtitle', 'Restoran operasyonlarınızı tek bir noktadan yönetin.')}
           </p>
         </div>
 
         {/* ── Main Login Card ── */}
         <div className="login-card-container">
           <div className="login-card-header">
-            <h2 className="login-card-title">Sistem Girişi</h2>
+            <h2 className="login-card-title">{l('SystemLogin', 'Sistem Girişi')}</h2>
             <p className="login-card-desc">
-              ABP OpenID Connect (PKCE) sunucusu üzerinden güvenli giriş yapın.
+              {l('SignSecurelyThroughAbp', 'ABP OpenID Connect (PKCE) sunucusu üzerinden güvenli giriş yapın.')}
             </p>
           </div>
 
@@ -78,13 +80,13 @@ export const LoginView: React.FC = () => {
           <div className="tenant-bar" style={{ marginBottom: '1.5rem' }}>
             <div className="tenant-info">
               <Globe size={16} color="#0284c7" />
-              <span>Kiracı (Tenant):</span>
+              <span>{l('Tenant', 'Kiracı')}:</span>
               {isEditingTenant ? (
                 <input
                   type="text"
                   value={manualTenant}
                   onChange={(e) => setManualTenant(e.target.value)}
-                  placeholder="Host"
+                  placeholder={l('Host', 'Host')}
                   style={{
                     padding: '0.15rem 0.4rem',
                     fontSize: '0.8rem',
@@ -96,7 +98,7 @@ export const LoginView: React.FC = () => {
                 />
               ) : (
                 <span className="tenant-name-tag">
-                  {activeTenantName || 'Host (Ana Sunucu)'}
+                  {activeTenantName || l('HostTenant', 'Host (Ana Sunucu)')}
                 </span>
               )}
             </div>
@@ -105,7 +107,7 @@ export const LoginView: React.FC = () => {
               className="tenant-toggle-btn"
               onClick={() => setIsEditingTenant(!isEditingTenant)}
             >
-              {isEditingTenant ? 'Kaydet' : 'Değiştir'}
+              {isEditingTenant ? l('Save', 'Kaydet') : l('ChangeTenant', 'Değiştir')}
             </button>
           </div>
 
@@ -122,11 +124,11 @@ export const LoginView: React.FC = () => {
               }}
             >
               {isLoading ? (
-                <span>ABP Kimlik Sunucusuna Yönlendiriliyor...</span>
+                <span>{l('RedirectingAbpIdentitySer', 'ABP Kimlik Sunucusuna Yönlendiriliyor...')}</span>
               ) : (
                 <>
                   <LogIn size={20} />
-                  <span>Giriş Yap</span>
+                  <span>{l('Login', 'Giriş Yap')}</span>
                   <ArrowRight size={18} />
                 </>
               )}
@@ -143,13 +145,13 @@ export const LoginView: React.FC = () => {
             color: '#64748b'
           }}>
             <ShieldCheck size={16} color="#0284c7" />
-            <span>256-bit OAuth2 / PKCE Güvenli Oturum</span>
+            <span>{l('SecureSession', '256-bit OAuth2 / PKCE Güvenli Oturum')}</span>
           </div>
 
           {/* ── Help Divider ── */}
           <div className="login-divider-container">
             <div className="login-divider-line" />
-            <span className="login-divider-text">YARDIM GEREKLİ Mİ?</span>
+            <span className="login-divider-text">{l('NeedHelp', 'YARDIM GEREKLİ Mİ?')}</span>
             <div className="login-divider-line" />
           </div>
 
@@ -157,17 +159,17 @@ export const LoginView: React.FC = () => {
             <button
               type="button"
               className="help-link"
-              onClick={() => alert('Tüm sistemler aktif ve sorunsuz çalışıyor.')}
+              onClick={() => alert(l('SystemStatusMessage', 'Tüm sistemler aktif ve sorunsuz çalışıyor.'))}
             >
               <span className="status-dot" />
-              <span>Sistem Durumu</span>
+              <span>{l('SystemStatus', 'Sistem Durumu')}</span>
             </button>
             <button
               type="button"
               className="help-link"
-              onClick={() => alert('Destek Hattı: support@gustoerp.com')}
+              onClick={() => alert(l('SupportLineMessage', 'Destek Hattı: support@gustoerp.com'))}
             >
-              Destek Hattı
+              {l('SupportLine', 'Destek Hattı')}
             </button>
           </div>
         </div>
@@ -176,22 +178,22 @@ export const LoginView: React.FC = () => {
       {/* ── Footer ── */}
       <footer className="login-footer-group">
         <p className="copyright-text">
-          © 2026 GustoERP Pro. Tüm hakları saklıdır.
+          {l('Copyright', '© 2026 GustoERP Pro. Tüm hakları saklıdır.')}
         </p>
         <div className="footer-nav-links">
           <button
             type="button"
             className="footer-nav-link"
-            onClick={() => alert('Gizlilik Politikası belgesi.')}
+            onClick={() => alert(l('PrivacyPolicyMessage', 'Gizlilik Politikası belgesi.'))}
           >
-            Gizlilik Politikası
+            {l('PrivacyPolicy', 'Gizlilik Politikası')}
           </button>
           <button
             type="button"
             className="footer-nav-link"
-            onClick={() => alert('Kullanım Şartları belgesi.')}
+            onClick={() => alert(l('TermsOfUseMessage', 'Kullanım Şartları belgesi.'))}
           >
-            Kullanım Şartları
+            {l('TermsOfUse', 'Kullanım Şartları')}
           </button>
         </div>
       </footer>

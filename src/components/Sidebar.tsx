@@ -212,7 +212,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
             >
               <Monitor size={18} />
-              {isExpanded && <span>Hızlı POS Satış</span>}
+              {isExpanded && <span>{l('QuickPosSale', 'Hızlı POS Satış')}</span>}
             </Link>
             <Link
               to="/kds"
@@ -228,7 +228,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
             >
               <UtensilsCrossed size={18} />
-              {isExpanded && <span>Mutfak Ekranı KDS</span>}
+              {isExpanded && <span>{l('KitchenDisplayKds', 'Mutfak Ekranı KDS')}</span>}
             </Link>
           </div>
 
@@ -372,7 +372,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div className="user-avatar-badge">
                 {username.charAt(0).toUpperCase()}
               </div>
-              <div className="user-status-dot" title="Çevrimiçi" />
+              <div className="user-status-dot" title={l('Online', 'Çevrimiçi')} />
             </div>
 
             {isExpanded && (
@@ -399,7 +399,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     borderRadius: '6px',
                     transition: 'color 0.2s ease',
                   }}
-                  title="Çıkış Yap"
+                  title={l('LogOut', 'Çıkış Yap')}
                   onMouseEnter={(e) => (e.currentTarget.style.color = '#EF4444')}
                   onMouseLeave={(e) => (e.currentTarget.style.color = '#94A3B8')}
                 >

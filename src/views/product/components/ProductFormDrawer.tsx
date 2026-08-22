@@ -804,7 +804,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
     },
     {
       id: 'branches' as TabType,
-      label: 'Şubeler',
+      label: l('Branches', 'Şubeler'),
       icon: Building2,
       badge: form.selectedOuIds.length,
     },
@@ -812,13 +812,13 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
       ? [
           {
             id: 'variants' as TabType,
-            label: 'Varyantlar',
+            label: l('Variants', 'Varyantlar'),
             icon: Layers,
             badge: variants.length,
           },
           {
             id: 'modifiers' as TabType,
-            label: 'Modifier Grupları',
+            label: l('ModifierGroups', 'Modifier Grupları'),
             icon: Sparkles,
             badge: assignedModifierGroups.length,
           },
@@ -837,7 +837,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-bold text-slate-900 truncate">
-                {form.name || 'İsimsiz Ürün'}
+                {form.name || l('UnnamedProduct', 'İsimsiz Ürün')}
               </span>
               {form.code && (
                 <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700 font-semibold">
@@ -846,8 +846,8 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
               )}
             </div>
             <span className="text-[11px] text-slate-500 truncate block mt-0.5">
-              {selectedCat?.name || 'Kategori Seçilmedi'} •{' '}
-              {form.price !== '' ? `₺${Number(form.price).toFixed(2)}` : 'Fiyat Girilmedi'} /{' '}
+              {selectedCat?.name || l('NoCategorySelected', 'Kategori Seçilmedi')} •{' '}
+              {form.price !== '' ? `₺${Number(form.price).toFixed(2)}` : l('PriceNotEntered', 'Fiyat Girilmedi')} /{' '}
               {form.unit || 'adet'}
             </span>
           </div>
@@ -856,27 +856,27 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
         <div className="flex items-center gap-2 shrink-0">
           {form.stockMode === ProductStockMode.DirectStockLink ? (
             <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
-              Doğrudan Stok:{' '}
+              {l('DirectStockLink', 'Doğrudan Stok')}:{' '}
               {selectedIngredientDef
                 ? `${form.stockQuantity || 1} ${form.stockUnitCode} ${selectedIngredientDef.name}`
-                : 'Malzeme Seç'}
+                : l('SelectIngredient', 'Malzeme Seç')}
             </span>
           ) : form.stockMode === ProductStockMode.Recipe ? (
             <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              Reçeteden Tüketim
+              {l('RecipeDepletion', 'Reçeteden Tüketim')}
             </span>
           ) : form.stockMode === ProductStockMode.Composite ? (
             <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-violet-50 text-violet-700 border border-violet-200">
-              Bileşik Ürün
+              {l('CompositeProduct', 'Bileşik Ürün')}
             </span>
           ) : (
             <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-              Stok Hareketi Yok
+              {l('NoStockImpact', 'Stok Hareketi Yok')}
             </span>
           )}
 
           <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-            {form.selectedOuIds.length} Şube Açık
+            {form.selectedOuIds.length} {l('BranchesOpen', 'Şube Açık')}
           </span>
         </div>
       </div>
@@ -889,7 +889,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
           disabled={submitting}
           className="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 active:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
         >
-          Vazgeç
+          {l('Cancel', 'Vazgeç')}
         </button>
         <button
           type="button"
@@ -900,10 +900,10 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
           {submitting ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Kaydediliyor...</span>
+              <span>{l('Saving', 'Kaydediliyor...')}</span>
             </>
           ) : (
-            <span>{isCreate ? 'Ürünü Kaydet' : 'Değişiklikleri Kaydet'}</span>
+            <span>{isCreate ? l('SaveProduct', 'Ürünü Kaydet') : l('SaveChanges', 'Değişiklikleri Kaydet')}</span>
           )}
         </button>
       </div>
@@ -917,11 +917,11 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
       <Drawer
       isOpen={isOpen}
       onClose={handleRequestClose}
-      title={isCreate ? 'Yeni Ürün Ekle' : 'Ürünü Düzenle'}
+      title={isCreate ? l('AddNewProduct', 'Yeni Ürün Ekle') : l('EditProduct', 'Ürünü Düzenle')}
       subtitle={
         isCreate
-          ? 'Menünüz için yeni bir ürün tanımlayın ve stok/şube bağlantılarını kurun.'
-          : 'Ürün detaylarını, fiyatını ve stok davranışını güncelleyin.'
+          ? l('NewProductDescription', 'Menünüz için yeni bir ürün tanımlayın ve stok/şube bağlantılarını kurun.')
+          : l('EditProductDescription', 'Ürün detaylarını, fiyatını ve stok davranışını güncelleyin.')
       }
       icon={isCreate ? Plus : Edit}
       placement="right"
@@ -931,7 +931,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
       {loadingInitial ? (
         <div className="py-20 flex flex-col items-center justify-center text-center space-y-3">
           <Loader2 className="w-9 h-9 text-emerald-600 animate-spin" />
-          <p className="text-sm font-medium text-slate-600">Ürün verileri yükleniyor...</p>
+          <p className="text-sm font-medium text-slate-600">{l('LoadingProductData', 'Ürün verileri yükleniyor...')}</p>
         </div>
       ) : (
         <div className="space-y-5">
@@ -1008,7 +1008,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                   value={form.name}
                   onChange={(e) => handleFieldChange('name', e.target.value)}
                   disabled={submitting}
-                  placeholder="Örn: Double Cheeseburger"
+                  placeholder={l('ExampleProductName', 'Örn: Double Cheeseburger')}
                   className={`w-full px-3.5 py-2.5 rounded-xl border text-sm bg-white text-slate-900 transition-all focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed ${
                     fieldErrors.name
                       ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
@@ -1046,7 +1046,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                       handleFieldChange('code', e.target.value.toUpperCase().replace(/\s+/g, '_'))
                     }
                     disabled={submitting || !isCreate}
-                    placeholder="Örn: PRD_BURGER-01"
+                    placeholder={l('ExampleProductCode2', 'Örn: PRD_BURGER-01')}
                     className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-mono uppercase bg-white text-slate-900 transition-all focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed ${
                       fieldErrors.code
                         ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
@@ -1242,21 +1242,21 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
               <div className="rounded-xl border border-sky-100 bg-sky-50/50 p-3.5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                   <div>
-                    <label htmlFor="product-tax-rate" className="block text-xs font-semibold text-slate-700 mb-1">Ürün KDV Override (%)</label>
+                    <label htmlFor="product-tax-rate" className="block text-xs font-semibold text-slate-700 mb-1">{l('ProductVatOverride', 'Ürün KDV Override (%)')}</label>
                     <input id="product-tax-rate" type="number" min={0} max={100} step="any" value={form.taxRate}
                       onChange={(e) => handleFieldChange('taxRate', e.target.value === '' ? '' : Number(e.target.value))}
-                      placeholder="Kategori / varsayılan" disabled={submitting}
+                      placeholder={l('CategoryOrDefault', 'Kategori / varsayılan')} disabled={submitting}
                       className={`w-full px-3.5 py-2.5 rounded-xl border bg-white text-slate-900 text-sm focus:outline-none ${fieldErrors.taxRate ? 'border-rose-400' : 'border-slate-300 focus:border-sky-500'}`} />
                     {fieldErrors.taxRate && <p className="mt-1 text-xs text-rose-500 font-medium">{fieldErrors.taxRate}</p>}
                   </div>
-                  <p className="text-xs text-slate-600">Efektif KDV: <strong>%{product?.effectiveTaxRate ?? (form.taxRate === '' ? 'kategori/varsayılan' : form.taxRate)}</strong><br />Öncelik: ürün override → kategori → ürün ayarı.</p>
+                  <p className="text-xs text-slate-600">Efektif KDV: <strong>%{product?.effectiveTaxRate ?? (form.taxRate === '' ? 'kategori/varsayılan' : form.taxRate)}</strong><br />{l('PriorityProductOverrideThenCategoryThenSetting', 'Öncelik: ürün override → kategori → ürün ayarı.')}</p>
                 </div>
               </div>
 
               {/* Menüde Görünsün mü Toggle */}
               <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between gap-4">
                 <div>
-                  <h4 className="text-xs font-semibold text-slate-900">Menüde Göster</h4>
+                  <h4 className="text-xs font-semibold text-slate-900">{l('ShowOnMenu', 'Menüde Göster')}</h4>
                   <p className="text-[11px] text-slate-500 mt-0.5">
                     Bu ürün POS terminalinde ve müşteri dijital menüsünde satışa açık olsun.
                   </p>
@@ -1297,7 +1297,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                   value={form.description}
                   onChange={(e) => handleFieldChange('description', e.target.value)}
                   disabled={submitting}
-                  placeholder="Ürün içeriği, alerjen bilgisi veya sunum detayları..."
+                  placeholder={l('ProductContentAllergenInfoPlaceholder', 'Ürün içeriği, alerjen bilgisi veya sunum detayları...')}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all resize-none disabled:bg-slate-100 disabled:text-slate-500"
                 />
               </div>
@@ -1421,20 +1421,20 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                     {form.stockMode === ProductStockMode.Composite && <Check className="w-3 h-3" />}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2"><Layers className="w-4 h-4 text-violet-600" /><h4 className="text-xs font-bold text-slate-900">Bileşik Ürün (Composite)</h4></div>
-                    <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">Kombo ve paket ürünler içindir. Kaydettikten sonra bileşen varyantları yönetim adımından tanımlanır.</p>
+                    <div className="flex items-center gap-2"><Layers className="w-4 h-4 text-violet-600" /><h4 className="text-xs font-bold text-slate-900">{l('CompositeProductType', 'Bileşik Ürün (Composite)')}</h4></div>
+                    <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">{l('ForComboAndBundleProductsDefineComponentsAfterSave', 'Kombo ve paket ürünler içindir. Kaydettikten sonra bileşen varyantları yönetim adımından tanımlanır.')}</p>
                   </div>
                 </div>
               </div>
 
-              {form.stockMode === ProductStockMode.Composite && <div className="p-3.5 rounded-xl border border-violet-200 bg-violet-50 text-violet-900 text-xs leading-relaxed">Bileşik ürün kaydedildiğinde oluşturulan varsayılan varyantın bileşenleri ürün varyant yönetiminden tamamlanır.</div>}
+              {form.stockMode === ProductStockMode.Composite && <div className="p-3.5 rounded-xl border border-violet-200 bg-violet-50 text-violet-900 text-xs leading-relaxed">{l('CompositeComponentsManagedInVariants', 'Bileşik ürün kaydedildiğinde oluşturulan varsayılan varyantın bileşenleri ürün varyant yönetiminden tamamlanır.')}</div>}
 
               {/* DirectStockLink Detail Fields */}
               {form.stockMode === ProductStockMode.DirectStockLink && (
                 <div className="p-4 rounded-xl bg-sky-50/50 border border-sky-200 space-y-4 animate-in fade-in duration-150">
                   <h4 className="text-xs font-bold text-sky-900 flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-sky-600" />
-                    <span>Doğrudan Stok Bağlantısı Parametreleri</span>
+                    <span>{l('DirectStockLinkParameters', 'Doğrudan Stok Bağlantısı Parametreleri')}</span>
                   </h4>
 
                   {/* Malzeme Seçimi */}
@@ -1458,7 +1458,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                           : 'border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20'
                       }`}
                     >
-                      <option value="">-- Stok Kartı / Malzeme Seçiniz --</option>
+                      <option value="">{l('ChooseStockCardOrMaterial', '-- Stok Kartı / Malzeme Seçiniz --')}</option>
                       {ingredientDefinitions.map((ing) => (
                         <option key={ing.id} value={ing.id}>
                           {ing.name} ({ing.code || 'MALZEME'}) — Baz Birim: {ing.baseUnitCode}
@@ -1496,7 +1496,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                           )
                         }
                         disabled={submitting}
-                        placeholder="Örn: 1"
+                        placeholder={l('ExampleOne', 'Örn: 1')}
                         className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-semibold bg-white text-slate-900 transition-all focus:outline-none ${
                           fieldErrors.stockQuantity
                             ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
@@ -1531,7 +1531,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                         }`}
                       >
                         {compatibleStockUnits.length === 0 ? (
-                          <option value="">Önce Malzeme Seçiniz</option>
+                          <option value="">{l('SelectMaterialFirst', 'Önce Malzeme Seçiniz')}</option>
                         ) : (
                           compatibleStockUnits.map((u) => (
                             <option key={u} value={u}>
@@ -1558,7 +1558,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
             <div className="space-y-4 animate-in fade-in duration-150">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900">Erişilebilir Şubeler</h4>
+                  <h4 className="text-xs font-bold text-slate-900">{l('AccessibleBranches', 'Erişilebilir Şubeler')}</h4>
                   <p className="text-[11px] text-slate-500 mt-0.5">
                     Bu ürünün menüde ve satışta aktif olacağı şubeleri işaretleyiniz.
                   </p>
@@ -1643,7 +1643,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
             <div className="space-y-4 animate-in fade-in duration-150">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900">Satışa Konu Varyantlar</h4>
+                  <h4 className="text-xs font-bold text-slate-900">{l('VariantsForSale', 'Satışa Konu Varyantlar')}</h4>
                   <p className="text-[11px] text-slate-500 mt-0.5">
                     Bu ürünün satış kanallarında ve menüde kullanılan tüm varyantları.
                   </p>
@@ -1665,7 +1665,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2 min-w-0">
                   <Tag size={15} className="text-emerald-600 shrink-0" />
-                  <span className="text-slate-500 font-medium shrink-0">Katalog İsim Formatı:</span>
+                  <span className="text-slate-500 font-medium shrink-0">{l('CatalogNameFormat', 'Katalog İsim Formatı:')}</span>
                   <span className="text-slate-900 font-bold truncate">
                     {variants.length <= 1
                       ? `${form.name || 'Ürün Adı'} (Tek Varyant · Sade İsim)`
@@ -1701,10 +1701,10 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                       <tr>
                         <th className="py-3 px-3.5">Ad</th>
                         <th className="py-3 px-3">Kod</th>
-                        <th className="py-3 px-3 text-center">Varsayılan</th>
+                        <th className="py-3 px-3 text-center">{l('Default', 'Varsayılan')}</th>
                         <th className="py-3 px-3">Birim</th>
                         <th className="py-3 px-3">Stok Modu</th>
-                        <th className="py-3 px-3 text-right">Varsayılan Fiyat</th>
+                        <th className="py-3 px-3 text-right">{l('DefaultPrice', 'Varsayılan Fiyat')}</th>
                         <th className="py-3 px-3 text-center">Durum</th>
                         <th className="py-3 px-3 text-right">Aksiyonlar</th>
                       </tr>
@@ -1774,7 +1774,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => setIsVariantDrawerOpen(true)}
-                                    title="Düzenle"
+                                    title={l('Edit', 'Düzenle')}
                                     className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                                   >
                                     <Edit size={14} />
@@ -1807,15 +1807,15 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                 {variantsLoading && (
                   <div className="p-6 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
                     <Loader2 size={16} className="animate-spin text-emerald-600" />
-                    <span>Varyantlar yükleniyor...</span>
+                    <span>{l('LoadingVariants', 'Varyantlar yükleniyor...')}</span>
                   </div>
                 )}
 
                 {!variantsLoading && variants.length === 0 && (
                   <div className="p-8 text-center text-xs text-slate-500">
                     <Layers size={24} className="mx-auto text-slate-400 mb-2" />
-                    <p className="font-semibold text-slate-700">Kayıtlı varyant bulunamadı.</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">Ürün oluşturulduğunda varsayılan varyant otomatik tanımlanır.</p>
+                    <p className="font-semibold text-slate-700">{l('NoRegisteredVariantFound', 'Kayıtlı varyant bulunamadı.')}</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">{l('DefaultVariantAutoCreatedOnProductCreation', 'Ürün oluşturulduğunda varsayılan varyant otomatik tanımlanır.')}</p>
                   </div>
                 )}
               </div>
@@ -1830,7 +1830,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                 <div>
                   <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
                     <Sparkles size={14} className="text-emerald-600" />
-                    <span>Ürüne Bağlı Modifier Grupları</span>
+                    <span>{l('ModifierGroupsLinkedToProduct', 'Ürüne Bağlı Modifier Grupları')}</span>
                   </h4>
                   <p className="text-[11px] text-slate-500 mt-0.5">
                     POS sipariş ekranında bu ürün sepete eklenirken müşteriye sorulacak özelleştirme grupları ve öncelik sırası.
@@ -1840,10 +1840,10 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                   <a
                     href="/modifier-groups"
                     className="btn btn-secondary text-xs py-1.5 px-2.5 flex items-center gap-1 text-slate-600 hover:text-slate-900"
-                    title="Modifier grupları tanımlama sayfasına git"
+                    title={l('GoToModifierGroupDefinitions', 'Modifier grupları tanımlama sayfasına git')}
                   >
                     <ExternalLink size={13} />
-                    <span>Modifier Yönetimi</span>
+                    <span>{l('ModifierManagement', 'Modifier Yönetimi')}</span>
                   </a>
                   {isGranted('Product.Products.Update') && (
                     <button
@@ -1882,7 +1882,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                 <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs space-y-1.5 text-sky-900">
                   <div className="font-bold flex items-center gap-1.5">
                     <Info size={14} className="text-sky-600" />
-                    <span>Kaydetme Öncesi Değişiklik Özeti (Full-Replace)</span>
+                    <span>{l('ChangeSummaryBeforeSaveFullReplace', 'Kaydetme Öncesi Değişiklik Özeti (Full-Replace)')}</span>
                   </div>
                   <div className="text-[11px] text-sky-800 space-y-1 pl-5 list-disc">
                     {modifierAssignmentDiff.added.length > 0 && (
@@ -1893,13 +1893,13 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                     )}
                     {modifierAssignmentDiff.removed.length > 0 && (
                       <p>
-                        <strong className="text-rose-700">- Kaldırılacak Gruplar:</strong>{' '}
+                        <strong className="text-rose-700">{l('GroupsToRemove', '- Kaldırılacak Gruplar:')}</strong>{' '}
                         {modifierAssignmentDiff.removed.join(', ')}
                       </p>
                     )}
                     {modifierAssignmentDiff.reordered.length > 0 && (
                       <p>
-                        <strong className="text-indigo-700">⇅ Sırası Değişen Gruplar:</strong>{' '}
+                        <strong className="text-indigo-700">{l('ReorderedGroups', '⇅ Sırası Değişen Gruplar:')}</strong>{' '}
                         {modifierAssignmentDiff.reordered.join(', ')}
                       </p>
                     )}
@@ -1908,7 +1908,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
               ) : (
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500 flex items-center gap-2">
                   <Check size={14} className="text-emerald-600" />
-                  <span>Kayıtlı atamalar günceldir (Bekleyen değişiklik bulunmuyor).</span>
+                  <span>{l('AssignmentsUpToDateNoPendingChanges', 'Kayıtlı atamalar günceldir (Bekleyen değişiklik bulunmuyor).')}</span>
                 </div>
               )}
 
@@ -1924,7 +1924,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                       onChange={(e) => setSelectedUnassignedGroupId(e.target.value)}
                       className="form-select text-xs flex-1"
                     >
-                      <option value="">Modifier grubu seçin...</option>
+                      <option value="">{l('ChooseModifierGroup', 'Modifier grubu seçin...')}</option>
                       {allModifierGroups
                         .filter(
                           (g) => !assignedModifierGroups.some((ag) => ag.modifierGroupId === g.id)
@@ -1963,7 +1963,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                 {assignedModifierGroups.length === 0 ? (
                   <div className="p-8 text-center text-xs text-slate-500 border border-dashed rounded-xl bg-slate-50/50 flex flex-col items-center gap-2">
                     <Layers size={22} className="text-slate-400" />
-                    <p className="font-semibold text-slate-700">Bu ürüne atanmış modifier grubu bulunmuyor.</p>
+                    <p className="font-semibold text-slate-700">{l('NoModifierGroupAssignedToProduct', 'Bu ürüne atanmış modifier grubu bulunmuyor.')}</p>
                     <p className="text-[11px] text-slate-400">
                       Yukarıdaki seçiciden modifier grubu ekleyerek ürünü özelleştirilebilir yapabilirsiniz.
                     </p>
@@ -1973,12 +1973,12 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                     <table className="w-full text-xs text-left border-collapse">
                       <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px] tracking-wider">
                         <tr>
-                          <th className="py-2.5 px-3 text-center w-12">Sıra</th>
-                          <th className="py-2.5 px-3">Grup Adı & Kodu</th>
-                          <th className="py-2.5 px-3 text-center">Seçim Tipi</th>
+                          <th className="py-2.5 px-3 text-center w-12">{l('SortOrderLabel', 'Sıra')}</th>
+                          <th className="py-2.5 px-3">{l('GroupNameAndCode', 'Grup Adı & Kodu')}</th>
+                          <th className="py-2.5 px-3 text-center">{l('SelectionType', 'Seçim Tipi')}</th>
                           <th className="py-2.5 px-3 text-center">Zorunluluk</th>
-                          <th className="py-2.5 px-3">Seçenekler</th>
-                          <th className="py-2.5 px-3 text-right">İşlem</th>
+                          <th className="py-2.5 px-3">{l('Options', 'Seçenekler')}</th>
+                          <th className="py-2.5 px-3 text-right">{l('Transaction', 'İşlem')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -2035,7 +2035,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                                         onClick={() => handleMoveModifierGroup(idx, 'up')}
                                         disabled={isFirst}
                                         className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 rounded hover:bg-slate-100 cursor-pointer"
-                                        title="Yukarı Taşı"
+                                        title={l('MoveUp', 'Yukarı Taşı')}
                                       >
                                         <ArrowUp size={13} />
                                       </button>
@@ -2044,7 +2044,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                                         onClick={() => handleMoveModifierGroup(idx, 'down')}
                                         disabled={isLast}
                                         className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 rounded hover:bg-slate-100 cursor-pointer"
-                                        title="Aşağı Taşı"
+                                        title={l('MoveDown', 'Aşağı Taşı')}
                                       >
                                         <ArrowDown size={13} />
                                       </button>
@@ -2052,7 +2052,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                                         type="button"
                                         onClick={() => handleRemoveModifierGroup(assigned.modifierGroupId)}
                                         className="p-1 text-rose-500 hover:text-rose-700 rounded hover:bg-rose-50 cursor-pointer ml-1"
-                                        title="Atamayı Kaldır"
+                                        title={l('RemoveAssignment', 'Atamayı Kaldır')}
                                       >
                                         <Trash2 size={13} />
                                       </button>
@@ -2075,7 +2075,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                   <div>
                     <h5 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                       <Building2 size={14} className="text-indigo-600" />
-                      <span>Şube Bazlı POS Efektif Önizleme</span>
+                      <span>{l('BranchBasedPosEffectivePreview', 'Şube Bazlı POS Efektif Önizleme')}</span>
                     </h5>
                     <p className="text-[11px] text-slate-500 mt-0.5">
                       Seçilen şubede geçerli olan (şubeye açık ve atanmış) modifier gruplarını test edin.
@@ -2088,7 +2088,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                       onChange={(e) => loadBranchPreview(e.target.value)}
                       className="form-select text-xs w-full font-medium"
                     >
-                      <option value="">Önizleme için şube seçin...</option>
+                      <option value="">{l('SelectBranchToPreview', 'Önizleme için şube seçin...')}</option>
                       {orgUnits.map((ou) => (
                         <option key={ou.id} value={ou.id}>
                           {ou.displayName}
@@ -2101,7 +2101,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
                 {loadingBranchPreview && (
                   <div className="p-4 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
                     <Loader2 size={14} className="animate-spin text-indigo-600" />
-                    <span>Şube modifier grupları yükleniyor...</span>
+                    <span>{l('LoadingBranchModifierGroups', 'Şube modifier grupları yükleniyor...')}</span>
                   </div>
                 )}
 
@@ -2172,7 +2172,7 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
       isOpen={Boolean(deleteVariantTarget)}
       onClose={() => setDeleteVariantTarget(null)}
       onConfirm={handleConfirmDeleteVariant}
-      title="Varyantı Sil"
+      title={l('DeleteVariant', 'Varyantı Sil')}
       message={`"${deleteVariantTarget?.name || deleteVariantTarget?.code}" varyantını silmek istediğinize emin misiniz?`}
       confirmText="Evet, Sil"
       cancelText="Vazgeç"

@@ -5,6 +5,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KdsOrderCard } from '../KdsOrderCard';
 import { OrderStatus, ServiceType, type OrderDto } from '../../../api/services/order/orderService';
 
+vi.mock('../../../context/AbpContext', () => ({
+  useLocalization: () => ({
+    l: (key: string, def?: string) => def || key,
+  }),
+  useAbp: () => ({ config: {}, isGranted: () => true }),
+  usePermission: () => ({ isGranted: () => true }),
+}));
+
+
 vi.mock('react-i18next', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-i18next')>()),
   useTranslation: () => ({

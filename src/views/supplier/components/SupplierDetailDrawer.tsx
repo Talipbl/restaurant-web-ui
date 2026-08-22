@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useState, useEffect } from 'react';
 import {
   Truck,
@@ -88,6 +89,7 @@ export const SupplierDetailDrawer: React.FC<SupplierDetailDrawerProps> = ({
   onToggleStatus,
   onRefreshList,
 }) => {
+  const { l } = useLocalization();
   const navigate = useNavigate();
 
   const [detail, setDetail] = useState<SupplierDetailDto | null>(null);
@@ -258,7 +260,7 @@ export const SupplierDetailDrawer: React.FC<SupplierDetailDrawerProps> = ({
             }}
           >
             <Edit size={14} />
-            <span>Tedarikçiyi Düzenle</span>
+            <span>{l('EditSupplier', 'Tedarikçiyi Düzenle')}</span>
           </button>
         )}
       </div>
@@ -283,13 +285,13 @@ export const SupplierDetailDrawer: React.FC<SupplierDetailDrawerProps> = ({
         {loading ? (
           <div className="py-16 flex flex-col items-center justify-center gap-3 text-slate-500">
             <Loader2 className="w-8 h-8 text-emerald-600 animate-spin" />
-            <p className="text-sm font-medium">Tedarikçi detayları yükleniyor...</p>
+            <p className="text-sm font-medium">{l('LoadingSupplierDetails', 'Tedarikçi detayları yükleniyor...')}</p>
           </div>
         ) : error ? (
           <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 space-y-3">
             <div className="flex items-center gap-2 text-sm font-semibold">
               <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>Veri Yükleme Hatası</span>
+              <span>{l('DataLoadError', 'Veri Yükleme Hatası')}</span>
             </div>
             <p className="text-xs">{error}</p>
             <button
@@ -309,12 +311,12 @@ export const SupplierDetailDrawer: React.FC<SupplierDetailDrawerProps> = ({
                 <Building2 size={13} className="text-emerald-600" />
                 Firma & Kimlik Bilgileri
               </h4>
-              <InfoRow icon={Hash} label="Tedarikçi Kodu" value={currentSupplier.code} mono />
+              <InfoRow icon={Hash} label={l('SupplierCode', 'Tedarikçi Kodu')} value={currentSupplier.code} mono />
               <InfoRow icon={Hash} label="VKN / TCKN" value={currentSupplier.identityNumber} mono />
               <InfoRow icon={Building2} label="Vergi Dairesi" value={currentSupplier.taxOffice} />
               <InfoRow
                 icon={Calendar}
-                label="Kayıt Tarihi"
+                label={l('RecordDate', 'Kayıt Tarihi')}
                 value={formatDate(currentSupplier.creationTime) ?? undefined}
               />
               {currentSupplier.description && (
@@ -323,7 +325,7 @@ export const SupplierDetailDrawer: React.FC<SupplierDetailDrawerProps> = ({
                     <FileText size={13} className="text-slate-500" />
                   </div>
                   <div>
-                    <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">Açıklama</span>
+                    <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">{l('Description', 'Açıklama')}</span>
                     <p className="text-sm text-slate-700 leading-relaxed mt-0.5">{currentSupplier.description}</p>
                   </div>
                 </div>
@@ -336,7 +338,7 @@ export const SupplierDetailDrawer: React.FC<SupplierDetailDrawerProps> = ({
                 <User size={13} className="text-emerald-600" />
                 İletişim Bilgileri
               </h4>
-              <InfoRow icon={User} label="Yetkili Kişi" value={currentSupplier.contactPerson} />
+              <InfoRow icon={User} label={l('AuthorizedPerson', 'Yetkili Kişi')} value={currentSupplier.contactPerson} />
               <InfoRow
                 icon={Phone}
                 label="Telefon"
@@ -355,7 +357,7 @@ export const SupplierDetailDrawer: React.FC<SupplierDetailDrawerProps> = ({
                 !currentSupplier.phoneNumber &&
                 !currentSupplier.email &&
                 !currentSupplier.address && (
-                  <p className="text-xs text-slate-400 italic py-2">İletişim bilgisi girilmemiş.</p>
+                  <p className="text-xs text-slate-400 italic py-2">{l('NoContactInfoEntered', 'İletişim bilgisi girilmemiş.')}</p>
                 )}
             </section>
 
@@ -393,7 +395,7 @@ export const SupplierDetailDrawer: React.FC<SupplierDetailDrawerProps> = ({
                     className="btn btn-secondary btn-sm inline-flex items-center gap-1"
                   >
                     <Plus size={13} />
-                    <span>İlk Fiyatı Tanımla</span>
+                    <span>{l('DefineFirstPrice', 'İlk Fiyatı Tanımla')}</span>
                   </button>
                 </div>
               ) : (
@@ -403,7 +405,7 @@ export const SupplierDetailDrawer: React.FC<SupplierDetailDrawerProps> = ({
                       <tr>
                         <th className="px-3 py-2.5">Malzeme</th>
                         <th className="px-3 py-2.5">Birim Fiyat</th>
-                        <th className="px-3 py-2.5">Geçerlilik</th>
+                        <th className="px-3 py-2.5">{l('Validity', 'Geçerlilik')}</th>
                         <th className="px-3 py-2.5">Min. / Teslim</th>
                         <th className="px-3 py-2.5 text-center">Durum</th>
                         <th className="px-3 py-2.5 text-right">Aksiyonlar</th>
@@ -465,7 +467,7 @@ export const SupplierDetailDrawer: React.FC<SupplierDetailDrawerProps> = ({
                               <button
                                 type="button"
                                 className="btn btn-secondary btn-icon"
-                                title="Fiyatları Karşılaştır"
+                                title={l('ComparePricesAction', 'Fiyatları Karşılaştır')}
                                 onClick={() => handleOpenCompare(item)}
                               >
                                 <Scale size={13} />
@@ -473,7 +475,7 @@ export const SupplierDetailDrawer: React.FC<SupplierDetailDrawerProps> = ({
                               <button
                                 type="button"
                                 className="btn btn-secondary btn-icon"
-                                title="Düzenle"
+                                title={l('Edit', 'Düzenle')}
                                 onClick={() => handleOpenEditPrice(item)}
                               >
                                 <Edit size={13} />
@@ -507,7 +509,7 @@ export const SupplierDetailDrawer: React.FC<SupplierDetailDrawerProps> = ({
                 }}
               >
                 <ExternalLink size={15} />
-                <span>Genel Fiyat Listesi Ekranına Git</span>
+                <span>{l('GoToGeneralPriceListScreen', 'Genel Fiyat Listesi Ekranına Git')}</span>
               </button>
             </section>
           </div>
@@ -560,7 +562,7 @@ export const SupplierDetailDrawer: React.FC<SupplierDetailDrawerProps> = ({
       {/* Delete Price Confirm Dialog */}
       <ConfirmDialog
         isOpen={Boolean(deletingPriceItem)}
-        title="Fiyat Tanımını Sil"
+        title={l('DeletePriceDefinition', 'Fiyat Tanımını Sil')}
         message={
           <span>
             <strong>"{deletingPriceItem?.ingredientName || 'Seçili malzeme'}"</strong> için belirlenen fiyat tanımını

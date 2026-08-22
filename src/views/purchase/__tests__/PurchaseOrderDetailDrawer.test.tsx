@@ -14,6 +14,15 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => mockNavigate,
 }));
 
+vi.mock('../../../context/AbpContext', () => ({
+  useLocalization: () => ({
+    l: (key: string, def?: string) => def || key,
+  }),
+  useAbp: () => ({ config: {}, isGranted: () => true }),
+  usePermission: () => ({ isGranted: () => true }),
+  AbpProvider: ({ children }: any) => children,
+}));
+
 vi.mock('../../../api/queryClient', () => ({
   default: {
     invalidateQueries: vi.fn(),

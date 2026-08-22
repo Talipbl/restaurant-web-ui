@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useState, useEffect } from 'react';
 import {
   GitCompare,
@@ -38,6 +39,7 @@ export const RecipeVersionCompareModal: React.FC<RecipeVersionCompareModalProps>
   fromVersionNumber,
   toVersionNumber,
 }) => {
+  const { l } = useLocalization();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [compareData, setCompareData] = useState<RecipeVersionCompareDto | null>(null);
@@ -85,7 +87,7 @@ export const RecipeVersionCompareModal: React.FC<RecipeVersionCompareModalProps>
       maxWidthClass="max-w-5xl"
     >
       <ModalHeader
-        title="Sürüm Karşılaştırması (Salt Okunur)"
+        title={l('VersionComparisonReadOnly', 'Sürüm Karşılaştırması (Salt Okunur)')}
         subtitle={`"${recipeName}" v${fromVersionNumber} ile v${toVersionNumber} karşılaştırması`}
         icon={GitCompare}
         iconColor="text-indigo-600"
@@ -97,14 +99,14 @@ export const RecipeVersionCompareModal: React.FC<RecipeVersionCompareModalProps>
         {loading ? (
           <div className="py-16 text-center text-slate-400 space-y-3">
             <Loader2 className="size-8 animate-spin mx-auto text-blue-600" />
-            <p className="text-sm">Sürüm farkları hesaplanıyor...</p>
+            <p className="text-sm">{l('CalculatingVersionDiffs', 'Sürüm farkları hesaplanıyor...')}</p>
           </div>
         ) : error ? (
           <div className="p-4 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-800 flex items-start justify-between gap-3">
             <div className="flex items-start gap-2.5">
               <AlertCircle className="size-4 text-rose-600 shrink-0 mt-0.5" />
               <div>
-                <p className="font-bold">Karşılaştırma Hatası</p>
+                <p className="font-bold">{l('ComparisonError', 'Karşılaştırma Hatası')}</p>
                 <p className="mt-0.5 text-rose-700">{error}</p>
               </div>
             </div>
@@ -224,11 +226,11 @@ export const RecipeVersionCompareModal: React.FC<RecipeVersionCompareModalProps>
                     <thead>
                       <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
                         <th className="p-3 w-32">Durum</th>
-                        <th className="p-3">Malzeme Adı</th>
+                        <th className="p-3">{l('MaterialName', 'Malzeme Adı')}</th>
                         <th className="p-3 text-right">Kaynak (v{compareData.fromVersionNumber})</th>
                         <th className="p-3 text-center w-8"></th>
                         <th className="p-3 text-right">Hedef (v{compareData.toVersionNumber})</th>
-                        <th className="p-3 text-right">Maliyet Farkı</th>
+                        <th className="p-3 text-right">{l('CostDifference', 'Maliyet Farkı')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -329,11 +331,11 @@ export const RecipeVersionCompareModal: React.FC<RecipeVersionCompareModalProps>
                       <thead>
                         <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
                           <th className="p-3 w-32">Durum</th>
-                          <th className="p-3">Alt Reçete Adı</th>
+                          <th className="p-3">{l('SubRecipeName', 'Alt Reçete Adı')}</th>
                           <th className="p-3 text-right">Kaynak</th>
                           <th className="p-3 text-center w-8"></th>
                           <th className="p-3 text-right">Hedef</th>
-                          <th className="p-3 text-right">Maliyet Katkısı</th>
+                          <th className="p-3 text-right">{l('CostContribution', 'Maliyet Katkısı')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">

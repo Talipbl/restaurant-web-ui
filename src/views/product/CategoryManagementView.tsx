@@ -361,14 +361,14 @@ export const CategoryManagementView: React.FC = () => {
           iconBgClass="bg-sky-50"
         />
         <StatCard
-          title="Aktif Kategoriler"
+          title={l('ActiveCategories', 'Aktif Kategoriler')}
           value={activeCategories}
           icon={CheckCircle2}
           iconColor="text-emerald-600"
           iconBgClass="bg-emerald-50"
         />
         <StatCard
-          title="Ana Kategoriler"
+          title={l('MainCategories', 'Ana Kategoriler')}
           value={mainCategories}
           icon={Layers}
           iconColor="text-indigo-600"
@@ -378,11 +378,11 @@ export const CategoryManagementView: React.FC = () => {
 
       {/* Veri Tablosu */}
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label="Kategori durumu filtresi" className="form-select text-xs" value={activeFilter} onChange={(event) => setActiveFilter(event.target.value as typeof activeFilter)}>
-          <option value="all">Tüm durumlar</option><option value="active">Aktif</option><option value="passive">Pasif</option>
+        <select aria-label={l('CategoryStatusFilter', 'Kategori durumu filtresi')} className="form-select text-xs" value={activeFilter} onChange={(event) => setActiveFilter(event.target.value as typeof activeFilter)}>
+          <option value="all">{l('AllStatuses', 'Tüm durumlar')}</option><option value="active">{l('Active', 'Aktif')}</option><option value="passive">{l('Passive', 'Pasif')}</option>
         </select>
-        <select aria-label="Üst kategori filtresi" className="form-select text-xs" value={parentFilter} onChange={(event) => setParentFilter(event.target.value)}>
-          <option value="all">Tüm kategoriler</option><option value="root">Ana kategoriler</option>
+        <select aria-label={l('ParentCategoryFilter', 'Üst kategori filtresi')} className="form-select text-xs" value={parentFilter} onChange={(event) => setParentFilter(event.target.value)}>
+          <option value="all">{l('AllCategories', 'Tüm kategoriler')}</option><option value="root">{l('MainCategories', 'Ana kategoriler')}</option>
           {categories.filter((category) => category.isActive !== false).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
         </select>
       </div>
@@ -393,9 +393,9 @@ export const CategoryManagementView: React.FC = () => {
         loading={loading}
         error={error}
         onRetry={fetchCategories}
-        searchPlaceholder="Kategori adı veya kodu ile ara..."
-        emptyText="Henüz Kategori Tanımlanmadı"
-        emptySubtext="Menünüzü oluşturmak için ilk kategorinizi ekleyerek başlayabilirsiniz."
+        searchPlaceholder={l('SearchCategoryNameCode', 'Kategori adı veya kodu ile ara...')}
+        emptyText={l('NoCategoriesDefined', 'Henüz Kategori Tanımlanmadı')}
+        emptySubtext={l('StartBuildingYourMenu', 'Menünüzü oluşturmak için ilk kategorinizi ekleyerek başlayabilirsiniz.')}
         emptyAction={
           isGranted('Product.ProductCategories.Create') && (
             <button
@@ -404,7 +404,7 @@ export const CategoryManagementView: React.FC = () => {
               onClick={handleOpenAddModal}
             >
               <Plus className="w-4 h-4" />
-              <span>İlk Kategoriyi Ekle</span>
+              <span>{l('AddFirstCategory', 'İlk Kategoriyi Ekle')}</span>
             </button>
           )
         }
@@ -415,7 +415,7 @@ export const CategoryManagementView: React.FC = () => {
                 type="button"
                 className="btn btn-secondary btn-icon"
                 onClick={() => handleOpenEditModal(c)}
-                title="Düzenle"
+                title={l('Edit', 'Düzenle')}
               >
                 <Edit className="w-4 h-4" />
               </button>
@@ -425,8 +425,8 @@ export const CategoryManagementView: React.FC = () => {
                 type="button"
                 className="btn btn-secondary btn-icon"
                 onClick={() => handleToggleActive(c)}
-                title={c.isActive !== false ? 'Pasif yap' : 'Aktif yap'}
-                aria-label={c.isActive !== false ? `${c.name} kategorisini pasif yap` : `${c.name} kategorisini aktif yap`}
+                title={c.isActive !== false ? l('MakePassive', 'Pasif yap') : l('MakeActive', 'Aktif yap')}
+                aria-label={c.isActive !== false ? l('MakeCategoryPassive', '{{name}} kategorisini pasif yap').replace('{{name}}', c.name) : l('MakeCategoryActive', '{{name}} kategorisini aktif yap').replace('{{name}}', c.name)}
               >
                 <Power className={`w-4 h-4 ${c.isActive !== false ? 'text-amber-600' : 'text-emerald-600'}`} />
               </button>
@@ -436,7 +436,7 @@ export const CategoryManagementView: React.FC = () => {
                 type="button"
                 className="btn btn-danger btn-icon"
                 onClick={() => handleRequestDelete(c)}
-                title="Sil"
+                title={l('Delete', 'Sil')}
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -467,60 +467,60 @@ export const CategoryManagementView: React.FC = () => {
           variant={hasDependencies ? 'warning' : 'danger'}
           title={
             hasDependencies
-              ? `"${deletingCategory.name}" Kategorisi Silinemez`
-              : `"${deletingCategory.name}" Kategorisini Sil`
+              ? l('NameCategoryCannotBe', '"{{name}}" Kategorisi Silinemez').replace('{{name}}', deletingCategory.name)
+              : l('DeleteCategory', '"{{name}}" Kategorisini Sil').replace('{{name}}', deletingCategory.name)
           }
-          confirmText="Evet, Kategoriyi Sil"
-          cancelText={hasDependencies ? 'Kapat' : 'Vazgeç'}
+          confirmText={l('ConfirmDeleteCategory', 'Evet, Kategoriyi Sil')}
+          cancelText={hasDependencies ? l('Close', 'Kapat') : l('Cancel', 'Vazgeç')}
           message={
             <div className="space-y-4 text-sm text-slate-700">
               <p className="leading-relaxed">
                 <span className="font-bold text-slate-900">
                   {deletingCategory.name}
                 </span>{' '}
-                ({deletingCategory.code || 'KODSUZ'}) kategorisi için silme kontrolü:
+                ({deletingCategory.code || l('NoCode', 'KODSUZ')}) {l('CategoryDeletionCheck', 'kategorisi için silme kontrolü:')}
               </p>
 
               {loadingDependencies ? (
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2.5 text-slate-600 text-sm">
                   <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
-                  <span>Bağlantılı kayıtlar taranıyor...</span>
+                  <span>{l('ScanningRelatedRecords', 'Bağlantılı kayıtlar taranıyor...')}</span>
                 </div>
               ) : hasDependencies ? (
                 <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 space-y-3 shadow-xs">
                   <div className="font-bold flex items-center gap-2 text-rose-800 text-sm sm:text-base">
                     <AlertTriangle className="w-5 h-5 shrink-0 text-rose-600" />
-                    <span>Silme Engeli: Bağlantılı Kayıtlar Mevcut</span>
+                    <span>{l('DeletionBlockedRelatedRec', 'Silme Engeli: Bağlantılı Kayıtlar Mevcut')}</span>
                   </div>
 
                   <ul className="list-disc list-inside space-y-1.5 pl-1 text-sm text-rose-900/90 leading-relaxed">
                     {deleteSubcategoryCount > 0 && (
                       <li>
-                        Bu kategoriye bağlı{' '}
+                        {l('ThisCategoryHas', 'Bu kategoriye bağlı')}{' '}
                         <strong className="text-rose-950 font-bold">
-                          {deleteSubcategoryCount} adet alt kategori
+                          {l('SubcategoryCount', '{{count}} adet alt kategori').replace('{{count}}', String(deleteSubcategoryCount))}
                         </strong>{' '}
-                        bulunmaktadır.
+                        {l('Exists', 'bulunmaktadır.')}
                       </li>
                     )}
                     {deleteProductCount > 0 && (
                       <li>
-                        Bu kategoriye tanımlı{' '}
+                        {l('RelatedProductsPrefix', 'Bu kategoriye tanımlı')}{' '}
                         <strong className="text-rose-950 font-bold">
-                          {deleteProductCount} adet ürün
+                          {l('ProductCount', '{{count}} adet ürün').replace('{{count}}', String(deleteProductCount))}
                         </strong>{' '}
-                        bulunmaktadır.
+                        {l('Exists', 'bulunmaktadır.')}
                       </li>
                     )}
                   </ul>
 
                   <p className="text-xs sm:text-sm text-rose-900 font-semibold pt-2 border-t border-rose-200 leading-relaxed">
-                    Bu kategoriye bağlı alt kategori veya ürünler bulunduğu için silinemez. Lütfen önce bağlı alt kategorileri veya ürünleri başka bir kategoriye taşıyın ya da silin.
+                    {l('ThisCategoryCannotBe', 'Bu kategoriye bağlı alt kategori veya ürünler bulunduğu için silinemez. Lütfen önce bağlı alt kategorileri veya ürünleri başka bir kategoriye taşıyın ya da silin.')}
                   </p>
                 </div>
               ) : (
                 <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm leading-relaxed font-medium">
-                  Bu kategoriye bağlı herhangi bir ürün veya alt kategori bulunmamaktadır. Kategoriyi güvenle silebilirsiniz.
+                  {l('CategorySafeToDelete', 'Bu kategoriye bağlı herhangi bir ürün veya alt kategori bulunmamaktadır. Kategoriyi güvenle silebilirsiniz.')}
                 </div>
               )}
             </div>

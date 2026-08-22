@@ -109,10 +109,10 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
               >
                 <img
                   src="/assets/dine_in_icon.jpg"
-                  alt="Salon"
+                  alt="DiningRoom"
                   style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover' }}
                 />
-                <span>{l('Salon', 'Salon')}</span>
+                <span>{l('DiningRoom', 'DiningRoom')}</span>
               </button>
 
               {/* Gel-Al */}
@@ -181,7 +181,7 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
               </label>
               {displayTables.length === 0 ? (
                 <div style={{ padding: '0.75rem', background: '#FEF3C7', borderRadius: '12px', color: '#92400E', fontSize: '0.85rem' }}>
-                  {l('NoAvailableTableWarning', 'Sistemde tanımlı boş masa bulunamadı. Genel sipariş oluşturulacaktır.')}
+                  {l('NoEmptyTablesFound', 'Sistemde tanımlı boş masa bulunamadı. Genel sipariş oluşturulacaktır.')}
                 </div>
               ) : (
                 <select

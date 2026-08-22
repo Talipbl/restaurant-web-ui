@@ -322,14 +322,14 @@ export const ExpiringBatchesView: React.FC = () => {
 
       {/* Page Header */}
       <PageHeader
-        title="Parti & SKT Takip Ekranı"
+        title={l('BatchExpiryTrackingScreen', 'Parti & SKT Takip Ekranı')}
         description={`${currentOu?.displayName || 'Mevcut Şube'} bağlamında son kullanma tarihi yaklaşan veya geçmiş parti stokları.`}
         icon={CalendarDays}
         actions={
           <div className="flex items-center gap-2 bg-slate-100/90 p-1.5 rounded-xl border border-slate-200 shadow-2xs">
             <span className="text-xs font-semibold text-slate-600 px-2 flex items-center gap-1">
               <Clock size={14} className="text-emerald-600" />
-              <span>Uyarı Eşiği:</span>
+              <span>{l('WarningThreshold', 'Uyarı Eşiği:')}</span>
             </span>
             {THRESHOLD_OPTIONS.map((opt) => (
               <button
@@ -361,28 +361,28 @@ export const ExpiringBatchesView: React.FC = () => {
       {/* İstatistik Özet Kartları */}
       <StatsGrid columns={4}>
         <StatCard
-          title="Süresi Geçmiş Partiler"
+          title={l('ExpiredBatches', 'Süresi Geçmiş Partiler')}
           value={expiredBatches.length}
           icon={AlertOctagon}
           iconColor="text-rose-600"
           iconBgClass="bg-rose-50"
         />
         <StatCard
-          title="Acil / Kritik (≤3 Gün)"
+          title={l('UrgentCritical3Days', 'Acil / Kritik (≤3 Gün)')}
           value={criticalBatches.length}
           icon={Flame}
           iconColor="text-orange-600"
           iconBgClass="bg-orange-50"
         />
         <StatCard
-          title="Yaklaşan SKT Partileri"
+          title={l('UpcomingExpiryBatches', 'Yaklaşan SKT Partileri')}
           value={approachingBatches.length}
           icon={AlertTriangle}
           iconColor="text-amber-600"
           iconBgClass="bg-amber-50"
         />
         <StatCard
-          title="Toplam Riskli Stok Değeri"
+          title={l('TotalAtRiskStockValue', 'Toplam Riskli Stok Değeri')}
           value={`₺${totalRiskValue.toLocaleString('tr-TR', {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
@@ -437,7 +437,7 @@ export const ExpiringBatchesView: React.FC = () => {
               type="button"
               className="btn btn-secondary btn-icon"
               onClick={() => handleOpenDetail(b)}
-              title="Malzeme Detayı"
+              title={l('MaterialDetail', 'Malzeme Detayı')}
             >
               <Eye size={15} />
             </button>

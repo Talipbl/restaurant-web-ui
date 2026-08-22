@@ -196,7 +196,7 @@ describe('KitchenDisplayView', () => {
           id: 'order-combo-1',
           orderNumber: 'OR-00001',
           organizationUnitId: 'ou-1',
-          tableNumber: 'Salon',
+          tableNumber: 'DiningRoom',
           serviceType: ServiceType.Table,
           status: OrderStatus.Open,
           totalAmount: 180,

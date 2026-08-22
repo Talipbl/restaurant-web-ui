@@ -187,7 +187,7 @@ export const ModifierOptionBranchSettingsModal: React.FC<Props> = ({
         <div className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 shrink-0">
           <Info size={15} className="text-slate-500 shrink-0 mt-0.5" />
           <p className="text-[11px] leading-relaxed">
-            Şubeye özel ayar tanımlanmadığında seçenek <strong>varsayılan olarak satışa açık</strong> ve <strong>₺0.00 ek ücretli</strong> kabul edilir. Şubede pasifleştirilen seçenek POS sipariş ekranında seçilemez.
+            Şubeye özel ayar tanımlanmadığında seçenek <strong>{l('OpenForSaleByDefault', 'varsayılan olarak satışa açık')}</strong> ve <strong>{l('Key000EkUcretli', '₺0.00 ek ücretli')}</strong> kabul edilir. Şubede pasifleştirilen seçenek POS sipariş ekranında seçilemez.
           </p>
         </div>
 
@@ -196,10 +196,10 @@ export const ModifierOptionBranchSettingsModal: React.FC<Props> = ({
           <table className="w-full text-xs text-left border-collapse">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px] tracking-wider sticky top-0">
               <tr>
-                <th className="py-2.5 px-3">Şube</th>
-                <th className="py-2.5 px-3 text-center">Satış Durumu</th>
-                <th className="py-2.5 px-3 text-right">Ekstra Ücret</th>
-                <th className="py-2.5 px-3 text-right">İşlemler</th>
+                <th className="py-2.5 px-3">{l('BranchLabel', 'Şube')}</th>
+                <th className="py-2.5 px-3 text-center">{l('SalesStatus', 'Satış Durumu')}</th>
+                <th className="py-2.5 px-3 text-right">{l('ExtraFee', 'Ekstra Ücret')}</th>
+                <th className="py-2.5 px-3 text-right">{l('TransactionsLabel', 'İşlemler')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
@@ -261,7 +261,7 @@ export const ModifierOptionBranchSettingsModal: React.FC<Props> = ({
                               type="button"
                               onClick={handleCancelEdit}
                               className="p-1 rounded text-slate-500 hover:bg-slate-100"
-                              title="İptal"
+                              title={l('CancelLabel', 'İptal')}
                             >
                               <X size={14} />
                             </button>
@@ -318,7 +318,7 @@ export const ModifierOptionBranchSettingsModal: React.FC<Props> = ({
                               type="button"
                               onClick={() => handleStartEdit(branch.id, setting)}
                               className="p-1 rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition-colors"
-                              title="Düzenle"
+                              title={l('Edit', 'Düzenle')}
                             >
                               <Edit size={13} />
                             </button>
@@ -328,7 +328,7 @@ export const ModifierOptionBranchSettingsModal: React.FC<Props> = ({
                               type="button"
                               onClick={() => handleDeleteBranchSetting(setting!.id)}
                               className="p-1 rounded text-rose-600 hover:text-rose-800 hover:bg-rose-50 border border-rose-200 transition-colors"
-                              title="Varsayılana Sıfırla"
+                              title={l('ResetToDefault', 'Varsayılana Sıfırla')}
                             >
                               <Trash2 size={13} />
                             </button>

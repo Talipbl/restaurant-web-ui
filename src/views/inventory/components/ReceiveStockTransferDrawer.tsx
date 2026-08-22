@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   PackageCheck,
@@ -43,6 +44,7 @@ export const ReceiveStockTransferDrawer: React.FC<ReceiveStockTransferDrawerProp
   transfer,
   onSuccess,
 }) => {
+  const { l } = useLocalization();
   const [notes, setNotes] = useState('');
   const [lines, setLines] = useState<ReceiveLineState[]>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -64,17 +66,17 @@ export const ReceiveStockTransferDrawer: React.FC<ReceiveStockTransferDrawerProp
     setErrors({});
     setGeneralError(null);
 
-    const initialLines: ReceiveLineState[] = (transfer.lines || []).map((l) => {
-      const sent = Number(l.sentQuantity ?? l.quantity ?? 0);
+    const initialLines: ReceiveLineState[] = (transfer.lines || []).map(item => {
+      const sent = Number(item.sentQuantity ?? item.quantity ?? 0);
       return {
-        lineId: l.id,
-        ingredientId: l.ingredientId,
-        ingredientName: l.ingredientName || 'Malzeme',
-        ingredientCode: l.ingredientCode,
-        unitCode: l.unitCode,
+        lineId: item.id,
+        ingredientId: item.ingredientId,
+        ingredientName: item.ingredientName || 'Malzeme',
+        ingredientCode: item.ingredientCode,
+        unitCode: item.unitCode,
         sentQuantity: sent,
         receivedQuantity: sent, // Default to full sent quantity
-        unitCost: l.unitCost ?? 0,
+        unitCost: item.unitCost ?? 0,
       };
     });
 
@@ -84,18 +86,18 @@ export const ReceiveStockTransferDrawer: React.FC<ReceiveStockTransferDrawerProp
   // Update received quantity
   const handleUpdateReceivedQty = (index: number, val: number | string) => {
     setLines((prev) =>
-      prev.map((l, i) => (i === index ? { ...l, receivedQuantity: val } : l))
+      prev.map((item, i) => (i === index ? { ...item, receivedQuantity: val } : item))
     );
   };
 
   // Quick Action: Fill all with sent quantity
   const handleFillAllFull = () => {
-    setLines((prev) => prev.map((l) => ({ ...l, receivedQuantity: l.sentQuantity })));
+    setLines((prev) => prev.map(item => ({ ...item, receivedQuantity: item.sentQuantity })));
   };
 
   // Quick Action: Zero all
   const handleFillAllZero = () => {
-    setLines((prev) => prev.map((l) => ({ ...l, receivedQuantity: 0 })));
+    setLines((prev) => prev.map(item => ({ ...item, receivedQuantity: 0 })));
   };
 
   // Calculate live loss summary
@@ -169,14 +171,14 @@ export const ReceiveStockTransferDrawer: React.FC<ReceiveStockTransferDrawerProp
 
     setSubmitting(true);
     try {
-      const payloadLines: ReceiveStockTransferLineDto[] = lines.map((l) => {
+      const payloadLines: ReceiveStockTransferLineDto[] = lines.map(item => {
         const numReceived =
-          typeof l.receivedQuantity === 'number'
-            ? l.receivedQuantity
-            : parseFloat(l.receivedQuantity);
+          typeof item.receivedQuantity === 'number'
+            ? item.receivedQuantity
+            : parseFloat(item.receivedQuantity);
         return {
-          lineId: l.lineId,
-          ingredientId: l.ingredientId,
+          lineId: item.lineId,
+          ingredientId: item.ingredientId,
           receivedQuantity: numReceived,
         };
       });
@@ -209,7 +211,7 @@ export const ReceiveStockTransferDrawer: React.FC<ReceiveStockTransferDrawerProp
           className="btn btn-secondary text-xs"
         >
           <CheckCircle2 size={13} className="text-emerald-600" />
-          <span>Tümünü Tam Alındı Say</span>
+          <span>{l('MarkAllFullyReceived', 'Tümünü Tam Alındı Say')}</span>
         </button>
         <button
           type="button"
@@ -217,7 +219,7 @@ export const ReceiveStockTransferDrawer: React.FC<ReceiveStockTransferDrawerProp
           disabled={submitting}
           className="btn btn-secondary text-xs text-slate-500"
         >
-          <span>Sıfırla</span>
+          <span>{l('Reset', 'Sıfırla')}</span>
         </button>
       </div>
 
@@ -237,7 +239,7 @@ export const ReceiveStockTransferDrawer: React.FC<ReceiveStockTransferDrawerProp
           className="btn btn-primary text-xs bg-emerald-600 hover:bg-emerald-500 shadow-sm"
         >
           <PackageCheck size={15} />
-          <span>Teslimatı Onayla ve Stoğa İşle</span>
+          <span>{l('ConfirmDeliveryAndPostToStock', 'Teslimatı Onayla ve Stoğa İşle')}</span>
         </button>
       </div>
     </div>
@@ -249,7 +251,7 @@ export const ReceiveStockTransferDrawer: React.FC<ReceiveStockTransferDrawerProp
         isOpen={isOpen}
         onClose={onClose}
         title={`Transfer Teslim Alma: ${transfer?.transferNumber || ''}`}
-        subtitle="Fiili teslim alınan miktarları girerek transferi tamamlayın."
+        subtitle={l('FiiliTeslimAlinanMiktarla2', 'Fiili teslim alınan miktarları girerek transferi tamamlayın.')}
         icon={PackageCheck}
         placement="right"
         widthClass="max-w-3xl"
@@ -268,19 +270,19 @@ export const ReceiveStockTransferDrawer: React.FC<ReceiveStockTransferDrawerProp
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div>
-                <span className="text-slate-400 block text-[11px]">Çıkış Şubesi (Kaynak):</span>
+                <span className="text-slate-400 block text-[11px]">{l('SourceBranchOrigin', 'Çıkış Şubesi (Kaynak):')}</span>
                 <strong className="text-slate-800 font-bold block truncate mt-0.5">
                   {transfer?.sourceOrganizationUnitName}
                 </strong>
               </div>
               <div>
-                <span className="text-slate-400 block text-[11px]">Varış Şubesi (Hedef - Siz):</span>
+                <span className="text-slate-400 block text-[11px]">{l('DestinationBranchTargetYou', 'Varış Şubesi (Hedef - Siz):')}</span>
                 <strong className="text-emerald-700 font-bold block truncate mt-0.5">
                   {transfer?.destinationOrganizationUnitName || (transfer as any)?.targetOrganizationUnitName}
                 </strong>
               </div>
               <div>
-                <span className="text-slate-400 block text-[11px]">Gönderim Tarihi:</span>
+                <span className="text-slate-400 block text-[11px]">{l('ShipmentDate', 'Gönderim Tarihi:')}</span>
                 <strong className="text-slate-800 font-semibold block mt-0.5">
                   {transfer?.sentTime
                     ? new Date(transfer.sentTime).toLocaleDateString('tr-TR')
@@ -304,7 +306,7 @@ export const ReceiveStockTransferDrawer: React.FC<ReceiveStockTransferDrawerProp
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Örn: 2 koli sağlam teslim alındı, 1 adet hasarlı..."
+                placeholder={l('ExampleReceiptNote', 'Örn: 2 koli sağlam teslim alındı, 1 adet hasarlı...')}
                 className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-emerald-500 bg-white"
               />
             </div>
@@ -315,7 +317,7 @@ export const ReceiveStockTransferDrawer: React.FC<ReceiveStockTransferDrawerProp
             <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 space-y-2">
               <div className="flex items-center gap-2 font-bold text-xs">
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>Eksik Teslimat / Transfer Kaybı Uyarısı</span>
+                <span>{l('ShortDeliveryTransferLossWarning', 'Eksik Teslimat / Transfer Kaybı Uyarısı')}</span>
               </div>
               <p className="text-xs text-amber-800 leading-relaxed">
                 Gönderilen miktardan daha az teslimat girildi. Eksik kalan miktar ({lossSummary.totalLostQty.toFixed(2)} birim) transfer zayiatı olarak kaydedilecek ve maliyet kaybı (₺{lossSummary.totalLostCost.toFixed(2)}) deftere işlenecektir.
@@ -324,7 +326,7 @@ export const ReceiveStockTransferDrawer: React.FC<ReceiveStockTransferDrawerProp
           ) : (
             <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-center gap-2.5 text-xs font-medium">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>Tüm malzemeler tam ve eksiksiz teslim alınmaktadır.</span>
+              <span>{l('AllMaterialsReceivedInFull', 'Tüm malzemeler tam ve eksiksiz teslim alınmaktadır.')}</span>
             </div>
           )}
 
@@ -344,9 +346,9 @@ export const ReceiveStockTransferDrawer: React.FC<ReceiveStockTransferDrawerProp
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
                   <tr>
                     <th className="px-3 py-2.5">Malzeme</th>
-                    <th className="px-3 py-2.5 text-center">Gönderilen</th>
+                    <th className="px-3 py-2.5 text-center">{l('Sent', 'Gönderilen')}</th>
                     <th className="px-3 py-2.5 text-center">Fiili Teslim</th>
-                    <th className="px-3 py-2.5 text-center">Kayıp / Zayi</th>
+                    <th className="px-3 py-2.5 text-center">{l('LossWaste', 'Kayıp / Zayi')}</th>
                     <th className="px-3 py-2.5 text-right">Birim Maliyet</th>
                   </tr>
                 </thead>
@@ -430,7 +432,7 @@ export const ReceiveStockTransferDrawer: React.FC<ReceiveStockTransferDrawerProp
       {/* Confirmation Dialog */}
       <ConfirmDialog
         isOpen={isConfirmOpen}
-        title="Transfer Teslimatını Onayla"
+        title={l('ConfirmTransferDelivery', 'Transfer Teslimatını Onayla')}
         message={
           <div className="space-y-2 text-xs text-slate-600">
             <p>
@@ -441,7 +443,7 @@ export const ReceiveStockTransferDrawer: React.FC<ReceiveStockTransferDrawerProp
                 Dikkat: {lossSummary.totalLostQty.toFixed(2)} birim kayıp miktar kaydedilecektir.
               </p>
             )}
-            <p className="font-semibold text-slate-800">İşlemi onaylıyor musunuz?</p>
+            <p className="font-semibold text-slate-800">{l('ConfirmTransactionQuestion', 'İşlemi onaylıyor musunuz?')}</p>
           </div>
         }
         confirmText="Evet, Stoğa İşle"

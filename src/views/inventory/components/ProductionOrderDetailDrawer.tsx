@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Utensils,
@@ -31,6 +32,7 @@ export const ProductionOrderDetailDrawer: React.FC<ProductionOrderDetailDrawerPr
   onClose,
   productionOrderId,
 }) => {
+  const { l } = useLocalization();
   const [order, setOrder] = useState<ProductionOrderDto | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,7 +97,7 @@ export const ProductionOrderDetailDrawer: React.FC<ProductionOrderDetailDrawerPr
       {loading ? (
         <div className="py-24 flex flex-col items-center justify-center gap-3 text-slate-500">
           <Loader2 className="w-8 h-8 text-emerald-600 animate-spin" />
-          <p className="text-sm font-medium">Üretim belgesi yükleniyor...</p>
+          <p className="text-sm font-medium">{l('LoadingProductionDocument', 'Üretim belgesi yükleniyor...')}</p>
         </div>
       ) : error ? (
         <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-start gap-2.5 text-xs">
@@ -103,37 +105,37 @@ export const ProductionOrderDetailDrawer: React.FC<ProductionOrderDetailDrawerPr
           <span>{error}</span>
         </div>
       ) : !order ? (
-        <div className="p-8 text-center text-slate-500">Üretim kaydı bulunamadı.</div>
+        <div className="p-8 text-center text-slate-500">{l('ProductionRecordNotFound', 'Üretim kaydı bulunamadı.')}</div>
       ) : (
         <div className="space-y-6">
           {/* 1. Header Information & Status */}
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div>
-              <span className="text-slate-400 block text-[11px]">Üretim No:</span>
+              <span className="text-slate-400 block text-[11px]">{l('ProductionNo', 'Üretim No:')}</span>
               <strong className="text-slate-900 font-bold font-mono block mt-0.5">
                 {orderNumberDisplay}
               </strong>
             </div>
 
             <div>
-              <span className="text-slate-400 block text-[11px]">Reçete:</span>
+              <span className="text-slate-400 block text-[11px]">{l('Recipe', 'Reçete:')}</span>
               <strong className="text-slate-900 font-bold block truncate mt-0.5">
                 {order.recipeName || '-'}
               </strong>
             </div>
 
             <div>
-              <span className="text-slate-400 block text-[11px]">Üretim Tarihi:</span>
+              <span className="text-slate-400 block text-[11px]">{l('ProductionDate', 'Üretim Tarihi:')}</span>
               <strong className="text-slate-800 font-semibold block mt-0.5">
                 {dateStr ? new Date(dateStr).toLocaleDateString('tr-TR') : '-'}
               </strong>
             </div>
 
             <div>
-              <span className="text-slate-400 block text-[11px]">Kayıt Durumu:</span>
+              <span className="text-slate-400 block text-[11px]">{l('RecordStatus', 'Kayıt Durumu:')}</span>
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 mt-0.5">
                 <CheckCircle2 size={11} />
-                <span>Stoğa İşlendi</span>
+                <span>{l('PostedToStock', 'Stoğa İşlendi')}</span>
               </span>
             </div>
 
@@ -171,7 +173,7 @@ export const ProductionOrderDetailDrawer: React.FC<ProductionOrderDetailDrawerPr
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs pt-1">
               <div>
-                <span className="text-emerald-700 block text-[11px]">Çıktı Malzemesi:</span>
+                <span className="text-emerald-700 block text-[11px]">{l('OutputIngredient', 'Çıktı Malzemesi:')}</span>
                 <strong className="text-emerald-950 font-bold block text-sm mt-0.5 truncate">
                   {order.outputIngredientName || '-'}
                 </strong>
@@ -185,14 +187,14 @@ export const ProductionOrderDetailDrawer: React.FC<ProductionOrderDetailDrawerPr
               </div>
 
               <div>
-                <span className="text-emerald-700 block text-[11px]">Fiili Üretim:</span>
+                <span className="text-emerald-700 block text-[11px]">{l('ActualProduction', 'Fiili Üretim:')}</span>
                 <strong className="text-emerald-950 font-bold block text-sm mt-0.5">
                   {actualQuantity} {order.outputUnitCode}
                 </strong>
               </div>
 
               <div>
-                <span className="text-emerald-700 block text-[11px]">Gerçekleşen Birim Maliyet:</span>
+                <span className="text-emerald-700 block text-[11px]">{l('ActualUnitCost', 'Gerçekleşen Birim Maliyet:')}</span>
                 <strong className="text-emerald-950 font-black block text-sm mt-0.5 font-mono">
                   ₺{unitCost.toFixed(2)}
                 </strong>
@@ -217,8 +219,8 @@ export const ProductionOrderDetailDrawer: React.FC<ProductionOrderDetailDrawerPr
                   <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 border-b border-slate-200">
                     <tr>
                       <th className="px-3 py-2.5">#</th>
-                      <th className="px-3 py-2.5">Bileşen (Hammadde)</th>
-                      <th className="px-3 py-2.5 text-right">Tüketilen Miktar</th>
+                      <th className="px-3 py-2.5">{l('ComponentIngredient', 'Bileşen (Hammadde)')}</th>
+                      <th className="px-3 py-2.5 text-right">{l('ConsumedQuantity', 'Tüketilen Miktar')}</th>
                       <th className="px-3 py-2.5 text-right">Birim Maliyet</th>
                       <th className="px-3 py-2.5 text-right">Toplam Tutar</th>
                     </tr>

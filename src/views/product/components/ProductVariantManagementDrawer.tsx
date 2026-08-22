@@ -807,14 +807,14 @@ export default function ProductVariantManagementDrawer({
         isOpen={isOpen}
         onClose={onClose}
         title={`${product.name} · Varyant Yönetimi`}
-        subtitle="Ürün varyantları, şube/kanal fiyat matrisi ve stok bağlantıları"
+        subtitle={l('VariantsBranchChannelPriceMatrixAndStockLinks', 'Ürün varyantları, şube/kanal fiyat matrisi ve stok bağlantıları')}
         icon={Package}
         widthClass="max-w-6xl 2xl:max-w-7xl"
       >
         {loading ? (
           <div className="flex flex-col items-center justify-center p-12 text-slate-500">
             <Loader2 className="animate-spin text-emerald-600 mb-3" size={32} />
-            <p className="text-sm font-medium">Varyantlar yükleniyor...</p>
+            <p className="text-sm font-medium">{l('LoadingVariants', 'Varyantlar yükleniyor...')}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] lg:grid-cols-[310px_1fr] gap-6">
@@ -899,7 +899,7 @@ export default function ProductVariantManagementDrawer({
                 <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <Tag size={16} className="text-emerald-600 shrink-0" />
-                    <span className="text-slate-500 font-medium text-xs shrink-0">Katalog Önizlemesi:</span>
+                    <span className="text-slate-500 font-medium text-xs shrink-0">{l('CatalogPreview', 'Katalog Önizlemesi:')}</span>
                     <strong className="text-slate-900 font-bold truncate" data-testid="variant-preview-name">
                       {currentVariantPreview}
                     </strong>
@@ -990,7 +990,7 @@ export default function ProductVariantManagementDrawer({
                           type="text"
                           value={newVariantCode}
                           onChange={(e) => setNewVariantCode(e.target.value.toUpperCase())}
-                          placeholder="Örn: BURGER-S"
+                          placeholder={l('ExampleProductCode', 'Örn: BURGER-S')}
                           className="form-input text-sm w-full font-mono py-2.5 px-3.5 rounded-xl"
                           disabled={!canCreateVariants}
                         />
@@ -1005,7 +1005,7 @@ export default function ProductVariantManagementDrawer({
                         type="text"
                         value={form.name ?? ''}
                         onChange={(e) => setForm({ ...form, name: e.target.value || null })}
-                        placeholder="Örn: Küçük Boy / 200g"
+                        placeholder={l('ExampleVariantSize', 'Örn: Küçük Boy / 200g')}
                         className="form-input text-sm w-full py-2.5 px-3.5 rounded-xl"
                         disabled={selected ? !canUpdateVariants : !canCreateVariants}
                       />
@@ -1057,10 +1057,10 @@ export default function ProductVariantManagementDrawer({
                         className="form-select text-sm w-full py-2.5 px-3.5 rounded-xl"
                         disabled={selected ? !canUpdateVariants : !canCreateVariants}
                       >
-                        <option value={ProductStockMode.Recipe}>Reçeteli Üretim (Mutfak / Hazırlık)</option>
-                        <option value={ProductStockMode.DirectStockLink}>Doğrudan Stok Bağlantısı (Kutu/Şişe vb.)</option>
+                        <option value={ProductStockMode.Recipe}>{l('RecipeBasedProductionKitchenPrep', 'Reçeteli Üretim (Mutfak / Hazırlık)')}</option>
+                        <option value={ProductStockMode.DirectStockLink}>{l('DirectStockLinkBoxBottle', 'Doğrudan Stok Bağlantısı (Kutu/Şişe vb.)')}</option>
                         <option value={ProductStockMode.None}>Stoksuz / Hizmet</option>
-                        <option value={ProductStockMode.Composite}>Kombo / Paket Ürün</option>
+                        <option value={ProductStockMode.Composite}>{l('ComboBundleProduct', 'Kombo / Paket Ürün')}</option>
                       </select>
                     </div>
 
@@ -1085,7 +1085,7 @@ export default function ProductVariantManagementDrawer({
                       <div className="flex items-start gap-3 min-w-0">
                         <Layers size={18} className="text-violet-600 shrink-0 mt-0.5" />
                         <div>
-                          <span className="font-bold block">Kombo / Bileşik Ürün Modu</span>
+                          <span className="font-bold block">{l('ComboCompositeProductMode', 'Kombo / Bileşik Ürün Modu')}</span>
                           <span className="text-xs text-violet-700 leading-relaxed">
                             Bu varyant alt ürün varyantlarından (kombo menü) oluşmaktadır. Alt bileşenleri ve miktarlarını 'Bileşenler' sekmesinden ekleyin ve yönetin.
                           </span>
@@ -1108,7 +1108,7 @@ export default function ProductVariantManagementDrawer({
                     <div className="p-5 rounded-xl border border-sky-200 bg-sky-50/50 space-y-4">
                       <div className="flex items-center gap-2 text-sm font-bold text-sky-900">
                         <Scale size={18} className="text-sky-600" />
-                        <span>Doğrudan Stok Malzemesi & Tüketim Birimi</span>
+                        <span>{l('DirectStockIngredientAndConsumptionUnit', 'Doğrudan Stok Malzemesi & Tüketim Birimi')}</span>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
@@ -1126,7 +1126,7 @@ export default function ProductVariantManagementDrawer({
                             }
                             className="form-select text-sm w-full py-2.5 px-3.5 rounded-xl"
                           >
-                            <option value="">Malzeme seçin</option>
+                            <option value="">{l('SelectMaterial', 'Malzeme seçin')}</option>
                             {ingredientDefinitions.map((ing) => (
                               <option key={ing.id} value={ing.id}>
                                 {ing.name}
@@ -1150,7 +1150,7 @@ export default function ProductVariantManagementDrawer({
                                 stockQuantity: e.target.value === '' ? null : Number(e.target.value),
                               })
                             }
-                            placeholder="Örn: 1.0"
+                            placeholder={l('ExampleTen', 'Örn: 1.0')}
                             className="form-input text-sm w-full py-2.5 px-3.5 rounded-xl"
                           />
                         </div>
@@ -1164,7 +1164,7 @@ export default function ProductVariantManagementDrawer({
                             onChange={(e) => setForm({ ...form, stockUnitCode: e.target.value || null })}
                             className="form-select text-sm w-full py-2.5 px-3.5 rounded-xl"
                           >
-                            <option value="">Birim seçin</option>
+                            <option value="">{l('SelectUnit', 'Birim seçin')}</option>
                             {compatibleStockUnits.map((u) => (
                               <option key={u} value={u}>
                                 {u}
@@ -1211,7 +1211,7 @@ export default function ProductVariantManagementDrawer({
                         title={variants.length <= 1 ? 'Son kalan varyant silinemez' : 'Varyantı sil'}
                       >
                         <Trash2 size={16} />
-                        <span>Varyantı Sil</span>
+                        <span>{l('DeleteVariant', 'Varyantı Sil')}</span>
                       </button>
                     )}
                   </div>
@@ -1224,7 +1224,7 @@ export default function ProductVariantManagementDrawer({
                   {/* Top Bar: Title & Batch Actions */}
                   <div className="flex items-center justify-between pb-3 border-b border-slate-100 flex-wrap gap-3">
                     <div>
-                      <h4 className="text-sm font-bold text-slate-900">Şube ve Satış Kanalı Fiyat Matrisi</h4>
+                      <h4 className="text-sm font-bold text-slate-900">{l('BranchAndSalesChannelPriceMatrix', 'Şube ve Satış Kanalı Fiyat Matrisi')}</h4>
                       <p className="text-xs text-slate-500 mt-0.5">
                         Varyant standart satış fiyatı: <strong className="text-slate-800">₺{selected.price.toFixed(2)}</strong>. Şube bazında aç/kapa yapabilir veya kanala özel fiyat tanımlayabilirsiniz.
                       </p>
@@ -1253,9 +1253,9 @@ export default function ProductVariantManagementDrawer({
                   <div className="flex items-start gap-3 p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-900">
                     <Info size={18} className="text-amber-600 shrink-0 mt-0.5" />
                     <div>
-                      <p className="font-bold text-sm text-amber-950">Backend Bağımlılığı & Efektif Fiyat Çözümleme</p>
+                      <p className="font-bold text-sm text-amber-950">{l('BackendDependencyEffectivePrice', 'Backend Bağımlılığı & Efektif Fiyat Çözümleme')}</p>
                       <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">
-                        Satış kanalı bazlı fiyatlar (Hiyerarşi: <code>şube+kanal ➔ şube/genel ➔ varyant varsayılanı</code>) sipariş ve ödeme aşamalarında backend tarafından doğrulanır. POS önizleme ekranı şube genel fiyatını baz alır.
+                        Satış kanalı bazlı fiyatlar (Hiyerarşi: <code>{l('BranchChannelToBranchToVariantDefault', 'şube+kanal ➔ şube/genel ➔ varyant varsayılanı')}</code>) sipariş ve ödeme aşamalarında backend tarafından doğrulanır. POS önizleme ekranı şube genel fiyatını baz alır.
                       </p>
                     </div>
                   </div>
@@ -1273,7 +1273,7 @@ export default function ProductVariantManagementDrawer({
                         className="btn btn-primary text-xs py-2 px-3.5 rounded-xl cursor-pointer"
                       >
                         <Save size={14} />
-                        <span>Şube Kullanılabilirliğini Kaydet</span>
+                        <span>{l('SaveBranchAvailability', 'Şube Kullanılabilirliğini Kaydet')}</span>
                       </button>
                     </div>
                   )}
@@ -1283,11 +1283,11 @@ export default function ProductVariantManagementDrawer({
                     <table className="w-full text-xs text-left border-collapse min-w-[750px]">
                       <thead>
                         <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-700 font-bold uppercase text-xs tracking-wider">
-                          <th className="py-3 px-4">Şube</th>
+                          <th className="py-3 px-4">{l('BranchLabel', 'Şube')}</th>
                           <th className="py-3 px-3 text-center">Durum</th>
                           <th className="py-3 px-4 text-right">
-                            <div>Varsayılan Şube Fiyatı</div>
-                            <div className="text-[10px] font-normal text-slate-500 lowercase">Tüm kanallar (null)</div>
+                            <div>{l('DefaultBranchPrice', 'Varsayılan Şube Fiyatı')}</div>
+                            <div className="text-[10px] font-normal text-slate-500 lowercase">{l('AllChannelsNull', 'Tüm kanallar (null)')}</div>
                           </th>
                           <th className="py-3 px-4 text-right">
                             <div>Restoran / Masada</div>
@@ -1346,7 +1346,7 @@ export default function ProductVariantManagementDrawer({
                                       <button
                                         type="button"
                                         onClick={() => handleOpenCellEditor(branch, null)}
-                                        title="Varsayılan şube fiyatını düzenle"
+                                        title={l('EditDefaultBranchPrice', 'Varsayılan şube fiyatını düzenle')}
                                         className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                                       >
                                         <SquarePen size={15} />
@@ -1375,7 +1375,7 @@ export default function ProductVariantManagementDrawer({
                                       <button
                                         type="button"
                                         onClick={() => handleOpenCellEditor(branch, SalesChannel.InStore)}
-                                        title="InStore fiyatını düzenle"
+                                        title={l('EditInStorePrice', 'InStore fiyatını düzenle')}
                                         className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                                       >
                                         <SquarePen size={15} />
@@ -1406,7 +1406,7 @@ export default function ProductVariantManagementDrawer({
                                       <button
                                         type="button"
                                         onClick={() => handleOpenCellEditor(branch, SalesChannel.Phone)}
-                                        title="Phone fiyatını düzenle"
+                                        title={l('EditPhonePrice', 'Phone fiyatını düzenle')}
                                         className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                                       >
                                         <SquarePen size={15} />
@@ -1437,7 +1437,7 @@ export default function ProductVariantManagementDrawer({
                                       <button
                                         type="button"
                                         onClick={() => handleOpenCellEditor(branch, SalesChannel.OnlinePlatform)}
-                                        title="OnlinePlatform fiyatını düzenle"
+                                        title={l('EditOnlinePlatformPrice', 'OnlinePlatform fiyatını düzenle')}
                                         className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                                       >
                                         <SquarePen size={15} />
@@ -1492,7 +1492,7 @@ export default function ProductVariantManagementDrawer({
                       onChange={(e) => setCostBranchId(e.target.value)}
                       className="form-select text-sm py-2 px-3.5 rounded-xl"
                     >
-                      <option value="">Aktif Şube Maliyeti + Standart Satış Fiyatı</option>
+                      <option value="">{l('ActiveBranchCostAndPrice', 'Aktif Şube Maliyeti + Standart Satış Fiyatı')}</option>
                       {branches.map((b) => (
                         <option key={b.id} value={b.id}>
                           {b.displayName}
@@ -1503,7 +1503,7 @@ export default function ProductVariantManagementDrawer({
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 shadow-2xs">
-                      <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Satış Fiyatı</div>
+                      <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{l('SalePrice', 'Satış Fiyatı')}</div>
                       <div className="text-xl font-extrabold text-slate-900 mt-1 font-mono">
                         ₺{costSummary.salePrice.toFixed(2)}
                       </div>
@@ -1525,7 +1525,7 @@ export default function ProductVariantManagementDrawer({
                     </div>
 
                     <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 shadow-2xs">
-                      <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Brüt Marj</div>
+                      <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{l('GrossMargin', 'Brüt Marj')}</div>
                       <div
                         className={`text-xl font-extrabold mt-1 font-mono ${costSummary.margin != null && costSummary.margin >= 30
                           ? 'text-emerald-700'
@@ -1600,7 +1600,7 @@ export default function ProductVariantManagementDrawer({
                     ) : (
                       <div className="text-sm text-slate-500 p-6 rounded-2xl bg-slate-50 border border-dashed text-center flex flex-col items-center gap-2">
                         <History size={24} className="text-slate-400" />
-                        <p className="font-medium">Bu varyanta ait geçmiş maliyet kaydı bulunmamaktadır.</p>
+                        <p className="font-medium">{l('NoCostHistoryForVariant', 'Bu varyanta ait geçmiş maliyet kaydı bulunmamaktadır.')}</p>
                       </div>
                     )}
                   </div>
@@ -1611,7 +1611,7 @@ export default function ProductVariantManagementDrawer({
               {activeTab === 'allergens' && selected && !isCreatingNew && canViewAllergens && (
                 <div className="space-y-6">
                   <div>
-                    <h4 className="text-sm font-bold text-slate-900">Alerjen ve Besin Değerleri</h4>
+                    <h4 className="text-sm font-bold text-slate-900">{l('AllergensAndNutrition', 'Alerjen ve Besin Değerleri')}</h4>
                     <p className="text-xs text-slate-500 mt-0.5">
                       Reçete ve hammadde tanımlarından otomatik hesaplanır; manuel uyarılar bu kaynağa eklenir.
                     </p>
@@ -1637,9 +1637,9 @@ export default function ProductVariantManagementDrawer({
                         ))}
                       </div>
                     ) : (
-                      <div className="text-xs text-slate-600">Reçete kaynaklarında alerjen bildirimi bulunamadı.</div>
+                      <div className="text-xs text-slate-600">{l('NoAllergenDeclarationInRecipeSources', 'Reçete kaynaklarında alerjen bildirimi bulunamadı.')}</div>
                     )}
-                    <div className="text-xs text-slate-500">Kaynak: reçete/ingredient hesabı + varsa şube manuel uyarıları.</div>
+                    <div className="text-xs text-slate-500">{l('SourceRecipeIngredientCalcPlusBranchNotes', 'Kaynak: reçete/ingredient hesabı + varsa şube manuel uyarıları.')}</div>
 
                     {allergenInfo?.crossContaminationNote && (
                       <div className="text-xs text-amber-800 bg-amber-50 p-3 rounded-xl border border-amber-200">
@@ -1658,7 +1658,7 @@ export default function ProductVariantManagementDrawer({
                           <div className="text-base font-bold text-slate-900 mt-0.5">{allergenInfo.nutrition.protein ?? '—'} g</div>
                         </div>
                         <div className="p-3 bg-white rounded-xl border border-slate-200">
-                          <div className="text-xs text-slate-500 font-medium">Yağ</div>
+                          <div className="text-xs text-slate-500 font-medium">{l('Fat', 'Yağ')}</div>
                           <div className="text-base font-bold text-slate-900 mt-0.5">{allergenInfo.nutrition.fat ?? '—'} g</div>
                         </div>
                         <div className="p-3 bg-white rounded-xl border border-slate-200">
@@ -1671,8 +1671,8 @@ export default function ProductVariantManagementDrawer({
 
                   {canManageAllergenOverride && (
                     <div className="p-4 rounded-2xl border border-slate-200 space-y-4">
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-800 block">Manuel Alerjen Uyarısı / Not Ekleme</span>
-                      <p className="text-xs text-slate-500">Girilen bilgi türetilen alerjenleri silmez; şube uyarısı olarak eklenir.</p>
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-800 block">{l('AddManualAllergenWarningNote', 'Manuel Alerjen Uyarısı / Not Ekleme')}</span>
+                      <p className="text-xs text-slate-500">{l('EntryAddedAsBranchAllergenWarning', 'Girilen bilgi türetilen alerjenleri silmez; şube uyarısı olarak eklenir.')}</p>
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-2">
                           Alerjenler ({manualAllergens.length} seçili)
@@ -1706,7 +1706,7 @@ export default function ProductVariantManagementDrawer({
                           type="text"
                           value={crossContaminationNote}
                           onChange={(e) => setCrossContaminationNote(e.target.value)}
-                          placeholder="Örn: Eser miktarda susam içerebilir."
+                          placeholder={l('ExampleAllergenNote', 'Örn: Eser miktarda susam içerebilir.')}
                           className="form-input text-sm w-full py-2.5 px-3.5 rounded-xl"
                         />
                       </div>
@@ -1741,7 +1741,7 @@ export default function ProductVariantManagementDrawer({
                       className="btn btn-primary text-xs flex items-center gap-1.5 py-2 px-3.5 bg-violet-600 hover:bg-violet-700 rounded-xl cursor-pointer"
                     >
                       <Plus size={15} />
-                      <span>Yeni Bileşen Ekle</span>
+                      <span>{l('AddNewComponent', 'Yeni Bileşen Ekle')}</span>
                     </button>
                   </div>
 
@@ -1749,9 +1749,9 @@ export default function ProductVariantManagementDrawer({
                   <div className="p-3.5 rounded-xl bg-violet-50/70 border border-violet-200 text-xs text-violet-950 flex items-start gap-3">
                     <Info size={18} className="text-violet-600 shrink-0 mt-0.5" />
                     <div className="space-y-1">
-                      <p className="font-bold text-sm">Composite Stok Davranışı ve Kurallar</p>
+                      <p className="font-bold text-sm">{l('CompositeStockBehaviorAndRules', 'Composite Stok Davranışı ve Kurallar')}</p>
                       <p className="text-xs text-violet-800 leading-relaxed">
-                        Composite ürünler <strong>Reçete değildir</strong>; POS siparişinde doğrudan teslim edilebilir.
+                        Composite ürünler <strong>{l('NotARecipe', 'Reçete değildir')}</strong>; POS siparişinde doğrudan teslim edilebilir.
                         Stok tüketimi sipariş anında backend bileşen çözümleyicisi tarafından alt bileşenlerin stok moduna göre otomatik yapılır. İstemci tarafında tahmini stok hesabı yapılmaz.
                       </p>
                       <p className="text-xs text-violet-800 leading-relaxed">
@@ -1764,7 +1764,7 @@ export default function ProductVariantManagementDrawer({
                   {componentRows.length === 0 ? (
                     <div className="p-10 text-center border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/60 space-y-3">
                       <Layers className="mx-auto text-slate-400" size={36} />
-                      <p className="text-sm font-bold text-slate-700">Henüz bileşen eklenmemiş</p>
+                      <p className="text-sm font-bold text-slate-700">{l('NoComponentAddedYet', 'Henüz bileşen eklenmemiş')}</p>
                       <p className="text-xs text-slate-500 max-w-sm mx-auto">
                         Bu kombo ürün için en az bir alt ürün varyantı ekleyiniz.
                       </p>
@@ -1774,7 +1774,7 @@ export default function ProductVariantManagementDrawer({
                         className="btn btn-secondary text-xs mt-2 py-2 px-3.5 rounded-xl cursor-pointer"
                       >
                         <Plus size={14} />
-                        <span>İlk Bileşeni Ekle</span>
+                        <span>{l('AddFirstComponent', 'İlk Bileşeni Ekle')}</span>
                       </button>
                     </div>
                   ) : (
@@ -1782,7 +1782,7 @@ export default function ProductVariantManagementDrawer({
                       <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-2xs">
                         <div className="grid grid-cols-12 gap-3 p-3 bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-700 uppercase tracking-wider">
                           <span className="col-span-1 text-center">#</span>
-                          <span className="col-span-6">Bileşen Ürün Varyantı *</span>
+                          <span className="col-span-6">{l('ComponentProductVariant', 'Bileşen Ürün Varyantı *')}</span>
                           <span className="col-span-2 text-center">Stok Modu</span>
                           <span className="col-span-2 text-center">Miktar *</span>
                           <span className="col-span-1 text-right pr-2">Sil</span>
@@ -1879,7 +1879,7 @@ export default function ProductVariantManagementDrawer({
                                     type="button"
                                     onClick={() => handleRemoveComponentRow(index)}
                                     className="p-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
-                                    title="Satırı Sil"
+                                    title={l('DeleteLine', 'Satırı Sil')}
                                   >
                                     <Trash2 size={15} />
                                   </button>
@@ -1897,7 +1897,7 @@ export default function ProductVariantManagementDrawer({
                     <div className="p-4 rounded-xl bg-sky-50 border border-sky-200 text-xs space-y-2 text-sky-900">
                       <div className="font-bold text-sm flex items-center gap-1.5">
                         <Info size={16} className="text-sky-600" />
-                        <span>Değişiklik Özeti (Full-Replace Önizleme)</span>
+                        <span>{l('ChangeSummaryFullReplacePreview', 'Değişiklik Özeti (Full-Replace Önizleme)')}</span>
                       </div>
                       <div className="text-xs text-sky-800 space-y-1 pl-5">
                         {componentDiff.added.map((item, i) => {
@@ -1912,7 +1912,7 @@ export default function ProductVariantManagementDrawer({
                           const v = lookupVariants.find((x) => x.id === item.variantId);
                           return (
                             <p key={i}>
-                              <strong className="text-rose-700">- Çıkarılacak:</strong> {v?.productName || item.variantId} - {v?.variantName || ''}
+                              <strong className="text-rose-700">{l('ToBeRemoved', '- Çıkarılacak:')}</strong> {v?.productName || item.variantId} - {v?.variantName || ''}
                             </p>
                           );
                         })}
@@ -1920,7 +1920,7 @@ export default function ProductVariantManagementDrawer({
                           const v = lookupVariants.find((x) => x.id === item.variantId);
                           return (
                             <p key={i}>
-                              <strong className="text-indigo-700">~ Miktar Değişecek:</strong> {v?.productName} - {v?.variantName} ({item.oldQty} ➔ {item.newQty})
+                              <strong className="text-indigo-700">{l('QuantityWillChange', '~ Miktar Değişecek:')}</strong> {v?.productName} - {v?.variantName} ({item.oldQty} ➔ {item.newQty})
                             </p>
                           );
                         })}
@@ -1993,7 +1993,7 @@ export default function ProductVariantManagementDrawer({
                 </span>
               </div>
               <div>
-                <span className="text-slate-500 block text-xs">Fiyat Kaynağı:</span>
+                <span className="text-slate-500 block text-xs">{l('PriceSource', 'Fiyat Kaynağı:')}</span>
                 <span className="inline-block px-2 py-0.5 mt-1 rounded text-xs font-bold bg-white border border-slate-200 text-slate-700">
                   {cellEditing.currentSourceBadge}
                 </span>
@@ -2013,7 +2013,7 @@ export default function ProductVariantManagementDrawer({
                 onChange={(e) =>
                   setCellPriceInput(e.target.value === '' ? '' : Number(e.target.value))
                 }
-                placeholder="Örn: 250.00"
+                placeholder={l('ExamplePrice250', 'Örn: 250.00')}
                 className="form-input text-base w-full font-bold text-slate-900 py-2.5 px-3.5 rounded-xl font-mono"
                 autoFocus
               />
@@ -2029,7 +2029,7 @@ export default function ProductVariantManagementDrawer({
               <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs space-y-1.5 text-sky-900">
                 <div className="font-bold flex items-center gap-1.5 text-xs">
                   <Info size={15} className="text-sky-600" />
-                  <span>Değişiklik Özeti</span>
+                  <span>{l('ChangeSummary', 'Değişiklik Özeti')}</span>
                 </div>
                 <p className="text-xs text-sky-800 leading-relaxed">
                   <strong>{cellEditing.branchName}</strong> ({getChannelLabel(cellEditing.salesChannel)}):{' '}
@@ -2055,7 +2055,7 @@ export default function ProductVariantManagementDrawer({
                     className="btn btn-danger text-xs py-2 px-3.5 rounded-xl cursor-pointer"
                   >
                     <Trash2 size={14} />
-                    <span>Varsayılana Sıfırla</span>
+                    <span>{l('ResetToDefault', 'Varsayılana Sıfırla')}</span>
                   </button>
                 )}
               </div>
@@ -2074,7 +2074,7 @@ export default function ProductVariantManagementDrawer({
                   className="btn btn-primary text-xs py-2 px-4 rounded-xl cursor-pointer"
                 >
                   <Save size={14} />
-                  <span>Fiyatı Kaydet</span>
+                  <span>{l('SavePrice', 'Fiyatı Kaydet')}</span>
                 </button>
               </div>
             </div>
@@ -2087,7 +2087,7 @@ export default function ProductVariantManagementDrawer({
         isOpen={deleteConfirmOpen}
         onClose={() => setDeleteConfirmOpen(false)}
         onConfirm={handleConfirmDelete}
-        title="Varyantı Sil"
+        title={l('DeleteVariant', 'Varyantı Sil')}
         message={`"${selected?.name || selected?.code}" varyantını silmek istediğinize emin misiniz?`}
         confirmText="Evet, Sil"
         cancelText="Vazgeç"

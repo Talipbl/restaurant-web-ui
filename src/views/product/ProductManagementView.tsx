@@ -181,38 +181,38 @@ export const ProductManagementView: React.FC = () => {
     },
     {
       key: 'stockMode',
-      title: 'Stok / KDV',
+      title: l('StockAndTax', 'Stok / KDV'),
       render: (p) => (
         <div className="text-xs text-slate-600">
-          <div>{['Reçete', 'Doğrudan', 'Stok yok', 'Bileşen'][variantSummaries[p.id]?.find((variant) => variant.isDefault)?.stockMode ?? p.stockMode ?? -1] ?? '—'}</div>
-          <div className="text-sky-700 font-medium">Efektif KDV %{p.effectiveTaxRate ?? '—'}</div>
+          <div>{[l('RecipeMode', 'Reçete'), l('DirectStockMode', 'Doğrudan'), l('NoStockMode', 'Stok Yok'), l('CompositeMode', 'Bileşen')][variantSummaries[p.id]?.find((variant) => variant.isDefault)?.stockMode ?? p.stockMode ?? -1] ?? '—'}</div>
+          <div className="text-sky-700 font-medium">{l('EffectiveTax', 'Efektif KDV')} %{p.effectiveTaxRate ?? '—'}</div>
         </div>
       ),
     },
     {
       key: 'variants',
-      title: 'Varyant / Fiyat kapsamı',
+      title: l('VariantAndPricingScope', 'Varyant / Fiyat Kapsamı'),
       render: (p) => {
         const variants = variantSummaries[p.id] ?? [];
         const defaultVariant = variants.find((variant) => variant.isDefault) ?? variants[0];
         const count = variants.length || p.variantCount || 0;
-        return <button type="button" onClick={() => setVariantProduct(p)} className="text-left text-xs hover:text-emerald-700"><strong>{count === 1 ? (defaultVariant?.name || p.defaultVariantName || p.name) : `${count} varyant`}</strong><span className="block text-slate-500">{defaultVariant ? `${p.price.toFixed(2)} ${p.currency} · şube/kanal fiyatları` : 'Varyantlar yükleniyor…'}</span></button>;
+        return <button type="button" onClick={() => setVariantProduct(p)} className="text-left text-xs hover:text-emerald-700"><strong>{count === 1 ? (defaultVariant?.name || p.defaultVariantName || p.name) : `${count} ${l('VariantCountSuffix', 'varyant')}`}</strong><span className="block text-slate-500">{defaultVariant ? `${p.price.toFixed(2)} ${p.currency} · ${l('BranchChannelPrices', 'şube/kanal fiyatları')}` : l('VariantsLoading', 'Varyantlar yükleniyor…')}</span></button>;
       },
     },
     {
       key: 'cost',
       title: l('IngredientCost', 'Maliyet & Kâr', 'Recipe'),
       render: (p) => {
-        if (p.cost == null) return <span className="text-xs text-slate-400 font-medium">Maliyet: —</span>;
+        if (p.cost == null) return <span className="text-xs text-slate-400 font-medium">{l('CostLabel', 'Maliyet')}: —</span>;
         const cost = p.cost;
         const profit = (p.price ?? 0) - cost;
         return (
           <span className="text-xs text-slate-600">
-            Maliyet: {cost.toFixed(2)} TL (Marj: {p.profitMargin == null ? '—' : `%${p.profitMargin.toFixed(1)}`} · Kâr:{' '}
+            {l('CostLabel', 'Maliyet')}: {cost.toFixed(2)} TL ({l('MarginLabel', 'Marj')}: {p.profitMargin == null ? '—' : `%${p.profitMargin.toFixed(1)}`} · {l('ProfitLabel', 'Kâr')}:{' '}
             <strong className={profit > 0 ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold'}>
               {profit.toFixed(2)} TL
             </strong>
-            ){p.profitMargin != null && p.profitMargin < 30 && <span className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">Düşük marj</span>}
+            ){p.profitMargin != null && p.profitMargin < 30 && <span className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">{l('LowMargin', 'Düşük marj')}</span>}
           </span>
         );
       },
@@ -244,7 +244,7 @@ export const ProductManagementView: React.FC = () => {
       {/* Sayfa Üst Bilgisi - PageHeader */}
       <PageHeader
         title={l('Products', 'Ürün Yönetimi', 'Product')}
-        description="Satış kataloğu ürünleri, fiyatlar ve şube bulunabilirlikleri."
+        description={l('ProductCatalogSubtitle', 'Satış kataloğu ürünleri, fiyatlar ve şube bulunabilirlikleri.')}
         icon={Utensils}
         actions={
           isGranted('Product.Products.Create') && (
@@ -263,21 +263,21 @@ export const ProductManagementView: React.FC = () => {
       {/* İstatistik Özet Kartları */}
       <StatsGrid columns={3}>
         <StatCard
-          title="Toplam Ürün"
+          title={l('TotalProducts', 'Toplam Ürün')}
           value={totalProducts}
           icon={Utensils}
           iconColor="text-emerald-600"
           iconBgClass="bg-emerald-50"
         />
         <StatCard
-          title="Satışta Olan Ürünler"
+          title={l('ProductsOnSale', 'Satışta Olan Ürünler')}
           value={activeProducts}
           icon={PackageCheck}
           iconColor="text-sky-600"
           iconBgClass="bg-sky-50"
         />
         <StatCard
-          title="Kategori Sayısı"
+          title={l('CategoryCount', 'Kategori Sayısı')}
           value={categories.length}
           icon={Layers}
           iconColor="text-indigo-600"
@@ -327,7 +327,7 @@ export const ProductManagementView: React.FC = () => {
               onClick={handleOpenAddModal}
             >
               <Plus className="w-4 h-4" />
-              <span>İlk Ürünü Ekle</span>
+              <span>{l('AddFirstProduct', 'İlk Ürünü Ekle')}</span>
             </button>
           )
         }
@@ -338,7 +338,7 @@ export const ProductManagementView: React.FC = () => {
                 type="button"
                 className="btn btn-secondary btn-icon"
                 onClick={() => setVariantProduct(p)}
-                title="Varyantlar, şubeler, fiyatlar ve maliyet"
+                title={l('VariantsBranchesPricesAndCost', 'Varyantlar, şubeler, fiyatlar ve maliyet')}
               >
                 <Layers size={16} />
               </button>
@@ -359,7 +359,7 @@ export const ProductManagementView: React.FC = () => {
                 type="button"
                 className="btn btn-secondary btn-icon"
                 onClick={() => handleOpenEditModal(p)}
-                title="Düzenle"
+                title={l('Edit', 'Düzenle')}
               >
                 <Edit size={16} />
               </button>

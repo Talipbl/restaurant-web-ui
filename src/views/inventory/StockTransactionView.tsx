@@ -309,7 +309,7 @@ export const StockTransactionView: React.FC = () => {
       {/* Sayfa Üst Bilgisi */}
       <PageHeader
         title="Stok Defter Hareketleri (Audit Trail)"
-        description="Giriş, çıkış, zayi, transfer, sayım ve satış kaynaklı tüm envanter hareketlerinin değiştirilemez denetim kütüğü."
+        description={l('ImmutableAuditLogOfAllStockMovements', 'Giriş, çıkış, zayi, transfer, sayım ve satış kaynaklı tüm envanter hareketlerinin değiştirilemez denetim kütüğü.')}
         icon={History}
         actions={
           <button
@@ -331,7 +331,7 @@ export const StockTransactionView: React.FC = () => {
           </div>
           <div>
             <div className="text-xs font-bold text-slate-100 flex items-center gap-2">
-              <span>Değiştirilemez Çift Taraflı Stok Defteri</span>
+              <span>{l('ImmutableDoubleEntryStockLedger', 'Değiştirilemez Çift Taraflı Stok Defteri')}</span>
               <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-emerald-500/30 text-emerald-300 font-semibold">
                 Append-Only Ledger
               </span>
@@ -346,21 +346,21 @@ export const StockTransactionView: React.FC = () => {
       {/* İstatistik Özet Kartları */}
       <StatsGrid columns={4}>
         <StatCard
-          title="Toplam Hareket Kaydı"
+          title={l('TotalMovementRecords', 'Toplam Hareket Kaydı')}
           value={totalCount}
           icon={Layers}
           iconColor="text-slate-700"
           iconBgClass="bg-slate-100"
         />
         <StatCard
-          title="Giriş Hareketleri Tutarı"
+          title={l('InboundMovementsAmount', 'Giriş Hareketleri Tutarı')}
           value={`₺${totalInValue.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
           icon={TrendingUp}
           iconColor="text-emerald-600"
           iconBgClass="bg-emerald-50"
         />
         <StatCard
-          title="Çıkış & Sarfiyat Tutarı"
+          title={l('OutputConsumptionAmount', 'Çıkış & Sarfiyat Tutarı')}
           value={`₺${totalOutValue.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
           icon={TrendingDown}
           iconColor="text-rose-600"
@@ -432,7 +432,7 @@ export const StockTransactionView: React.FC = () => {
           <div className="flex items-center gap-2">
             <span className="font-semibold text-slate-600 flex items-center gap-1">
               <Calendar size={13} className="text-slate-400" />
-              <span>Başlangıç Tarihi:</span>
+              <span>{l('StartDate', 'Başlangıç Tarihi:')}</span>
             </span>
             <input
               type="date"
@@ -445,7 +445,7 @@ export const StockTransactionView: React.FC = () => {
           <div className="flex items-center gap-2">
             <span className="font-semibold text-slate-600 flex items-center gap-1">
               <Calendar size={13} className="text-slate-400" />
-              <span>Bitiş Tarihi:</span>
+              <span>{l('EndDate', 'Bitiş Tarihi:')}</span>
             </span>
             <input
               type="date"
@@ -484,7 +484,7 @@ export const StockTransactionView: React.FC = () => {
             type="button"
             className="btn btn-secondary btn-icon"
             onClick={() => handleOpenTransactionDetail(t)}
-            title="Salt-Okunur Hareket Detayı"
+            title={l('ReadOnlyMovementDetail', 'Salt-Okunur Hareket Detayı')}
           >
             <Eye size={15} />
           </button>

@@ -19,6 +19,7 @@ import {
 import Drawer from '../../../components/common/Drawer';
 import { useUnsavedChangesWarning } from '../../../hooks/useUnsavedChangesWarning';
 import { parseApiError } from '../../../utils/apiErrorHandler';
+import { useLocalization } from '../../../context/AbpContext';
 
 export interface CategoryFormDrawerProps {
   isOpen: boolean;
@@ -164,6 +165,7 @@ export const CategoryFormDrawer: React.FC<CategoryFormDrawerProps> = ({
   onSuccess,
   onErrorToast,
 }) => {
+  const { l } = useLocalization();
   const [form, setForm] = useState<FormState>(DEFAULT_FORM_STATE);
   const [initialForm, setInitialForm] = useState<FormState>(DEFAULT_FORM_STATE);
 
@@ -204,7 +206,7 @@ export const CategoryFormDrawer: React.FC<CategoryFormDrawerProps> = ({
 
     if (isDirty()) {
       const confirmed = window.confirm(
-        'Kaydedilmemiş değişiklikleriniz var. Çıkmak istediğinize emin misiniz?'
+        l('YouHaveUnsavedChanges', 'Kaydedilmemiş değişiklikleriniz var. Çıkmak istediğinize emin misiniz?')
       );
       if (!confirmed) return;
     }
@@ -282,7 +284,7 @@ export const CategoryFormDrawer: React.FC<CategoryFormDrawerProps> = ({
           setInitialForm(fallbackState);
         } else {
           setFetchError(
-            err?.message || 'Kategori detayları yüklenemedi. Lütfen tekrar deneyin.'
+            err?.message || l('CategoryDetailsCouldNot', 'Kategori detayları yüklenemedi. Lütfen tekrar deneyin.')
           );
         }
       } finally {
@@ -328,9 +330,9 @@ export const CategoryFormDrawer: React.FC<CategoryFormDrawerProps> = ({
     const errors: Record<string, string> = {};
 
     if (!form.name.trim()) {
-      errors.name = 'Kategori adı zorunludur.';
+      errors.name = l('CategoryNameRequired', 'Kategori adı zorunludur.');
     } else if (form.name.length > 100) {
-      errors.name = 'Kategori adı maksimum 100 karakter olabilir.';
+      errors.name = l('CategoryNameMaxLength', 'Kategori adı maksimum 100 karakter olabilir.');
     }
 
     if (!form.code.trim()) {
@@ -340,18 +342,18 @@ export const CategoryFormDrawer: React.FC<CategoryFormDrawerProps> = ({
     }
 
     if (form.description && form.description.length > 500) {
-      errors.description = 'Açıklama maksimum 500 karakter olabilir.';
+      errors.description = l('DescriptionMaxLength', 'Açıklama maksimum 500 karakter olabilir.');
     }
 
     if (form.iconUrl && form.iconUrl.length > 500) {
-      errors.iconUrl = 'İkon URL maksimum 500 karakter olabilir.';
+      errors.iconUrl = l('IconUrlMaxLength', 'İkon URL maksimum 500 karakter olabilir.');
     }
 
     if (form.colorCode && form.colorCode.length > 20) {
       errors.colorCode = 'Renk kodu maksimum 20 karakter olabilir.';
     }
     if (form.taxRate !== '' && (form.taxRate < 0 || form.taxRate > 100)) {
-      errors.taxRate = 'KDV oranı 0 ile 100 arasında olmalıdır.';
+      errors.taxRate = l('TaxRateRange', 'KDV oranı 0 ile 100 arasında olmalıdır.');
     }
 
     setFieldErrors(errors);
@@ -432,7 +434,7 @@ export const CategoryFormDrawer: React.FC<CategoryFormDrawerProps> = ({
         disabled={submitting}
         className="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 active:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
       >
-        Vazgeç
+        {l('Cancel', 'Vazgeç')}
       </button>
       <button
         type="button"
@@ -446,7 +448,7 @@ export const CategoryFormDrawer: React.FC<CategoryFormDrawerProps> = ({
             <span>Kaydediliyor...</span>
           </>
         ) : (
-          <span>{isCreate ? 'Kategoriyi Kaydet' : 'Değişiklikleri Kaydet'}</span>
+          <span>{isCreate ? l('SaveCategory', 'Kategoriyi Kaydet') : l('SaveChanges', 'Değişiklikleri Kaydet')}</span>
         )}
       </button>
     </div>
@@ -456,7 +458,7 @@ export const CategoryFormDrawer: React.FC<CategoryFormDrawerProps> = ({
     <Drawer
       isOpen={isOpen}
       onClose={handleRequestClose}
-      title={isCreate ? 'Yeni Kategori Ekle' : 'Kategori Düzenle'}
+      title={isCreate ? l('AddNewCategory', 'Yeni Kategori Ekle') : l('EditCategory', 'Kategori Düzenle')}
       subtitle={
         isCreate
           ? 'Menünüz için yeni bir ürün kategorisi oluşturun.'
@@ -471,13 +473,13 @@ export const CategoryFormDrawer: React.FC<CategoryFormDrawerProps> = ({
       {loadingCategory ? (
         <div className="py-16 flex flex-col items-center justify-center text-center space-y-3">
           <Loader2 className="w-8 h-8 text-emerald-600 animate-spin" />
-          <p className="text-sm font-medium text-slate-600">Kategori detayları yükleniyor...</p>
+          <p className="text-sm font-medium text-slate-600">{l('LoadingCategoryDetails', 'Kategori detayları yükleniyor...')}</p>
         </div>
       ) : fetchError ? (
         <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 space-y-3">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <AlertCircle className="w-4 h-4" />
-            <span>Veri Yükleme Hatası</span>
+            <span>{l('DataLoadError', 'Veri Yükleme Hatası')}</span>
           </div>
           <p className="text-xs">{fetchError}</p>
           <button
@@ -577,7 +579,7 @@ export const CategoryFormDrawer: React.FC<CategoryFormDrawerProps> = ({
                 value={form.name}
                 onChange={(e) => handleFieldChange('name', e.target.value)}
                 disabled={submitting}
-                placeholder="Örn: Sıcak İçecekler"
+                placeholder={l('ExampleCategoryName', 'Örn: Sıcak İçecekler')}
                 className={`w-full px-3.5 py-2.5 rounded-xl border text-sm bg-white text-slate-900 transition-all focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed ${
                   fieldErrors.name
                     ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
@@ -612,7 +614,7 @@ export const CategoryFormDrawer: React.FC<CategoryFormDrawerProps> = ({
                 value={form.code}
                 onChange={(e) => handleFieldChange('code', e.target.value.toUpperCase())}
                 disabled={submitting || !isCreate}
-                placeholder="Örn: BEV-HOT"
+                placeholder={l('ExampleBeverageCode', 'Örn: BEV-HOT')}
                 className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-mono uppercase bg-white text-slate-900 transition-all focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed ${
                   fieldErrors.code
                     ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
@@ -621,7 +623,7 @@ export const CategoryFormDrawer: React.FC<CategoryFormDrawerProps> = ({
               />
               <p className="mt-1 text-[11px] text-slate-500 flex items-center gap-1">
                 <Info className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span>Kaydedildikten sonra değiştirilemez.</span>
+                <span>{l('CannotChangeAfterSaving', 'Kaydedildikten sonra değiştirilemez.')}</span>
               </p>
               {fieldErrors.code && (
                 <p className="mt-1 text-xs text-rose-500 font-medium flex items-center gap-1">
@@ -651,7 +653,7 @@ export const CategoryFormDrawer: React.FC<CategoryFormDrawerProps> = ({
                       : 'border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
                   }`}
                 >
-                  <option value="">-- Ana Kategori (Üst Kategori Yok) --</option>
+                  <option value="">{l('RootCategoryNoParent', '-- Ana Kategori (Üst Kategori Yok) --')}</option>
                   {parentOptions.map((opt) => (
                     <option key={opt.id} value={opt.id}>
                       {opt.displayName}
@@ -707,10 +709,10 @@ export const CategoryFormDrawer: React.FC<CategoryFormDrawerProps> = ({
                 value={form.taxRate}
                 onChange={(e) => handleFieldChange('taxRate', e.target.value === '' ? '' : Number(e.target.value))}
                 disabled={submitting}
-                placeholder="Varsayılan"
+                placeholder={l('Default', 'Varsayılan')}
                 className={`w-full px-3.5 py-2.5 rounded-xl border bg-white text-slate-900 text-sm focus:outline-none transition-all disabled:bg-slate-100 ${fieldErrors.taxRate ? 'border-rose-400 focus:ring-2 focus:ring-rose-500/20' : 'border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'}`}
               />
-              <p className="mt-1 text-[11px] text-slate-500">Boş bırakıldığında ürün ayarlarındaki varsayılan KDV kullanılır.</p>
+              <p className="mt-1 text-[11px] text-slate-500">{l('EmptyUsesDefaultVat', 'Boş bırakıldığında ürün ayarlarındaki varsayılan KDV kullanılır.')}</p>
               {fieldErrors.taxRate && <p className="mt-1 text-xs text-rose-500 font-medium">{fieldErrors.taxRate}</p>}
             </div>
 
@@ -740,7 +742,7 @@ export const CategoryFormDrawer: React.FC<CategoryFormDrawerProps> = ({
                 value={form.description}
                 onChange={(e) => handleFieldChange('description', e.target.value)}
                 disabled={submitting}
-                placeholder="Kategoriye dair kısa açıklama veya not..."
+                placeholder={l('ShortCategoryDescription', 'Kategoriye dair kısa açıklama veya not...')}
                 className={`w-full px-3.5 py-2.5 rounded-xl border text-slate-900 text-sm focus:outline-none transition-all resize-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed bg-white ${
                   fieldErrors.description
                     ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'

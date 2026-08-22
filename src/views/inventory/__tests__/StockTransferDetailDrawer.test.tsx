@@ -3,7 +3,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import StockTransferDetailDrawer from '../components/StockTransferDetailDrawer';
 import { stockTransferService, STOCK_TRANSFER_STATUS } from '../../../api/services';
-import { AbpProvider } from '../../../context/AbpContext';
+
+vi.mock('../../../context/AbpContext', () => ({
+  useLocalization: () => ({
+    l: (key: string, def?: string) => def || key,
+  }),
+  AbpProvider: ({ children }: any) => children,
+}));
 
 const mockDraftTransfer = {
   id: 'tr-draft-1',
@@ -29,15 +35,13 @@ const mockDraftTransfer = {
 
 const renderComponent = (currentBranchId: string) => {
   return render(
-    <AbpProvider>
-      <StockTransferDetailDrawer
-        isOpen={true}
-        onClose={vi.fn()}
-        transferId="tr-draft-1"
-        currentBranchId={currentBranchId}
-        onTransferUpdated={vi.fn()}
-      />
-    </AbpProvider>
+    <StockTransferDetailDrawer
+      isOpen={true}
+      onClose={vi.fn()}
+      transferId="tr-draft-1"
+      currentBranchId={currentBranchId}
+      onTransferUpdated={vi.fn()}
+    />
   );
 };
 

@@ -24,6 +24,7 @@ import { recipeService } from '../../../api/services/product/recipeService';
 import Drawer from '../../../components/common/Drawer';
 import ConfirmDialog from '../../../components/common/ConfirmDialog';
 import { parseApiError } from '../../../utils/apiErrorHandler';
+import { useLocalization } from '../../../context/AbpContext';
 
 export interface RecipeBranchScopeDrawerProps {
   isOpen: boolean;
@@ -48,6 +49,7 @@ export const RecipeBranchScopeDrawer: React.FC<RecipeBranchScopeDrawerProps> = (
   onSave,
   onErrorToast,
 }) => {
+  const { l } = useLocalization();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -209,7 +211,7 @@ export const RecipeBranchScopeDrawer: React.FC<RecipeBranchScopeDrawerProps> = (
       <Drawer
         isOpen={isOpen}
         onClose={saving ? () => {} : handleSafeClose}
-        title="Reçete Şube Kapsamı"
+        title={l('RecipeBranchScope', 'Reçete Şube Kapsamı')}
         subtitle={`"${recipeName}" reçetesinin geçerli olacağı restoran şubelerini belirleyin`}
         icon={Building2}
         widthClass="max-w-xl"
@@ -237,7 +239,7 @@ export const RecipeBranchScopeDrawer: React.FC<RecipeBranchScopeDrawerProps> = (
               ) : (
                 <>
                   <Check className="size-4" />
-                  <span>Kapsamı Kaydet</span>
+                  <span>{l('SaveScope', 'Kapsamı Kaydet')}</span>
                 </>
               )}
             </button>
@@ -248,7 +250,7 @@ export const RecipeBranchScopeDrawer: React.FC<RecipeBranchScopeDrawerProps> = (
           {loading ? (
             <div className="py-16 text-center text-slate-400 space-y-3">
               <Loader2 className="size-8 animate-spin mx-auto text-blue-600" />
-              <p className="text-sm">Erişilebilir şubeler yükleniyor...</p>
+              <p className="text-sm">{l('LoadingAccessibleBranches', 'Erişilebilir şubeler yükleniyor...')}</p>
             </div>
           ) : (
             <>
@@ -279,7 +281,7 @@ export const RecipeBranchScopeDrawer: React.FC<RecipeBranchScopeDrawerProps> = (
                       )}
                     </div>
                     <div className="mt-3">
-                      <h4 className="text-sm font-bold text-slate-900">Tüm Şubeler</h4>
+                      <h4 className="text-sm font-bold text-slate-900">{l('AllBranchesOption', 'Tüm Şubeler')}</h4>
                       <p className="text-xs text-slate-500 mt-0.5">
                         Tenant genelindeki tüm şubelerde geçerli merkezi reçete
                       </p>
@@ -307,7 +309,7 @@ export const RecipeBranchScopeDrawer: React.FC<RecipeBranchScopeDrawerProps> = (
                       )}
                     </div>
                     <div className="mt-3">
-                      <h4 className="text-sm font-bold text-slate-900">Belirli Şubeler</h4>
+                      <h4 className="text-sm font-bold text-slate-900">{l('SpecificBranches', 'Belirli Şubeler')}</h4>
                       <p className="text-xs text-slate-500 mt-0.5">
                         Yalnızca seçilen restoran şubelerine özel reçete
                       </p>
@@ -357,7 +359,7 @@ export const RecipeBranchScopeDrawer: React.FC<RecipeBranchScopeDrawerProps> = (
                       <Search className="size-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                       <input
                         type="text"
-                        placeholder="Şube adı veya koduyla ara..."
+                        placeholder={l('SearchByBranchNameOrCode2', 'Şube adı veya koduyla ara...')}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50"
@@ -434,7 +436,7 @@ export const RecipeBranchScopeDrawer: React.FC<RecipeBranchScopeDrawerProps> = (
                     {filteredOus.length === 0 ? (
                       <div className="py-8 text-center text-slate-400 space-y-1">
                         <Building2 className="size-8 mx-auto stroke-1 text-slate-300" />
-                        <p className="text-xs font-medium">Aramanızla eşleşen şube bulunamadı.</p>
+                        <p className="text-xs font-medium">{l('NoBranchMatchesSearch', 'Aramanızla eşleşen şube bulunamadı.')}</p>
                       </div>
                     ) : (
                       filteredOus.map((ou) => {
@@ -490,7 +492,7 @@ export const RecipeBranchScopeDrawer: React.FC<RecipeBranchScopeDrawerProps> = (
                 <div className="p-4 rounded-xl border border-blue-200 bg-blue-50/60 flex items-start gap-3 text-xs text-blue-900">
                   <Globe className="size-5 text-blue-600 shrink-0 mt-0.5" />
                   <div className="space-y-1">
-                    <p className="font-bold">Merkezi Reçete Kapsamı</p>
+                    <p className="font-bold">{l('CentralRecipeScope', 'Merkezi Reçete Kapsamı')}</p>
                     <p className="text-blue-800 leading-relaxed">
                       Reçete restoran zincirinizdeki mevcut tüm şubelerde ve ileride açılacak yeni şubelerde otomatik olarak geçerli olacaktır.
                     </p>
@@ -510,7 +512,7 @@ export const RecipeBranchScopeDrawer: React.FC<RecipeBranchScopeDrawerProps> = (
           setShowUnsavedDialog(false);
           onClose();
         }}
-        title="Kaydedilmemiş Değişiklikler"
+        title={l('UnsavedChanges', 'Kaydedilmemiş Değişiklikler')}
         message="Şube seçimlerinizde kaydedilmemiş değişiklikler var. Çıkmak istediğinize emin misiniz? Yapılan değişiklikler kaybolacaktır."
         confirmText="Değişiklikleri Yok Say ve Çık"
         cancelText="Düzenlemeye Devam Et"

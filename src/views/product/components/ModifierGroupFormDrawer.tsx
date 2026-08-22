@@ -399,7 +399,7 @@ export const ModifierGroupFormDrawer: React.FC<Props> = ({
         isOpen={isOpen}
         onClose={onClose}
         title={mode === 'create' ? 'Yeni Modifier Grubu Oluştur' : `Modifier Grubu Düzenle: ${group?.name || ''}`}
-        subtitle="POS ürün özelleştirmeleri için grup ve malzeme stok etkili seçenekleri tanımlayın."
+        subtitle={l('DefineGroupAndStockOptionsForPosModifiers', 'POS ürün özelleştirmeleri için grup ve malzeme stok etkili seçenekleri tanımlayın.')}
         icon={Layers}
         placement="right"
         widthClass="max-w-2xl"
@@ -431,7 +431,7 @@ export const ModifierGroupFormDrawer: React.FC<Props> = ({
           <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">
             <AlertCircle size={16} className="text-rose-600 shrink-0 mt-0.5" />
             <div className="flex-1">
-              <p className="font-bold">Kayıt Hatası</p>
+              <p className="font-bold">{l('RecordError', 'Kayıt Hatası')}</p>
               <p className="mt-0.5 text-rose-700">{formError}</p>
             </div>
           </div>
@@ -453,7 +453,7 @@ export const ModifierGroupFormDrawer: React.FC<Props> = ({
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Örn: Burger Sosları, İçecek Boyutu"
+                placeholder={l('ExampleModifierGroupName', 'Örn: Burger Sosları, İçecek Boyutu')}
                 disabled={!canEdit}
                 className="form-input text-xs w-full font-medium"
                 required
@@ -468,7 +468,7 @@ export const ModifierGroupFormDrawer: React.FC<Props> = ({
                 type="text"
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="Örn: MOD-SAUCE, MOD-SIZE"
+                placeholder={l('ExampleModifierCodes', 'Örn: MOD-SAUCE, MOD-SIZE')}
                 disabled={!canEdit}
                 className="form-input text-xs w-full font-mono font-medium uppercase"
                 required
@@ -485,8 +485,8 @@ export const ModifierGroupFormDrawer: React.FC<Props> = ({
                 disabled={!canEdit}
                 className="form-select text-xs w-full font-medium"
               >
-                <option value={ModifierSelectionType.Single}>Tekli Seçim (Single = 1)</option>
-                <option value={ModifierSelectionType.Multi}>Çoklu Seçim (Multi = 2)</option>
+                <option value={ModifierSelectionType.Single}>{l('SingleSelectMin1', 'Tekli Seçim (Single = 1)')}</option>
+                <option value={ModifierSelectionType.Multi}>{l('MultiSelectMin2', 'Çoklu Seçim (Multi = 2)')}</option>
               </select>
             </div>
 
@@ -508,7 +508,7 @@ export const ModifierGroupFormDrawer: React.FC<Props> = ({
           {/* Zorunluluk Toggle */}
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
             <div>
-              <span className="text-xs font-bold text-slate-900 block">Zorunlu Seçim Grubu</span>
+              <span className="text-xs font-bold text-slate-900 block">{l('RequiredSelectionGroup', 'Zorunlu Seçim Grubu')}</span>
               <span className="text-[11px] text-slate-500 block mt-0.5">
                 Müşteri bu gruptan seçim yapmadan ürünü sepete ekleyemez.
               </span>
@@ -529,7 +529,7 @@ export const ModifierGroupFormDrawer: React.FC<Props> = ({
           <div className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-900">
             <Info size={16} className="text-emerald-600 shrink-0 mt-0.5" />
             <div>
-              <p className="font-semibold">POS Davranışı ve Etkisi</p>
+              <p className="font-semibold">{l('PosBehaviorAndImpact', 'POS Davranışı ve Etkisi')}</p>
               <p className="text-[11px] text-emerald-800 mt-0.5 leading-relaxed">{posExplanation}</p>
             </div>
           </div>
@@ -554,7 +554,7 @@ export const ModifierGroupFormDrawer: React.FC<Props> = ({
                 className="btn btn-secondary text-xs py-1.5 px-3"
               >
                 <Plus size={13} />
-                <span>Seçenek Ekle</span>
+                <span>{l('AddOption', 'Seçenek Ekle')}</span>
               </button>
             )}
           </div>
@@ -562,7 +562,7 @@ export const ModifierGroupFormDrawer: React.FC<Props> = ({
           {options.length === 0 ? (
             <div className="p-6 text-center text-xs text-slate-500 border border-dashed rounded-xl bg-slate-50 flex flex-col items-center gap-2">
               <Layers size={20} className="text-slate-400" />
-              <p>Henüz seçenek eklenmedi. Yukarıdaki butonu kullanarak ekleyin.</p>
+              <p>{l('NoOptionAddedUseButtonAbove', 'Henüz seçenek eklenmedi. Yukarıdaki butonu kullanarak ekleyin.')}</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -595,7 +595,7 @@ export const ModifierGroupFormDrawer: React.FC<Props> = ({
                           type="text"
                           value={opt.name}
                           onChange={(e) => handleOptionNameChange(opt.tempId, e.target.value)}
-                          placeholder="Seçenek Adı (Örn: Ketçap, Büyük Boy, Ekstra Peynir)"
+                          placeholder={l('OptionNamePlaceholder', 'Seçenek Adı (Örn: Ketçap, Büyük Boy, Ekstra Peynir)')}
                           disabled={!canEdit}
                           className="form-input text-xs w-full font-semibold text-slate-900"
                         />
@@ -612,10 +612,10 @@ export const ModifierGroupFormDrawer: React.FC<Props> = ({
                             })
                           }
                           className="p-1.5 text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 border border-indigo-200 rounded-lg transition-colors cursor-pointer flex items-center gap-1 text-[11px] font-semibold"
-                          title="Şube Satış & Ek Ücret Ayarları"
+                          title={l('BranchSalesAndExtraFeeSettings', 'Şube Satış & Ek Ücret Ayarları')}
                         >
                           <Building2 size={13} />
-                          <span className="hidden sm:inline">Şube Ayarları</span>
+                          <span className="hidden sm:inline">{l('BranchSettings', 'Şube Ayarları')}</span>
                         </button>
                       )}
 
@@ -627,7 +627,7 @@ export const ModifierGroupFormDrawer: React.FC<Props> = ({
                             onClick={() => handleMoveOption(idx, 'up')}
                             disabled={isFirst}
                             className="p-1.5 text-slate-400 hover:text-slate-700 disabled:opacity-30 rounded hover:bg-slate-100 cursor-pointer"
-                            title="Yukarı Taşı"
+                            title={l('MoveUp', 'Yukarı Taşı')}
                           >
                             <ArrowUp size={14} />
                           </button>
@@ -636,7 +636,7 @@ export const ModifierGroupFormDrawer: React.FC<Props> = ({
                             onClick={() => handleMoveOption(idx, 'down')}
                             disabled={isLast}
                             className="p-1.5 text-slate-400 hover:text-slate-700 disabled:opacity-30 rounded hover:bg-slate-100 cursor-pointer"
-                            title="Aşağı Taşı"
+                            title={l('MoveDown', 'Aşağı Taşı')}
                           >
                             <ArrowDown size={14} />
                           </button>
@@ -650,7 +650,7 @@ export const ModifierGroupFormDrawer: React.FC<Props> = ({
                           onClick={() => handleRemoveOption(opt.tempId)}
                           disabled={options.length <= 1}
                           className="p-1.5 text-rose-500 hover:text-rose-700 disabled:opacity-30 rounded hover:bg-rose-50 ml-1 cursor-pointer"
-                          title="Seçeneği Sil"
+                          title={l('DeleteOption', 'Seçeneği Sil')}
                         >
                           <Trash2 size={14} />
                         </button>
@@ -663,7 +663,7 @@ export const ModifierGroupFormDrawer: React.FC<Props> = ({
                         <div className="flex items-center justify-between">
                           <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
                             <Scale size={13} className="text-emerald-600" />
-                            <span>Hammadde Stok Tüketim Etkisi (Deltalar)</span>
+                            <span>{l('IngredientStockConsumptionImpact', 'Hammadde Stok Tüketim Etkisi (Deltalar)')}</span>
                           </span>
                           {canEdit && (
                             <button
@@ -703,7 +703,7 @@ export const ModifierGroupFormDrawer: React.FC<Props> = ({
                                       disabled={!canEdit || loadingIngredients}
                                       className="form-select text-xs w-full py-1"
                                     >
-                                      <option value="">Hammadde seçin</option>
+                                      <option value="">{l('SelectIngredient', 'Hammadde seçin')}</option>
                                       {ingredients.map((ing) => (
                                         <option key={ing.id} value={ing.id}>
                                           {ing.name} ({ing.code || ing.baseUnitCode})
@@ -782,7 +782,7 @@ export const ModifierGroupFormDrawer: React.FC<Props> = ({
                                       type="button"
                                       onClick={() => handleRemoveIngredientDelta(opt.tempId, dIdx)}
                                       className="p-1 text-slate-400 hover:text-rose-600 rounded transition-colors cursor-pointer"
-                                      title="Malzeme etkisini kaldır"
+                                      title={l('RemoveMaterialEffect', 'Malzeme etkisini kaldır')}
                                     >
                                       <Trash2 size={13} />
                                     </button>

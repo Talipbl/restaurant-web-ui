@@ -1,7 +1,16 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import FormField from '../FormField';
+
+vi.mock('../../../context/AbpContext', () => ({
+  useLocalization: () => ({
+    l: (key: string, def?: string) => def || key,
+  }),
+  useAbp: () => ({ config: {}, isGranted: () => true }),
+  usePermission: () => ({ isGranted: () => true }),
+}));
+
 
 describe('FormField Component', () => {
   it('renders label with asterisk when required', () => {

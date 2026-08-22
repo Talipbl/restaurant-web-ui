@@ -1,5 +1,6 @@
 import React from 'react';
 import { Loader2 } from 'lucide-react';
+import { useLocalization } from '../../context/AbpContext';
 
 export interface LoadingSkeletonProps {
   className?: string;
@@ -14,6 +15,7 @@ export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({
   width,
   height,
 }) => {
+  const { l } = useLocalization();
   const roundedClass =
     variant === 'circle' ? 'rounded-full' : variant === 'text' ? 'rounded-md' : 'rounded-xl';
 
@@ -39,12 +41,13 @@ export const TableSkeleton: React.FC<TableSkeletonProps> = ({
   columns = 4,
   className = '',
 }) => {
+  const { l } = useLocalization();
   return (
     <div className={`w-full overflow-hidden border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900/90 ${className}`}>
       {/* Loading Status Indicator */}
       <div className="flex items-center justify-center gap-2 py-3 bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300">
         <Loader2 size={16} className="animate-spin text-emerald-500" />
-        <span>Veriler yükleniyor...</span>
+        <span>{l('LoadingData', 'Veriler yükleniyor...')}</span>
       </div>
 
       {/* Table Header Skeleton */}
@@ -80,6 +83,7 @@ export interface CardSkeletonProps {
 }
 
 export const CardSkeleton: React.FC<CardSkeletonProps> = ({ count = 3, className = '' }) => {
+  const { l } = useLocalization();
   return (
     <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 ${className}`}>
       {Array.from({ length: count }).map((_, i) => (

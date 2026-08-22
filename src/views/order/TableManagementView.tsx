@@ -203,7 +203,7 @@ export const TableManagementView: React.FC = () => {
     if (table.isOccupied) {
       setNotification({
         type: 'error',
-        message: l('OccupiedTableCannotDelete', 'Dolu olan veya açık adisyonu bulunan masalar silinemez.'),
+        message: l('TablesActiveOrdersOccupie', 'Dolu olan veya açık adisyonu bulunan masalar silinemez.'),
       });
       return;
     }
@@ -371,7 +371,7 @@ export const TableManagementView: React.FC = () => {
         return (
           <div>
             <span style={{ fontWeight: 700, color: '#0f172a' }}>
-              {typeof amount === 'number' ? `${amount.toFixed(2)} ₺` : 'Açık'}
+              {typeof amount === 'number' ? `${amount.toFixed(2)} ₺` : l('Open', 'Açık')}
             </span>
             {matchingOrder?.orderNumber && (
               <div style={{ fontSize: '0.75rem', color: '#64748b' }}>

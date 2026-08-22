@@ -144,7 +144,7 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
     }
 
     if (isAmountOverRemaining) {
-      showToast(l('PaymentAmountExceedsRemaining', 'Ödeme tutarı kalan bakiyeyi aşamaz.'), true);
+      showToast(l('PaymentAmountCannotExceed', 'Ödeme tutarı kalan bakiyeyi aşamaz.'), true);
       return;
     }
 
@@ -213,8 +213,7 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
         );
       } else if (eligibility.hasNonTerminalLines) {
         showToast(
-          l(
-            'CannotCloseOrderNonTerminalLines',
+          l('CloseOrderCountPending',
             `Siparişi kapatmak için bekleyen ${eligibility.pendingLinesCount} satırın teslim edilmesi veya iptal/zayi/ikram yapılması gerekir.`
           ),
           true
@@ -454,8 +453,8 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
               </div>
               <p style={{ margin: '0.45rem 0 0', color: hasStartedPayment ? '#b45309' : '#475569', fontSize: '0.72rem' }}>
                 {hasStartedPayment
-                  ? l('DiscountLockedAfterPayment', 'Ödeme başladığı için manuel indirim değiştirilemez.')
-                  : l('DiscountBeforePaymentOnly', 'İndirim yalnız ilk ödeme alınmadan önce uygulanabilir.')}
+                  ? l('DiscountLockedPaymentStarted', 'Ödeme başladığı için manuel indirim değiştirilemez.')
+                  : l('DiscountOnlyBeforeFirstPayment', 'İndirim yalnız ilk ödeme alınmadan önce uygulanabilir.')}
               </p>
             </div>
           )}
@@ -572,7 +571,7 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
 
               {isAmountOverRemaining && (
                 <div style={{ fontSize: '0.75rem', color: '#dc2626', fontWeight: 600, marginTop: '0.3rem' }}>
-                  {l('PaymentAmountExceedsRemaining', 'Ödeme tutarı kalan bakiyeyi aşamaz.')}
+                  {l('PaymentAmountCannotExceed', 'Ödeme tutarı kalan bakiyeyi aşamaz.')}
                 </div>
               )}
 
@@ -721,7 +720,7 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
                     type="number"
                     step="0.01"
                     min="0"
-                    placeholder="Bahşiş tutarı..."
+                    placeholder={l('TipAmountPlaceholder', 'Bahşiş tutarı...')}
                     className="form-input"
                     value={customTipInput}
                     onChange={(e) => setCustomTipInput(e.target.value)}
@@ -877,8 +876,7 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
               <>
                 <Clock size={16} />
                 <span>
-                  {l(
-                    'CannotCloseOrderNonTerminalLines',
+                  {l('CloseOrderCountPending',
                     `Kapatmak için mutfaktaki/hazır bekleyen ${eligibility.pendingLinesCount} satırın teslim edilmesi gerekir.`
                   )}
                 </span>

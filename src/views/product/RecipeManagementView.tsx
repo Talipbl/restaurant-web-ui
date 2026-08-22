@@ -192,7 +192,7 @@ export const RecipeManagementView: React.FC = () => {
               {isIntermediate && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs">
                   <Layers size={11} className="text-amber-600" />
-                  <span>Ara Ürün</span>
+                  <span>{l('Intermediate', 'Ara Ürün')}</span>
                 </span>
               )}
               <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
@@ -272,10 +272,10 @@ export const RecipeManagementView: React.FC = () => {
           return (
             <span
               className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200"
-              title="Maliyet hesabı şubeye özeldir. Görüntülemek için yukarıdan şube seçiniz."
+              title={l('CostIsBranchSpecificSelectBranch', 'Maliyet hesabı şubeye özeldir. Görüntülemek için yukarıdan şube seçiniz.')}
             >
               <AlertCircle size={12} className="text-amber-500" />
-              <span>Şube Seçiniz</span>
+              <span>{l('ChooseBranch', 'Şube Seçiniz')}</span>
             </span>
           );
         }
@@ -324,7 +324,7 @@ export const RecipeManagementView: React.FC = () => {
       {/* Sayfa Üst Bilgisi - PageHeader */}
       <PageHeader
         title={l('Recipes', 'Reçete Yönetimi', 'Recipe')}
-        description="Ürün içerikleri, porsiyonlar, hammadde reçeteleri ve otomatik maliyetlendirme."
+        description={l('ProductContentsPortionsRecipesAndAutoCosting', 'Ürün içerikleri, porsiyonlar, hammadde reçeteleri ve otomatik maliyetlendirme.')}
         icon={ChefHat}
         actions={
           isGranted('Recipe.Recipes.Create') && (
@@ -343,21 +343,21 @@ export const RecipeManagementView: React.FC = () => {
       {/* İstatistik Özet Kartları - StatsGrid */}
       <StatsGrid columns={3}>
         <StatCard
-          title="Toplam Reçete"
+          title={l('TotalRecipes', 'Toplam Reçete')}
           value={totalRecipes}
           icon={ChefHat}
           iconColor="text-emerald-600"
           iconBgClass="bg-emerald-50"
         />
         <StatCard
-          title="Aktif Reçeteler"
+          title={l('ActiveRecipes', 'Aktif Reçeteler')}
           value={activeRecipes}
           icon={PackageCheck}
           iconColor="text-sky-600"
           iconBgClass="bg-sky-50"
         />
         <StatCard
-          title="Şubeye Özel Reçete"
+          title={l('BranchSpecificRecipe', 'Şubeye Özel Reçete')}
           value={branchScopedRecipes}
           icon={Building2}
           iconColor="text-indigo-600"
@@ -425,7 +425,7 @@ export const RecipeManagementView: React.FC = () => {
               onClick={() => navigate({ to: '/recipes/new' })}
             >
               <Plus className="w-4 h-4" />
-              <span>İlk Reçeteyi Ekle</span>
+              <span>{l('AddFirstRecipe', 'İlk Reçeteyi Ekle')}</span>
             </button>
           )
         }
@@ -436,7 +436,7 @@ export const RecipeManagementView: React.FC = () => {
                 type="button"
                 className="btn btn-icon btn-secondary text-blue-600 hover:bg-blue-50"
                 onClick={() => navigate({ to: `/recipes/${r.id}/edit` })}
-                title="Düzenle"
+                title={l('Edit', 'Düzenle')}
               >
                 <SquarePen size={16} />
               </button>
@@ -474,7 +474,7 @@ export const RecipeManagementView: React.FC = () => {
         isOpen={Boolean(recipeToDelete)}
         onClose={() => setRecipeToDelete(null)}
         onConfirm={handleConfirmDelete}
-        title="Reçeteyi Sil"
+        title={l('DeleteRecipe', 'Reçeteyi Sil')}
         message={
           recipeToDelete ? (
             <span>

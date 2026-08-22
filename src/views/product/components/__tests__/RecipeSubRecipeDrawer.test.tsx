@@ -4,6 +4,15 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import RecipeSubRecipeDrawer from '../RecipeSubRecipeDrawer';
 import { recipeService } from '../../../../api/services/product/recipeService';
 
+vi.mock('../../../../context/AbpContext', () => ({
+  useLocalization: () => ({
+    l: (key: string, def?: string) => def || key,
+  }),
+  useAbp: () => ({ config: {}, isGranted: () => true }),
+  usePermission: () => ({ isGranted: () => true }),
+}));
+
+
 vi.mock('../../../../api/services/product/recipeService', () => ({
   recipeService: { calculateCost: vi.fn() },
 }));

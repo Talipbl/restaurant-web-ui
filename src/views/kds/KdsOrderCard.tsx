@@ -77,7 +77,7 @@ export function KdsOrderCard({
   // High priority check (e.g. VIP or delayed)
   const isHighPriority = isOverdue || order.serviceType === 3; // Delivery or overdue
 
-  const lineIds = lines.map((l) => l.id);
+  const lineIds = lines.map(item => item.id);
 
   return (
     <Card

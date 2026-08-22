@@ -22,6 +22,8 @@ import {
 } from '../../../api/services';
 import { parseApiError } from '../../../utils/apiErrorHandler';
 
+import { useLocalization } from '../../../context/AbpContext';
+
 interface StockTransferDetailDrawerProps {
   isOpen: boolean;
   onClose: () => void;
@@ -45,6 +47,7 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
   onTransferUpdated,
   onTransferDeleted,
 }) => {
+  const { l } = useLocalization();
   const [transfer, setTransfer] = useState<StockTransferDto | null>(null);
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
@@ -169,7 +172,7 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
             className="btn btn-danger text-xs"
           >
             <Trash2 size={14} />
-            <span>Taslağı Sil</span>
+            <span>{l('DeleteDraft', 'Taslağı Sil')}</span>
           </button>
         )}
 
@@ -181,7 +184,7 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
             className="btn btn-secondary text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50"
           >
             <XCircle size={14} />
-            <span>Transferi Reddet / İptal Et</span>
+            <span>{l('RejectOrCancelTransfer', 'Transferi Reddet / İptal Et')}</span>
           </button>
         )}
       </div>
@@ -205,7 +208,7 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
             className="btn btn-primary text-xs bg-emerald-600 hover:bg-emerald-500 shadow-sm"
           >
             <Send size={14} />
-            <span>Transferi Gönder (Stoğu Düş)</span>
+            <span>{l('SendTransferDeductStock', 'Transferi Gönder (Stoğu Düş)')}</span>
           </button>
         )}
 
@@ -240,10 +243,10 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
         {loading ? (
           <div className="py-24 flex flex-col items-center justify-center gap-3 text-slate-500">
             <Loader2 className="w-8 h-8 text-emerald-600 animate-spin" />
-            <p className="text-sm font-medium">Transfer bilgileri yükleniyor...</p>
+            <p className="text-sm font-medium">{l('LoadingTransferInfo', 'Transfer bilgileri yükleniyor...')}</p>
           </div>
         ) : !transfer ? (
-          <div className="p-8 text-center text-slate-500">Transfer kaydı bulunamadı.</div>
+          <div className="p-8 text-center text-slate-500">{l('TransferRecordNotFound', 'Transfer kaydı bulunamadı.')}</div>
         ) : (
           <div className="space-y-6">
             {/* Toast */}
@@ -269,7 +272,7 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
               {isCancelled ? (
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
                   <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                  <span>Bu transfer iptal edilmiştir. Tüm işlemler salt-okunurdur.</span>
+                  <span>{l('TransferCancelledReadOnly', 'Bu transfer iptal edilmiştir. Tüm işlemler salt-okunurdur.')}</span>
                 </div>
               ) : (
                 <div className="grid grid-cols-3 gap-2 pt-1">
@@ -316,7 +319,7 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
                     <PackageCheck size={20} />
                   </div>
                   <div>
-                    <span className="font-bold block text-sm">Transfer Şubenize Ulaştı</span>
+                    <span className="font-bold block text-sm">{l('TransferArrivedAtYourBranch', 'Transfer Şubenize Ulaştı')}</span>
                     <p className="text-xs text-emerald-800 mt-0.5">
                       Fiili teslim alınan miktarları girerek teslimatı onaylayabilir veya iptal edebilirsiniz.
                     </p>
@@ -342,28 +345,28 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Çıkış Şubesi (Kaynak):</span>
+                  <span className="text-slate-400 block text-[11px]">{l('SourceBranchOrigin', 'Çıkış Şubesi (Kaynak):')}</span>
                   <strong className="text-slate-900 font-bold block truncate mt-0.5">
                     {transfer.sourceOrganizationUnitName}
                   </strong>
                 </div>
 
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Varış Şubesi (Hedef):</span>
+                  <span className="text-slate-400 block text-[11px]">{l('DestinationBranchTarget', 'Varış Şubesi (Hedef):')}</span>
                   <strong className="text-emerald-700 font-bold block truncate mt-0.5">
                     {targetOuName}
                   </strong>
                 </div>
 
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Oluşturulma:</span>
+                  <span className="text-slate-400 block text-[11px]">{l('CreatedOnLabel', 'Oluşturulma:')}</span>
                   <strong className="text-slate-800 font-semibold block mt-0.5">
                     {new Date(transfer.creationTime).toLocaleDateString('tr-TR')}
                   </strong>
                 </div>
 
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Gönderim / Teslim:</span>
+                  <span className="text-slate-400 block text-[11px]">{l('ShipmentDelivery', 'Gönderim / Teslim:')}</span>
                   <strong className="text-slate-800 font-semibold block mt-0.5">
                     {transfer.receivedTime
                       ? new Date(transfer.receivedTime).toLocaleDateString('tr-TR')
@@ -401,9 +404,9 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
                     <tr>
                       <th className="px-3 py-2.5">#</th>
                       <th className="px-3 py-2.5">Malzeme</th>
-                      <th className="px-3 py-2.5 text-center">Gönderilen</th>
-                      <th className="px-3 py-2.5 text-center">Teslim Alınan</th>
-                      <th className="px-3 py-2.5 text-center">Kayıp / Zayi</th>
+                      <th className="px-3 py-2.5 text-center">{l('Sent', 'Gönderilen')}</th>
+                      <th className="px-3 py-2.5 text-center">{l('Received', 'Teslim Alınan')}</th>
+                      <th className="px-3 py-2.5 text-center">{l('LossWaste', 'Kayıp / Zayi')}</th>
                       <th className="px-3 py-2.5 text-right">Birim Fiyat</th>
                     </tr>
                   </thead>
@@ -435,7 +438,7 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
                                 {receivedQty} {line.unitCode}
                               </span>
                             ) : (
-                              <span className="text-slate-400 italic">Henüz Alınmadı</span>
+                              <span className="text-slate-400 italic">{l('NotReceivedYet', 'Henüz Alınmadı')}</span>
                             )}
                           </td>
                           <td className="px-3 py-2 text-center">
@@ -482,16 +485,16 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
       {/* Send Confirmation */}
       <ConfirmDialog
         isOpen={isSendConfirmOpen}
-        title="Transferi Gönder (Stoğu Düş)"
+        title={l('SendTransferDeductStock', 'Transferi Gönder (Stoğu Düş)')}
         message={
           <div className="space-y-2 text-xs text-slate-600">
             <p>
               <strong>{transfer?.transferNumber}</strong> nolu transfer başlatılacaktır.
             </p>
             <p>
-              Tüm transfer kalemleri kaynak şubenizin mevcut stok miktarından düşülecek ve durum <strong>Yolda (Gönderildi)</strong> olarak güncellenecektir.
+              Tüm transfer kalemleri kaynak şubenizin mevcut stok miktarından düşülecek ve durum <strong>{l('InTransitSent', 'Yolda (Gönderildi)')}</strong> olarak güncellenecektir.
             </p>
-            <p className="font-bold text-slate-700">İşlemi onaylıyor musunuz?</p>
+            <p className="font-bold text-slate-700">{l('ConfirmTransactionQuestion', 'İşlemi onaylıyor musunuz?')}</p>
           </div>
         }
         confirmText="Evet, Gönder"
@@ -505,13 +508,13 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
       {/* Cancel Confirmation */}
       <ConfirmDialog
         isOpen={isCancelConfirmOpen}
-        title="Transferi İptal Et / Reddet"
+        title={l('CancelOrRejectTransfer', 'Transferi İptal Et / Reddet')}
         message={
           <div className="space-y-2 text-xs text-slate-600">
             <p>
               <strong>{transfer?.transferNumber}</strong> nolu transfer reddedilecek ve iptal edilecektir.
             </p>
-            <p className="font-bold text-rose-700">Bu işlem geri alınamaz. Emin misiniz?</p>
+            <p className="font-bold text-rose-700">{l('BuIslemGeriAlinamaz2', 'Bu işlem geri alınamaz. Emin misiniz?')}</p>
           </div>
         }
         confirmText="Evet, İptal Et"
@@ -531,7 +534,7 @@ export const StockTransferDetailDrawer: React.FC<StockTransferDetailDrawerProps>
             <p>
               <strong>{transfer?.transferNumber}</strong> nolu taslak transfer kaydı silinecektir.
             </p>
-            <p className="font-bold text-rose-700">Onaylıyor musunuz?</p>
+            <p className="font-bold text-rose-700">{l('DoYouConfirm', 'Onaylıyor musunuz?')}</p>
           </div>
         }
         confirmText="Evet, Sil"

@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useState, useEffect } from 'react';
 import {
   ClipboardList,
@@ -35,6 +36,7 @@ export const NewStockCountDrawer: React.FC<NewStockCountDrawerProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const { l } = useLocalization();
   const [countType, setCountType] = useState<StockCountType>(StockCountType.Full);
   const [notes, setNotes] = useState('');
   const [ingredients, setIngredients] = useState<IngredientLookupDto[]>([]);
@@ -123,15 +125,15 @@ export const NewStockCountDrawer: React.FC<NewStockCountDrawerProps> = ({
     <Drawer
       isOpen={isOpen}
       onClose={onClose}
-      title="Yeni Stok Sayımı Taslağı"
-      subtitle="Önce kapsamı belirleyin; sayımı ayrı bir adımda başlatarak teorik stokları sabitleyin."
+      title={l('NewStockCountDraft', 'Yeni Stok Sayımı Taslağı')}
+      subtitle={l('DefineScopeFirstThenLockStockInSeparateStep', 'Önce kapsamı belirleyin; sayımı ayrı bir adımda başlatarak teorik stokları sabitleyin.')}
       icon={ClipboardList}
       widthClass="max-w-2xl"
       footer={
         <div className="flex items-center justify-between gap-4 w-full">
           <div className="text-xs text-slate-500 font-medium">
             {countType === StockCountType.Full ? (
-              <span>Tüm aktif şube hammaddeleri dahil edilir.</span>
+              <span>{l('AllActiveBranchIngredientsIncluded', 'Tüm aktif şube hammaddeleri dahil edilir.')}</span>
             ) : (
               <span><strong>{selectedIngredientIds.length}</strong> hammadde seçildi.</span>
             )}
@@ -164,7 +166,7 @@ export const NewStockCountDrawer: React.FC<NewStockCountDrawerProps> = ({
           <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-3 shadow-2xs">
             <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
             <div>
-              <span className="font-bold block">İşlem Engellendi</span>
+              <span className="font-bold block">{l('TransactionBlocked', 'İşlem Engellendi')}</span>
               <p className="text-xs text-rose-700 font-normal">{error}</p>
             </div>
           </div>
@@ -199,7 +201,7 @@ export const NewStockCountDrawer: React.FC<NewStockCountDrawerProps> = ({
                   </span>
                 )}
               </div>
-              <h4 className="font-bold text-sm text-slate-900 mt-2.5">Tam Stok Sayımı</h4>
+              <h4 className="font-bold text-sm text-slate-900 mt-2.5">{l('FullStockCount', 'Tam Stok Sayımı')}</h4>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                 Şubedeki tüm aktif hammadde kalemleri sayım listesine otomatik dahil edilir.
               </p>
@@ -227,7 +229,7 @@ export const NewStockCountDrawer: React.FC<NewStockCountDrawerProps> = ({
                   </span>
                 )}
               </div>
-              <h4 className="font-bold text-sm text-slate-900 mt-2.5">Kısmi / Noktasal Sayım</h4>
+              <h4 className="font-bold text-sm text-slate-900 mt-2.5">{l('PartialSpotCount', 'Kısmi / Noktasal Sayım')}</h4>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                 Yalnızca seçtiğiniz belirli hammadde veya kategorileri kapsar.
               </p>
@@ -242,9 +244,9 @@ export const NewStockCountDrawer: React.FC<NewStockCountDrawerProps> = ({
               <div>
                 <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
                   <Package size={15} className="text-indigo-600" />
-                  <span>Sayıma Dahil Edilecek Hammaddeler</span>
+                  <span>{l('IngredientsIncludedInCount', 'Sayıma Dahil Edilecek Hammaddeler')}</span>
                 </h4>
-                <p className="text-xs text-slate-500 mt-0.5">En az 1 hammadde seçilmelidir.</p>
+                <p className="text-xs text-slate-500 mt-0.5">{l('AtLeastOneIngredientRequired', 'En az 1 hammadde seçilmelidir.')}</p>
               </div>
 
               <div className="flex items-center gap-2">
@@ -271,7 +273,7 @@ export const NewStockCountDrawer: React.FC<NewStockCountDrawerProps> = ({
               <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
-                placeholder="Malzeme adı veya kodu ara..."
+                placeholder={l('SearchByMaterialNameOrCode', 'Malzeme adı veya kodu ara...')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
@@ -281,9 +283,9 @@ export const NewStockCountDrawer: React.FC<NewStockCountDrawerProps> = ({
             {/* Hammadde Listesi */}
             <div className="max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
               {loadingIngredients ? (
-                <div className="p-6 text-center text-xs text-slate-500">Hammaddeler yükleniyor...</div>
+                <div className="p-6 text-center text-xs text-slate-500">{l('LoadingIngredients', 'Hammaddeler yükleniyor...')}</div>
               ) : filteredIngredients.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-400">Eşleşen hammadde bulunamadı.</div>
+                <div className="p-6 text-center text-xs text-slate-400">{l('NoMatchingIngredientFound', 'Eşleşen hammadde bulunamadı.')}</div>
               ) : (
                 filteredIngredients.map((ing) => {
                   const isSelected = selectedIngredientIds.includes(ing.id);
@@ -321,12 +323,12 @@ export const NewStockCountDrawer: React.FC<NewStockCountDrawerProps> = ({
 
         {/* 3. Sayım Açıklaması & Not */}
         <div className="p-5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3">
-          <FormField label="Sayım Açıklaması / Gerekçe Notu" htmlFor="stockCountNotes">
+          <FormField label={l('CountDescriptionOrReasonNote', 'Sayım Açıklaması / Gerekçe Notu')} htmlFor="stockCountNotes">
             <textarea
               id="stockCountNotes"
               rows={2}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-              placeholder="Örn: Ay sonu periyodik sayımı, hafta sonu kapanış sayımı vb."
+              placeholder={l('ExamplePeriodicCountNote', 'Örn: Ay sonu periyodik sayımı, hafta sonu kapanış sayımı vb.')}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
@@ -337,9 +339,9 @@ export const NewStockCountDrawer: React.FC<NewStockCountDrawerProps> = ({
         <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-3 shadow-2xs">
           <Info className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
           <div className="space-y-0.5">
-            <span className="font-bold block">İki Aşamalı Sayım Akışı</span>
+            <span className="font-bold block">{l('TwoStageCountFlow', 'İki Aşamalı Sayım Akışı')}</span>
             <p className="text-slate-600 font-normal">
-              Bu adım yalnızca taslağı oluşturur. Taslaktaki <strong>Sayımı Başlat</strong> eylemi teorik stokları sabitler; tam sayımda şubenin stok etkili işlemlerini geçici olarak dondurur.
+              Bu adım yalnızca taslağı oluşturur. Taslaktaki <strong>{l('StartCount', 'Sayımı Başlat')}</strong> eylemi teorik stokları sabitler; tam sayımda şubenin stok etkili işlemlerini geçici olarak dondurur.
             </p>
           </div>
         </div>

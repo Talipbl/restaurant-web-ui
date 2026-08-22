@@ -13,7 +13,7 @@ import {
   RefreshCw,
   AlertTriangle,
 } from 'lucide-react';
-import { usePermission } from '../../context/AbpContext';
+import { usePermission , useLocalization} from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { supplierService, type SupplierDto } from '../../api/services';
 import PageHeader from '../../components/common/PageHeader';
@@ -45,6 +45,7 @@ const SupplierActionsMenu: React.FC<SupplierMenuProps> = ({
   onDelete,
   isGranted,
 }) => {
+  const { l } = useLocalization();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -116,7 +117,7 @@ const SupplierActionsMenu: React.FC<SupplierMenuProps> = ({
               }}
             >
               <Trash2 size={14} />
-              <span>Tedarikçiyi Sil</span>
+              <span>{l('DeleteSupplier', 'Tedarikçiyi Sil')}</span>
             </button>
           )}
         </div>
@@ -129,6 +130,7 @@ const SupplierActionsMenu: React.FC<SupplierMenuProps> = ({
 // Main View
 // ──────────────────────────────────────────────
 export const SupplierManagementView: React.FC = () => {
+  const { l } = useLocalization();
   const { isGranted } = usePermission();
 
   // List state
@@ -352,7 +354,7 @@ export const SupplierManagementView: React.FC = () => {
       render: (s) => {
         const count = s.pricedIngredientCount ?? 0;
         if (count === 0)
-          return <span className="text-slate-400 text-xs">Tanımsız</span>;
+          return <span className="text-slate-400 text-xs">{l('Undefined', 'Tanımsız')}</span>;
         return (
           <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200">
             <DollarSign size={11} />
@@ -383,8 +385,8 @@ export const SupplierManagementView: React.FC = () => {
 
       {/* Page Header */}
       <PageHeader
-        title="Tedarikçi Yönetimi"
-        description="Anlaşmalı tedarikçi firmalar, VKN/TCKN bilgileri ve malzeme fiyat listeleri."
+        title={l('SupplierManagement', 'Tedarikçi Yönetimi')}
+        description={l('ContractedSupplierFirmsDesc', 'Anlaşmalı tedarikçi firmalar, VKN/TCKN bilgileri ve malzeme fiyat listeleri.')}
         icon={Truck}
         actions={
           isGranted('Inventory.Suppliers.Create') && (
@@ -395,7 +397,7 @@ export const SupplierManagementView: React.FC = () => {
               onClick={handleOpenCreate}
             >
               <Plus size={16} />
-              <span>Yeni Tedarikçi</span>
+              <span>{l('NewSupplier', 'Yeni Tedarikçi')}</span>
             </button>
           )
         }
@@ -404,21 +406,21 @@ export const SupplierManagementView: React.FC = () => {
       {/* Stat Cards */}
       <StatsGrid columns={4}>
         <StatCard
-          title="Toplam Tedarikçi"
+          title={l('TotalSuppliers', 'Toplam Tedarikçi')}
           value={totalCount}
           icon={Truck}
           iconColor="text-sky-600"
           iconBgClass="bg-sky-50"
         />
         <StatCard
-          title="Aktif Tedarikçiler"
+          title={l('ActiveSuppliers', 'Aktif Tedarikçiler')}
           value={activeCount}
           icon={CheckCircle2}
           iconColor="text-emerald-600"
           iconBgClass="bg-emerald-50"
         />
         <StatCard
-          title="Pasif Tedarikçiler"
+          title={l('InactiveSuppliers', 'Pasif Tedarikçiler')}
           value={passiveCount}
           icon={XCircle}
           iconColor="text-amber-600"
@@ -445,7 +447,7 @@ export const SupplierManagementView: React.FC = () => {
             <input
               type="text"
               id="supplier-search"
-              placeholder="Firma ünvanı, kod veya VKN/TCKN ile ara..."
+              placeholder={l('SearchByCompanyTitleCodeOrTaxId', 'Firma ünvanı, kod veya VKN/TCKN ile ara...')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
@@ -459,9 +461,9 @@ export const SupplierManagementView: React.FC = () => {
             onChange={(e) => setStatusFilter(e.target.value as any)}
             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer appearance-none"
           >
-            <option value="all">Tüm Durumlar</option>
-            <option value="active">Yalnızca Aktif</option>
-            <option value="passive">Yalnızca Pasif</option>
+            <option value="all">{l('AllStatusesOption', 'Tüm Durumlar')}</option>
+            <option value="active">{l('ActiveOnly', 'Yalnızca Aktif')}</option>
+            <option value="passive">{l('InactiveOnly', 'Yalnızca Pasif')}</option>
           </select>
         </div>
       </div>
@@ -498,7 +500,7 @@ export const SupplierManagementView: React.FC = () => {
               type="button"
               id={`supplier-detail-${s.id}`}
               className="btn btn-secondary btn-icon"
-              title="Detayları Görüntüle"
+              title={l('ViewDetails', 'Detayları Görüntüle')}
               onClick={() => handleOpenDetail(s)}
             >
               <Eye size={15} />
@@ -510,7 +512,7 @@ export const SupplierManagementView: React.FC = () => {
                 type="button"
                 id={`supplier-edit-${s.id}`}
                 className="btn btn-secondary btn-icon"
-                title="Düzenle"
+                title={l('Edit', 'Düzenle')}
                 onClick={() => handleOpenEdit(s)}
               >
                 <svg
@@ -585,12 +587,12 @@ export const SupplierManagementView: React.FC = () => {
       {/* Delete Confirm Dialog */}
       <ConfirmDialog
         isOpen={Boolean(deletingSupplier)}
-        title="Tedarikçiyi Sil"
+        title={l('DeleteSupplier', 'Tedarikçiyi Sil')}
         message={
           <span>
             <strong>"{deletingSupplier?.title}"</strong> tedarikçisini silmek istediğinize emin
             misiniz?{' '}
-            <span className="text-slate-500">Bu işlem geri alınamaz.</span>
+            <span className="text-slate-500">{l('ActionCannotBeUndone', 'Bu işlem geri alınamaz.')}</span>
           </span>
         }
         confirmText="Evet, Sil"

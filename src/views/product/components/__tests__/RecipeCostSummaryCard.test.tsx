@@ -4,6 +4,12 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import RecipeCostSummaryCard from '../RecipeCostSummaryCard';
 import type { RecipeCostDto } from '../../../../api/services/product/recipeService';
 
+vi.mock('../../../../context/AbpContext', () => ({
+  useLocalization: () => ({
+    l: (key: string, def?: string) => def || key,
+  }),
+}));
+
 describe('RecipeCostSummaryCard Component', () => {
   const mockCostData: RecipeCostDto = {
     recipeId: 'rec-001',

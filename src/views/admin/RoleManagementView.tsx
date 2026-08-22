@@ -28,7 +28,7 @@ import StatusBadge from "../../components/common/StatusBadge";
 import SearchInput from "../../components/common/SearchInput";
 import { StatsGrid, StatCard } from "../../components/common/StatsCard";
 import { parseApiError } from "../../utils/apiErrorHandler";
-import { usePermission } from "../../context/AbpContext";
+import { usePermission, useLocalization } from '../../context/AbpContext';
 import {
   filterPermissionGroups,
   getPermissionSnapshot,
@@ -43,6 +43,7 @@ interface RoleEditorState extends CreateIdentityRoleDto {
 // Role Management View
 // ──────────────────────────────────────────────
 export const RoleManagementView: React.FC = () => {
+  const { l } = useLocalization();
   const { isGranted } = usePermission();
   const [roles, setRoles] = useState<IdentityRoleDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -290,8 +291,8 @@ export const RoleManagementView: React.FC = () => {
       )}
 
       <PageHeader
-        title="Rol ve İzin Yönetimi"
-        description="Sistem rollerini oluşturun ve her rol için yetki izin matrisini yönetin."
+        title={l('RolePermissionManagement', 'Rol ve İzin Yönetimi')}
+        description={l('CreateRolesAndManagePermissionMatrix', 'Sistem rollerini oluşturun ve her rol için yetki izin matrisini yönetin.')}
         icon={KeyRound}
         iconColor="text-indigo-600"
         badgeBgClass="bg-indigo-500/10"
@@ -320,15 +321,15 @@ export const RoleManagementView: React.FC = () => {
           icon={KeyRound}
           iconColor="text-indigo-600"
           iconBgClass="bg-indigo-50"
-          subtext="Tanımlı güvenlik rolleri"
+          subtext={l('DefinedSecurityRoles', 'Tanımlı güvenlik rolleri')}
         />
         <StatCard
-          title="Varsayılan Roller"
+          title={l('DefaultRoles', 'Varsayılan Roller')}
           value={loading ? "…" : defaultCount}
           icon={ShieldCheck}
           iconColor="text-emerald-600"
           iconBgClass="bg-emerald-50"
-          subtext="Yeni üyelere otomatik atanan"
+          subtext={l('AutoAssignedToNewMembers', 'Yeni üyelere otomatik atanan')}
         />
         <StatCard
           title="Genel Roller"
@@ -336,15 +337,15 @@ export const RoleManagementView: React.FC = () => {
           icon={Shield}
           iconColor="text-blue-600"
           iconBgClass="bg-blue-50"
-          subtext="Sistem genelinde açık"
+          subtext={l('OpenSystemWide', 'Sistem genelinde açık')}
         />
         <StatCard
-          title="İzin Matrisi"
+          title={l('PermissionMatrix', 'İzin Matrisi')}
           value="ABP Permissions"
           icon={ShieldCheck}
           iconColor="text-amber-600"
           iconBgClass="bg-amber-50"
-          subtext="Granüler yetkilendirme"
+          subtext={l('GranularAuthorization', 'Granüler yetkilendirme')}
         />
       </StatsGrid>
 
@@ -365,7 +366,7 @@ export const RoleManagementView: React.FC = () => {
               <button
                 type="button"
                 className="btn btn-secondary btn-icon"
-                title="İzin matrisini yönet"
+                title={l('ManagePermissionMatrix', 'İzin matrisini yönet')}
                 onClick={() => void fetchPermissions(role)}
               >
                 <ShieldCheck size={15} />
@@ -375,7 +376,7 @@ export const RoleManagementView: React.FC = () => {
               <button
                 type="button"
                 className="btn btn-secondary btn-icon"
-                title="Düzenle"
+                title={l('Edit', 'Düzenle')}
                 onClick={() =>
                   setEditor({
                     role,
@@ -435,10 +436,10 @@ export const RoleManagementView: React.FC = () => {
         }
       >
         <div className="space-y-5">
-          <FormField label="Rol adı" required>
+          <FormField label={l('RoleName', 'Rol adı')} required>
             <input
               className="form-input w-full"
-              placeholder="Örn: Garson, KasaSorumlusu, DepoMuduru"
+              placeholder={l('ExampleRoleNames', 'Örn: Garson, KasaSorumlusu, DepoMuduru')}
               value={editor?.name || ""}
               onChange={(event) =>
                 setEditor((current) =>
@@ -503,7 +504,7 @@ export const RoleManagementView: React.FC = () => {
       <Drawer
         isOpen={Boolean(permissionRole)}
         onClose={handleClosePermissions}
-        title="Rol İzin Matrisi"
+        title={l('RolePermissionMatrix', 'Rol İzin Matrisi')}
         subtitle={`${permissionRole?.name || ""} rolüne ait izinleri yapılandırın`}
         icon={ShieldCheck}
         widthClass="max-w-3xl"
@@ -551,7 +552,7 @@ export const RoleManagementView: React.FC = () => {
             <SearchInput
               value={permissionQuery}
               onChange={setPermissionQuery}
-              placeholder="İzinlerde ara (örn: Users, Create, Order)..."
+              placeholder={l('SearchPermissionsPlaceholder', 'İzinlerde ara (örn: Users, Create, Order)...')}
             />
 
             {/* Groups */}
@@ -578,7 +579,7 @@ export const RoleManagementView: React.FC = () => {
                           type="button"
                           className="text-slate-600 hover:text-slate-900"
                           onClick={() => handleToggleGroup(group.name)}
-                          title="Tüm grubu seç / kaldır"
+                          title={l('SelectOrClearWholeGroup', 'Tüm grubu seç / kaldır')}
                         >
                           {isAllGranted ? (
                             <CheckSquare
@@ -635,7 +636,7 @@ export const RoleManagementView: React.FC = () => {
       {/* Delete Role Confirm */}
       <ConfirmDialog
         isOpen={Boolean(deletingRole)}
-        title="Rolü Sil"
+        title={l('DeleteRole', 'Rolü Sil')}
         message={
           <span>
             <strong>{deletingRole?.name}</strong> rolünü silmek istediğinize
@@ -653,7 +654,7 @@ export const RoleManagementView: React.FC = () => {
       {/* Save Permissions Confirm */}
       <ConfirmDialog
         isOpen={confirmingPermissions}
-        title="İzin Değişikliklerini Kaydet"
+        title={l('SavePermissionChanges', 'İzin Değişikliklerini Kaydet')}
         message={
           <span>
             <strong>{permissionRole?.name}</strong> rolü için yapılan izin
@@ -674,7 +675,7 @@ export const RoleManagementView: React.FC = () => {
       {/* Discard Permissions Confirm */}
       <ConfirmDialog
         isOpen={confirmingDiscard}
-        title="Kaydedilmemiş Değişiklikler"
+        title={l('UnsavedChanges', 'Kaydedilmemiş Değişiklikler')}
         message="Yaptığınız izin değişiklikleri kaydedilmedi. Kapatmak istediğinize emin misiniz?"
         confirmText="Kapat ve Çık"
         cancelText="Geri Dön"

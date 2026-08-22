@@ -252,7 +252,7 @@ export const MenuManagementView: React.FC = () => {
           return (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700">
               <Clock size={11} />
-              <span>Tüm Gün (24s)</span>
+              <span>{l('AllDay24h', 'Tüm Gün (24s)')}</span>
             </span>
           );
         }
@@ -388,7 +388,7 @@ export const MenuManagementView: React.FC = () => {
               type="button"
               onClick={() => handleOpenEditDrawer(row)}
               className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-all border border-slate-200 cursor-pointer"
-              title="Düzenle"
+              title={l('Edit', 'Düzenle')}
             >
               <Edit size={13} />
             </button>
@@ -422,8 +422,8 @@ export const MenuManagementView: React.FC = () => {
 
       {/* Page Header */}
       <PageHeader
-        title="Menü Yönetimi"
-        description="Satışa sunulacak ürün varyantlarını saat aralığı, haftalık günler, şube ve satış kanalına göre menülerle yapılandırın."
+        title={l('MenuManagementLabel', 'Menü Yönetimi')}
+        description={l('ConfigureMenusByTimeDayBranchAndChannel', 'Satışa sunulacak ürün varyantlarını saat aralığı, haftalık günler, şube ve satış kanalına göre menülerle yapılandırın.')}
         icon={Calendar}
         actions={
           canCreate && (
@@ -433,7 +433,7 @@ export const MenuManagementView: React.FC = () => {
               className="btn btn-primary text-xs flex items-center gap-1.5"
             >
               <Plus size={14} />
-              <span>Yeni Menü Ekle</span>
+              <span>{l('AddNewMenu', 'Yeni Menü Ekle')}</span>
             </button>
           )
         }
@@ -442,32 +442,32 @@ export const MenuManagementView: React.FC = () => {
       {/* Statistics Cards */}
       <StatsGrid>
         <StatCard
-          title="Toplam Menü"
+          title={l('TotalMenus', 'Toplam Menü')}
           value={stats.total}
           icon={Calendar}
           color="indigo"
-          description="Tanımlı tüm zaman/şube menüleri"
+          description={l('AllDefinedTimeAndBranchMenus', 'Tanımlı tüm zaman/şube menüleri')}
         />
         <StatCard
-          title="Aktif Menüler"
+          title={l('ActiveMenus', 'Aktif Menüler')}
           value={stats.active}
           icon={CheckCircle2}
           color="emerald"
           description="POS ve kanallarda aktif olanlar"
         />
         <StatCard
-          title="Gece Menüleri"
+          title={l('NightMenus', 'Gece Menüleri')}
           value={stats.overnight}
           icon={Moon}
           color="purple"
-          description="Ertesi güne sarkan gece aralıkları"
+          description={l('OvernightRangesSpanningNextDay', 'Ertesi güne sarkan gece aralıkları')}
         />
         <StatCard
-          title="Toplam Varyant Kapsamı"
+          title={l('TotalVariantScope', 'Toplam Varyant Kapsamı')}
           value={stats.totalVariants}
           icon={Sparkles}
           color="sky"
-          description="Menülere bağlanmış ürün varyantları"
+          description={l('VariantsLinkedToMenus', 'Menülere bağlanmış ürün varyantları')}
         />
       </StatsGrid>
 
@@ -481,7 +481,7 @@ export const MenuManagementView: React.FC = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Menü adı veya kodu ara..."
+              placeholder={l('SearchByMenuNameOrCode', 'Menü adı veya kodu ara...')}
               className="form-input text-xs w-full pl-8"
             />
           </div>
@@ -493,9 +493,9 @@ export const MenuManagementView: React.FC = () => {
               onChange={(e) => setStatusFilter(e.target.value as any)}
               className="form-select text-xs w-full"
             >
-              <option value="all">Tüm Durumlar</option>
-              <option value="active">Yalnızca Aktif</option>
-              <option value="passive">Yalnızca Pasif</option>
+              <option value="all">{l('AllStatusesOption', 'Tüm Durumlar')}</option>
+              <option value="active">{l('ActiveOnly', 'Yalnızca Aktif')}</option>
+              <option value="passive">{l('InactiveOnly', 'Yalnızca Pasif')}</option>
             </select>
           </div>
 
@@ -508,7 +508,7 @@ export const MenuManagementView: React.FC = () => {
               }
               className="form-select text-xs w-full"
             >
-              <option value="all">Tüm Satış Kanalları</option>
+              <option value="all">{l('AllSalesChannels', 'Tüm Satış Kanalları')}</option>
               <option value={SalesChannel.InStore}>Salon (Masa)</option>
               <option value={SalesChannel.Phone}>Gel-Al / Telefon</option>
               <option value={SalesChannel.OnlinePlatform}>Online Platform</option>
@@ -557,7 +557,7 @@ export const MenuManagementView: React.FC = () => {
         isOpen={Boolean(deletingMenu)}
         onClose={() => setDeletingMenu(null)}
         onConfirm={handleConfirmDelete}
-        title="Menüyü Sil"
+        title={l('DeleteMenu', 'Menüyü Sil')}
         message={`"${deletingMenu?.name}" menüsünü silmek istediğinize emin misiniz?`}
         confirmText={deleteLoading ? 'Siliniyor...' : 'Evet, Sil'}
         cancelText="Vazgeç"

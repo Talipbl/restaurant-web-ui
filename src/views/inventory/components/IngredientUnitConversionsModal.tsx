@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useState, useEffect } from 'react';
 import { Scale, Plus, Trash2, Power, AlertCircle, Loader2 } from 'lucide-react';
 import Modal, { ModalHeader, ModalBody, ModalFooter } from '../../../components/common/Modal';
@@ -23,6 +24,7 @@ export const IngredientUnitConversionsModal: React.FC<IngredientUnitConversionsM
   ingredient,
   onUpdated,
 }) => {
+  const { l } = useLocalization();
   const [conversions, setConversions] = useState<IngredientUnitConversionDto[]>([]);
   const [loading, setLoading] = useState(false);
   const [fromUnitCode, setFromUnitCode] = useState('');
@@ -137,7 +139,7 @@ export const IngredientUnitConversionsModal: React.FC<IngredientUnitConversionsM
         <div className="space-y-4">
           {/* Ekleme Formu */}
           <form onSubmit={handleAdd} className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
-            <div className="text-xs font-bold text-slate-900">Yeni Dönüşüm Ekle</div>
+            <div className="text-xs font-bold text-slate-900">{l('AddNewConversion', 'Yeni Dönüşüm Ekle')}</div>
 
             {fieldError && (
               <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-1.5 font-medium">
@@ -203,7 +205,7 @@ export const IngredientUnitConversionsModal: React.FC<IngredientUnitConversionsM
           {loading ? (
             <div className="py-6 flex items-center justify-center gap-2 text-xs text-slate-500">
               <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
-              <span>Dönüşümler yükleniyor...</span>
+              <span>{l('LoadingConversions', 'Dönüşümler yükleniyor...')}</span>
             </div>
           ) : conversions.length === 0 ? (
             <div className="py-6 text-center text-xs text-slate-400 bg-slate-50/50 rounded-xl border border-dashed border-slate-200">
@@ -214,10 +216,10 @@ export const IngredientUnitConversionsModal: React.FC<IngredientUnitConversionsM
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[10px]">
-                    <th className="p-3">Dönüşüm Formülü</th>
-                    <th className="p-3">Çarpan</th>
+                    <th className="p-3">{l('ConversionFormula', 'Dönüşüm Formülü')}</th>
+                    <th className="p-3">{l('Multiplier', 'Çarpan')}</th>
                     <th className="p-3">Durum</th>
-                    <th className="p-3 text-right">İşlem</th>
+                    <th className="p-3 text-right">{l('Transaction', 'İşlem')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">

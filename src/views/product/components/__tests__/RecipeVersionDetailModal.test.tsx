@@ -6,10 +6,7 @@ import { recipeService, type RecipeVersionDetailDto, type RecipeVersionSummaryDt
 
 vi.mock('../../../../context/AbpContext', () => ({
   useLocalization: () => ({
-    l: (key: string, ...args: any[]) => {
-      if (args.length > 0) return `${key} ${args.join(' ')}`;
-      return key;
-    },
+    l: (_key: string, defaultValue?: string) => defaultValue || _key,
   }),
   useAbp: () => ({
     currentUser: { id: 'test-user', userName: 'admin', roles: ['admin'] },

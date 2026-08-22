@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   GitBranch,
@@ -44,6 +45,7 @@ export const RecipeSubRecipeDrawer: React.FC<RecipeSubRecipeDrawerProps> = ({
   existingSubRecipeIds = [],
   onSave,
 }) => {
+  const { l } = useLocalization();
   const [selectedSubRecId, setSelectedSubRecId] = useState<string>('');
   const [quantity, setQuantity] = useState<number | ''>(1);
   const [notes, setNotes] = useState<string>('');
@@ -184,7 +186,7 @@ export const RecipeSubRecipeDrawer: React.FC<RecipeSubRecipeDrawerProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={mode === 'create' ? 'Yeni Alt Reçete Ekle' : 'Alt Reçete Satırını Düzenle'}
-      subtitle="Sos, demet, marinasyon veya ara üretim reçetesi bağlama"
+      subtitle={l('LinkSauceBunchMarinadeOrIntermediateRecipe', 'Sos, demet, marinasyon veya ara üretim reçetesi bağlama')}
       icon={GitBranch}
       widthClass="max-w-lg"
       footer={
@@ -218,7 +220,7 @@ export const RecipeSubRecipeDrawer: React.FC<RecipeSubRecipeDrawerProps> = ({
           <div className="relative">
             <input
               type="text"
-              placeholder="Alt reçete adı ara..."
+              placeholder={l('SearchSubRecipeName', 'Alt reçete adı ara...')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -245,7 +247,7 @@ export const RecipeSubRecipeDrawer: React.FC<RecipeSubRecipeDrawerProps> = ({
                 : 'border-slate-200 focus:ring-indigo-500'
             }`}
           >
-            <option value="">-- Alt Reçete Seçiniz --</option>
+            <option value="">{l('ChooseSubRecipe', '-- Alt Reçete Seçiniz --')}</option>
             {filteredRecipes.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.name || r.outputProductName} - Porsiyon Maliyeti: ₺{(r.costPerPortion || 0).toFixed(2)}
@@ -265,7 +267,7 @@ export const RecipeSubRecipeDrawer: React.FC<RecipeSubRecipeDrawerProps> = ({
               type="number"
               min="0.001"
               step="any"
-              placeholder="Örn: 1 veya 0.5"
+              placeholder={l('ExampleOneOrHalf', 'Örn: 1 veya 0.5')}
               value={quantity}
               onChange={(e) =>
                 setQuantity(e.target.value === '' ? '' : Number(e.target.value))
@@ -290,7 +292,7 @@ export const RecipeSubRecipeDrawer: React.FC<RecipeSubRecipeDrawerProps> = ({
           </label>
           <input
             type="text"
-            placeholder="Örn: Servisten önce ısıtılarak eklenir"
+            placeholder={l('ExamplePrepInstruction', 'Örn: Servisten önce ısıtılarak eklenir')}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -301,7 +303,7 @@ export const RecipeSubRecipeDrawer: React.FC<RecipeSubRecipeDrawerProps> = ({
         <div className="p-4 rounded-xl border border-indigo-100 bg-indigo-50/50 space-y-2.5">
           <div className="flex items-center gap-2 text-xs font-bold text-indigo-900">
             <Calculator className="size-4 text-indigo-600" />
-            <span>Alt Reçete Maliyet Önizlemesi</span>
+            <span>{l('SubRecipeCostPreview', 'Alt Reçete Maliyet Önizlemesi')}</span>
           </div>
 
           <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 pt-1">
@@ -313,7 +315,7 @@ export const RecipeSubRecipeDrawer: React.FC<RecipeSubRecipeDrawerProps> = ({
             </div>
 
             <div>
-              <span>Tüketilen Miktar:</span>
+              <span>{l('ConsumedQuantity', 'Tüketilen Miktar:')}</span>
               <strong className="block text-slate-900 font-mono">
                 {numQuantity} Porsiyon
               </strong>
@@ -321,7 +323,7 @@ export const RecipeSubRecipeDrawer: React.FC<RecipeSubRecipeDrawerProps> = ({
           </div>
 
           <div className="pt-2 border-t border-indigo-200/60 flex items-center justify-between text-sm">
-            <span className="font-bold text-indigo-950">Toplam Satır Katkısı:</span>
+            <span className="font-bold text-indigo-950">{l('TotalLineContribution', 'Toplam Satır Katkısı:')}</span>
             <strong className="text-indigo-700 font-mono font-extrabold text-base">
               ₺{totalCost.toFixed(2)}
             </strong>

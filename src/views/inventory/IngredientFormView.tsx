@@ -259,7 +259,7 @@ export const IngredientFormView: React.FC = () => {
             type="button"
             className="btn btn-secondary btn-icon"
             onClick={() => navigate({ to: '/ingredients' })}
-            title="Listeye Dön"
+            title={l('BackToList', 'Listeye Dön')}
           >
             <ArrowLeft size={16} />
           </button>
@@ -310,7 +310,7 @@ export const IngredientFormView: React.FC = () => {
       {loading ? (
         <div className="py-24 flex flex-col items-center justify-center space-y-3">
           <Loader2 className="w-8 h-8 text-emerald-600 animate-spin" />
-          <p className="text-xs text-slate-500">Hammadde bilgileri yükleniyor...</p>
+          <p className="text-xs text-slate-500">{l('LoadingIngredientInfo', 'Hammadde bilgileri yükleniyor...')}</p>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -319,7 +319,7 @@ export const IngredientFormView: React.FC = () => {
             <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-3 shadow-2xs">
               <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold block">İşlem Başarısız</span>
+                <span className="font-bold block">{l('TransactionFailed', 'İşlem Başarısız')}</span>
                 <p className="text-xs text-rose-700 font-normal">{error}</p>
               </div>
             </div>
@@ -333,11 +333,11 @@ export const IngredientFormView: React.FC = () => {
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <FormField label="Hammadde Adı" htmlFor="name" required error={fieldErrors.name}>
+              <FormField label={l('IngredientName', 'Hammadde Adı')} htmlFor="name" required error={fieldErrors.name}>
                 <input
                   id="name"
                   type="text"
-                  placeholder="Örn: Un (Tip 550), Domates Salçası, Zeytinyağı"
+                  placeholder={l('ExampleIngredientList', 'Örn: Un (Tip 550), Domates Salçası, Zeytinyağı')}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -348,7 +348,7 @@ export const IngredientFormView: React.FC = () => {
                 <input
                   id="code"
                   type="text"
-                  placeholder="Örn: ING-UN-001"
+                  placeholder={l('ExampleIngredientCode', 'Örn: ING-UN-001')}
                   disabled={isEditMode}
                   className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-mono transition-all focus:outline-none ${
                     isEditMode
@@ -360,7 +360,7 @@ export const IngredientFormView: React.FC = () => {
                 />
               </FormField>
 
-              <FormField label="Ana Ölçü Birimi" htmlFor="baseUnitCode" required error={fieldErrors.baseUnitCode}>
+              <FormField label={l('BaseMeasurementUnit', 'Ana Ölçü Birimi')} htmlFor="baseUnitCode" required error={fieldErrors.baseUnitCode}>
                 <UnitSelect
                   id="baseUnitCode"
                   disabled={isEditMode}
@@ -369,11 +369,11 @@ export const IngredientFormView: React.FC = () => {
                 />
               </FormField>
 
-              <FormField label="Açıklama / Notlar" htmlFor="description">
+              <FormField label={l('DescriptionAndNotes', 'Açıklama / Notlar')} htmlFor="description">
                 <textarea
                   id="description"
                   rows={2}
-                  placeholder="Kullanım alanı veya saklama koşulları hakkında notlar..."
+                  placeholder={l('UsageOrStorageNotesPlaceholder', 'Kullanım alanı veya saklama koşulları hakkında notlar...')}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
@@ -390,7 +390,7 @@ export const IngredientFormView: React.FC = () => {
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <FormField label="Birim Alış Maliyeti" htmlFor="unitCost" required error={fieldErrors.unitCost}>
+              <FormField label={l('UnitPurchaseCost', 'Birim Alış Maliyeti')} htmlFor="unitCost" required error={fieldErrors.unitCost}>
                 <div className="relative">
                   <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">₺</span>
                   <input
@@ -406,13 +406,13 @@ export const IngredientFormView: React.FC = () => {
                 </div>
               </FormField>
 
-              <FormField label="Yeniden Sipariş Noktası (Kritik Stok)" htmlFor="reorderPoint" error={fieldErrors.reorderPoint}>
+              <FormField label={l('YenidenSiparisNoktasiKrit2', 'Yeniden Sipariş Noktası (Kritik Stok)')} htmlFor="reorderPoint" error={fieldErrors.reorderPoint}>
                 <input
                   id="reorderPoint"
                   type="number"
                   step="any"
                   min="0"
-                  placeholder="Örn: 10"
+                  placeholder={l('ExampleTen', 'Örn: 10')}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   value={reorderPoint}
                   onChange={(e) => setReorderPoint(e.target.value === '' ? '' : parseFloat(e.target.value))}
@@ -425,7 +425,7 @@ export const IngredientFormView: React.FC = () => {
                   type="number"
                   step="any"
                   min="0"
-                  placeholder="Örn: 50"
+                  placeholder={l('ExampleFifty', 'Örn: 50')}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   value={targetStockLevel}
                   onChange={(e) => setTargetStockLevel(e.target.value === '' ? '' : parseFloat(e.target.value))}
@@ -442,14 +442,14 @@ export const IngredientFormView: React.FC = () => {
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <FormField label="Tercih Edilen Tedarikçi" htmlFor="preferredSupplierId">
+              <FormField label={l('PreferredSupplier', 'Tercih Edilen Tedarikçi')} htmlFor="preferredSupplierId">
                 <select
                   id="preferredSupplierId"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer"
                   value={preferredSupplierId}
                   onChange={(e) => setPreferredSupplierId(e.target.value)}
                 >
-                  <option value="">Tedarikçi Seçilmedi</option>
+                  <option value="">{l('NoSupplierSelected', 'Tedarikçi Seçilmedi')}</option>
                   {suppliers.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.title} ({s.code || 'KODSUZ'})
@@ -458,19 +458,19 @@ export const IngredientFormView: React.FC = () => {
                 </select>
               </FormField>
 
-              <FormField label="Tedarik Teslim Süresi (Gün)" htmlFor="leadTimeDays" error={fieldErrors.leadTimeDays}>
+              <FormField label={l('ProcurementLeadTimeDays', 'Tedarik Teslim Süresi (Gün)')} htmlFor="leadTimeDays" error={fieldErrors.leadTimeDays}>
                 <input
                   id="leadTimeDays"
                   type="number"
                   min="0"
-                  placeholder="Örn: 2"
+                  placeholder={l('ExampleTwo', 'Örn: 2')}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   value={leadTimeDays}
                   onChange={(e) => setLeadTimeDays(e.target.value === '' ? '' : parseInt(e.target.value, 10))}
                 />
               </FormField>
 
-              <FormField label="Fire / Zayiat Oranı (%)" htmlFor="wastePercentage" error={fieldErrors.wastePercentage}>
+              <FormField label={l('WastageRatio', 'Fire / Zayiat Oranı (%)')} htmlFor="wastePercentage" error={fieldErrors.wastePercentage}>
                 <div className="relative">
                   <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">%</span>
                   <input
@@ -479,7 +479,7 @@ export const IngredientFormView: React.FC = () => {
                     step="0.1"
                     min="0"
                     max="100"
-                    placeholder="Örn: 5.0"
+                    placeholder={l('ExampleFifty', 'Örn: 5.0')}
                     className="w-full pr-8 pl-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     value={wastePercentage}
                     onChange={(e) => setWastePercentage(e.target.value === '' ? '' : parseFloat(e.target.value))}
@@ -493,7 +493,7 @@ export const IngredientFormView: React.FC = () => {
           <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-5">
             <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 pb-3">
               <Info size={17} className="text-indigo-600" />
-              <span>4. Alerjen & Besin Değerleri</span>
+              <span>{l('Key4AlerjenBesinDegerleri', '4. Alerjen & Besin Değerleri')}</span>
             </h3>
 
             {/* Alerjen Seçimi */}
@@ -570,7 +570,7 @@ export const IngredientFormView: React.FC = () => {
                   />
                 </FormField>
 
-                <FormField label="Yağ (g)" htmlFor="fat">
+                <FormField label={l('FatGrams', 'Yağ (g)')} htmlFor="fat">
                   <input
                     id="fat"
                     type="number"
@@ -590,7 +590,7 @@ export const IngredientFormView: React.FC = () => {
           <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
             <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 pb-3">
               <Building2 size={17} className="text-emerald-600" />
-              <span>5. Şube Kapsamı</span>
+              <span>{l('Key5SubeKapsami', '5. Şube Kapsamı')}</span>
             </h3>
 
             <p className="text-xs text-slate-500 leading-relaxed">

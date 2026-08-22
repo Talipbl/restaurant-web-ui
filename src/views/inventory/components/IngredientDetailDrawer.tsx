@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Package,
@@ -58,6 +59,7 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
   onToggleStatus,
   onRefreshList,
 }) => {
+  const { l } = useLocalization();
   const [currentIngredient, setCurrentIngredient] = useState<IngredientDto | null>(ingredient);
   const [loading, setLoading] = useState(false);
   const [togglingStatus, setTogglingStatus] = useState(false);
@@ -326,7 +328,7 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
                   }}
                 >
                   <Edit size={14} />
-                  <span>Malzemeyi Düzenle</span>
+                  <span>{l('EditMaterial', 'Malzemeyi Düzenle')}</span>
                 </button>
               )}
             </div>
@@ -358,7 +360,7 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
             </div>
 
             <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-900 text-white">
-              <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">Toplam Stok Değeri</span>
+              <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">{l('TotalStockValue', 'Toplam Stok Değeri')}</span>
               <span className="text-base font-extrabold text-emerald-400 block mt-0.5">
                 ₺{stockValue.toFixed(2)}
               </span>
@@ -374,21 +376,21 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
               <div>
-                <span className="text-slate-500 block">Tercih Edilen Tedarikçi:</span>
+                <span className="text-slate-500 block">{l('PreferredSupplier', 'Tercih Edilen Tedarikçi:')}</span>
                 <span className="font-bold text-slate-900 block mt-0.5">
                   {currentIngredient.preferredSupplierName || 'Tanımlanmamış'}
                 </span>
               </div>
 
               <div>
-                <span className="text-slate-500 block">Tedarik Süresi:</span>
+                <span className="text-slate-500 block">{l('LeadTime', 'Tedarik Süresi:')}</span>
                 <span className="font-bold text-slate-900 block mt-0.5">
                   {currentIngredient.leadTimeDays ? `${currentIngredient.leadTimeDays} gün` : 'Belirtilmemiş'}
                 </span>
               </div>
 
               <div>
-                <span className="text-slate-500 block">Fire / Zayiat Oranı:</span>
+                <span className="text-slate-500 block">{l('WastageRatio', 'Fire / Zayiat Oranı:')}</span>
                 <span className="font-bold text-slate-900 block mt-0.5">
                   {currentIngredient.wastePercentage ? `%${currentIngredient.wastePercentage}` : '%0'}
                 </span>
@@ -397,7 +399,7 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
 
             {currentIngredient.description && (
               <div className="pt-2 border-t border-slate-200 text-xs">
-                <span className="text-slate-500 block mb-0.5">Açıklama:</span>
+                <span className="text-slate-500 block mb-0.5">{l('Description', 'Açıklama:')}</span>
                 <p className="text-slate-700 leading-relaxed font-normal">{currentIngredient.description}</p>
               </div>
             )}
@@ -423,7 +425,7 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-slate-500">Kayıtlı alerjen bulunmuyor.</p>
+              <p className="text-xs text-slate-500">{l('NoRegisteredAllergens', 'Kayıtlı alerjen bulunmuyor.')}</p>
             )}
 
             <div className="grid grid-cols-4 gap-2 pt-2 border-t border-slate-200 text-center">
@@ -440,7 +442,7 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
                 <span className="text-xs font-bold text-slate-800">{currentIngredient.carbsPerBaseUnit ?? currentIngredient.carbohydrates ?? '-'} g</span>
               </div>
               <div className="p-2 rounded-lg bg-white border border-slate-200">
-                <span className="text-[10px] text-slate-400 block">Yağ</span>
+                <span className="text-[10px] text-slate-400 block">{l('Fat', 'Yağ')}</span>
                 <span className="text-xs font-bold text-slate-800">{currentIngredient.fatPerBaseUnit ?? currentIngredient.fat ?? '-'} g</span>
               </div>
             </div>
@@ -452,7 +454,7 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
               <div>
                 <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
                   <Scale size={16} className="text-emerald-600" />
-                  <span>Birim Dönüşüm Yönetimi</span>
+                  <span>{l('UnitConversionManagement', 'Birim Dönüşüm Yönetimi')}</span>
                 </h4>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Ana birim: <strong>{currentIngredient.baseUnitCode}</strong>
@@ -468,7 +470,7 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
             <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-200 text-amber-950 text-xs flex items-start gap-2.5">
               <Globe2 className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
               <div className="leading-relaxed">
-                <span className="font-bold block">Tenant-Geneli Tanım Uyarısı</span>
+                <span className="font-bold block">{l('TenantWideDefinitionWarning', 'Tenant-Geneli Tanım Uyarısı')}</span>
                 <p className="text-slate-600 text-[11px]">
                   Birim dönüşümleri malzeme ana tanımına bağlıdır; burada yapacağınız ekleme veya silme işlemleri tüm şubeleri etkiler.
                 </p>
@@ -489,9 +491,9 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
                 <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 border-b border-slate-200">
                   <tr>
                     <th className="p-2.5">Alternatif Birim</th>
-                    <th className="p-2.5">Dönüşüm Formülü</th>
-                    <th className="p-2.5 text-center">Kullanım Amacı</th>
-                    <th className="p-2.5 text-center w-12">Kaldır</th>
+                    <th className="p-2.5">{l('ConversionFormula', 'Dönüşüm Formülü')}</th>
+                    <th className="p-2.5 text-center">{l('Purpose', 'Kullanım Amacı')}</th>
+                    <th className="p-2.5 text-center w-12">{l('Remove', 'Kaldır')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -526,19 +528,19 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
                               {conv.isForPurchase !== false && (
                                 <span
                                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200"
-                                  title="Satın alma siparişlerinde kullanılabilir"
+                                  title={l('UsableInPurchaseOrders', 'Satın alma siparişlerinde kullanılabilir')}
                                 >
                                   <ShoppingCart size={10} />
-                                  <span>Satın Alma</span>
+                                  <span>{l('Purchasing', 'Satın Alma')}</span>
                                 </span>
                               )}
                               {conv.isForRecipe !== false && (
                                 <span
                                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200"
-                                  title="Reçete porsiyonlamada kullanılabilir"
+                                  title={l('UsableInRecipePortioning', 'Reçete porsiyonlamada kullanılabilir')}
                                 >
                                   <ChefHat size={10} />
-                                  <span>Reçete</span>
+                                  <span>{l('Recipe', 'Reçete')}</span>
                                 </span>
                               )}
                             </div>
@@ -547,7 +549,7 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
                             <button
                               type="button"
                               className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                              title="Birim Dönüşümünü Kaldır"
+                              title={l('RemoveUnitConversion', 'Birim Dönüşümünü Kaldır')}
                               onClick={() => setDeletingConversionUnit(uCode)}
                             >
                               <Trash2 size={13} />
@@ -581,7 +583,7 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
                       setConvError(null);
                     }}
                   >
-                    <option value="">Birim Seçiniz...</option>
+                    <option value="">{l('ChooseUnit', 'Birim Seçiniz...')}</option>
                     {availableUnits.map((u) => (
                       <option key={u.code} value={u.code}>
                         {u.name} ({u.code})
@@ -600,7 +602,7 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
                       type="number"
                       step="any"
                       min="0.000001"
-                      placeholder="Örn: 0.001, 10, 24"
+                      placeholder={l('ExampleDecimalValues', 'Örn: 0.001, 10, 24')}
                       value={conversionFactor}
                       onChange={(e) => {
                         setConversionFactor(e.target.value === '' ? '' : parseFloat(e.target.value));
@@ -630,7 +632,7 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
                     onChange={(e) => setIsForPurchase(e.target.checked)}
                     className="rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                   />
-                  <span>Satın Alma Siparişlerinde Kullanılsın</span>
+                  <span>{l('SatinAlmaSiparislerindeKu2', 'Satın Alma Siparişlerinde Kullanılsın')}</span>
                 </label>
 
                 <label className="flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
@@ -640,7 +642,7 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
                     onChange={(e) => setIsForRecipe(e.target.checked)}
                     className="rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                   />
-                  <span>Reçete Maliyetlerinde Kullanılsın</span>
+                  <span>{l('UseInRecipeCosts', 'Reçete Maliyetlerinde Kullanılsın')}</span>
                 </label>
               </div>
 
@@ -658,7 +660,7 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
                   ) : (
                     <>
                       <Plus size={14} />
-                      <span>Dönüşümü Kaydet</span>
+                      <span>{l('SaveConversion', 'Dönüşümü Kaydet')}</span>
                     </>
                   )}
                 </button>
@@ -672,7 +674,7 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
               <div>
                 <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
                   <Building2 size={16} className="text-emerald-600" />
-                  <span>Anlaşmalı Tedarikçiler & Fiyatlar</span>
+                  <span>{l('ContractedSuppliersAndPrices', 'Anlaşmalı Tedarikçiler & Fiyatlar')}</span>
                 </h4>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Bu malzemeyi sağlayan tedarikçilerin güncel alış fiyatları.
@@ -684,10 +686,10 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
                   type="button"
                   onClick={() => setIsCompareOpen(true)}
                   className="btn btn-secondary btn-sm flex items-center gap-1.5"
-                  title="Fiyat Karşılaştırması Yap"
+                  title={l('ComparePrices', 'Fiyat Karşılaştırması Yap')}
                 >
                   <Scale size={14} className="text-emerald-600" />
-                  <span>Fiyatları Karşılaştır</span>
+                  <span>{l('ComparePricesAction', 'Fiyatları Karşılaştır')}</span>
                 </button>
                 <button
                   type="button"
@@ -703,7 +705,7 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
             {pricingLoading ? (
               <div className="py-8 flex items-center justify-center gap-2 text-xs text-slate-500">
                 <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
-                <span>Tedarikçi fiyatları yükleniyor...</span>
+                <span>{l('LoadingSupplierPrices', 'Tedarikçi fiyatları yükleniyor...')}</span>
               </div>
             ) : supplierPrices.length === 0 ? (
               <div className="p-6 rounded-xl bg-slate-50 border border-slate-100 text-center space-y-2">
@@ -716,7 +718,7 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
                   className="btn btn-secondary btn-sm inline-flex items-center gap-1 text-xs"
                 >
                   <Plus size={13} />
-                  <span>Tedarikçi Fiyatı Tanımla</span>
+                  <span>{l('DefineSupplierPrice', 'Tedarikçi Fiyatı Tanımla')}</span>
                 </button>
               </div>
             ) : (
@@ -724,10 +726,10 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 text-[11px] font-semibold text-slate-500 border-b border-slate-200">
                     <tr>
-                      <th className="px-3 py-2.5">Tedarikçi</th>
-                      <th className="px-3 py-2.5">Alış Fiyatı</th>
-                      <th className="px-3 py-2.5">Geçerlilik</th>
-                      <th className="px-3 py-2.5">Min. Sipariş</th>
+                      <th className="px-3 py-2.5">{l('Supplier', 'Tedarikçi')}</th>
+                      <th className="px-3 py-2.5">{l('PurchasePrice', 'Alış Fiyatı')}</th>
+                      <th className="px-3 py-2.5">{l('Validity', 'Geçerlilik')}</th>
+                      <th className="px-3 py-2.5">{l('MinOrder', 'Min. Sipariş')}</th>
                       <th className="px-3 py-2.5 text-center">Durum</th>
                     </tr>
                   </thead>
@@ -815,7 +817,7 @@ export const IngredientDetailDrawer: React.FC<IngredientDetailDrawerProps> = ({
       {/* Silme Onay Diyaloğu */}
       <ConfirmDialog
         isOpen={Boolean(deletingConversionUnit)}
-        title="Birim Dönüşümünü Sil"
+        title={l('DeleteUnitConversion', 'Birim Dönüşümünü Sil')}
         message={`"${deletingConversionUnit}" birim dönüşümünü silmek istediğinize emin misiniz? Silme sonrası geçmiş stok hareketleri değişmez; sadece gelecekteki birim seçimleri etkilenir.`}
         confirmText="Dönüşümü Sil"
         cancelText="Vazgeç"

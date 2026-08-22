@@ -110,8 +110,7 @@ export const ReportsView: React.FC = () => {
     return (
       <ForbiddenView
         title={l('ReportAccessRestricted', 'Rapor Erişim Yetkisi Gerekli')}
-        description={l(
-          'ReportAccessRestrictedMessage',
+        description={l('ViewDiscountMarginFinanci',
           'İndirim–marj ve finansal kârlılık raporlarını görüntülemek için "Order.Orders.ViewDiscountMarginReport" iznine sahip olmanız gerekmektedir.'
         )}
       />
@@ -170,7 +169,7 @@ export const ReportsView: React.FC = () => {
           }`}
         >
           <Percent size={17} />
-          <span>{l('DiscountMarginReportTab', 'İndirim & Marj Raporu')}</span>
+          <span>{l('DiscountMarginReport', 'İndirim & Marj Raporu')}</span>
           <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
             Canlı
           </span>
@@ -290,7 +289,7 @@ export const ReportsView: React.FC = () => {
                   title={l('GrossRevenue', 'Brüt Satış Geliri')}
                   value={formatCurrency(report.grossRevenue)}
                   icon={DollarSign}
-                  subtext="Brüt Satış Tutarı"
+                  subtext={l('GrossSalesAmount', 'Brüt Satış Tutarı')}
                 />
 
                 <StatCard
@@ -304,7 +303,7 @@ export const ReportsView: React.FC = () => {
                   title={l('NetRevenueAfterDiscount', 'İndirim Sonrası Net Gelir')}
                   value={formatCurrency(report.netRevenueAfterDiscount)}
                   icon={TrendingUp}
-                  subtext="İndirimli Ciro"
+                  subtext={l('DiscountedRevenue', 'İndirimli Ciro')}
                 />
 
                 <StatCard
@@ -343,7 +342,7 @@ export const ReportsView: React.FC = () => {
                         <span className="px-2 py-0.5 rounded-md bg-slate-200/80 text-slate-700">
                           {formatPercent(report.marginBeforeDiscountPercentage)}
                         </span>
-                        <span>kâr marjı</span>
+                        <span>{l('ProfitMarginLower', 'kâr marjı')}</span>
                       </div>
                     </div>
 
@@ -438,7 +437,7 @@ export const ReportsView: React.FC = () => {
           <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto">
             <Layers size={24} />
           </div>
-          <h3 className="text-base font-bold text-slate-900">Stok, Maliyet ve Fire Raporlama Modülü (FED-59)</h3>
+          <h3 className="text-base font-bold text-slate-900">{l('StockCostAndWasteReportingModule', 'Stok, Maliyet ve Fire Raporlama Modülü (FED-59)')}</h3>
           <p className="text-xs sm:text-sm text-slate-500 max-w-lg mx-auto leading-relaxed">
             Kritik stok seviyeleri, SKT riskleri ve zayi analizleri anlık olarak Envanter Takibi ekranlarından incelenebilir. Birleşik tarihsel maliyet aggregate endpoint'i tamamlandığında bu sekmede drill-down tablosu aktif olacaktır.
           </p>
@@ -451,7 +450,7 @@ export const ReportsView: React.FC = () => {
           <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center mx-auto">
             <Receipt size={24} />
           </div>
-          <h3 className="text-base font-bold text-slate-900">Satış & Kategori Kırılım Raporu (FED-58)</h3>
+          <h3 className="text-base font-bold text-slate-900">{l('SalesByCategoryReport', 'Satış & Kategori Kırılım Raporu (FED-58)')}</h3>
           <p className="text-xs sm:text-sm text-slate-500 max-w-lg mx-auto leading-relaxed">
             Satış kanalları (InStore/Phone/OnlinePlatform), ürün varyantları ve kampanya kırılımlı satış analizi backend aggregate kontratı sağlandığında bu sekmede listelenecektir.
           </p>

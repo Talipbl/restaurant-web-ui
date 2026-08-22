@@ -393,7 +393,7 @@ export const CampaignManagementView: React.FC = () => {
             <button
               type="button"
               onClick={() => handleOpenEdit(row)}
-              title="Kampanyayı Düzenle"
+              title={l('EditCampaign', 'Kampanyayı Düzenle')}
               className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
             >
               <Edit size={13} />
@@ -405,7 +405,7 @@ export const CampaignManagementView: React.FC = () => {
             <button
               type="button"
               onClick={() => setDeletingCampaign(row)}
-              title="Kampanyayı Sil"
+              title={l('DeleteCampaign', 'Kampanyayı Sil')}
               className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
             >
               <Trash2 size={13} />
@@ -429,8 +429,8 @@ export const CampaignManagementView: React.FC = () => {
 
       {/* Page Header */}
       <PageHeader
-        title="Kampanya & Otomatik İndirim Yönetimi"
-        subtitle="Zaman, şube, kanal, ürün ve kategori bazlı otomatik sipariş satırı indirimleri"
+        title={l('CampaignAndAutoDiscountManagement', 'Kampanya & Otomatik İndirim Yönetimi')}
+        subtitle={l('AutoOrderLineDiscountsByTimeBranchChannelProduct', 'Zaman, şube, kanal, ürün ve kategori bazlı otomatik sipariş satırı indirimleri')}
         icon={Tag}
         actions={
           canCreate && (
@@ -463,14 +463,14 @@ export const CampaignManagementView: React.FC = () => {
           iconBgClass="bg-emerald-50"
         />
         <StatCard
-          title="Yüzdelik İndirimler"
+          title={l('PercentageDiscounts', 'Yüzdelik İndirimler')}
           value={stats.percentage}
           icon={Percent}
           iconColor="text-indigo-600"
           iconBgClass="bg-indigo-50"
         />
         <StatCard
-          title="Sabit Tutar İndirimleri"
+          title={l('FixedAmountDiscounts', 'Sabit Tutar İndirimleri')}
           value={stats.fixedAmount}
           icon={DollarSign}
           iconColor="text-emerald-600"
@@ -500,9 +500,9 @@ export const CampaignManagementView: React.FC = () => {
               onChange={(e) => setStatusFilter(e.target.value as any)}
               className="form-select text-xs w-full"
             >
-              <option value="all">Tüm Durumlar</option>
-              <option value="active">Yalnızca Aktif</option>
-              <option value="passive">Yalnızca Pasif</option>
+              <option value="all">{l('AllStatusesOption', 'Tüm Durumlar')}</option>
+              <option value="active">{l('ActiveOnly', 'Yalnızca Aktif')}</option>
+              <option value="passive">{l('InactiveOnly', 'Yalnızca Pasif')}</option>
             </select>
           </div>
 
@@ -515,9 +515,9 @@ export const CampaignManagementView: React.FC = () => {
               }
               className="form-select text-xs w-full"
             >
-              <option value="all">Tüm İndirim Tipleri</option>
-              <option value={CampaignDiscountType.Percentage}>Yüzdelik (%) İndirim</option>
-              <option value={CampaignDiscountType.FixedAmount}>Sabit (₺) İndirim</option>
+              <option value="all">{l('AllDiscountTypes', 'Tüm İndirim Tipleri')}</option>
+              <option value={CampaignDiscountType.Percentage}>{l('PercentageDiscount', 'Yüzdelik (%) İndirim')}</option>
+              <option value={CampaignDiscountType.FixedAmount}>{l('FixedAmountDiscount', 'Sabit (₺) İndirim')}</option>
             </select>
           </div>
 
@@ -530,7 +530,7 @@ export const CampaignManagementView: React.FC = () => {
               }
               className="form-select text-xs w-full"
             >
-              <option value="all">Tüm Satış Kanalları</option>
+              <option value="all">{l('AllSalesChannels', 'Tüm Satış Kanalları')}</option>
               {SALES_CHANNELS.map((sc) => (
                 <option key={sc.id} value={sc.id}>
                   {sc.label}
@@ -546,7 +546,7 @@ export const CampaignManagementView: React.FC = () => {
               onChange={(e) => setBranchFilter(e.target.value)}
               className="form-select text-xs w-full"
             >
-              <option value="all">Tüm Şubeler</option>
+              <option value="all">{l('AllBranchesOption', 'Tüm Şubeler')}</option>
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.displayName || b.id}
@@ -582,7 +582,7 @@ export const CampaignManagementView: React.FC = () => {
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog
         isOpen={Boolean(deletingCampaign)}
-        title="Kampanyayı Sil"
+        title={l('DeleteCampaign', 'Kampanyayı Sil')}
         message={`"${deletingCampaign?.name}" kampanyasını silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.`}
         confirmLabel="Evet, Sil"
         cancelLabel="Vazgeç"

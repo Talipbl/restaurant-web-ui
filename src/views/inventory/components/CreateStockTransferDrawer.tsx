@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   ArrowLeftRight,
@@ -47,6 +48,7 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
   ingredients,
   onSuccess,
 }) => {
+  const { l } = useLocalization();
   const [targetOuId, setTargetOuId] = useState('');
   const [notes, setNotes] = useState('');
   const [lines, setLines] = useState<TransferFormLine[]>([]);
@@ -190,10 +192,10 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
 
     setSubmitting(true);
     try {
-      const payloadLines: CreateStockTransferLineDto[] = lines.map((l) => ({
-        ingredientDefinitionId: l.ingredientId,
-        sentQuantity: typeof l.quantity === 'number' ? l.quantity : parseFloat(l.quantity),
-        unitCode: l.unitCode,
+      const payloadLines: CreateStockTransferLineDto[] = lines.map(item => ({
+        ingredientDefinitionId: item.ingredientId,
+        sentQuantity: typeof item.quantity === 'number' ? item.quantity : parseFloat(item.quantity),
+        unitCode: item.unitCode,
       }));
 
       const payload: CreateStockTransferDto = {
@@ -233,7 +235,7 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
         {submitting ? (
           <>
             <Loader2 className="w-4 h-4 animate-spin" />
-            <span>Oluşturuluyor...</span>
+            <span>{l('Creating', 'Oluşturuluyor...')}</span>
           </>
         ) : (
           <span>Taslak Transferi Oluştur ({lines.length} Kalem)</span>
@@ -247,7 +249,7 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
       isOpen={isOpen}
       onClose={onClose}
       title="Yeni Stok Transferi"
-      subtitle="Şubeler arası malzeme sevkiyatı için transfer taslağı oluşturun."
+      subtitle={l('CreateTransferDraftForInterBranchShipment', 'Şubeler arası malzeme sevkiyatı için transfer taslağı oluşturun.')}
       icon={ArrowLeftRight}
       placement="right"
       widthClass="max-w-2xl"
@@ -298,7 +300,7 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
                     : 'border-slate-300 focus:border-emerald-500'
                 }`}
               >
-                <option value="">-- Hedef Şube Seçiniz --</option>
+                <option value="">{l('ChooseTargetBranch', '-- Hedef Şube Seçiniz --')}</option>
                 {targetBranchOptions.map((ou) => (
                   <option key={ou.id} value={ou.id}>
                     {ou.displayName}
@@ -324,7 +326,7 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Örn: Haftalık şube desteği sevkiyatı..."
+              placeholder={l('ExampleTransferNote', 'Örn: Haftalık şube desteği sevkiyatı...')}
               className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-emerald-500"
             />
           </div>
@@ -355,7 +357,7 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
                     : 'border-slate-300 focus:border-emerald-500'
                 }`}
               >
-                <option value="">-- Malzeme Seçiniz --</option>
+                <option value="">{l('ChooseMaterial', '-- Malzeme Seçiniz --')}</option>
                 {safeIngredients.map((ing) => {
                   const ingKey = ing.ingredientDefinitionId || ing.id;
                   return (
@@ -436,9 +438,9 @@ export const CreateStockTransferDrawer: React.FC<CreateStockTransferDrawerProps>
                   <tr>
                     <th className="px-3 py-2.5">#</th>
                     <th className="px-3 py-2.5">Malzeme</th>
-                    <th className="px-3 py-2.5">Gönderilen Miktar</th>
+                    <th className="px-3 py-2.5">{l('SentQuantity', 'Gönderilen Miktar')}</th>
                     <th className="px-3 py-2.5">Birim</th>
-                    <th className="px-3 py-2.5 text-right">İşlem</th>
+                    <th className="px-3 py-2.5 text-right">{l('Transaction', 'İşlem')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">

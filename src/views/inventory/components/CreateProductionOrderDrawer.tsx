@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Utensils,
@@ -36,6 +37,7 @@ export const CreateProductionOrderDrawer: React.FC<CreateProductionOrderDrawerPr
   onClose,
   onSuccess,
 }) => {
+  const { l } = useLocalization();
   const [recipes, setRecipes] = useState<ProducibleRecipeDto[]>([]);
   const [recipesLoading, setRecipesLoading] = useState(false);
 
@@ -228,7 +230,7 @@ export const CreateProductionOrderDrawer: React.FC<CreateProductionOrderDrawerPr
         }`}
       >
         <Utensils size={15} />
-        <span>Üretimi Kaydet ve Stoğa İşle</span>
+        <span>{l('SaveProductionAndPostToStock', 'Üretimi Kaydet ve Stoğa İşle')}</span>
       </button>
     </div>
   );
@@ -238,8 +240,8 @@ export const CreateProductionOrderDrawer: React.FC<CreateProductionOrderDrawerPr
       <Drawer
         isOpen={isOpen}
         onClose={onClose}
-        title="Yeni Üretim Emri"
-        subtitle="Reçeteden toplu veya yarı mamul üretim kaydı oluşturun."
+        title={l('NewProductionOrder', 'Yeni Üretim Emri')}
+        subtitle={l('CreateBatchOrSemiFinishedProductionFromRecipe', 'Reçeteden toplu veya yarı mamul üretim kaydı oluşturun.')}
         icon={Utensils}
         placement="right"
         widthClass="max-w-3xl"
@@ -269,7 +271,7 @@ export const CreateProductionOrderDrawer: React.FC<CreateProductionOrderDrawerPr
                 {recipesLoading ? (
                   <div className="flex items-center gap-2 text-xs text-slate-500 py-2">
                     <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
-                    <span>Reçeteler listeleniyor...</span>
+                    <span>{l('LoadingRecipes', 'Reçeteler listeleniyor...')}</span>
                   </div>
                 ) : (
                   <select
@@ -281,7 +283,7 @@ export const CreateProductionOrderDrawer: React.FC<CreateProductionOrderDrawerPr
                       errors.recipeId ? 'border-rose-400' : 'border-slate-300 focus:border-emerald-500'
                     }`}
                   >
-                    <option value="">-- Üretilebilir Reçete Seçiniz --</option>
+                    <option value="">{l('ChooseProducibleRecipe', '-- Üretilebilir Reçete Seçiniz --')}</option>
                     {recipes.map((r) => (
                       <option key={r.id || r.recipeId} value={r.id || r.recipeId}>
                         {r.name} {r.code ? `(${r.code})` : ''} → Çıktı: {r.outputIngredientName} ({r.outputUnitCode})
@@ -344,7 +346,7 @@ export const CreateProductionOrderDrawer: React.FC<CreateProductionOrderDrawerPr
               {previewLoading && (
                 <div className="flex items-center gap-1.5 text-xs text-emerald-600 font-medium">
                   <Loader2 size={13} className="animate-spin" />
-                  <span>Hesaplanıyor...</span>
+                  <span>{l('Calculating', 'Hesaplanıyor...')}</span>
                 </div>
               )}
             </div>
@@ -364,7 +366,7 @@ export const CreateProductionOrderDrawer: React.FC<CreateProductionOrderDrawerPr
                   <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-start gap-3 shadow-xs">
                     <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-bold block">Yetersiz Bileşen Stoğu!</span>
+                      <span className="font-bold block">{l('InsufficientComponentStock', 'Yetersiz Bileşen Stoğu!')}</span>
                       <p className="text-rose-800 text-[11px] mt-0.5">
                         Üretim için gerekli bazı hammaddeler şube stoğunda yetersizdir. Kırmızı ile işaretlenen eksik malzemeleri tedarik etmeden üretim kaydedilemez.
                       </p>
@@ -377,10 +379,10 @@ export const CreateProductionOrderDrawer: React.FC<CreateProductionOrderDrawerPr
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 border-b border-slate-200">
                       <tr>
-                        <th className="px-3 py-2.5">Bileşen (Hammadde)</th>
-                        <th className="px-3 py-2.5 text-right">Net İhtiyaç</th>
+                        <th className="px-3 py-2.5">{l('ComponentIngredient', 'Bileşen (Hammadde)')}</th>
+                        <th className="px-3 py-2.5 text-right">{l('NetRequirement', 'Net İhtiyaç')}</th>
                         <th className="px-3 py-2.5 text-center">Fire</th>
-                        <th className="px-3 py-2.5 text-right font-bold text-slate-900">Brüt İhtiyaç</th>
+                        <th className="px-3 py-2.5 text-right font-bold text-slate-900">{l('GrossRequirement', 'Brüt İhtiyaç')}</th>
                         <th className="px-3 py-2.5 text-right">Mevcut Stok</th>
                         <th className="px-3 py-2.5 text-center">Durum</th>
                         <th className="px-3 py-2.5 text-right">Tahmini Maliyet</th>
@@ -453,7 +455,7 @@ export const CreateProductionOrderDrawer: React.FC<CreateProductionOrderDrawerPr
 
                 {/* Total Preview Cost */}
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-                  <span className="text-slate-600 font-medium">Toplam Tahmini Bileşen Tüketim Maliyeti:</span>
+                  <span className="text-slate-600 font-medium">{l('TotalEstimatedComponentConsumptionCost', 'Toplam Tahmini Bileşen Tüketim Maliyeti:')}</span>
                   <strong className="text-sm font-black text-slate-900">
                     ₺{preview.totalEstimatedCost.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </strong>
@@ -499,7 +501,7 @@ export const CreateProductionOrderDrawer: React.FC<CreateProductionOrderDrawerPr
               {/* Yield Variance & Unit Cost Card */}
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Verim Farkı (Hedef - Fiili):</span>
+                  <span className="text-slate-500">{l('YieldDifferenceTargetVsActual', 'Verim Farkı (Hedef - Fiili):')}</span>
                   <span
                     className={`font-mono font-bold px-2 py-0.5 rounded-md text-xs ${
                       yieldVariance === 0
@@ -514,7 +516,7 @@ export const CreateProductionOrderDrawer: React.FC<CreateProductionOrderDrawerPr
                 </div>
 
                 <div className="flex items-center justify-between pt-1 border-t border-slate-200">
-                  <span className="text-slate-500">Gerçekleşen Birim Maliyet:</span>
+                  <span className="text-slate-500">{l('ActualUnitCost', 'Gerçekleşen Birim Maliyet:')}</span>
                   <strong className="text-xs font-black text-slate-900">
                     ₺{actualUnitCost.toFixed(2)} / {selectedRecipe?.outputUnitCode || 'Birim'}
                   </strong>
@@ -530,7 +532,7 @@ export const CreateProductionOrderDrawer: React.FC<CreateProductionOrderDrawerPr
               <input
                 id="production-notes"
                 type="text"
-                placeholder="Örn: Sabah partisi 1. postası..."
+                placeholder={l('ExampleBatchNote', 'Örn: Sabah partisi 1. postası...')}
                 value={notes}
                 disabled={submitting}
                 onChange={(e) => setNotes(e.target.value)}
@@ -544,7 +546,7 @@ export const CreateProductionOrderDrawer: React.FC<CreateProductionOrderDrawerPr
       {/* Confirm Dialog */}
       <ConfirmDialog
         isOpen={isConfirmOpen}
-        title="Üretimi Kaydet ve Stoğa İşle"
+        title={l('SaveProductionAndPostToStock', 'Üretimi Kaydet ve Stoğa İşle')}
         message={
           <div className="space-y-3 text-xs text-slate-600">
             <p>

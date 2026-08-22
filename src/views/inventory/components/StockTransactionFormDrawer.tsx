@@ -210,15 +210,15 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
     <Drawer
       isOpen={isOpen}
       onClose={onClose}
-      title="Manuel Stok Hareketi Girişi"
-      subtitle="Denetim defterine yeni bir tekil envanter kaydı ekleyin."
+      title={l('ManualStockMovementEntry', 'Manuel Stok Hareketi Girişi')}
+      subtitle={l('AddNewSingleInventoryRecordToLedger', 'Denetim defterine yeni bir tekil envanter kaydı ekleyin.')}
       icon={Layers}
       widthClass="max-w-2xl"
       footer={
         <div className="flex items-center justify-between gap-4 w-full">
           <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
             <ShieldCheck size={16} className="text-emerald-600" />
-            <span>Kilitli Defter İzi Oluşturulur</span>
+            <span>{l('LockedLedgerTraceCreated', 'Kilitli Defter İzi Oluşturulur')}</span>
           </div>
 
           <div className="flex items-center gap-3">
@@ -248,7 +248,7 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
           <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-3 shadow-2xs">
             <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
             <div className="space-y-0.5">
-              <span className="font-bold block">İşlem Başarısız Oldu</span>
+              <span className="font-bold block">{l('TransactionFailedNotice', 'İşlem Başarısız Oldu')}</span>
               <p className="text-xs text-rose-700 font-normal">{serverError}</p>
             </div>
           </div>
@@ -261,7 +261,7 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
               <Building2 className="w-4 h-4" />
             </div>
             <div>
-              <span className="font-bold text-slate-900 block text-xs">Şubeler Arası Transfer Mi Yapıyorsunuz?</span>
+              <span className="font-bold text-slate-900 block text-xs">{l('AreYouTransferringBetweenBranches', 'Şubeler Arası Transfer Mi Yapıyorsunuz?')}</span>
               <p className="text-slate-600 text-[11px] mt-0.5">
                 Şube transferi için Stok Transferleri modülünü kullanınız.
               </p>
@@ -275,7 +275,7 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
               navigate({ to: '/stock-transfers' as any });
             }}
           >
-            <span>Transfer Aç</span>
+            <span>{l('OpenTransfer', 'Transfer Aç')}</span>
             <ExternalLink size={13} />
           </button>
         </div>
@@ -284,11 +284,11 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
         <div className="p-5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-4">
           <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
             <Package size={15} className="text-emerald-600" />
-            <span>Malzeme & İşlem Türü</span>
+            <span>{l('MaterialAndTransactionType', 'Malzeme & İşlem Türü')}</span>
           </h3>
 
           <div className="space-y-4">
-            <FormField label="Hammadde / Malzeme Tanımı" htmlFor="ingredientDefinitionId" required error={errors.ingredientDefinitionId}>
+            <FormField label={l('IngredientDefinition', 'Hammadde / Malzeme Tanımı')} htmlFor="ingredientDefinitionId" required error={errors.ingredientDefinitionId}>
               <select
                 id="ingredientDefinitionId"
                 className={`w-full px-3.5 py-2.5 rounded-xl border text-sm bg-white text-slate-900 font-medium transition-all focus:outline-none cursor-pointer ${
@@ -300,7 +300,7 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
                 onChange={(e) => handleIngredientChange(e.target.value)}
                 disabled={loadingDefinitions}
               >
-                <option value="">-- Hammadde Seçiniz --</option>
+                <option value="">{l('ChooseIngredient', '-- Hammadde Seçiniz --')}</option>
                 {definitions.map((def) => (
                   <option key={def.id} value={def.id}>
                     {def.name} ({def.code}) • Ana Birim: {def.baseUnitCode}
@@ -321,17 +321,17 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
                   }))
                 }
               >
-                <option value={StockTransactionType.Purchase}>Alış / Stok Girişi (Purchase)</option>
-                <option value={StockTransactionType.Sale}>Satış / Çıkış (Sale)</option>
+                <option value={StockTransactionType.Purchase}>{l('StockEntryPurchase', 'Alış / Stok Girişi (Purchase)')}</option>
+                <option value={StockTransactionType.Sale}>{l('SaleOutboundLabel', 'Satış / Çıkış (Sale)')}</option>
                 <option value={StockTransactionType.Waste}>Zayi / Fire (Waste)</option>
-                <option value={StockTransactionType.Adjustment}>Sayım Düzeltmesi (Adjustment)</option>
-                <option value={StockTransactionType.Return}>Müşteri İadesi (Return)</option>
+                <option value={StockTransactionType.Adjustment}>{l('CountAdjustmentTypeLabel', 'Sayım Düzeltmesi (Adjustment)')}</option>
+                <option value={StockTransactionType.Return}>{l('CustomerReturnLabel', 'Müşteri İadesi (Return)')}</option>
               </select>
             </FormField>
 
             {isReturn && (
               <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
-                <span><strong>Tedarikçiye iade</strong> için bu manuel hareketi kullanmayın; mal kabul belgesine bağlı iade oluşturulmalıdır.</span>
+                <span><strong>{l('ReturnToSupplier', 'Tedarikçiye iade')}</strong> için bu manuel hareketi kullanmayın; mal kabul belgesine bağlı iade oluşturulmalıdır.</span>
                 <button
                   type="button"
                   className="shrink-0 font-bold text-rose-700 hover:underline cursor-pointer"
@@ -347,7 +347,7 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
               <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5">
                 <span className="text-xs font-bold text-amber-950 flex items-center gap-1.5">
                   <ClipboardCheck size={14} className="text-amber-700" />
-                  <span>Düzeltme Yönü (Sayım Farkı)</span>
+                  <span>{l('AdjustmentDirectionCountDiff', 'Düzeltme Yönü (Sayım Farkı)')}</span>
                 </span>
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <label
@@ -365,7 +365,7 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
                       onChange={() => setFormData((p) => ({ ...p, adjustmentDirection: 'increase' }))}
                       className="accent-emerald-600"
                     />
-                    <span className="text-xs">Stok Artışı (+ Fazla)</span>
+                    <span className="text-xs">{l('StockIncreaseExcess', 'Stok Artışı (+ Fazla)')}</span>
                   </label>
 
                   <label
@@ -383,7 +383,7 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
                       onChange={() => setFormData((p) => ({ ...p, adjustmentDirection: 'decrease' }))}
                       className="accent-rose-600"
                     />
-                    <span className="text-xs">Stok Azalışı (- Eksik)</span>
+                    <span className="text-xs">{l('StockDecreaseShortage', 'Stok Azalışı (- Eksik)')}</span>
                   </label>
                 </div>
               </div>
@@ -399,7 +399,7 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FormField label="Hareket Miktarı" htmlFor="quantity" required error={errors.quantity}>
+            <FormField label={l('MovementQuantity', 'Hareket Miktarı')} htmlFor="quantity" required error={errors.quantity}>
               <div className="relative">
                 <input
                   id="quantity"
@@ -452,7 +452,7 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
 
           {/* Alış Birim Maliyeti (Yalnızca Alış için) */}
           {isPurchase && (
-            <FormField label="Alış Birim Maliyeti (₺)" htmlFor="unitCost" error={errors.unitCost}>
+            <FormField label={l('PurchaseUnitCost', 'Alış Birim Maliyeti (₺)')} htmlFor="unitCost" error={errors.unitCost}>
               <div className="relative">
                 <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">₺</span>
                 <input
@@ -487,7 +487,7 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FormField label="Referans Belge Türü" htmlFor="referenceType" error={errors.referenceType}>
+            <FormField label={l('ReferenceDocumentType', 'Referans Belge Türü')} htmlFor="referenceType" error={errors.referenceType}>
               <input
                 id="referenceType"
                 type="text"
@@ -551,12 +551,12 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
           )}
 
           {/* İşlem Notu */}
-          <FormField label="İşlem Açıklaması / Gerekçe Notu" htmlFor="note" error={errors.note}>
+          <FormField label={l('TransactionDescriptionOrReasonNote', 'İşlem Açıklaması / Gerekçe Notu')} htmlFor="note" error={errors.note}>
             <textarea
               id="note"
               rows={2}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-              placeholder="İşlem gerekçesi veya denetim notu..."
+              placeholder={l('TransactionReasonOrAuditNote', 'İşlem gerekçesi veya denetim notu...')}
               value={formData.note || ''}
               onChange={(e) => setFormData((prev) => ({ ...prev, note: e.target.value }))}
             />
@@ -568,7 +568,7 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span>Stok Defteri Canlı Etki Özeti</span>
+              <span>{l('StockLedgerLiveImpactSummary', 'Stok Defteri Canlı Etki Özeti')}</span>
             </span>
             <span className={`px-3 py-1 rounded-full text-xs font-bold border ${calculatedImpact.directionBadgeClass}`}>
               {calculatedImpact.directionLabel}
@@ -577,7 +577,7 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
 
           <div className="grid grid-cols-2 gap-4 pt-2 border-t border-slate-800">
             <div>
-              <span className="text-[11px] text-slate-400 block">Hesaplanan Miktar Değişimi:</span>
+              <span className="text-[11px] text-slate-400 block">{l('CalculatedQuantityChange', 'Hesaplanan Miktar Değişimi:')}</span>
               <span className="font-black text-lg text-white block mt-0.5">
                 {calculatedImpact.isIn ? '+' : '-'}{calculatedImpact.effectiveQty} {formData.unitCode || 'Birim'}
               </span>
@@ -585,7 +585,7 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
 
             {isPurchase && (
               <div className="text-right">
-                <span className="text-[11px] text-slate-400 block">Tahmini Maliyet Tutarı:</span>
+                <span className="text-[11px] text-slate-400 block">{l('EstimatedCostAmount', 'Tahmini Maliyet Tutarı:')}</span>
                 <span className="font-black text-lg text-emerald-400 block mt-0.5">
                   ₺{calculatedImpact.estimatedTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>

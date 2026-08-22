@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useState, useEffect } from 'react';
 import {
   ShoppingBag,
@@ -30,6 +31,7 @@ export const CreatePurchaseOrderDrawer: React.FC<CreatePurchaseOrderDrawerProps>
   suppliers,
   onSuccess,
 }) => {
+  const { l } = useLocalization();
   const getTodayString = () => new Date().toISOString().slice(0, 10);
 
   const [supplierId, setSupplierId] = useState('');
@@ -119,10 +121,10 @@ export const CreatePurchaseOrderDrawer: React.FC<CreatePurchaseOrderDrawerProps>
         {submitting ? (
           <>
             <Loader2 className="w-4 h-4 animate-spin" />
-            <span>Oluşturuluyor...</span>
+            <span>{l('Creating', 'Oluşturuluyor...')}</span>
           </>
         ) : (
-          <span>Taslak Siparişi Oluştur</span>
+          <span>{l('CreateDraftOrder', 'Taslak Siparişi Oluştur')}</span>
         )}
       </button>
     </div>
@@ -132,8 +134,8 @@ export const CreatePurchaseOrderDrawer: React.FC<CreatePurchaseOrderDrawerProps>
     <Drawer
       isOpen={isOpen}
       onClose={onClose}
-      title="Yeni Satın Alma Siparişi"
-      subtitle="Tedarikçi ve temel başlık bilgilerini girerek taslak sipariş oluşturun."
+      title={l('NewPurchaseOrder', 'Yeni Satın Alma Siparişi')}
+      subtitle={l('EnterSupplierAndHeaderToCreateDraftOrder', 'Tedarikçi ve temel başlık bilgilerini girerek taslak sipariş oluşturun.')}
       icon={ShoppingBag}
       placement="right"
       widthClass="max-w-lg"
@@ -165,7 +167,7 @@ export const CreatePurchaseOrderDrawer: React.FC<CreatePurchaseOrderDrawerProps>
                   : 'border-slate-300 focus:border-emerald-500'
               }`}
             >
-              <option value="">-- Tedarikçi Seçiniz --</option>
+              <option value="">{l('ChooseSupplier', '-- Tedarikçi Seçiniz --')}</option>
               {suppliers.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.title} {s.code ? `(${s.code})` : ''}
@@ -238,10 +240,10 @@ export const CreatePurchaseOrderDrawer: React.FC<CreatePurchaseOrderDrawerProps>
               onChange={(e) => setCurrency(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 focus:outline-none focus:border-emerald-500"
             >
-              <option value="TRY">TRY - Türk Lirası (₺)</option>
-              <option value="USD">USD - Amerikan Doları ($)</option>
+              <option value="TRY">{l('TryTurkishLira', 'TRY - Türk Lirası (₺)')}</option>
+              <option value="USD">{l('UsdAmericanDollar', 'USD - Amerikan Doları ($)')}</option>
               <option value="EUR">EUR - Euro (€)</option>
-              <option value="GBP">GBP - İngiliz Sterlini (£)</option>
+              <option value="GBP">{l('GbpBritishPound', 'GBP - İngiliz Sterlini (£)')}</option>
             </select>
           </div>
 
@@ -253,7 +255,7 @@ export const CreatePurchaseOrderDrawer: React.FC<CreatePurchaseOrderDrawerProps>
             <textarea
               id="create-po-notes"
               rows={3}
-              placeholder="Siparişe dair özel teslimat talimatları veya açıklamalar..."
+              placeholder={l('SpecialDeliveryInstructionsPlaceholder', 'Siparişe dair özel teslimat talimatları veya açıklamalar...')}
               value={notes}
               disabled={submitting}
               onChange={(e) => setNotes(e.target.value)}

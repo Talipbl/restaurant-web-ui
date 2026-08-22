@@ -335,7 +335,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
   // 4. Fire Lines to Kitchen (POST /api/order/orders/{id}/lines/fire)
   const handleFireLines = async (lineIds?: number[]) => {
     if (!order || isReadOnly) return;
-    const targetIds = lineIds || linesByGroup.newLines.map((l) => l.id);
+    const targetIds = lineIds || linesByGroup.newLines.map((item) => item.id);
     if (targetIds.length === 0) {
       showNotification(l('NoNewLinesToFire', 'Mutfağa gönderilecek yeni satır bulunmuyor.'), 'info');
       return;
@@ -519,13 +519,13 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
   const getServiceTypeName = (type: ServiceType) => {
     switch (type) {
       case ServiceType.Table:
-        return l('Salon', 'Salon');
+        return l('DiningRoom', 'DiningRoom');
       case ServiceType.Takeout:
         return l('Takeout', 'Gel-Al');
       case ServiceType.Delivery:
         return l('Delivery', 'Paket');
       default:
-        return l('Salon', 'Salon');
+        return l('DiningRoom', 'DiningRoom');
     }
   };
 
@@ -1738,7 +1738,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
                       cursor: 'pointer',
                     }}
                   >
-                    {l('Salon', 'Salon')}
+                    {l('DiningRoom', 'DiningRoom')}
                   </button>
 
                   <button

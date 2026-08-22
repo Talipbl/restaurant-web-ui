@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronDown, Search, Loader2, Check, X } from 'lucide-react';
+import { useLocalization } from '../../context/AbpContext';
 
 export interface Option {
   value: string;
@@ -21,11 +22,13 @@ export const Select: React.FC<SelectProps> = ({
   value,
   onChange,
   options,
-  placeholder = 'Seçiniz...',
+  placeholder,
   disabled = false,
   className = '',
   error = false,
 }) => {
+  const { l } = useLocalization();
+  const effectivePlaceholder = placeholder || l('SelectPlaceholder', 'Seçiniz...');
   return (
     <div className={`relative ${className}`}>
       <select
@@ -74,6 +77,7 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
   className = '',
   defaultOptions = [],
 }) => {
+  const { l } = useLocalization();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [options, setOptions] = useState<Option[]>(defaultOptions);
@@ -141,7 +145,7 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Ara..."
+              placeholder={l('Search', 'Ara...')}
               className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:bg-white focus:border-emerald-500"
             />
           </div>
@@ -149,10 +153,10 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
           {loading ? (
             <div className="flex items-center justify-center p-4 text-xs text-slate-400 gap-2">
               <Loader2 size={14} className="animate-spin text-emerald-600" />
-              <span>Yükleniyor...</span>
+              <span>{l('Loading', 'Yükleniyor...')}</span>
             </div>
           ) : options.length === 0 ? (
-            <div className="p-3 text-center text-xs text-slate-400">Sonuç bulunamadı</div>
+            <div className="p-3 text-center text-xs text-slate-400">{l('NoDataFound', 'Sonuç bulunamadı')}</div>
           ) : (
             <div className="space-y-0.5">
               {options.map((opt) => {

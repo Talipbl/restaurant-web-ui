@@ -220,7 +220,7 @@ export const IngredientManagementView: React.FC = () => {
             {isLow && (
               <span
                 className="w-2 h-2 rounded-full bg-rose-500 shrink-0 animate-pulse"
-                title="Kritik Limit Altında"
+                title={l('BelowCriticalLimit', 'Kritik Limit Altında')}
               />
             )}
           </div>
@@ -306,7 +306,7 @@ export const IngredientManagementView: React.FC = () => {
       {/* Page Header */}
       <PageHeader
         title={l('Ingredients', 'Hammadde & Malzeme Yönetimi', 'Inventory')}
-        description="Şube envanteri, birim maliyetler, stok değerleri ve tenant-geneli birim dönüşümleri."
+        description={l('BranchInventoryUnitCostsAndConversions', 'Şube envanteri, birim maliyetler, stok değerleri ve tenant-geneli birim dönüşümleri.')}
         icon={Package}
         actions={
           <button
@@ -325,15 +325,15 @@ export const IngredientManagementView: React.FC = () => {
         <StatCard
           title="Toplam Hammadde"
           value={totalCount}
-          subtext="Kayıtlı aktif hammadde"
+          subtext={l('RegisteredActiveIngredient', 'Kayıtlı aktif hammadde')}
           icon={Package}
           iconColor="text-sky-600"
           iconBgClass="bg-sky-50"
         />
         <StatCard
-          title="Kritik Stok Uyarısı"
+          title={l('CriticalStockWarning', 'Kritik Stok Uyarısı')}
           value={lowStockCount}
-          subtext="Yeniden sipariş altında"
+          subtext={l('BelowReorderPoint', 'Yeniden sipariş altında')}
           icon={TrendingDown}
           iconColor="text-amber-600"
           iconBgClass="bg-amber-50"
@@ -341,13 +341,13 @@ export const IngredientManagementView: React.FC = () => {
         <StatCard
           title="Yeterli Seviyede"
           value={sufficientStockCount}
-          subtext="Güvenli stok seviyesi"
+          subtext={l('SafeStockLevel', 'Güvenli stok seviyesi')}
           icon={CheckCircle2}
           iconColor="text-emerald-600"
           iconBgClass="bg-emerald-50"
         />
         <StatCard
-          title="Toplam Envanter Değeri"
+          title={l('TotalInventoryValue', 'Toplam Envanter Değeri')}
           value={`₺${totalInventoryValue.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
           subtext="Mevcut stok x maliyet"
           icon={DollarSign}
@@ -364,7 +364,7 @@ export const IngredientManagementView: React.FC = () => {
             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
-              placeholder="Hammadde adı veya kodu ile ara..."
+              placeholder={l('SearchByIngredientNameOrCode', 'Hammadde adı veya kodu ile ara...')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
@@ -377,9 +377,9 @@ export const IngredientManagementView: React.FC = () => {
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as any)}
           >
-            <option value="all">Tüm Durumlar (Aktif & Pasif)</option>
-            <option value="active">Yalnızca Aktif Malzemeler</option>
-            <option value="passive">Yalnızca Pasif Malzemeler</option>
+            <option value="all">{l('AllStatusesActiveInactive', 'Tüm Durumlar (Aktif & Pasif)')}</option>
+            <option value="active">{l('ActiveMaterialsOnly', 'Yalnızca Aktif Malzemeler')}</option>
+            <option value="passive">{l('InactiveMaterialsOnly', 'Yalnızca Pasif Malzemeler')}</option>
           </select>
 
           {/* 3. Stock Level Filter */}
@@ -388,8 +388,8 @@ export const IngredientManagementView: React.FC = () => {
             value={stockLevelFilter}
             onChange={(e) => setStockLevelFilter(e.target.value as any)}
           >
-            <option value="all">Tüm Stok Seviyeleri</option>
-            <option value="low">Kritik Stok (Yeniden Sipariş Noktası Altı)</option>
+            <option value="all">{l('AllStockLevels', 'Tüm Stok Seviyeleri')}</option>
+            <option value="low">{l('CriticalStockBelowReorderPoint', 'Kritik Stok (Yeniden Sipariş Noktası Altı)')}</option>
           </select>
 
           {/* 4. Supplier Filter */}
@@ -398,7 +398,7 @@ export const IngredientManagementView: React.FC = () => {
             value={selectedSupplierId}
             onChange={(e) => setSelectedSupplierId(e.target.value)}
           >
-            <option value="">Tüm Tedarikçiler</option>
+            <option value="">{l('AllSuppliersOption', 'Tüm Tedarikçiler')}</option>
             {suppliers.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.title}
@@ -442,7 +442,7 @@ export const IngredientManagementView: React.FC = () => {
             <button
               type="button"
               className="btn btn-secondary btn-icon"
-              title="Detay & Birim Dönüşümleri"
+              title={l('DetailAndUnitConversions', 'Detay & Birim Dönüşümleri')}
               onClick={() => handleOpenDetail(i)}
             >
               <Eye size={15} />
@@ -451,7 +451,7 @@ export const IngredientManagementView: React.FC = () => {
             <button
               type="button"
               className="btn btn-secondary btn-icon"
-              title="Malzemeyi Düzenle"
+              title={l('EditMaterial', 'Malzemeyi Düzenle')}
               onClick={() => handleOpenEdit(i)}
             >
               <Edit size={15} />

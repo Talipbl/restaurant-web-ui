@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useState, useEffect } from 'react';
 import {
   PackageCheck,
@@ -36,6 +37,7 @@ export const GoodsReceiptDetailDrawer: React.FC<GoodsReceiptDetailDrawerProps> =
   receiptId,
   initialDoc,
 }) => {
+  const { l } = useLocalization();
   const navigate = useNavigate();
 
   const [doc, setDoc] = useState<GoodsReceiptDto | null>(initialDoc || null);
@@ -110,7 +112,7 @@ export const GoodsReceiptDetailDrawer: React.FC<GoodsReceiptDetailDrawerProps> =
       {loading ? (
         <div className="py-24 flex flex-col items-center justify-center gap-3 text-slate-500">
           <Loader2 className="w-8 h-8 text-emerald-600 animate-spin" />
-          <p className="text-sm font-medium">Belge detayları yükleniyor...</p>
+          <p className="text-sm font-medium">{l('LoadingDocumentDetails', 'Belge detayları yükleniyor...')}</p>
         </div>
       ) : error ? (
         <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
@@ -118,14 +120,14 @@ export const GoodsReceiptDetailDrawer: React.FC<GoodsReceiptDetailDrawerProps> =
           <span>{error}</span>
         </div>
       ) : !doc ? (
-        <div className="p-8 text-center text-slate-500">Belge bulunamadı.</div>
+        <div className="p-8 text-center text-slate-500">{l('DocumentNotFound', 'Belge bulunamadı.')}</div>
       ) : (
         <div className="space-y-6">
           {/* Immutability & Info Banner */}
           <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-slate-700 text-xs flex items-start gap-3 shadow-2xs">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
             <div className="leading-relaxed">
-              <span className="font-bold text-slate-900 block">Salt-Okunur Mal Kabul Kaydı</span>
+              <span className="font-bold text-slate-900 block">{l('ReadOnlyGoodsReceipt', 'Salt-Okunur Mal Kabul Kaydı')}</span>
               <p className="text-slate-500 text-[11px] mt-0.5">
                 Bu belge resmi irsaliye kabulü olarak stoğa işlenmiştir. Oluşan stok hareketleri ve maliyet güncellemeleri değiştirilemez veya silinemez.
               </p>
@@ -137,7 +139,7 @@ export const GoodsReceiptDetailDrawer: React.FC<GoodsReceiptDetailDrawerProps> =
             <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-3 shadow-xs">
               <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold block">Aşırı Teslimat (Over-Receipt) Bildirimi</span>
+                <span className="font-bold block">{l('OverReceiptNotice', 'Aşırı Teslimat (Over-Receipt) Bildirimi')}</span>
                 <p className="text-amber-800 text-[11px] mt-0.5">
                   {doc.warnings && doc.warnings.length > 0
                     ? doc.warnings.join(' ')
@@ -155,14 +157,14 @@ export const GoodsReceiptDetailDrawer: React.FC<GoodsReceiptDetailDrawerProps> =
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
               <div>
-                <span className="text-slate-400 block text-[11px]">İrsaliye / Belge No:</span>
+                <span className="text-slate-400 block text-[11px]">{l('WaybillDocNo', 'İrsaliye / Belge No:')}</span>
                 <strong className="text-slate-900 font-bold block mt-0.5 font-mono">
                   {doc.documentNumber}
                 </strong>
               </div>
 
               <div>
-                <span className="text-slate-400 block text-[11px]">Sipariş No:</span>
+                <span className="text-slate-400 block text-[11px]">{l('OrderNo', 'Sipariş No:')}</span>
                 <strong className="text-emerald-700 font-bold block mt-0.5 font-mono">
                   {doc.purchaseOrderNumber || '—'}
                 </strong>
@@ -184,7 +186,7 @@ export const GoodsReceiptDetailDrawer: React.FC<GoodsReceiptDetailDrawerProps> =
 
               {doc.notes && (
                 <div className="col-span-2 sm:col-span-4 pt-2 border-t border-slate-100">
-                  <span className="text-slate-400 block text-[11px]">Kabul Notu / Açıklama:</span>
+                  <span className="text-slate-400 block text-[11px]">{l('ReceiptNoteDescription', 'Kabul Notu / Açıklama:')}</span>
                   <p className="text-slate-700 text-xs mt-0.5 italic">{doc.notes}</p>
                 </div>
               )}
@@ -202,7 +204,7 @@ export const GoodsReceiptDetailDrawer: React.FC<GoodsReceiptDetailDrawerProps> =
                 <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 border-b border-slate-200">
                   <tr>
                     <th className="px-3 py-2.5">Malzeme</th>
-                    <th className="px-3 py-2.5 text-right">Kabul Miktarı</th>
+                    <th className="px-3 py-2.5 text-right">{l('ReceivedQuantity', 'Kabul Miktarı')}</th>
                     <th className="px-3 py-2.5 text-right">Birim Fiyat</th>
                     <th className="px-3 py-2.5 text-center">KDV</th>
                     <th className="px-3 py-2.5 text-center">Parti No</th>
@@ -212,40 +214,40 @@ export const GoodsReceiptDetailDrawer: React.FC<GoodsReceiptDetailDrawerProps> =
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {doc.lines?.map((l, idx) => {
-                    const lineNet = l.lineNetAmount ?? l.quantity * l.unitPrice;
-                    const lineTotal = l.lineTotalAmount ?? lineNet * (1 + (l.taxRate || 0) / 100);
+                  {doc.lines?.map((item, idx) => {
+                    const lineNet = item.lineNetAmount ?? item.quantity * item.unitPrice;
+                    const lineTotal = item.lineTotalAmount ?? lineNet * (1 + (item.taxRate || 0) / 100);
 
                     return (
-                      <tr key={l.purchaseOrderLineId || idx} className="hover:bg-slate-50/50">
+                      <tr key={item.purchaseOrderLineId || idx} className="hover:bg-slate-50/50">
                         <td className="px-3 py-2.5">
-                          <span className="font-bold text-slate-900 block">{l.ingredientName}</span>
-                          {l.ingredientCode && (
+                          <span className="font-bold text-slate-900 block">{item.ingredientName}</span>
+                          {item.ingredientCode && (
                             <span className="font-mono text-[10px] text-slate-400 block">
-                              {l.ingredientCode}
+                              {item.ingredientCode}
                             </span>
                           )}
                         </td>
                         <td className="px-3 py-2.5 text-right font-bold text-slate-900">
-                          {l.quantity} {l.purchaseUnitCode}
+                          {item.quantity} {item.purchaseUnitCode}
                         </td>
                         <td className="px-3 py-2.5 text-right font-semibold text-slate-700">
-                          {l.unitPrice.toFixed(2)} {doc.currency}
+                          {item.unitPrice.toFixed(2)} {doc.currency}
                         </td>
                         <td className="px-3 py-2.5 text-center text-slate-500 font-mono">
-                          %{l.taxRate}
+                          %{item.taxRate}
                         </td>
                         <td className="px-3 py-2.5 text-center font-mono text-[11px] text-slate-600">
-                          {l.batchNumber || '—'}
+                          {item.batchNumber || '—'}
                         </td>
                         <td className="px-3 py-2.5 text-center text-[11px] text-slate-600">
-                          {l.expirationDate ? new Date(l.expirationDate).toLocaleDateString('tr-TR') : '—'}
+                          {item.expirationDate ? new Date(item.expirationDate).toLocaleDateString('tr-TR') : '—'}
                         </td>
                         <td className="px-3 py-2.5 text-right font-bold text-emerald-700">
                           {lineTotal.toFixed(2)} {doc.currency}
                         </td>
                         <td className="px-3 py-2.5 text-center">
-                          {l.isOverReceipt ? (
+                          {item.isOverReceipt ? (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
                               Aşırı Kabul
                             </span>
@@ -274,19 +276,19 @@ export const GoodsReceiptDetailDrawer: React.FC<GoodsReceiptDetailDrawerProps> =
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-slate-700">
               <div className="p-3 rounded-xl bg-white border border-emerald-100">
-                <span className="text-[11px] text-slate-400 block">Giriş Yapılan Kalem:</span>
+                <span className="text-[11px] text-slate-400 block">{l('PostedLine', 'Giriş Yapılan Kalem:')}</span>
                 <strong className="text-sm font-bold text-slate-900">{totalLinesCount} Malzeme</strong>
               </div>
 
               <div className="p-3 rounded-xl bg-white border border-emerald-100">
-                <span className="text-[11px] text-slate-400 block">Stok Maliyet Girişi:</span>
+                <span className="text-[11px] text-slate-400 block">{l('StockCostEntry', 'Stok Maliyet Girişi:')}</span>
                 <strong className="text-sm font-bold text-emerald-700">
                   {(doc.totalNetAmount ?? doc.totalAmount).toFixed(2)} {doc.currency} Net
                 </strong>
               </div>
 
               <div className="p-3 rounded-xl bg-white border border-emerald-100">
-                <span className="text-[11px] text-slate-400 block">Genel İrsaliye Tutarı:</span>
+                <span className="text-[11px] text-slate-400 block">{l('TotalWaybillAmount', 'Genel İrsaliye Tutarı:')}</span>
                 <strong className="text-sm font-black text-emerald-900">
                   {doc.totalAmount.toFixed(2)} {doc.currency}
                 </strong>

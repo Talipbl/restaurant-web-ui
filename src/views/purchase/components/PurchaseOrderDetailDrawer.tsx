@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   ShoppingBag,
@@ -64,6 +65,7 @@ export const PurchaseOrderDetailDrawer: React.FC<PurchaseOrderDetailDrawerProps>
   onOrderUpdated,
   onOrderDeleted,
 }) => {
+  const { l } = useLocalization();
   const navigate = useNavigate();
 
   const [order, setOrder] = useState<PurchaseOrderDto | null>(null);
@@ -261,7 +263,7 @@ export const PurchaseOrderDetailDrawer: React.FC<PurchaseOrderDetailDrawerProps>
             className="btn btn-danger text-xs"
           >
             <Trash2 size={14} />
-            <span>Siparişi Sil</span>
+            <span>{l('DeleteOrder', 'Siparişi Sil')}</span>
           </button>
         )}
 
@@ -281,7 +283,7 @@ export const PurchaseOrderDetailDrawer: React.FC<PurchaseOrderDetailDrawerProps>
             className="btn btn-secondary text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50"
           >
             <XCircle size={14} />
-            <span>İptal Et</span>
+            <span>{l('CancelAction', 'İptal Et')}</span>
           </button>
         )}
       </div>
@@ -314,7 +316,7 @@ export const PurchaseOrderDetailDrawer: React.FC<PurchaseOrderDetailDrawerProps>
             className="btn btn-primary"
           >
             <Send size={15} />
-            <span>Onaya Gönder</span>
+            <span>{l('SendForApproval', 'Onaya Gönder')}</span>
           </button>
         )}
 
@@ -334,7 +336,7 @@ export const PurchaseOrderDetailDrawer: React.FC<PurchaseOrderDetailDrawerProps>
               disabled={actionLoading}
               className="btn btn-secondary"
             >
-              <span>Taslağa Geri Al</span>
+              <span>{l('RevertToDraft', 'Taslağa Geri Al')}</span>
             </button>
             <button
               type="button"
@@ -351,7 +353,7 @@ export const PurchaseOrderDetailDrawer: React.FC<PurchaseOrderDetailDrawerProps>
               className="btn btn-primary bg-sky-600 hover:bg-sky-500"
             >
               <CheckCircle2 size={15} />
-              <span>Siparişi Onayla</span>
+              <span>{l('ConfirmOrder', 'Siparişi Onayla')}</span>
             </button>
           </>
         )}
@@ -373,7 +375,7 @@ export const PurchaseOrderDetailDrawer: React.FC<PurchaseOrderDetailDrawerProps>
             className="btn btn-primary bg-emerald-600 hover:bg-emerald-500"
           >
             <Send size={15} />
-            <span>Gönderildi Olarak İşaretle</span>
+            <span>{l('MarkAsSent', 'Gönderildi Olarak İşaretle')}</span>
           </button>
         )}
 
@@ -395,7 +397,7 @@ export const PurchaseOrderDetailDrawer: React.FC<PurchaseOrderDetailDrawerProps>
               className="btn btn-secondary"
             >
               <Check size={14} />
-              <span>Siparişi Kapat</span>
+              <span>{l('CloseOrderAction', 'Siparişi Kapat')}</span>
             </button>
 
             <button
@@ -427,10 +429,10 @@ export const PurchaseOrderDetailDrawer: React.FC<PurchaseOrderDetailDrawerProps>
         {loading ? (
           <div className="py-24 flex flex-col items-center justify-center gap-3 text-slate-500">
             <Loader2 className="w-8 h-8 text-emerald-600 animate-spin" />
-            <p className="text-sm font-medium">Sipariş verileri yükleniyor...</p>
+            <p className="text-sm font-medium">{l('LoadingOrderData', 'Sipariş verileri yükleniyor...')}</p>
           </div>
         ) : !order ? (
-          <div className="p-8 text-center text-slate-500">Sipariş bulunamadı.</div>
+          <div className="p-8 text-center text-slate-500">{l('OrderNotFoundNotice', 'Sipariş bulunamadı.')}</div>
         ) : (
           <div className="space-y-6">
             {/* Toast Notification */}
@@ -456,7 +458,7 @@ export const PurchaseOrderDetailDrawer: React.FC<PurchaseOrderDetailDrawerProps>
               {isCancelled ? (
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
                   <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                  <span>Bu sipariş iptal edilmiştir. Tüm işlemler salt-okunurdur.</span>
+                  <span>{l('OrderCancelledReadOnly', 'Bu sipariş iptal edilmiştir. Tüm işlemler salt-okunurdur.')}</span>
                 </div>
               ) : (
                 <div className="grid grid-cols-5 gap-1 pt-1">
@@ -503,7 +505,7 @@ export const PurchaseOrderDetailDrawer: React.FC<PurchaseOrderDetailDrawerProps>
                     <Truck size={20} />
                   </div>
                   <div>
-                    <span className="font-bold block text-sm">Sipariş Mal Kabule Hazır</span>
+                    <span className="font-bold block text-sm">{l('OrderReadyForGoodsReceipt', 'Sipariş Mal Kabule Hazır')}</span>
                     <p className="text-xs text-emerald-800 mt-0.5">
                       Tedarikçiden ulaşan teslimatları kaydetmek için mal kabul girişi başlatabilirsiniz.
                     </p>
@@ -516,7 +518,7 @@ export const PurchaseOrderDetailDrawer: React.FC<PurchaseOrderDetailDrawerProps>
                   className="btn btn-primary bg-emerald-600 hover:bg-emerald-500 shrink-0 text-xs shadow-sm"
                 >
                   <PackageCheck size={15} />
-                  <span>Mal Kabul Girişi Yap</span>
+                  <span>{l('EnterGoodsReceipt', 'Mal Kabul Girişi Yap')}</span>
                 </button>
               </div>
             )}
@@ -537,7 +539,7 @@ export const PurchaseOrderDetailDrawer: React.FC<PurchaseOrderDetailDrawerProps>
                     className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 hover:text-emerald-700 cursor-pointer"
                   >
                     <Edit2 size={12} />
-                    <span>Düzenle</span>
+                    <span>{l('Edit', 'Düzenle')}</span>
                   </button>
                 )}
               </div>
@@ -610,20 +612,20 @@ export const PurchaseOrderDetailDrawer: React.FC<PurchaseOrderDetailDrawerProps>
                       disabled={actionLoading}
                       className="btn btn-primary text-xs"
                     >
-                      <span>Başlığı Kaydet</span>
+                      <span>{l('SaveTitle', 'Başlığı Kaydet')}</span>
                     </button>
                   </div>
                 </div>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
                   <div>
-                    <span className="text-slate-400 block text-[11px]">Tedarikçi:</span>
+                    <span className="text-slate-400 block text-[11px]">{l('Supplier', 'Tedarikçi:')}</span>
                     <strong className="text-slate-900 font-bold block truncate mt-0.5">
                       {order.supplierTitle}
                     </strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[11px]">Sipariş Tarihi:</span>
+                    <span className="text-slate-400 block text-[11px]">{l('OrderDateLabel', 'Sipariş Tarihi:')}</span>
                     <strong className="text-slate-900 font-semibold block mt-0.5">
                       {order.orderDate ? new Date(order.orderDate).toLocaleDateString('tr-TR') : '—'}
                     </strong>
@@ -684,7 +686,7 @@ export const PurchaseOrderDetailDrawer: React.FC<PurchaseOrderDetailDrawerProps>
 
               {(!order.lines || order.lines.length === 0) ? (
                 <div className="py-12 text-center text-slate-400 space-y-2">
-                  <p className="text-xs">Bu siparişte henüz kalem bulunmamaktadır.</p>
+                  <p className="text-xs">{l('NoLinesInOrderYet', 'Bu siparişte henüz kalem bulunmamaktadır.')}</p>
                   {isDraft && (
                     <button
                       type="button"
@@ -695,7 +697,7 @@ export const PurchaseOrderDetailDrawer: React.FC<PurchaseOrderDetailDrawerProps>
                       className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 hover:underline"
                     >
                       <Plus size={12} />
-                      <span>İlk kalemi ekleyin</span>
+                      <span>{l('AddFirstItem', 'İlk kalemi ekleyin')}</span>
                     </button>
                   )}
                 </div>
@@ -715,42 +717,42 @@ export const PurchaseOrderDetailDrawer: React.FC<PurchaseOrderDetailDrawerProps>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {order.lines.map((l) => (
-                        <tr key={l.id} className="hover:bg-slate-50/50">
+                      {order.lines.map(item => (
+                        <tr key={item.id} className="hover:bg-slate-50/50">
                           <td className="px-3 py-2.5">
-                            <span className="font-bold text-slate-900 block">{l.ingredientName}</span>
-                            {l.ingredientCode && (
+                            <span className="font-bold text-slate-900 block">{item.ingredientName}</span>
+                            {item.ingredientCode && (
                               <span className="font-mono text-[10px] text-slate-400 block">
-                                {l.ingredientCode}
+                                {item.ingredientCode}
                               </span>
                             )}
                           </td>
                           <td className="px-3 py-2.5 text-right font-bold text-slate-900">
-                            {l.quantity} {l.purchaseUnitCode}
+                            {item.quantity} {item.purchaseUnitCode}
                           </td>
                           <td className="px-3 py-2.5 text-right font-semibold text-slate-700">
-                            {l.unitPrice.toFixed(2)} {order.currency}
+                            {(item.unitPrice ?? 0).toFixed(2)} {order.currency}
                           </td>
                           <td className="px-3 py-2.5 text-center text-slate-500 font-mono">
-                            %{l.taxRate}
+                            %{item.taxRate}
                           </td>
                           <td className="px-3 py-2.5 text-right text-slate-700">
-                            {l.lineNetAmount.toFixed(2)} {order.currency}
+                            {(item.lineNetAmount ?? 0).toFixed(2)} {order.currency}
                           </td>
                           <td className="px-3 py-2.5 text-right font-bold text-emerald-700">
-                            {l.lineTotalAmount.toFixed(2)} {order.currency}
+                            {(item.lineTotalAmount ?? 0).toFixed(2)} {order.currency}
                           </td>
                           <td className="px-3 py-2.5 text-center">
                             <span
                               className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                l.receivedQuantity >= l.quantity
+                                item.receivedQuantity >= item.quantity
                                   ? 'bg-emerald-100 text-emerald-800'
-                                  : l.receivedQuantity > 0
+                                  : item.receivedQuantity > 0
                                   ? 'bg-amber-100 text-amber-800'
                                   : 'bg-slate-100 text-slate-500'
                               }`}
                             >
-                              {l.receivedQuantity} / {l.quantity}
+                              {item.receivedQuantity} / {item.quantity}
                             </span>
                           </td>
                           {isDraft && (
@@ -759,17 +761,17 @@ export const PurchaseOrderDetailDrawer: React.FC<PurchaseOrderDetailDrawerProps>
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    setSelectedLine(l);
+                                    setSelectedLine(item);
                                     setIsLineDrawerOpen(true);
                                   }}
                                   className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
-                                  title="Düzenle"
+                                  title={l('Edit', 'Düzenle')}
                                 >
                                   <Edit2 size={13} />
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => setLineIdToDelete(l.id)}
+                                  onClick={() => setLineIdToDelete(item.id)}
                                   className="p-1 rounded-md text-rose-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
                                   title="Sil"
                                 >
@@ -849,7 +851,7 @@ export const PurchaseOrderDetailDrawer: React.FC<PurchaseOrderDetailDrawerProps>
       {/* Delete Order Confirmation Dialog */}
       <ConfirmDialog
         isOpen={isDeleteConfirmOpen}
-        title="Taslak Siparişi Sil"
+        title={l('DeleteDraftOrder', 'Taslak Siparişi Sil')}
         message="Bu taslak satın alma siparişi ve tüm kalemleri kalıcı olarak silinecektir. Bu işlem geri alınamaz."
         confirmText="Evet, Siparişi Sil"
         cancelText="Vazgeç"

@@ -26,11 +26,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   const [searchQuery, setSearchQuery] = useState('');
 
   const recentOrders = [
-    { id: '#TR-4921', table: 'Masa 12', amount: '₺420.00', status: 'Hazırlanıyor', time: '10 dk önce', statusType: 'warning' },
-    { id: '#TR-4920', table: 'Paket Servis', amount: '₺185.50', status: 'Tamamlandı', time: '15 dk önce', statusType: 'success' },
-    { id: '#TR-4919', table: 'Masa 04', amount: '₺890.00', status: 'Ödeme Bekliyor', time: '22 dk önce', statusType: 'info' },
-    { id: '#TR-4918', table: 'Masa 21', amount: '₺310.00', status: 'İptal Edildi', time: '30 dk önce', statusType: 'danger' },
-    { id: '#TR-4917', table: 'Masa 08', amount: '₺1,250.00', status: 'Tamamlandı', time: '45 dk önce', statusType: 'success' },
+    { id: '#TR-4921', table: l('DashboardTable12', 'Masa 12'), amount: '₺420.00', status: l('Preparing', 'Hazırlanıyor'), time: l('MinutesAgo10', '10 dk önce'), statusType: 'warning' },
+    { id: '#TR-4920', table: l('TakeoutService', 'Paket Servis'), amount: '₺185.50', status: l('Completed', 'Tamamlandı'), time: l('MinutesAgo15', '15 dk önce'), statusType: 'success' },
+    { id: '#TR-4919', table: l('DashboardTable04', 'Masa 04'), amount: '₺890.00', status: l('PaymentPending', 'Ödeme Bekliyor'), time: l('MinutesAgo22', '22 dk önce'), statusType: 'info' },
+    { id: '#TR-4918', table: l('DashboardTable21', 'Masa 21'), amount: '₺310.00', status: l('Cancelled', 'İptal Edildi'), time: l('MinutesAgo30', '30 dk önce'), statusType: 'danger' },
+    { id: '#TR-4917', table: l('DashboardTable08', 'Masa 08'), amount: '₺1,250.00', status: l('Completed', 'Tamamlandı'), time: l('MinutesAgo45', '45 dk önce'), statusType: 'success' },
   ];
 
   const filteredOrders = recentOrders.filter(
@@ -87,13 +87,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               letterSpacing: '0.02em',
             }}
           >
-            Operasyonel Durum: Aktif
+            {l('OperationalStatusActive', 'Operasyonel Durum: Aktif')}
           </div>
           <h1 className="hero-banner-title" style={{ fontSize: '1.75rem', fontWeight: 800, margin: '0 0 0.4rem 0' }}>
-            <AnimatedGreeting />, <span style={{ color: '#FFB800' }}>GustoERP</span> Paneline Hoş Geldiniz
+            <AnimatedGreeting />, <span style={{ color: '#FFB800' }}>GustoERP</span> {l('DashboardWelcomeSuffix', 'Paneline Hoş Geldiniz')}
           </h1>
           <p className="hero-banner-subtitle" style={{ fontSize: '0.875rem', color: '#E2E8F0', margin: 0, opacity: 0.95 }}>
-            Bugün Nişantaşı şubesinde yoğun bir öğle servisi bekleniyor. Mevcut stok seviyeleri yeterli.
+            {l('DashboardDailySummary', 'Bugün Nişantaşı şubesinde yoğun bir öğle servisi bekleniyor. Mevcut stok seviyeleri yeterli.')}
           </p>
         </div>
       </div>
@@ -105,7 +105,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
               <div style={{ fontSize: '0.725rem', fontWeight: 700, color: '#64748B', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                AÇIK SİPARİŞLER
+                {l('OpenOrders', 'Açık Siparişler')}
               </div>
               <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.25rem' }}>
                 18
@@ -119,7 +119,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
             <span className="badge badge-success" style={{ gap: '0.2rem', padding: '0.2rem 0.5rem', fontWeight: 700 }}>
               <ArrowUpRight size={12} /> %12
             </span>
-            <span style={{ color: '#64748B' }}>son 1 saate göre</span>
+            <span style={{ color: '#64748B' }}>{l('ComparedToLastHour', 'son 1 saate göre')}</span>
           </div>
         </div>
 
@@ -128,7 +128,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
               <div style={{ fontSize: '0.725rem', fontWeight: 700, color: '#64748B', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                BUGÜNKÜ TOPLAM CİRO
+                {l('TodaysTotalRevenue', 'Bugünkü Toplam Ciro')}
               </div>
               <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.25rem' }}>
                 ₺48,250.00
@@ -142,7 +142,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
             <span className="badge badge-success" style={{ gap: '0.2rem', padding: '0.2rem 0.5rem', fontWeight: 700 }}>
               <ArrowUpRight size={12} /> %24
             </span>
-            <span style={{ color: '#64748B' }}>düne göre</span>
+            <span style={{ color: '#64748B' }}>{l('ComparedToYesterday', 'düne göre')}</span>
           </div>
         </div>
 
@@ -151,7 +151,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
               <div style={{ fontSize: '0.725rem', fontWeight: 700, color: '#64748B', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                ORTALAMA SERVİS SÜRESİ
+                {l('AverageServiceTime', 'Ortalama Servis Süresi')}
               </div>
               <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.25rem' }}>
                 14.2 dk
@@ -165,7 +165,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
             <span className="badge badge-danger" style={{ gap: '0.2rem', padding: '0.2rem 0.5rem', fontWeight: 700 }}>
               <ArrowDownRight size={12} /> %5
             </span>
-            <span style={{ color: '#64748B' }}>hedefin altında</span>
+            <span style={{ color: '#64748B' }}>{l('BelowTarget', 'hedefin altında')}</span>
           </div>
         </div>
 
@@ -174,7 +174,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
               <div style={{ fontSize: '0.725rem', fontWeight: 700, color: '#64748B', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                MÜŞTERİ MEMNUNİYETİ
+                {l('CustomerSatisfaction', 'Müşteri Memnuniyeti')}
               </div>
               <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.25rem' }}>
                 4.8/5
@@ -188,7 +188,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
             <span className="badge badge-success" style={{ gap: '0.2rem', padding: '0.2rem 0.5rem', fontWeight: 700 }}>
               <ArrowUpRight size={12} /> %2
             </span>
-            <span style={{ color: '#64748B' }}>128 yeni yorum</span>
+            <span style={{ color: '#64748B' }}>{l('NewReviewsCount', '128 yeni yorum')}</span>
           </div>
         </div>
       </div>
@@ -200,10 +200,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
               <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0 }}>
-                Saatlik Satış Trendi
+                {l('HourlySalesTrend', 'Saatlik Satış Trendi')}
               </h3>
               <p style={{ fontSize: '0.8rem', color: '#94A3B8', margin: '0.25rem 0 0 0' }}>
-                Gün içindeki yoğunluk ve gelir dağılımı
+                {l('IntradayVolumeRevenueDist', 'Gün içindeki yoğunluk ve gelir dağılımı')}
               </p>
             </div>
             <div style={{ display: 'flex', padding: '3px', borderRadius: '8px', gap: '2px' }}>
@@ -219,7 +219,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                   cursor: 'pointer',
                 }}
               >
-                Haftalık
+                {l('Weekly', 'Haftalık')}
               </button>
               <button
                 type="button"
@@ -233,7 +233,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                   cursor: 'pointer',
                 }}
               >
-                Günlük
+                {l('Daily', 'Günlük')}
               </button>
             </div>
           </div>
@@ -290,7 +290,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
 
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem', fontSize: '0.775rem', color: '#64748B', marginTop: '0.5rem' }}>
             <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#0284C7' }}></span>
-            <span style={{ fontWeight: 600 }}>Satışlar (₺)</span>
+            <span style={{ fontWeight: 600 }}>{l('SalesCurrency', 'Satışlar (₺)')}</span>
           </div>
         </div>
 
@@ -301,7 +301,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '0.75rem' }}>
               <Clock size={18} color="#EF4444" />
               <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: 0 }}>
-                Kritik Stok Uyarıları
+                {l('CriticalStockAlerts', 'Kritik Stok Uyarıları')}
               </h3>
             </div>
 
@@ -309,8 +309,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               {/* Item 1 */}
               <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0.75rem', borderRadius: '10px' }}>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: '0.825rem' }}>Taze Somon</div>
-                  <div style={{ fontSize: '0.725rem', opacity: 0.7 }}>Kalan: 2.4 kg (Eşik: 5 kg)</div>
+                  <div style={{ fontWeight: 700, fontSize: '0.825rem' }}>{l('FreshSalmon', 'Taze Somon')}</div>
+                  <div style={{ fontSize: '0.725rem', opacity: 0.7 }}>{l('FreshSalmonStock', 'Kalan: 2.4 kg (Eşik: 5 kg)')}</div>
                 </div>
                 <button
                   type="button"
@@ -318,15 +318,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                   className="btn btn-outline"
                   style={{ fontSize: '0.675rem', padding: '0.3rem 0.6rem', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700, borderRadius: '6px' }}
                 >
-                  SİPARİŞ GEÇ
+                  {l('PlaceOrder', 'Sipariş Geç')}
                 </button>
               </div>
 
               {/* Item 2 */}
               <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0.75rem', borderRadius: '10px' }}>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: '0.825rem' }}>Zeytinyağı (Sızma)</div>
-                  <div style={{ fontSize: '0.725rem', opacity: 0.7 }}>Kalan: 4 Lt (Eşik: 10 Lt)</div>
+                  <div style={{ fontWeight: 700, fontSize: '0.825rem' }}>{l('ExtraVirginOliveOil', 'Zeytinyağı (Sızma)')}</div>
+                  <div style={{ fontSize: '0.725rem', opacity: 0.7 }}>{l('OliveOilStock', 'Kalan: 4 Lt (Eşik: 10 Lt)')}</div>
                 </div>
                 <button
                   type="button"
@@ -334,18 +334,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                   className="btn btn-outline"
                   style={{ fontSize: '0.675rem', padding: '0.3rem 0.6rem', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700, borderRadius: '6px' }}
                 >
-                  SİPARİŞ GEÇ
+                  {l('PlaceOrder', 'Sipariş Geç')}
                 </button>
               </div>
 
               {/* Item 3 */}
               <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0.75rem', borderRadius: '10px' }}>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: '0.825rem' }}>Süt (Tam Yağlı)</div>
-                  <div style={{ fontSize: '0.725rem', opacity: 0.7 }}>Kalan: 12 Lt (Eşik: 20 Lt)</div>
+                  <div style={{ fontWeight: 700, fontSize: '0.825rem' }}>{l('WholeMilk', 'Süt (Tam Yağlı)')}</div>
+                  <div style={{ fontSize: '0.725rem', opacity: 0.7 }}>{l('WholeMilkStock', 'Kalan: 12 Lt (Eşik: 20 Lt)')}</div>
                 </div>
                 <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#EF4444', padding: '0.2rem 0.5rem' }}>
-                  Beklemede
+                  {l('Pending', 'Beklemede')}
                 </span>
               </div>
             </div>
@@ -374,10 +374,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
 
             <div>
               <h4 style={{ fontSize: '1.05rem', fontWeight: 800, margin: '0 0 0.35rem 0', color: '#FFFFFF' }}>
-                Aylık Hedef Performansı
+                {l('MonthlyTargetPerformance', 'Aylık Hedef Performansı')}
               </h4>
               <p style={{ fontSize: '0.775rem', color: '#E0F2FE', margin: 0, lineHeight: 1.45, opacity: 0.95 }}>
-                Satış hedefinizin %78'ine ulaştınız. Harika gidiyorsunuz!
+                {l('YouHaveReached78', "Satış hedefinizin %78'ine ulaştınız. Harika gidiyorsunuz!")}
               </p>
             </div>
 
@@ -394,10 +394,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
             <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
-              Son Operasyonlar
+              {l('RecentOperations', 'Son Operasyonlar')}
             </h3>
             <p style={{ fontSize: '0.8rem', color: '#64748B', margin: '0.2rem 0 0 0' }}>
-              Restoran genelindeki son sipariş hareketleri
+              {l('RecentOrderActivityAcross', 'Restoran genelindeki son sipariş hareketleri')}
             </p>
           </div>
 
@@ -406,7 +406,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
             <Search size={15} color="#94A3B8" style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)' }} />
             <input
               type="text"
-              placeholder="Sipariş veya masa ara.."
+              placeholder={l('SearchOrderOrTable', 'Sipariş veya masa ara..')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="form-control"
@@ -420,11 +420,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           <table className="table">
             <thead>
               <tr>
-                <th>SİPARİŞ ID</th>
-                <th>LOKASYON / MASA</th>
-                <th>TUTAR</th>
-                <th>DURUM</th>
-                <th>ZAMAN</th>
+                <th>{l('OrderId', 'Sipariş ID')}</th>
+                <th>{l('LocationTable', 'Lokasyon / Masa')}</th>
+                <th>{l('Amount', 'Tutar')}</th>
+                <th>{l('Status', 'Durum')}</th>
+                <th>{l('Time', 'Zaman')}</th>
               </tr>
             </thead>
             <tbody>
@@ -469,7 +469,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
             className="btn btn-outline"
             style={{ fontSize: '0.85rem', padding: '0.6rem 1.35rem', background: '#F8FAFC', color: '#334155', fontWeight: 600, borderRadius: '10px' }}
           >
-            Tüm Siparişleri Görüntüle
+            {l('ViewAllOrders', 'Tüm Siparişleri Görüntüle')}
           </button>
         </div>
       </div>
@@ -477,12 +477,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
       {/* 5. PAGE FOOTER */}
       <footer style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #E2E8F0', paddingTop: '1.25rem', marginTop: '0.5rem', fontSize: '0.775rem', color: '#94A3B8', flexWrap: 'wrap', gap: '0.75rem' }}>
         <div>
-          © 2024 RestoERP Pro - Lezzet Yönetim Sistemi
+          {l('DashboardCopyright', '© 2024 RestoERP Pro - Lezzet Yönetim Sistemi')}
         </div>
         <div style={{ display: 'flex', gap: '1.25rem' }}>
-          <span style={{ cursor: 'pointer' }}>Destek</span>
-          <span style={{ cursor: 'pointer' }}>Bilgi Bankası</span>
-          <span style={{ cursor: 'pointer' }}>Sistem Durumu</span>
+          <span style={{ cursor: 'pointer' }}>{l('Support', 'Destek')}</span>
+          <span style={{ cursor: 'pointer' }}>{l('KnowledgeBase', 'Bilgi Bankası')}</span>
+          <span style={{ cursor: 'pointer' }}>{l('SystemStatus', 'Sistem Durumu')}</span>
         </div>
       </footer>
     </div>

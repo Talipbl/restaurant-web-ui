@@ -13,7 +13,7 @@ import {
   organizationUnitService,
   type OrganizationUnitDto,
 } from "../../api/services/shared/organizationUnitService";
-import { usePermission } from "../../context/AbpContext";
+import { usePermission, useLocalization } from '../../context/AbpContext';
 import DataTable, { type Column } from "../../components/common/DataTable";
 import Drawer from "../../components/common/Drawer";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
@@ -59,6 +59,7 @@ function isDescendant(
 // Main Organization Unit View
 // ──────────────────────────────────────────────
 export const OrganizationUnitManagementView: React.FC = () => {
+  const { l } = useLocalization();
   const { isGranted } = usePermission();
 
   // List state
@@ -279,7 +280,7 @@ export const OrganizationUnitManagementView: React.FC = () => {
 
       <PageHeader
         title="Organizasyon Birimleri"
-        description="Şube, departman ve operasyonel birim hiyerarşisi ile kullanıcı üyeliklerini yönetin."
+        description={l('ManageUserMembershipsVia', 'Şube, departman ve operasyonel birim hiyerarşisi ile kullanıcı üyeliklerini yönetin.')}
         icon={Building2}
         iconColor="text-emerald-600"
         badgeBgClass="bg-emerald-500/10"
@@ -306,31 +307,31 @@ export const OrganizationUnitManagementView: React.FC = () => {
           icon={Building2}
           iconColor="text-emerald-600"
           iconBgClass="bg-emerald-50"
-          subtext="Tanımlı organizasyon birimleri"
+          subtext={l('DefinedOrganizationUnits', 'Tanımlı organizasyon birimleri')}
         />
         <StatCard
-          title="Kök Birimler"
+          title={l('RootUnits', 'Kök Birimler')}
           value={loading ? "…" : rootCount}
           icon={Building}
           iconColor="text-blue-600"
           iconBgClass="bg-blue-50"
-          subtext="Ana merkez ve üst birimler"
+          subtext={l('HeadquartersAndParentUnits', 'Ana merkez ve üst birimler')}
         />
         <StatCard
-          title="Alt Birim & Şubeler"
+          title={l('SubUnitsAndBranches', 'Alt Birim & Şubeler')}
           value={loading ? "…" : subCount}
           icon={GitBranch}
           iconColor="text-indigo-600"
           iconBgClass="bg-indigo-50"
-          subtext="Departman ve bağlı şubeler"
+          subtext={l('DepartmentsAffiliatedBran', 'Departman ve bağlı şubeler')}
         />
         <StatCard
-          title="Üyelik Altyapısı"
+          title={l('MembershipInfrastructure', 'Üyelik Altyapısı')}
           value="AbpOu"
           icon={FolderTree}
           iconColor="text-amber-600"
           iconBgClass="bg-amber-50"
-          subtext="Birim bazlı üye ataması"
+          subtext={l('UnitBasedMemberAssignment', 'Birim bazlı üye ataması')}
         />
       </StatsGrid>
 
@@ -351,7 +352,7 @@ export const OrganizationUnitManagementView: React.FC = () => {
               <button
                 type="button"
                 className="btn btn-secondary btn-icon"
-                title="Üyeleri yönet"
+                title={l('ManageMembers', 'Üyeleri yönet')}
                 onClick={() => setMembersUnit(unit)}
               >
                 <Users size={15} />
@@ -361,7 +362,7 @@ export const OrganizationUnitManagementView: React.FC = () => {
               <button
                 type="button"
                 className="btn btn-secondary btn-icon"
-                title="Düzenle"
+                title={l('Edit', 'Düzenle')}
                 onClick={() => handleOpenEdit(unit)}
               >
                 <Pencil size={15} />
@@ -414,10 +415,10 @@ export const OrganizationUnitManagementView: React.FC = () => {
         }
       >
         <div className="space-y-5">
-          <FormField label="Birim Adı" required>
+          <FormField label={l('UnitName', 'Birim Adı')} required>
             <input
               className="form-input w-full"
-              placeholder="Örn: Kadıköy Şubesi, Mutfak Departmanı"
+              placeholder={l('ExKadikoyBranchKitchen', 'Örn: Kadıköy Şubesi, Mutfak Departmanı')}
               value={editor?.displayName || ""}
               onChange={(event) =>
                 setEditor((current) =>
@@ -429,10 +430,10 @@ export const OrganizationUnitManagementView: React.FC = () => {
             />
           </FormField>
 
-          <FormField label="Üst Birim">
+          <FormField label={l('ParentUnit', 'Üst Birim')}>
             <Select
               value={editor?.parentId || ""}
-              placeholder="(Yok - Kök Birim Yap)"
+              placeholder={l('NoneMakeRootUnit', '(Yok - Kök Birim Yap)')}
               options={[
                 { value: "", label: "(Yok - Kök Birim Yap)" },
                 ...selectableParents.map((parent) => ({

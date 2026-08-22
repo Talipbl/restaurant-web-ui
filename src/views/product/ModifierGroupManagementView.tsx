@@ -295,7 +295,7 @@ export const ModifierGroupManagementView: React.FC = () => {
               type="button"
               onClick={() => handleOpenEditDrawer(row)}
               className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-all border border-slate-200 cursor-pointer"
-              title="Düzenle"
+              title={l('Edit', 'Düzenle')}
             >
               <Edit size={13} />
             </button>
@@ -329,8 +329,8 @@ export const ModifierGroupManagementView: React.FC = () => {
 
       {/* Page Header */}
       <PageHeader
-        title="Modifier Grupları & Seçenekleri"
-        description="POS sipariş ekranında ürünler için sunulacak ek malzeme, boyut, sos ve pişme tercihi gibi özelleştirme gruplarını yönetin."
+        title={l('ModifierGroupsAndOptions', 'Modifier Grupları & Seçenekleri')}
+        description={l('ManageModifierGroupsForProducts', 'POS sipariş ekranında ürünler için sunulacak ek malzeme, boyut, sos ve pişme tercihi gibi özelleştirme gruplarını yönetin.')}
         icon={Layers}
         actions={
           canCreate && (
@@ -353,28 +353,28 @@ export const ModifierGroupManagementView: React.FC = () => {
           value={stats.total}
           icon={Layers}
           color="indigo"
-          description="Sistemdeki tüm özelleştirme grupları"
+          description={l('AllModifierGroupsInSystem', 'Sistemdeki tüm özelleştirme grupları')}
         />
         <StatCard
           title="Aktif Gruplar"
           value={stats.active}
           icon={CheckCircle2}
           color="emerald"
-          description="POS menülerinde kullanılabilir"
+          description={l('AvailableInPosMenus', 'POS menülerinde kullanılabilir')}
         />
         <StatCard
-          title="Zorunlu Seçim Grupları"
+          title={l('RequiredSelectionGroups', 'Zorunlu Seçim Grupları')}
           value={stats.required}
           icon={AlertCircle}
           color="amber"
-          description="Siparişte seçilmesi zorunlu"
+          description={l('RequiredInOrder', 'Siparişte seçilmesi zorunlu')}
         />
         <StatCard
-          title="Toplam Seçenek Sayısı"
+          title={l('TotalOptionCount', 'Toplam Seçenek Sayısı')}
           value={stats.totalOptions}
           icon={Sparkles}
           color="sky"
-          description="Tanımlı tüm modifier opsiyonları"
+          description={l('AllDefinedModifierOptions', 'Tanımlı tüm modifier opsiyonları')}
         />
       </StatsGrid>
 
@@ -388,7 +388,7 @@ export const ModifierGroupManagementView: React.FC = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Grup adı, kodu veya seçenek ara..."
+              placeholder={l('SearchByGroupNameCodeOrOption', 'Grup adı, kodu veya seçenek ara...')}
               className="form-input text-xs w-full pl-8"
             />
           </div>
@@ -400,9 +400,9 @@ export const ModifierGroupManagementView: React.FC = () => {
               onChange={(e) => setStatusFilter(e.target.value as any)}
               className="form-select text-xs w-full"
             >
-              <option value="all">Tüm Durumlar</option>
-              <option value="active">Yalnızca Aktif</option>
-              <option value="passive">Yalnızca Pasif</option>
+              <option value="all">{l('AllStatusesOption', 'Tüm Durumlar')}</option>
+              <option value="active">{l('ActiveOnly', 'Yalnızca Aktif')}</option>
+              <option value="passive">{l('InactiveOnly', 'Yalnızca Pasif')}</option>
             </select>
           </div>
 
@@ -413,9 +413,9 @@ export const ModifierGroupManagementView: React.FC = () => {
               onChange={(e) => setTypeFilter(e.target.value as any)}
               className="form-select text-xs w-full"
             >
-              <option value="all">Tüm Seçim Tipleri</option>
-              <option value="single">Tekli Seçim (Single)</option>
-              <option value="multi">Çoklu Seçim (Multi)</option>
+              <option value="all">{l('AllSelectionTypes', 'Tüm Seçim Tipleri')}</option>
+              <option value="single">{l('SingleSelect', 'Tekli Seçim (Single)')}</option>
+              <option value="multi">{l('MultiSelect', 'Çoklu Seçim (Multi)')}</option>
             </select>
           </div>
         </div>

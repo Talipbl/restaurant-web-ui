@@ -4,6 +4,12 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import CategoryFormModal from '../CategoryFormModal';
 import { categoryService } from '../../../../api/services/product/categoryService';
 
+vi.mock('../../../../context/AbpContext', () => ({
+  useLocalization: () => ({
+    l: (key: string, def?: string) => def || key,
+  }),
+}));
+
 vi.mock('../../../../api/services/product/categoryService', () => ({
   categoryService: {
     get: vi.fn(),

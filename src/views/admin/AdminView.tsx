@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import PageHeader from "../../components/common/PageHeader";
 import { StatsGrid, StatCard } from "../../components/common/StatsCard";
-import { usePermission } from "../../context/AbpContext";
+import { usePermission, useLocalization } from '../../context/AbpContext';
 import { identityService } from "../../api/services/identity/identityService";
 import { organizationUnitService } from "../../api/services/shared/organizationUnitService";
 
@@ -85,6 +85,7 @@ const adminModules: AdminModuleCard[] = [
 // Administration Overview View
 // ──────────────────────────────────────────────
 export const AdminView: React.FC = () => {
+  const { l } = useLocalization();
   const { isGranted } = usePermission();
   const apiBaseUrl =
     import.meta.env.VITE_API_BASE_URL || "https://localhost:44361";
@@ -150,8 +151,8 @@ export const AdminView: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Yönetim ve Yetkiler"
-        description="Sistem kullanıcıları, güvenlik rolleri, erişim izinleri ve organizasyon yapısını yönetin."
+        title={l('ManagementPermissions', 'Yönetim ve Yetkiler')}
+        description={l('ManageSystemUsersSecurity', 'Sistem kullanıcıları, güvenlik rolleri, erişim izinleri ve organizasyon yapısını yönetin.')}
         icon={Shield}
         iconColor="text-emerald-600"
         badgeBgClass="bg-emerald-500/10"
@@ -173,20 +174,20 @@ export const AdminView: React.FC = () => {
       {/* Summary Statistics Grid */}
       <StatsGrid columns={4}>
         <StatCard
-          title="Sistem Kullanıcıları"
+          title={l('SystemUsers', 'Sistem Kullanıcıları')}
           value={stats.loading ? "…" : stats.userCount}
           icon={Users}
           iconColor="text-blue-600"
           iconBgClass="bg-blue-50"
-          subtext="Kayıtlı aktif hesaplar"
+          subtext={l('RegisteredActiveAccounts', 'Kayıtlı aktif hesaplar')}
         />
         <StatCard
-          title="Tanımlı Roller"
+          title={l('DefinedRolesLabel', 'Tanımlı Roller')}
           value={stats.loading ? "…" : stats.roleCount}
           icon={ShieldCheck}
           iconColor="text-indigo-600"
           iconBgClass="bg-indigo-50"
-          subtext="Erişim rolleri"
+          subtext={l('AccessRoles', 'Erişim rolleri')}
         />
         <StatCard
           title="Organizasyon Birimleri"
@@ -194,10 +195,10 @@ export const AdminView: React.FC = () => {
           icon={Building2}
           iconColor="text-emerald-600"
           iconBgClass="bg-emerald-50"
-          subtext="Şube & departmanlar"
+          subtext={l('BranchesDepartments', 'Şube & departmanlar')}
         />
         <StatCard
-          title="Güvenlik Altyapısı"
+          title={l('SecurityInfrastructure', 'Güvenlik Altyapısı')}
           value="ABP Identity"
           icon={UserCheck}
           iconColor="text-amber-600"
@@ -236,7 +237,7 @@ export const AdminView: React.FC = () => {
               </div>
 
               <div className="mt-6 flex items-center gap-1 text-xs font-bold text-slate-700 transition-colors group-hover:text-emerald-600">
-                <span>Yönetime Git</span>
+                <span>{l('GoToManagement', 'Yönetime Git')}</span>
                 <ArrowRight
                   size={14}
                   className="transition-transform group-hover:translate-x-1"

@@ -205,7 +205,7 @@ export function DataTable<T extends Record<string, any>>({
       ) : filteredData.length === 0 ? (
         <EmptyState
           icon={Search}
-          title="Arama Sonucu Bulunamadı"
+          title={l('NoSearchResultsFound', 'Arama Sonucu Bulunamadı')}
           description={`"${searchQuery}" aramasıyla eşleşen herhangi bir kayıt bulunamadı.`}
           action={
             <Button
@@ -283,16 +283,12 @@ export function DataTable<T extends Record<string, any>>({
           <div className="flex flex-wrap items-center gap-3">
             <div className="text-xs sm:text-sm text-slate-500 font-medium">
               <span>
-                Toplam <strong className="text-slate-800 font-bold">{totalItems}</strong> kayıttan{' '}
-                <strong className="text-slate-800 font-bold">
-                  {startRecordIndex}-{endRecordIndex}
-                </strong>{' '}
-                arası gösteriliyor
+                {l('ShowingResults', '{0}-{1} / toplam {2} kayıt', undefined, [startRecordIndex, endRecordIndex, totalItems])}
               </span>
             </div>
 
             <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-500 font-medium pl-2 border-l border-slate-200">
-              <span>Sayfa başına</span>
+              <span>{l('RowsPerPage', 'Sayfa başına')}</span>
               <select
                 value={pageSize}
                 onChange={(e) => {
@@ -307,7 +303,7 @@ export function DataTable<T extends Record<string, any>>({
                   </option>
                 ))}
               </select>
-              <span>kayıt</span>
+              <span>{l('Records', 'kayıt')}</span>
             </div>
           </div>
 
@@ -319,7 +315,7 @@ export function DataTable<T extends Record<string, any>>({
                 size="icon"
                 disabled={safeCurrentPage === 1}
                 onClick={() => setCurrentPage(1)}
-                title="İlk Sayfa"
+                title={l('FirstPage', 'İlk Sayfa')}
                 className="h-8 w-8"
               >
                 <ChevronsLeft className="size-4" />
@@ -329,7 +325,7 @@ export function DataTable<T extends Record<string, any>>({
                 size="icon"
                 disabled={safeCurrentPage === 1}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                title="Önceki Sayfa"
+                title={l('PreviousPage', 'Önceki Sayfa')}
                 className="h-8 w-8"
               >
                 <ChevronLeft className="size-4" />

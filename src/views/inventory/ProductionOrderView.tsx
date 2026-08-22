@@ -1,3 +1,4 @@
+import { useLocalization } from '../../context/AbpContext';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Utensils,
@@ -30,6 +31,7 @@ import {
 import { parseApiError } from '../../utils/apiErrorHandler';
 
 export const ProductionOrderView: React.FC = () => {
+  const { l } = useLocalization();
   const { currentOu, isBranchSelected } = useRestaurant();
   const activeBranchName = currentOu?.displayName || 'Seçili Şube';
 
@@ -92,12 +94,12 @@ export const ProductionOrderView: React.FC = () => {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Üretim Emirleri"
-          description="Merkez mutfak yarı mamul ve reçete bazlı toplu üretim kayıtları."
+          title={l('ProductionOrdersLabel', 'Üretim Emirleri')}
+          description={l('CentralKitchenBatchProductionRecords', 'Merkez mutfak yarı mamul ve reçete bazlı toplu üretim kayıtları.')}
           icon={Utensils}
         />
         <BranchRequiredNotice
-          title="Şube Seçimi Gerekli"
+          title={l('BranchSelectionRequired', 'Şube Seçimi Gerekli')}
           message="Üretim emirlerini yönetebilmek için lütfen bir şube seçiniz."
         />
       </div>
@@ -141,7 +143,7 @@ export const ProductionOrderView: React.FC = () => {
 
       {/* Page Header */}
       <PageHeader
-        title="Üretim Emirleri"
+        title={l('ProductionOrdersLabel', 'Üretim Emirleri')}
         description={`${activeBranchName} için reçete bazlı üretim, bileşen sarfiyatı ve mamul stok girişleri.`}
         icon={Utensils}
         actions={
@@ -163,7 +165,7 @@ export const ProductionOrderView: React.FC = () => {
               onClick={() => setIsCreateDrawerOpen(true)}
             >
               <Plus size={16} />
-              <span>Yeni Üretim Emri</span>
+              <span>{l('NewProductionOrder', 'Yeni Üretim Emri')}</span>
             </button>
           </div>
         }
@@ -172,30 +174,30 @@ export const ProductionOrderView: React.FC = () => {
       {/* Metric Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <StatsCard
-          title="Toplam Üretim"
+          title={l('TotalProduction', 'Toplam Üretim')}
           value={totalProductionCount}
-          subtitle="Tamamlanan üretim emri"
+          subtitle={l('CompletedProductionOrder', 'Tamamlanan üretim emri')}
           icon={Layers}
           iconColor="text-slate-700"
           iconBgClass="bg-slate-100"
         />
         <StatsCard
-          title="Üretilen Çıktı"
+          title={l('ProducedOutput', 'Üretilen Çıktı')}
           value={totalOutputQuantity.toLocaleString('tr-TR', {
             maximumFractionDigits: 2,
           })}
-          subtitle="Toplam çıktı mamul miktarı"
+          subtitle={l('TotalOutputProductQuantity', 'Toplam çıktı mamul miktarı')}
           icon={Package}
           iconColor="text-emerald-600"
           iconBgClass="bg-emerald-50"
         />
         <StatsCard
-          title="Toplam Üretim Maliyeti"
+          title={l('TotalProductionCost', 'Toplam Üretim Maliyeti')}
           value={`₺${totalProductionCost.toLocaleString('tr-TR', {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
           })}`}
-          subtitle="Bileşen sarfiyat tutarı"
+          subtitle={l('ComponentConsumptionAmount', 'Bileşen sarfiyat tutarı')}
           icon={TrendingUp}
           iconColor="text-sky-600"
           iconBgClass="bg-sky-50"
@@ -206,7 +208,7 @@ export const ProductionOrderView: React.FC = () => {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
           })}`}
-          subtitle="Ağırlıklı mamul birim maliyeti"
+          subtitle={l('WeightedUnitCost', 'Ağırlıklı mamul birim maliyeti')}
           icon={DollarSign}
           iconColor="text-teal-600"
           iconBgClass="bg-teal-50"
@@ -230,7 +232,7 @@ export const ProductionOrderView: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Üretim no, reçete veya çıktı ara..."
+                placeholder={l('SearchByProductionNoRecipeOrOutput', 'Üretim no, reçete veya çıktı ara...')}
                 className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500"
               />
             </div>
@@ -246,7 +248,7 @@ export const ProductionOrderView: React.FC = () => {
               onChange={(e) => setSelectedRecipeFilter(e.target.value)}
               className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500"
             >
-              <option value="">Tüm Reçeteler</option>
+              <option value="">{l('AllRecipesOption', 'Tüm Reçeteler')}</option>
               {producibleRecipes.map((r) => {
                 const recipeId = r.recipeId || r.id;
                 return (
@@ -307,14 +309,14 @@ export const ProductionOrderView: React.FC = () => {
       {loading ? (
         <div className="py-24 flex flex-col items-center justify-center gap-3 text-slate-500 bg-white rounded-2xl border border-slate-200 shadow-xs">
           <RefreshCw className="w-8 h-8 text-emerald-600 animate-spin" />
-          <p className="text-sm font-medium">Üretim emirleri yükleniyor...</p>
+          <p className="text-sm font-medium">{l('LoadingProductionOrders', 'Üretim emirleri yükleniyor...')}</p>
         </div>
       ) : filteredOrders.length === 0 ? (
         <div className="py-20 text-center rounded-2xl bg-white border border-slate-200 shadow-xs p-8 space-y-3">
           <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
             <Utensils size={24} />
           </div>
-          <h4 className="text-base font-bold text-slate-800">Üretim Kaydı Bulunamadı</h4>
+          <h4 className="text-base font-bold text-slate-800">{l('ProductionRecordNotFound', 'Üretim Kaydı Bulunamadı')}</h4>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
             Filtrelere uygun üretim emri bulunamadı. Yeni bir üretim emri başlatabilirsiniz.
           </p>
@@ -324,7 +326,7 @@ export const ProductionOrderView: React.FC = () => {
             className="btn btn-primary text-xs mx-auto"
           >
             <Plus size={14} />
-            <span>Yeni Üretim Emri Oluştur</span>
+            <span>{l('CreateNewProductionOrder', 'Yeni Üretim Emri Oluştur')}</span>
           </button>
         </div>
       ) : (
@@ -333,13 +335,13 @@ export const ProductionOrderView: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 border-b border-slate-200">
                 <tr>
-                  <th className="px-4 py-3 min-w-[130px]">Üretim No</th>
+                  <th className="px-4 py-3 min-w-[130px]">{l('ProductionNo', 'Üretim No')}</th>
                   <th className="px-4 py-3 min-w-[100px]">Tarih</th>
-                  <th className="px-4 py-3 min-w-[150px]">Reçete</th>
-                  <th className="px-4 py-3 min-w-[150px]">Çıktı Malzemesi</th>
+                  <th className="px-4 py-3 min-w-[150px]">{l('Recipe', 'Reçete')}</th>
+                  <th className="px-4 py-3 min-w-[150px]">{l('OutputIngredient', 'Çıktı Malzemesi')}</th>
                   <th className="px-4 py-3 text-right min-w-[100px]">Hedef Miktar</th>
-                  <th className="px-4 py-3 text-right min-w-[110px]">Fiili Üretim</th>
-                  <th className="px-4 py-3 text-center min-w-[110px]">Verim Farkı</th>
+                  <th className="px-4 py-3 text-right min-w-[110px]">{l('ActualProduction', 'Fiili Üretim')}</th>
+                  <th className="px-4 py-3 text-center min-w-[110px]">{l('YieldDifference', 'Verim Farkı')}</th>
                   <th className="px-4 py-3 text-right min-w-[120px]">Toplam Maliyet</th>
                   <th className="px-4 py-3 text-right min-w-[110px]">Birim Maliyet</th>
                   <th className="px-4 py-3 text-right w-12">Detay</th>

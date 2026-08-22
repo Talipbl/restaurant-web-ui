@@ -1,3 +1,4 @@
+import { useLocalization } from '../../context/AbpContext';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   PackageCheck,
@@ -53,6 +54,7 @@ interface ReceiptLineState {
 }
 
 export const GoodsReceiptView: React.FC = () => {
+  const { l } = useLocalization();
   const navigate = useNavigate();
   const searchParams = useSearch({ strict: false }) as { purchaseOrderId?: string };
 
@@ -134,20 +136,20 @@ export const GoodsReceiptView: React.FC = () => {
       setNotes('');
 
       // Map lines
-      const initialLines: ReceiptLineState[] = (order.lines || []).map((l) => {
-        const remaining = Math.max(0, l.remainingQuantity ?? (l.quantity - l.receivedQuantity));
+      const initialLines: ReceiptLineState[] = (order.lines || []).map(item => {
+        const remaining = Math.max(0, item.remainingQuantity ?? (item.quantity - item.receivedQuantity));
         return {
-          purchaseOrderLineId: l.id,
+          purchaseOrderLineId: item.id,
           selected: remaining > 0,
-          ingredientName: l.ingredientName,
-          ingredientCode: l.ingredientCode,
-          purchaseUnitCode: l.purchaseUnitCode,
-          orderQuantity: l.quantity,
-          receivedQuantity: l.receivedQuantity,
+          ingredientName: item.ingredientName,
+          ingredientCode: item.ingredientCode,
+          purchaseUnitCode: item.purchaseUnitCode,
+          orderQuantity: item.quantity,
+          receivedQuantity: item.receivedQuantity,
           remainingQuantity: remaining,
-          quantity: remaining > 0 ? remaining : l.quantity,
-          unitPrice: l.unitPrice,
-          taxRate: l.taxRate,
+          quantity: remaining > 0 ? remaining : item.quantity,
+          unitPrice: item.unitPrice,
+          taxRate: item.taxRate,
           batchNumber: '',
           expirationDate: '',
         };
@@ -166,7 +168,7 @@ export const GoodsReceiptView: React.FC = () => {
   // Form Line Change Handlers
   const handleToggleLineSelect = (lineId: number) => {
     setLines((prev) =>
-      prev.map((l) => (l.purchaseOrderLineId === lineId ? { ...l, selected: !l.selected } : l))
+      prev.map(item => (item.purchaseOrderLineId === lineId ? { ...item, selected: !item.selected } : item))
     );
   };
 
@@ -176,29 +178,29 @@ export const GoodsReceiptView: React.FC = () => {
     val: string | number | boolean
   ) => {
     setLines((prev) =>
-      prev.map((l) => (l.purchaseOrderLineId === lineId ? { ...l, [field]: val } : l))
+      prev.map((line) => (line.purchaseOrderLineId === lineId ? { ...line, [field]: val } : line))
     );
   };
 
   // Calculations for Form
-  const activeSelectedLines = lines.filter((l) => l.selected && Number(l.quantity) > 0);
+  const activeSelectedLines = lines.filter((line) => line.selected && Number(line.quantity) > 0);
 
   const calculatedTotals = useMemo(() => {
     let net = 0;
     let tax = 0;
     let overCount = 0;
 
-    activeSelectedLines.forEach((l) => {
-      const qty = Number(l.quantity) || 0;
-      const price = Number(l.unitPrice) || 0;
-      const tRate = Number(l.taxRate) || 0;
+    activeSelectedLines.forEach((line) => {
+      const qty = Number(line.quantity) || 0;
+      const price = Number(line.unitPrice) || 0;
+      const tRate = Number(line.taxRate) || 0;
       const lineNet = qty * price;
       const lineTax = (lineNet * tRate) / 100;
 
       net += lineNet;
       tax += lineTax;
 
-      if (qty > l.remainingQuantity) {
+      if (qty > line.remainingQuantity) {
         overCount++;
       }
     });
@@ -255,13 +257,13 @@ export const GoodsReceiptView: React.FC = () => {
 
     setSubmitting(true);
     try {
-      const payloadLines: GoodsReceiptLineInput[] = activeSelectedLines.map((l) => ({
-        purchaseOrderLineId: l.purchaseOrderLineId,
-        quantity: Number(l.quantity),
-        unitPrice: Number(l.unitPrice),
-        taxRate: Number(l.taxRate),
-        batchNumber: l.batchNumber.trim() || undefined,
-        expirationDate: l.expirationDate || null,
+      const payloadLines: GoodsReceiptLineInput[] = activeSelectedLines.map(item => ({
+        purchaseOrderLineId: item.purchaseOrderLineId,
+        quantity: Number(item.quantity),
+        unitPrice: Number(item.unitPrice),
+        taxRate: Number(item.taxRate),
+        batchNumber: item.batchNumber.trim() || undefined,
+        expirationDate: item.expirationDate || null,
       }));
 
       const created = await goodsReceiptService.create({
@@ -337,7 +339,7 @@ export const GoodsReceiptView: React.FC = () => {
                   setSelectedOrder(null);
                 }}
                 className="p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
-                title="Listeye Geri Dön"
+                title={l('ReturnToList', 'Listeye Geri Dön')}
               >
                 <ArrowLeft size={18} />
               </button>
@@ -392,7 +394,7 @@ export const GoodsReceiptView: React.FC = () => {
             <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-3 shadow-xs">
               <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold block">Aşırı Teslimat (Over-receipt) Tespit Edildi</span>
+                <span className="font-bold block">{l('AsiriTeslimatOverReceipt2', 'Aşırı Teslimat (Over-receipt) Tespit Edildi')}</span>
                 <p className="text-amber-800 text-[11px] mt-0.5">
                   {calculatedTotals.overReceiptCount} malzeme için sipariş edilen kalan miktardan daha fazla kabul girilmiştir. Bu işlem sipariş fazlası olarak stoğa işlenecektir.
                 </p>
@@ -415,7 +417,7 @@ export const GoodsReceiptView: React.FC = () => {
                 <input
                   id="gr-doc-number"
                   type="text"
-                  placeholder="Örn: IRS-2026-0041"
+                  placeholder={l('ExampleWaybillCode', 'Örn: IRS-2026-0041')}
                   value={documentNumber}
                   onChange={(e) => setDocumentNumber(e.target.value)}
                   className={`w-full px-3.5 py-2.5 rounded-xl border font-mono font-bold text-slate-900 focus:outline-none ${
@@ -482,30 +484,30 @@ export const GoodsReceiptView: React.FC = () => {
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 border-b border-slate-200">
                   <tr>
-                    <th className="px-3 py-3 w-10 text-center">Seç</th>
+                    <th className="px-3 py-3 w-10 text-center">{l('Select', 'Seç')}</th>
                     <th className="px-3 py-3 min-w-[180px]">Malzeme</th>
-                    <th className="px-3 py-3 text-center min-w-[110px]">Sipariş / Önceki</th>
-                    <th className="px-3 py-3 min-w-[140px]">Bu Kabul Miktarı</th>
+                    <th className="px-3 py-3 text-center min-w-[110px]">{l('OrderOrPrevious', 'Sipariş / Önceki')}</th>
+                    <th className="px-3 py-3 min-w-[140px]">{l('ThisReceiptQuantity', 'Bu Kabul Miktarı')}</th>
                     <th className="px-3 py-3 min-w-[160px]">Birim Fiyat & KDV</th>
                     <th className="px-3 py-3 min-w-[130px]">Parti No</th>
                     <th className="px-3 py-3 min-w-[130px]">Son Kullanma (SKT)</th>
-                    <th className="px-3 py-3 text-right min-w-[110px]">Satır Toplamı</th>
+                    <th className="px-3 py-3 text-right min-w-[110px]">{l('LineTotal', 'Satır Toplamı')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {lines.map((l) => {
-                    const isOver = Number(l.quantity) > l.remainingQuantity;
-                    const overQty = Number(l.quantity) - l.remainingQuantity;
-                    const lineTotal = (Number(l.quantity) || 0) * (Number(l.unitPrice) || 0) * (1 + (Number(l.taxRate) || 0) / 100);
+                  {lines.map(item => {
+                    const isOver = Number(item.quantity) > item.remainingQuantity;
+                    const overQty = Number(item.quantity) - item.remainingQuantity;
+                    const lineTotal = (Number(item.quantity) || 0) * (Number(item.unitPrice) || 0) * (1 + (Number(item.taxRate) || 0) / 100);
 
-                    const batchError = formErrors[`line_${l.purchaseOrderLineId}_batch`];
-                    const qtyError = formErrors[`line_${l.purchaseOrderLineId}_qty`];
+                    const batchError = formErrors[`line_${item.purchaseOrderLineId}_batch`];
+                    const qtyError = formErrors[`line_${item.purchaseOrderLineId}_qty`];
 
                     return (
                       <tr
-                        key={l.purchaseOrderLineId}
+                        key={item.purchaseOrderLineId}
                         className={`transition-colors ${
-                          !l.selected
+                          !item.selected
                             ? 'opacity-40 bg-slate-50/50'
                             : isOver
                             ? 'bg-amber-50/30'
@@ -516,32 +518,32 @@ export const GoodsReceiptView: React.FC = () => {
                         <td className="px-3 py-3 text-center align-top">
                           <input
                             type="checkbox"
-                            checked={l.selected}
-                            onChange={() => handleToggleLineSelect(l.purchaseOrderLineId)}
+                            checked={item.selected}
+                            onChange={() => handleToggleLineSelect(item.purchaseOrderLineId)}
                             className="rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer mt-1"
                           />
                         </td>
 
                         {/* Ingredient Info */}
                         <td className="px-3 py-3 align-top">
-                          <span className="font-bold text-slate-900 block">{l.ingredientName}</span>
-                          {l.ingredientCode && (
+                          <span className="font-bold text-slate-900 block">{item.ingredientName}</span>
+                          {item.ingredientCode && (
                             <span className="font-mono text-[10px] text-slate-400 block">
-                              {l.ingredientCode}
+                              {item.ingredientCode}
                             </span>
                           )}
                           <span className="text-[11px] text-slate-500 block mt-0.5">
-                            Birim: <strong>{l.purchaseUnitCode}</strong>
+                            Birim: <strong>{item.purchaseUnitCode}</strong>
                           </span>
                         </td>
 
                         {/* Order / Prev Received */}
                         <td className="px-3 py-3 text-center align-top text-[11px]">
                           <span className="text-slate-800 font-bold block">
-                            {l.orderQuantity} {l.purchaseUnitCode}
+                            {item.orderQuantity} {item.purchaseUnitCode}
                           </span>
                           <span className="text-slate-400 text-[10px] block mt-0.5">
-                            Önceki: {l.receivedQuantity} • Kalan: {l.remainingQuantity}
+                            Önceki: {item.receivedQuantity} • Kalan: {item.remainingQuantity}
                           </span>
                         </td>
 
@@ -553,11 +555,11 @@ export const GoodsReceiptView: React.FC = () => {
                                 type="number"
                                 min="0.0001"
                                 step="any"
-                                value={l.quantity}
-                                disabled={!l.selected || submitting}
+                                value={item.quantity}
+                                disabled={!item.selected || submitting}
                                 onChange={(e) =>
                                   handleLineFieldChange(
-                                    l.purchaseOrderLineId,
+                                    item.purchaseOrderLineId,
                                     'quantity',
                                     e.target.value === '' ? '' : parseFloat(e.target.value)
                                   )
@@ -589,11 +591,11 @@ export const GoodsReceiptView: React.FC = () => {
                                 type="number"
                                 min="0"
                                 step="0.01"
-                                value={l.unitPrice}
-                                disabled={!l.selected || submitting}
+                                value={item.unitPrice}
+                                disabled={!item.selected || submitting}
                                 onChange={(e) =>
                                   handleLineFieldChange(
-                                    l.purchaseOrderLineId,
+                                      item.purchaseOrderLineId,
                                     'unitPrice',
                                     e.target.value === '' ? '' : parseFloat(e.target.value)
                                   )
@@ -608,11 +610,11 @@ export const GoodsReceiptView: React.FC = () => {
                                 min="0"
                                 max="100"
                                 step="1"
-                                value={l.taxRate}
-                                disabled={!l.selected || submitting}
+                                value={item.taxRate}
+                                disabled={!item.selected || submitting}
                                 onChange={(e) =>
                                   handleLineFieldChange(
-                                    l.purchaseOrderLineId,
+                                      item.purchaseOrderLineId,
                                     'taxRate',
                                     e.target.value === '' ? '' : parseFloat(e.target.value)
                                   )
@@ -627,11 +629,11 @@ export const GoodsReceiptView: React.FC = () => {
                         <td className="px-3 py-3 align-top">
                           <input
                             type="text"
-                            placeholder="Örn: PRT-992"
-                            value={l.batchNumber}
-                            disabled={!l.selected || submitting}
+                            placeholder={l('ExamplePartyCode', 'Örn: PRT-992')}
+                            value={item.batchNumber}
+                            disabled={!item.selected || submitting}
                             onChange={(e) =>
-                              handleLineFieldChange(l.purchaseOrderLineId, 'batchNumber', e.target.value)
+                              handleLineFieldChange(item.purchaseOrderLineId, 'batchNumber', e.target.value)
                             }
                             className={`w-full px-2 py-1.5 rounded-lg border text-xs font-mono focus:outline-none ${
                               batchError
@@ -650,10 +652,10 @@ export const GoodsReceiptView: React.FC = () => {
                         <td className="px-3 py-3 align-top">
                           <input
                             type="date"
-                            value={l.expirationDate}
-                            disabled={!l.selected || submitting}
+                            value={item.expirationDate}
+                            disabled={!item.selected || submitting}
                             onChange={(e) =>
-                              handleLineFieldChange(l.purchaseOrderLineId, 'expirationDate', e.target.value)
+                              handleLineFieldChange(item.purchaseOrderLineId, 'expirationDate', e.target.value)
                             }
                             className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-emerald-500"
                           />
@@ -682,21 +684,21 @@ export const GoodsReceiptView: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-slate-700">
               <div className="p-3 rounded-xl bg-white border border-emerald-200">
-                <span className="text-[11px] text-slate-400 block">Stoğa Girecek Kalem Sayısı:</span>
+                <span className="text-[11px] text-slate-400 block">{l('ItemCountToBeAddedToStock', 'Stoğa Girecek Kalem Sayısı:')}</span>
                 <strong className="text-sm font-bold text-slate-900">
                   {activeSelectedLines.length} Kalem
                 </strong>
               </div>
 
               <div className="p-3 rounded-xl bg-white border border-emerald-200">
-                <span className="text-[11px] text-slate-400 block">Ara Toplam (Net Giriş):</span>
+                <span className="text-[11px] text-slate-400 block">{l('SubtotalNetInput', 'Ara Toplam (Net Giriş):')}</span>
                 <strong className="text-sm font-bold text-emerald-700">
                   {calculatedTotals.net.toFixed(2)} {selectedOrder.currency}
                 </strong>
               </div>
 
               <div className="p-3 rounded-xl bg-white border border-emerald-200">
-                <span className="text-[11px] text-slate-400 block">Genel İrsaliye Tutarı:</span>
+                <span className="text-[11px] text-slate-400 block">{l('TotalWaybillAmount', 'Genel İrsaliye Tutarı:')}</span>
                 <strong className="text-sm font-black text-emerald-900">
                   {calculatedTotals.total.toFixed(2)} {selectedOrder.currency}
                 </strong>
@@ -712,7 +714,7 @@ export const GoodsReceiptView: React.FC = () => {
           {/* Page Header */}
           <PageHeader
             title="Mal Kabul Belgeleri"
-            description="Tedarikçi teslimatlarının irsaliye kayıtları, parti/SKT takibi ve stok hareketleri."
+            description={l('SupplierDeliveryWaybillAndBatchTracking', 'Tedarikçi teslimatlarının irsaliye kayıtları, parti/SKT takibi ve stok hareketleri.')}
             icon={PackageCheck}
             actions={
               <div className="flex items-center gap-2">
@@ -749,20 +751,20 @@ export const GoodsReceiptView: React.FC = () => {
               iconBgClass="bg-emerald-50"
             />
             <StatCard
-              title="Toplam Kabul Tutarı"
+              title={l('TotalReceiptAmount', 'Toplam Kabul Tutarı')}
               value={`₺${totalReceiptsAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
               icon={DollarSign}
               iconColor="text-sky-600"
               iconBgClass="bg-sky-50"
-              subtext="Girişi yapılan irsaliyeler"
+              subtext={l('PostedWaybills', 'Girişi yapılan irsaliyeler')}
             />
             <StatCard
-              title="Aşırı Kabul İçerenler"
+              title={l('ContainsOverReceipt', 'Aşırı Kabul İçerenler')}
               value={overReceiptDocsCount}
               icon={AlertTriangle}
               iconColor="text-amber-600"
               iconBgClass="bg-amber-50"
-              subtext="Siparişi aşan teslimatlar"
+              subtext={l('DeliveriesExceedingOrder', 'Siparişi aşan teslimatlar')}
             />
           </StatsGrid>
 
@@ -772,7 +774,7 @@ export const GoodsReceiptView: React.FC = () => {
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Belge no, sipariş no veya tedarikçi ile ara..."
+                placeholder={l('SearchByDocOrderSupplier', 'Belge no, sipariş no veya tedarikçi ile ara...')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500"
@@ -793,14 +795,14 @@ export const GoodsReceiptView: React.FC = () => {
           {listLoading ? (
             <div className="py-24 flex flex-col items-center justify-center gap-3 text-slate-500 bg-white rounded-2xl border border-slate-200 shadow-xs">
               <RefreshCw className="w-8 h-8 text-emerald-600 animate-spin" />
-              <p className="text-sm font-medium">Mal kabul belgeleri yükleniyor...</p>
+              <p className="text-sm font-medium">{l('LoadingGoodsReceipts', 'Mal kabul belgeleri yükleniyor...')}</p>
             </div>
           ) : filteredDocuments.length === 0 ? (
             <div className="py-20 text-center rounded-2xl bg-white border border-slate-200 shadow-xs p-8 space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
                 <PackageCheck size={24} />
               </div>
-              <h4 className="text-base font-bold text-slate-800">Mal Kabul Belgesi Bulunamadı</h4>
+              <h4 className="text-base font-bold text-slate-800">{l('GoodsReceiptNotFound', 'Mal Kabul Belgesi Bulunamadı')}</h4>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
                 Kayıtlı mal kabul irsaliyesi bulunamadı. Gönderilmiş bir satın alma siparişinden yeni mal kabul başlatabilirsiniz.
               </p>
@@ -810,7 +812,7 @@ export const GoodsReceiptView: React.FC = () => {
                 className="btn btn-primary text-xs mx-auto"
               >
                 <Plus size={14} />
-                <span>Yeni Mal Kabul Başlat</span>
+                <span>{l('StartNewGoodsReceipt', 'Yeni Mal Kabul Başlat')}</span>
               </button>
             </div>
           ) : (
@@ -819,9 +821,9 @@ export const GoodsReceiptView: React.FC = () => {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 border-b border-slate-200">
                     <tr>
-                      <th className="px-4 py-3 min-w-[140px]">Belge / İrsaliye No</th>
-                      <th className="px-4 py-3 min-w-[140px]">Sipariş No</th>
-                      <th className="px-4 py-3 min-w-[180px]">Tedarikçi</th>
+                      <th className="px-4 py-3 min-w-[140px]">{l('DocumentWaybillNo', 'Belge / İrsaliye No')}</th>
+                      <th className="px-4 py-3 min-w-[140px]">{l('OrderNo', 'Sipariş No')}</th>
+                      <th className="px-4 py-3 min-w-[180px]">{l('Supplier', 'Tedarikçi')}</th>
                       <th className="px-4 py-3 min-w-[120px]">Kabul Tarihi</th>
                       <th className="px-4 py-3 text-center min-w-[80px]">Kalem</th>
                       <th className="px-4 py-3 text-right min-w-[120px]">Toplam Tutar</th>
@@ -893,7 +895,7 @@ export const GoodsReceiptView: React.FC = () => {
                               type="button"
                               onClick={() => setSelectedDoc(doc)}
                               className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
-                              title="Belgeyi İncele"
+                              title={l('ReviewDocument', 'Belgeyi İncele')}
                             >
                               <ChevronRight size={16} />
                             </button>
@@ -921,7 +923,7 @@ export const GoodsReceiptView: React.FC = () => {
                   <Truck size={18} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">Mal Kabul İçin Sipariş Seçin</h3>
+                  <h3 className="text-sm font-bold text-slate-900">{l('SelectOrderForGoodsReceipt', 'Mal Kabul İçin Sipariş Seçin')}</h3>
                   <p className="text-[11px] text-slate-500">
                     Yalnızca tedarikçiye gönderilmiş ve mal kabule hazır siparişler listelenmektedir.
                   </p>
@@ -939,7 +941,7 @@ export const GoodsReceiptView: React.FC = () => {
             {sentOrders.length === 0 ? (
               <div className="py-12 text-center text-slate-400 text-xs space-y-2">
                 <Truck size={28} className="mx-auto text-slate-300" />
-                <p>Şu anda mal kabul bekleyen gönderilmiş sipariş bulunmamaktadır.</p>
+                <p>{l('NoOrdersPendingGoodsReceipt', 'Şu anda mal kabul bekleyen gönderilmiş sipariş bulunmamaktadır.')}</p>
               </div>
             ) : (
               <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto border border-slate-200 rounded-xl bg-slate-50/40">
@@ -969,7 +971,7 @@ export const GoodsReceiptView: React.FC = () => {
                         type="button"
                         className="text-[11px] font-bold text-emerald-600 hover:underline mt-0.5 inline-flex items-center gap-1"
                       >
-                        <span>Seç ve Kabul Et</span>
+                        <span>{l('SelectAndAccept', 'Seç ve Kabul Et')}</span>
                         <ChevronRight size={12} />
                       </button>
                     </div>
@@ -996,7 +998,7 @@ export const GoodsReceiptView: React.FC = () => {
       {/* ========================================================================= */}
       <ConfirmDialog
         isOpen={isConfirmOpen}
-        title="Mal Kabulü Onayla ve Stoğa İşle"
+        title={l('ConfirmReceiptAndPostToStock', 'Mal Kabulü Onayla ve Stoğa İşle')}
         message={
           <div className="space-y-3 text-xs text-slate-600">
             <p>

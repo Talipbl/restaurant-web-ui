@@ -3,6 +3,15 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import RecipeItemDrawer from '../RecipeItemDrawer';
 
+vi.mock('../../../../context/AbpContext', () => ({
+  useLocalization: () => ({
+    l: (key: string, def?: string) => def || key,
+  }),
+  useAbp: () => ({ config: {}, isGranted: () => true }),
+  usePermission: () => ({ isGranted: () => true }),
+}));
+
+
 describe('RecipeItemDrawer Component', () => {
   const mockIngredientDefs = [
     { id: 'ingdef-1', name: 'Dana Antrikot', code: 'ET-01', baseUnitCode: 'kg' },

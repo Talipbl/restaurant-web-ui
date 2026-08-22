@@ -288,7 +288,7 @@ export const LowStockRiskView: React.FC = () => {
 
       {/* Page Header */}
       <PageHeader
-        title="Düşük Stok & Risk Yönetimi"
+        title={l('LowStockAndRiskManagement', 'Düşük Stok & Risk Yönetimi')}
         description={`${currentOu?.displayName || 'Mevcut Şube'} bağlamında kritik limitin altındaki malzemeler ve satın alma öneri hacmi.`}
         icon={AlertTriangle}
         actions={
@@ -298,7 +298,7 @@ export const LowStockRiskView: React.FC = () => {
             onClick={handleNavigateToOrderSuggestions}
           >
             <ShoppingCart size={18} />
-            <span>Satın Alma Önerilerine Geç</span>
+            <span>{l('GoToPurchaseSuggestions', 'Satın Alma Önerilerine Geç')}</span>
             <ArrowRight size={16} />
           </button>
         }
@@ -307,28 +307,28 @@ export const LowStockRiskView: React.FC = () => {
       {/* İstatistik Kartları */}
       <StatsGrid columns={4}>
         <StatCard
-          title="Kritik / Tükenmiş Kalemler"
+          title={l('CriticalOrDepletedItems', 'Kritik / Tükenmiş Kalemler')}
           value={criticalItemsCount}
           icon={Flame}
           iconColor="text-rose-600"
           iconBgClass="bg-rose-50"
         />
         <StatCard
-          title="Yüksek Riskli Kalemler"
+          title={l('HighRiskItems', 'Yüksek Riskli Kalemler')}
           value={highRiskItemsCount}
           icon={AlertTriangle}
           iconColor="text-orange-600"
           iconBgClass="bg-orange-50"
         />
         <StatCard
-          title="Toplam İhtiyaç Kalemi"
+          title={l('TotalRequirementItems', 'Toplam İhtiyaç Kalemi')}
           value={items.length}
           icon={Package}
           iconColor="text-indigo-600"
           iconBgClass="bg-indigo-50"
         />
         <StatCard
-          title="Tahmini Tedarik Bütçesi"
+          title={l('EstimatedProcurementBudget', 'Tahmini Tedarik Bütçesi')}
           value={`₺${totalEstimatedCost.toLocaleString('tr-TR', {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
@@ -394,7 +394,7 @@ export const LowStockRiskView: React.FC = () => {
               type="button"
               className="btn btn-secondary btn-icon"
               onClick={() => handleOpenDetail(i)}
-              title="Malzeme Detayı"
+              title={l('MaterialDetail', 'Malzeme Detayı')}
             >
               <Eye size={15} />
             </button>
@@ -402,10 +402,10 @@ export const LowStockRiskView: React.FC = () => {
               type="button"
               className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-colors border border-emerald-200 cursor-pointer"
               onClick={handleNavigateToOrderSuggestions}
-              title="Satın Alma Önerisine Geç"
+              title={l('GoToPurchaseSuggestion', 'Satın Alma Önerisine Geç')}
             >
               <ShoppingCart size={13} />
-              <span>Sipariş Önerisi</span>
+              <span>{l('OrderSuggestion', 'Sipariş Önerisi')}</span>
             </button>
           </div>
         )}

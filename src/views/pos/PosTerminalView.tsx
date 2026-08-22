@@ -108,6 +108,7 @@ function canBeDeliveredWithoutKitchen(stockMode?: ProductStockMode): boolean {
 
 export const PosTerminalView: React.FC = () => {
   const { l } = useLocalization();
+  const localize = l;
   const { isGranted } = usePermission();
   const { isBranchSelected, currentOuId, currentOu } = useRestaurant();
 
@@ -282,7 +283,7 @@ export const PosTerminalView: React.FC = () => {
         const items: OrderItem[] = rawLines.map((l: OrderLineDto) => ({
           id: l.id,
           productVariantId: l.productVariantId,
-          name: prodsRes.items.find((product) => product.id === l.productVariantId)?.name || 'Ürün',
+          name: prodsRes.items.find((product) => product.id === l.productVariantId)?.name || localize('Product', 'Ürün'),
           unitPrice: l.unitPrice,
           quantity: l.quantity,
           totalPrice: l.lineTotal || l.unitPrice * l.quantity,
@@ -489,7 +490,7 @@ export const PosTerminalView: React.FC = () => {
 
       // Refresh orders and tables
       await fetchPosData();
-      showNotification(l('ServiceContextUpdatedSuccess', 'Servis bağlamı başarıyla güncellendi.'), 'success');
+      showNotification(l('ServiceContextUpdatedSucc', 'Servis bağlamı başarıyla güncellendi.'), 'success');
     } catch (err: any) {
       showNotification(err?.message || l('OperationFailed', 'Servis bağlamı değiştirilemedi.'), 'error');
     } finally {
@@ -652,7 +653,7 @@ export const PosTerminalView: React.FC = () => {
         const items: OrderItem[] = rawLines.map((l: OrderLineDto) => ({
           id: l.id,
           productVariantId: l.productVariantId,
-          name: products.find((p) => p.id === l.productVariantId)?.name || 'Ürün',
+          name: products.find((p) => p.id === l.productVariantId)?.name || localize('Product', 'Ürün'),
           unitPrice: l.unitPrice,
           quantity: l.quantity,
           totalPrice: l.lineTotal || l.unitPrice * l.quantity,
@@ -687,10 +688,10 @@ export const PosTerminalView: React.FC = () => {
       const code = err?.response?.data?.error?.code || err?.response?.data?.code || err?.code;
       const modifierErrorMessages: Record<string, string> = {
         ProductNotAvailableOnActiveMenu: l('ProductNotAvailableOnActiveMenu', 'Ürün aktif menüde satışa açık değil.'),
-        RequiredModifierGroupNotSelected: l('RequiredModifierGroupNotSelected', 'Zorunlu modifier grubundan seçim yapın.'),
-        MultipleOptionsSelectedForSingleSelectGroup: l('MultipleOptionsSelectedForSingleSelectGroup', 'Tek seçimli modifier grubunda yalnız bir seçenek seçilebilir.'),
+        RequiredModifierGroupNotSelected: l('SelectFromRequiredModifierGroup', 'Zorunlu modifier grubundan seçim yapın.'),
+        MultipleOptionsSelectedForSingleSelectGroup: l('OnlyOneOptionSelectableInSingleChoiceGroup', 'Tek seçimli modifier grubunda yalnız bir seçenek seçilebilir.'),
         ModifierOptionInactive: l('ModifierOptionInactive', 'Seçilen modifier seçeneği artık aktif değil.'),
-        ModifierOptionNotApplicableToProduct: l('ModifierOptionNotApplicableToProduct', 'Seçilen modifier bu ürüne ait değil.'),
+        ModifierOptionNotApplicableToProduct: l('SelectedModifierDoesNot', 'Seçilen modifier bu ürüne ait değil.'),
       };
       const message = modifierErrorMessages[code] || err?.message || l('OperationFailed', 'Ürün eklenemedi.');
       if (modifierModalData) setModifierValidationError(message);
@@ -815,7 +816,7 @@ export const PosTerminalView: React.FC = () => {
     if (item.status === OrderLineStatus.New) {
       setVoidModalItem(item);
     } else {
-      showNotification(l('OnlyNewLineCanBeModified', 'Yalnızca yeni satırlar iptal edilebilir.'), 'info');
+      showNotification(l('OnlyNewLinesCan', 'Yalnızca yeni satırlar iptal edilebilir.'), 'info');
     }
   };
 
@@ -1196,7 +1197,7 @@ export const PosTerminalView: React.FC = () => {
           <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.35rem', marginBottom: '0.5rem' }}>
               {[
-                { type: ServiceType.Table, label: l('Salon', 'Salon'), icon: UtensilsCrossed },
+                { type: ServiceType.Table, label: l('DiningRoom', 'DiningRoom'), icon: UtensilsCrossed },
                 { type: ServiceType.Takeout, label: l('Takeout', 'Gel-Al'), icon: ShoppingBag },
                 { type: ServiceType.Delivery, label: l('Delivery', 'Paket'), icon: Bike },
               ].map((item) => {
@@ -1273,7 +1274,7 @@ export const PosTerminalView: React.FC = () => {
                   <option value="">{l('SelectTableRequired', '-- Masa Seçiniz (Zorunlu) --')}</option>
                   {tables.map((t) => (
                     <option key={t.id} value={t.id}>
-                      Masa {t.number || t.tableNumber} {t.isOccupied ? '(Dolu)' : '(Boş)'}
+                      {l('Table', 'Masa')} {t.number || t.tableNumber} {t.isOccupied ? l('OccupiedInParentheses', '(Dolu)') : l('EmptyInParentheses', '(Boş)')}
                     </option>
                   ))}
                 </select>
@@ -1721,7 +1722,7 @@ export const PosTerminalView: React.FC = () => {
               }}
             >
               <Tag size={15} />
-              <span>{l('Categories', 'Kategoriler')}</span>
+              <span>{l('Categories', 'CategoriesNavHeader')}</span>
               {selectedCategoryId && (
                 <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#059669' }} />
               )}
@@ -1865,7 +1866,7 @@ export const PosTerminalView: React.FC = () => {
               }}
             >
               <h3 style={{ margin: 0, fontSize: '0.85rem', fontWeight: 800, color: '#0f172a' }}>
-                {l('Categories', 'Kategoriler')}
+                {l('Categories', 'CategoriesNavHeader')}
               </h3>
               {!isDesktop && (
                 <button
@@ -1944,9 +1945,8 @@ export const PosTerminalView: React.FC = () => {
       {pendingServiceContext && (
         <ConfirmDialog
           isOpen={true}
-          title={l('ConfirmServiceContextChangeTitle', 'Servis Bağlamı Değişikliği')}
-          message={l(
-            'ConfirmServiceContextChangeMessage',
+          title={l('ServiceContextChange', 'Servis Bağlamı Değişikliği')}
+          message={l('YouAreAboutChange',
             'Siparişin servis türünü veya masasını değiştirmek üzeresiniz. Bu işlem mevcut masa ve yeni masa durumlarını güncelleyecektir. Onaylıyor musunuz?'
           )}
           confirmText={l('Confirm', 'Onayla')}
@@ -1959,11 +1959,11 @@ export const PosTerminalView: React.FC = () => {
       {directDeliveryModalItem && (
         <ConfirmDialog
           isOpen={true}
-          title={l('ConfirmDirectDeliveryTitle', 'Doğrudan Teslim Onayı')}
+          title={l('DirectDeliveryConfirmation', 'Doğrudan Teslim Onayı')}
           message={
             <span>
               <strong>{directDeliveryModalItem.name}</strong>{' '}
-              {l('ConfirmDirectDeliveryMessage', 'mutfağa gönderilmeden Teslim Edildi durumuna alınacak. Onaylıyor musunuz?')}
+              {l('WillBeMarkedDeliveredWithoutKitchenConfirm', 'mutfağa gönderilmeden Teslim Edildi durumuna alınacak. Onaylıyor musunuz?')}
             </span>
           }
           confirmText={l('DeliverDirectly', 'Doğrudan Teslim')}
@@ -1985,7 +1985,7 @@ export const PosTerminalView: React.FC = () => {
               <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>{variantModalData.productName}</h3>
               <button type="button" onClick={() => setVariantModalData(null)} aria-label={l('Close', 'Kapat')} style={{ border: 'none', background: 'transparent', color: '#64748b', cursor: 'pointer' }}><X size={20} /></button>
             </div>
-            <p style={{ margin: '0 0 1rem', color: '#64748b', fontSize: '0.85rem' }}>{l('ChooseVariant', 'Devam etmek için bir varyant seçin.')}</p>
+            <p style={{ margin: '0 0 1rem', color: '#64748b', fontSize: '0.85rem' }}>{l('SelectVariantContinue', 'Devam etmek için bir varyant seçin.')}</p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '0.65rem' }}>
               {variantModalData.variants.map((variant) => {
                 const suffix = variant.name.startsWith(`${variantModalData.productName} - `)
@@ -2048,7 +2048,7 @@ export const PosTerminalView: React.FC = () => {
                           onClick={() => handleToggleModifierOption(group, option)}
                           disabled={unavailable}
                           aria-pressed={selected}
-                          title={unavailable ? l('ModifierOptionUnavailable', 'Bu seçenek aktif şubede satışa kapalıdır.') : undefined}
+                          title={unavailable ? l('ThisOptionUnavailableActi', 'Bu seçenek aktif şubede satışa kapalıdır.') : undefined}
                           style={{ minHeight: '36px', borderRadius: '8px', border: selected ? '2px solid #059669' : '1px solid #cbd5e1', backgroundColor: selected ? '#ecfdf5' : '#ffffff', color: unavailable ? '#94a3b8' : selected ? '#047857' : '#334155', opacity: unavailable ? 0.6 : 1, padding: '0.35rem 0.65rem', fontSize: '0.8rem', fontWeight: 700, cursor: unavailable ? 'not-allowed' : 'pointer' }}
                         >
                           {option.name}{option.extraCharge ? ` (+${option.extraCharge.toFixed(2)} ₺)` : ''}{unavailable ? ` — ${l('Unavailable', 'Satışa kapalı')}` : ''}
@@ -2061,7 +2061,7 @@ export const PosTerminalView: React.FC = () => {
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginTop: '1.5rem' }}>
-              <strong style={{ color: '#0f172a' }}>{l('ModifierAdditionalCharge', 'Ek ücret')}: {calculatedModifierCharge.toFixed(2)} ₺</strong>
+              <strong style={{ color: '#0f172a' }}>{l('ExtraCharge', 'Ek ücret')}: {calculatedModifierCharge.toFixed(2)} ₺</strong>
               <div style={{ display: 'flex', gap: '0.5rem' }}>
                 <button type="button" className="btn btn-secondary" onClick={() => setModifierModalData(null)}>{l('Cancel', 'Vazgeç')}</button>
                 <button type="button" disabled={!isModifierModalValid || isProcessingAction} onClick={handleConfirmModifierModal} data-testid="confirm-modifiers-btn" className="btn btn-primary">
@@ -2104,7 +2104,7 @@ export const PosTerminalView: React.FC = () => {
               <span>{l('CompLine', 'İkram İşlemi')}</span>
             </h3>
             <p style={{ fontSize: '0.85rem', color: '#475569', marginBottom: '1rem' }}>
-              <strong>{compModalItem.name}</strong> satırını ikram olarak işaretlemek istediğinize emin misiniz?
+              <strong>{compModalItem.name}</strong>{' '}{l('AreYouSureYou', 'satırını ikram olarak işaretlemek istediğinize emin misiniz?')}
             </p>
 
             <div style={{ marginBottom: '1.25rem' }}>
@@ -2116,7 +2116,7 @@ export const PosTerminalView: React.FC = () => {
                 rows={2}
                 value={compReasonNote}
                 onChange={(e) => setCompReasonNote(e.target.value)}
-                placeholder="Örn: Müessese ikramı..."
+                placeholder={l('CompNotePlaceholder', 'Örn: Müessese ikramı...')}
                 style={{ width: '100%', borderRadius: '8px', padding: '0.5rem' }}
               />
             </div>
@@ -2184,7 +2184,7 @@ export const PosTerminalView: React.FC = () => {
               <span>{l('WasteLine', 'Zayi Kaydet')}</span>
             </h3>
             <p style={{ fontSize: '0.85rem', color: '#475569', marginBottom: '1rem' }}>
-              <strong>{wasteModalItem.name}</strong> satırı için zayi kaydı oluşturulacaktır.
+              <strong>{wasteModalItem.name}</strong>{' '}{l('WillBeRecordedAs', 'satırı için zayi kaydı oluşturulacaktır.')}
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.25rem' }}>
@@ -2198,12 +2198,12 @@ export const PosTerminalView: React.FC = () => {
                   onChange={(e) => setWasteReason(Number(e.target.value) as WasteReason)}
                   style={{ minHeight: '38px', width: '100%', borderRadius: '8px' }}
                 >
-                  <option value={WasteReason.Dropped}>Düşürüldü</option>
-                  <option value={WasteReason.WrongOrder}>Yanlış Sipariş</option>
-                  <option value={WasteReason.CustomerReturn}>Müşteri İadesi</option>
-                  <option value={WasteReason.CookingError}>Pişirme Hatası</option>
+                  <option value={WasteReason.Dropped}>{l('WasteReasonDropped', 'Düşürüldü')}</option>
+                  <option value={WasteReason.WrongOrder}>{l('WasteReasonWrongOrder', 'Yanlış Sipariş')}</option>
+                  <option value={WasteReason.CustomerReturn}>{l('CustomerReturn', 'Müşteri İadesi')}</option>
+                  <option value={WasteReason.CookingError}>{l('CookingError', 'Pişirme Hatası')}</option>
                   <option value={WasteReason.ExpiredOrSpoiled}>Son Kullanma / Bozulma</option>
-                  <option value={WasteReason.Other}>Diğer</option>
+                  <option value={WasteReason.Other}>{l('WasteReasonOther', 'Diğer')}</option>
                 </select>
               </div>
 
@@ -2216,7 +2216,7 @@ export const PosTerminalView: React.FC = () => {
                   rows={2}
                   value={wasteNote}
                   onChange={(e) => setWasteNote(e.target.value)}
-                  placeholder="Detaylı not..."
+                  placeholder={l('DetailedNote', 'Detaylı not...')}
                   style={{ width: '100%', borderRadius: '8px', padding: '0.5rem' }}
                 />
               </div>
@@ -2285,7 +2285,7 @@ export const PosTerminalView: React.FC = () => {
               <span>{l('VoidLine', 'Satırı İptal Et')}</span>
             </h3>
             <p style={{ fontSize: '0.85rem', color: '#475569', marginBottom: '1rem' }}>
-              <strong>{voidModalItem.name}</strong> satırını iptal etmek istediğinize emin misiniz?
+              <strong>{voidModalItem.name}</strong>{' '}{l('CancelLineConfirmation', 'satırını iptal etmek istediğinize emin misiniz?')}
             </p>
 
             <div style={{ marginBottom: '1.25rem' }}>
@@ -2297,7 +2297,7 @@ export const PosTerminalView: React.FC = () => {
                 rows={2}
                 value={voidReasonNote}
                 onChange={(e) => setVoidReasonNote(e.target.value)}
-                placeholder="İptal gerekçesi..."
+                placeholder={l('CancellationReason', 'İptal gerekçesi...')}
                 style={{ width: '100%', borderRadius: '8px', padding: '0.5rem' }}
               />
             </div>

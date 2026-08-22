@@ -3,6 +3,15 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { UnitSelect } from '../UnitSelect';
 
+vi.mock('../../../context/AbpContext', () => ({
+  useLocalization: () => ({
+    l: (key: string, def?: string) => def || key,
+  }),
+  useAbp: () => ({ config: {}, isGranted: () => true }),
+  usePermission: () => ({ isGranted: () => true }),
+}));
+
+
 describe('UnitSelect Component', () => {
   it('renders with standard unit options and handles selection change', () => {
     const handleChange = vi.fn();

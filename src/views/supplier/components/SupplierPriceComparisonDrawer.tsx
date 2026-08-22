@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Scale,
@@ -43,6 +44,7 @@ export const SupplierPriceComparisonDrawer: React.FC<SupplierPriceComparisonDraw
   baseUnitCode,
   onAddPrice,
 }) => {
+  const { l } = useLocalization();
   const [asOfDate, setAsOfDate] = useState<string>(getTodayDateString());
   const [rows, setRows] = useState<SupplierPriceComparisonDto[]>([]);
   const [loading, setLoading] = useState(false);
@@ -143,7 +145,7 @@ export const SupplierPriceComparisonDrawer: React.FC<SupplierPriceComparisonDraw
     <Drawer
       isOpen={isOpen}
       onClose={onClose}
-      title="Tedarikçi Fiyat Karşılaştırması"
+      title={l('SupplierPriceComparison', 'Tedarikçi Fiyat Karşılaştırması')}
       subtitle={`${ingredientName || 'Malzeme'} — Ana Birim: ${baseUnitCode || 'Birim'}`}
       icon={Scale}
       placement="right"
@@ -158,8 +160,8 @@ export const SupplierPriceComparisonDrawer: React.FC<SupplierPriceComparisonDraw
               <Calendar size={16} />
             </div>
             <div>
-              <span className="text-xs font-bold text-slate-800 block">Geçerlilik Tarihi (As of Date)</span>
-              <p className="text-[11px] text-slate-500">Seçilen tarihte geçerli olan aktif fiyatlar listelenir.</p>
+              <span className="text-xs font-bold text-slate-800 block">{l('GecerlilikTarihiAsDate', 'Geçerlilik Tarihi (As of Date)')}</span>
+              <p className="text-[11px] text-slate-500">{l('ActivePricesOnSelectedDate', 'Seçilen tarihte geçerli olan aktif fiyatlar listelenir.')}</p>
             </div>
           </div>
 
@@ -187,7 +189,7 @@ export const SupplierPriceComparisonDrawer: React.FC<SupplierPriceComparisonDraw
           <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div>
-              <span className="font-bold block">Farklı Para Birimleri Mevcut</span>
+              <span className="font-bold block">{l('MultipleCurrenciesPresent', 'Farklı Para Birimleri Mevcut')}</span>
               <p className="text-slate-700 text-[11px] mt-0.5">
                 Listede birden fazla para birimi ({uniqueCurrencies.join(', ')}) bulunmaktadır. Normalize fiyatlar
                 kendi para birimlerinde hesaplanmıştır; kur dönüşümü için muhasebe kurunu dikkate alınız.
@@ -200,13 +202,13 @@ export const SupplierPriceComparisonDrawer: React.FC<SupplierPriceComparisonDraw
         {loading ? (
           <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-500">
             <RefreshCw className="w-8 h-8 text-emerald-600 animate-spin" />
-            <p className="text-sm font-medium">Tedarikçi fiyatları karşılaştırılıyor...</p>
+            <p className="text-sm font-medium">{l('ComparingSupplierPrices', 'Tedarikçi fiyatları karşılaştırılıyor...')}</p>
           </div>
         ) : error ? (
           <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 space-y-3">
             <div className="flex items-center gap-2 text-sm font-semibold">
               <AlertTriangle className="w-4 h-4" />
-              <span>Veri Alınamadı</span>
+              <span>{l('DataUnavailable', 'Veri Alınamadı')}</span>
             </div>
             <p className="text-xs">{error}</p>
             <button
@@ -223,7 +225,7 @@ export const SupplierPriceComparisonDrawer: React.FC<SupplierPriceComparisonDraw
             <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
               <Scale size={24} />
             </div>
-            <h4 className="text-sm font-bold text-slate-700">Geçerli Fiyat Bulunamadı</h4>
+            <h4 className="text-sm font-bold text-slate-700">{l('NoValidPriceFound', 'Geçerli Fiyat Bulunamadı')}</h4>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
               Seçilen tarihte ({formatDate(asOfDate)}) bu malzeme için tanımlı herhangi bir tedarikçi fiyatı bulunmuyor.
             </p>
@@ -237,7 +239,7 @@ export const SupplierPriceComparisonDrawer: React.FC<SupplierPriceComparisonDraw
                 }}
               >
                 <Plus size={14} />
-                <span>İlk Fiyatı Tanımla</span>
+                <span>{l('DefineFirstPrice', 'İlk Fiyatı Tanımla')}</span>
               </button>
             )}
           </div>
@@ -351,7 +353,7 @@ export const SupplierPriceComparisonDrawer: React.FC<SupplierPriceComparisonDraw
                             / {row.baseUnitCode || baseUnitCode || 'birim'}
                           </span>
                         </span>
-                        <span className="text-[10px] text-slate-400 block mt-0.5">KDV Hariç</span>
+                        <span className="text-[10px] text-slate-400 block mt-0.5">{l('VatExclusive', 'KDV Hariç')}</span>
                       </div>
                     </div>
                   </div>

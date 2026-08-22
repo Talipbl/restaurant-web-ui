@@ -313,7 +313,7 @@ describe('OrderDetailView Component', () => {
   it('allows removing/voiding only New status line with confirmation', async () => {
     vi.mocked(orderService.voidLine).mockResolvedValue({
       ...mockSampleOrder,
-      lines: mockSampleOrder.lines.filter((l) => l.id !== 1),
+      lines: mockSampleOrder.lines.filter((line) => line.id !== 1),
     });
 
     render(<OrderDetailView orderId="ord-101" />);
@@ -334,8 +334,8 @@ describe('OrderDetailView Component', () => {
   it('fires New lines to kitchen when clicking "Tümünü Mutfağa Gönder"', async () => {
     vi.mocked(orderService.fireLines).mockResolvedValue({
       ...mockSampleOrder,
-      lines: mockSampleOrder.lines.map((l) =>
-        l.status === OrderLineStatus.New ? { ...l, status: OrderLineStatus.InKitchen } : l
+      lines: mockSampleOrder.lines.map(line =>
+        line.status === OrderLineStatus.New ? { ...line, status: OrderLineStatus.InKitchen } : line
       ),
     });
 
@@ -376,11 +376,11 @@ describe('OrderDetailView Component', () => {
   it('marks InKitchen line as Ready and Ready line as Delivered', async () => {
     vi.mocked(orderService.markLinesReady).mockResolvedValue({
       ...mockSampleOrder,
-      lines: mockSampleOrder.lines.map((l) => (l.id === 2 ? { ...l, status: OrderLineStatus.Ready } : l)),
+      lines: mockSampleOrder.lines.map(item => (item.id === 2 ? { ...item, status: OrderLineStatus.Ready } : item)),
     });
     vi.mocked(orderService.markLinesDelivered).mockResolvedValue({
       ...mockSampleOrder,
-      lines: mockSampleOrder.lines.map((l) => (l.id === 3 ? { ...l, status: OrderLineStatus.Delivered } : l)),
+      lines: mockSampleOrder.lines.map(item => (item.id === 3 ? { ...item, status: OrderLineStatus.Delivered } : item)),
     });
 
     render(<OrderDetailView orderId="ord-101" />);

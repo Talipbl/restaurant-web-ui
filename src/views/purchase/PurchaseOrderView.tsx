@@ -1,3 +1,4 @@
+import { useLocalization } from '../../context/AbpContext';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   ShoppingBag,
@@ -48,6 +49,7 @@ const STATUS_TABS = [
 ];
 
 export const PurchaseOrderView: React.FC = () => {
+  const { l } = useLocalization();
   const navigate = useNavigate();
 
   const [orders, setOrders] = useState<PurchaseOrderDto[]>([]);
@@ -166,8 +168,8 @@ export const PurchaseOrderView: React.FC = () => {
 
       {/* Page Header */}
       <PageHeader
-        title="Satın Alma Siparişleri"
-        description="Tedarikçi siparişlerinin oluşturulması, onay süreçleri, teslimat takibi ve mal kabul yönetimi."
+        title={l('PurchaseOrdersLabel', 'Satın Alma Siparişleri')}
+        description={l('SupplierOrderCreationApprovalAndReceiptManagement', 'Tedarikçi siparişlerinin oluşturulması, onay süreçleri, teslimat takibi ve mal kabul yönetimi.')}
         icon={ShoppingBag}
         actions={
           <div className="flex items-center gap-2">
@@ -188,7 +190,7 @@ export const PurchaseOrderView: React.FC = () => {
               onClick={() => setIsCreateDrawerOpen(true)}
             >
               <Plus size={16} />
-              <span>Yeni Taslak Sipariş</span>
+              <span>{l('NewDraftOrder', 'Yeni Taslak Sipariş')}</span>
             </button>
           </div>
         }
@@ -197,7 +199,7 @@ export const PurchaseOrderView: React.FC = () => {
       {/* Stat Cards */}
       <StatsGrid columns={5}>
         <StatCard
-          title="Toplam Sipariş"
+          title={l('TotalOrders', 'Toplam Sipariş')}
           value={totalCount}
           icon={ShoppingBag}
           iconColor="text-sky-600"
@@ -209,7 +211,7 @@ export const PurchaseOrderView: React.FC = () => {
           icon={FileText}
           iconColor="text-slate-600"
           iconBgClass="bg-slate-100"
-          subtext="Düzenlenebilir siparişler"
+          subtext={l('EditableOrders', 'Düzenlenebilir siparişler')}
         />
         <StatCard
           title="Onay Bekleyenler"
@@ -217,7 +219,7 @@ export const PurchaseOrderView: React.FC = () => {
           icon={Clock}
           iconColor="text-amber-600"
           iconBgClass="bg-amber-50"
-          subtext="Onay süreci bekleyenler"
+          subtext={l('PendingApproval', 'Onay süreci bekleyenler')}
         />
         <StatCard
           title="Mal Kabul Bekleyen"
@@ -225,7 +227,7 @@ export const PurchaseOrderView: React.FC = () => {
           icon={Truck}
           iconColor="text-emerald-600"
           iconBgClass="bg-emerald-50"
-          subtext="Gönderildi durumunda"
+          subtext={l('WhenSent', 'Gönderildi durumunda')}
         />
         <StatCard
           title="Toplam Tutar"
@@ -233,7 +235,7 @@ export const PurchaseOrderView: React.FC = () => {
           icon={DollarSign}
           iconColor="text-indigo-600"
           iconBgClass="bg-indigo-50"
-          subtext="Aktif siparişler toplamı"
+          subtext={l('ActiveOrdersTotal', 'Aktif siparişler toplamı')}
         />
       </StatsGrid>
 
@@ -278,7 +280,7 @@ export const PurchaseOrderView: React.FC = () => {
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Sipariş no veya tedarikçi ile ara..."
+              placeholder={l('SearchByOrderNoOrSupplier', 'Sipariş no veya tedarikçi ile ara...')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500"
@@ -291,7 +293,7 @@ export const PurchaseOrderView: React.FC = () => {
               onChange={(e) => setSelectedSupplierId(e.target.value)}
               className="w-full sm:w-60 px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500 font-medium"
             >
-              <option value="">Tüm Tedarikçiler</option>
+              <option value="">{l('AllSuppliersOption', 'Tüm Tedarikçiler')}</option>
               {suppliers.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.title}
@@ -319,14 +321,14 @@ export const PurchaseOrderView: React.FC = () => {
       {loading ? (
         <div className="py-24 flex flex-col items-center justify-center gap-3 text-slate-500 bg-white rounded-2xl border border-slate-200 shadow-xs">
           <RefreshCw className="w-8 h-8 text-emerald-600 animate-spin" />
-          <p className="text-sm font-medium">Satın alma siparişleri yükleniyor...</p>
+          <p className="text-sm font-medium">{l('LoadingPurchaseOrders', 'Satın alma siparişleri yükleniyor...')}</p>
         </div>
       ) : filteredOrders.length === 0 ? (
         <div className="py-20 text-center rounded-2xl bg-white border border-slate-200 shadow-xs p-8 space-y-3">
           <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
             <ShoppingBag size={24} />
           </div>
-          <h4 className="text-base font-bold text-slate-800">Sipariş Bulunamadı</h4>
+          <h4 className="text-base font-bold text-slate-800">{l('OrderNotFoundNotice', 'Sipariş Bulunamadı')}</h4>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
             Seçili filtrelere uygun satın alma siparişi bulunamadı. Yeni bir taslak sipariş oluşturabilir veya filtreleri temizleyebilirsiniz.
           </p>
@@ -336,7 +338,7 @@ export const PurchaseOrderView: React.FC = () => {
             className="btn btn-primary text-xs mx-auto"
           >
             <Plus size={14} />
-            <span>Yeni Taslak Oluştur</span>
+            <span>{l('CreateNewDraft', 'Yeni Taslak Oluştur')}</span>
           </button>
         </div>
       ) : (
@@ -345,13 +347,13 @@ export const PurchaseOrderView: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 border-b border-slate-200">
                 <tr>
-                  <th className="px-4 py-3 min-w-[140px]">Sipariş No</th>
-                  <th className="px-4 py-3 min-w-[180px]">Tedarikçi</th>
+                  <th className="px-4 py-3 min-w-[140px]">{l('OrderNo', 'Sipariş No')}</th>
+                  <th className="px-4 py-3 min-w-[180px]">{l('Supplier', 'Tedarikçi')}</th>
                   <th className="px-4 py-3 min-w-[140px]">Tarihler</th>
                   <th className="px-4 py-3 text-center min-w-[80px]">Kalem</th>
                   <th className="px-4 py-3 text-right min-w-[120px]">Toplam Tutar</th>
                   <th className="px-4 py-3 text-center min-w-[120px]">Durum</th>
-                  <th className="px-4 py-3 min-w-[140px]">Teslimat İlerlemesi</th>
+                  <th className="px-4 py-3 min-w-[140px]">{l('DeliveryProgress', 'Teslimat İlerlemesi')}</th>
                   <th className="px-4 py-3 text-right min-w-[130px]">Aksiyonlar</th>
                 </tr>
               </thead>
@@ -359,8 +361,8 @@ export const PurchaseOrderView: React.FC = () => {
                 {filteredOrders.map((order) => {
                   const statusCfg = PURCHASE_ORDER_STATUS_CONFIG[order.status];
                   const lineCount = order.lines?.length || 0;
-                  const totalQty = (order.lines || []).reduce((sum, l) => sum + (l.quantity || 0), 0);
-                  const receivedQty = (order.lines || []).reduce((sum, l) => sum + (l.receivedQuantity || 0), 0);
+                  const totalQty = (order.lines || []).reduce((sum, line) => sum + (line.quantity || 0), 0);
+                  const receivedQty = (order.lines || []).reduce((sum, line) => sum + (line.receivedQuantity || 0), 0);
                   const percentReceived = totalQty > 0 ? Math.min(100, Math.round((receivedQty / totalQty) * 100)) : 0;
 
                   return (
@@ -468,10 +470,10 @@ export const PurchaseOrderView: React.FC = () => {
                               }
                               disabled={lineCount === 0}
                               className="btn btn-secondary text-xs px-2 py-1"
-                              title="Onaya Gönder"
+                              title={l('SendForApproval', 'Onaya Gönder')}
                             >
                               <Send size={12} />
-                              <span className="hidden lg:inline">Onaya Gönder</span>
+                              <span className="hidden lg:inline">{l('SendForApproval', 'Onaya Gönder')}</span>
                             </button>
                           )}
 
@@ -515,7 +517,7 @@ export const PurchaseOrderView: React.FC = () => {
                             type="button"
                             onClick={() => setSelectedOrderId(order.id)}
                             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
-                            title="Detay Görüntüle"
+                            title={l('ViewDetailAction', 'Detay Görüntüle')}
                           >
                             <ChevronRight size={16} />
                           </button>

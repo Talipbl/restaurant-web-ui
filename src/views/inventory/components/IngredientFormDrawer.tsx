@@ -34,6 +34,7 @@ import UnitSelect from '../../../components/common/UnitSelect';
 import { useUnsavedChangesWarning } from '../../../hooks/useUnsavedChangesWarning';
 import { parseApiError } from '../../../utils/apiErrorHandler';
 import { ALLERGEN_OPTIONS } from '../../../constants/allergens';
+import { useLocalization } from '../../../context/AbpContext';
 
 export interface IngredientFormDrawerProps {
   isOpen: boolean;
@@ -96,6 +97,7 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
   onSuccess,
   onErrorToast,
 }) => {
+  const { l } = useLocalization();
   const [activeTab, setActiveTab] = useState<TabType>('basic');
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -665,7 +667,7 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
       {loadingInitial ? (
         <div className="py-20 flex flex-col items-center justify-center text-center space-y-3">
           <Loader2 className="w-9 h-9 text-emerald-600 animate-spin" />
-          <p className="text-sm font-medium text-slate-600">Malzeme bilgileri yükleniyor...</p>
+          <p className="text-sm font-medium text-slate-600">{l('LoadingMaterialInfo', 'Malzeme bilgileri yükleniyor...')}</p>
         </div>
       ) : (
         <div className="space-y-5">
@@ -736,7 +738,7 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
                   value={form.name}
                   onChange={(e) => handleFieldChange('name', e.target.value)}
                   disabled={submitting}
-                  placeholder="Örn: Un (Baklavalık Tip 1)"
+                  placeholder={l('ExampleIngredientName', 'Örn: Un (Baklavalık Tip 1)')}
                   className={`w-full px-3.5 py-2.5 rounded-xl border text-sm bg-white text-slate-900 transition-all focus:outline-none ${
                     fieldErrors.name
                       ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
@@ -822,7 +824,7 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
                   value={form.description}
                   onChange={(e) => handleFieldChange('description', e.target.value)}
                   disabled={submitting}
-                  placeholder="Hammadde özellikleri, depolama koşulları veya kullanım notları..."
+                  placeholder={l('IngredientPropertiesStorageNotes', 'Hammadde özellikleri, depolama koşulları veya kullanım notları...')}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 resize-none"
                 />
               </div>
@@ -882,10 +884,10 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
                     disabled={submitting}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500 cursor-pointer"
                   >
-                    <option value="TRY">Türk Lirası (₺ TRY)</option>
-                    <option value="USD">Amerikan Doları ($ USD)</option>
+                    <option value="TRY">{l('TurkishLiraTry', 'Türk Lirası (₺ TRY)')}</option>
+                    <option value="USD">{l('UsDollar', 'Amerikan Doları ($ USD)')}</option>
                     <option value="EUR">Euro (€ EUR)</option>
-                    <option value="GBP">İngiliz Sterlini (£ GBP)</option>
+                    <option value="GBP">{l('BritishPoundGbp', 'İngiliz Sterlini (£ GBP)')}</option>
                   </select>
                 </div>
               </div>
@@ -925,7 +927,7 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
                       {fieldErrors.wastePercentage}
                     </p>
                   )}
-                  <p className="text-[11px] text-slate-400 mt-1">Reçetelerde fire hesabı için kullanılır (%0 - %100).</p>
+                  <p className="text-[11px] text-slate-400 mt-1">{l('UsedForWasteCalcInRecipes', 'Reçetelerde fire hesabı için kullanılır (%0 - %100).')}</p>
                 </div>
               </div>
             </div>
@@ -970,7 +972,7 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
                       {fieldErrors.reorderPoint}
                     </p>
                   )}
-                  <p className="text-[11px] text-slate-400 mt-1">Stok bu seviyenin altına indiğinde uyarı üretilir.</p>
+                  <p className="text-[11px] text-slate-400 mt-1">{l('WarningWhenStockBelowThisLevel', 'Stok bu seviyenin altına indiğinde uyarı üretilir.')}</p>
                 </div>
 
                 <div>
@@ -991,14 +993,14 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
                         )
                       }
                       disabled={submitting}
-                      placeholder="Örn: 50"
+                      placeholder={l('ExampleFifty', 'Örn: 50')}
                       className="w-full pl-3.5 pr-12 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500"
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500">
                       {form.baseUnitCode}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-1">Otomatik sipariş önerilerinde hedeflenen envanter miktarı.</p>
+                  <p className="text-[11px] text-slate-400 mt-1">{l('TargetInventoryForAutoOrderSuggestions', 'Otomatik sipariş önerilerinde hedeflenen envanter miktarı.')}</p>
                 </div>
               </div>
 
@@ -1014,7 +1016,7 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
                     disabled={submitting}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-emerald-500 cursor-pointer"
                   >
-                    <option value="">Tedarikçi Seçilmedi</option>
+                    <option value="">{l('NoSupplierSelected', 'Tedarikçi Seçilmedi')}</option>
                     {suppliers.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.title} ({s.code || 'TED'})
@@ -1039,10 +1041,10 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
                       )
                     }
                     disabled={submitting}
-                    placeholder="Örn: 2"
+                    placeholder={l('ExampleTwo', 'Örn: 2')}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 transition-all focus:outline-none focus:border-emerald-500"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">Sipariş verildikten sonra şubeye ulaşma gün sayısı.</p>
+                  <p className="text-[11px] text-slate-400 mt-1">{l('DaysToReachBranchAfterOrder', 'Sipariş verildikten sonra şubeye ulaşma gün sayısı.')}</p>
                 </div>
               </div>
             </div>
@@ -1068,7 +1070,7 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
                     value={form.baseUnitCode}
                     onChange={(e) => handleFieldChange('baseUnitCode', e.target.value)}
                     disabled={submitting || (mode === 'edit' && Boolean(ingredient?.baseUnitCode))}
-                    placeholder="Özel Birim (≤10 karakter)"
+                    placeholder={l('CustomUnitMax10Chars', 'Özel Birim (≤10 karakter)')}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 focus:outline-none focus:border-emerald-500 disabled:bg-slate-100"
                   />
                 </div>
@@ -1088,7 +1090,7 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
                 <div className="flex items-center justify-between">
                   <div className="text-xs font-bold text-slate-900 flex items-center gap-2">
                     <Scale className="w-4 h-4 text-emerald-600" />
-                    <span>Malzemeye Özel Birim Dönüşüm Oranları</span>
+                    <span>{l('MaterialSpecificConversionRates', 'Malzemeye Özel Birim Dönüşüm Oranları')}</span>
                   </div>
                   <span className="text-[11px] text-slate-500">
                     Örn: 1 g = 0.001 {form.baseUnitCode}
@@ -1112,7 +1114,7 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
                       maxLength={10}
                       value={newConvFromUnit}
                       onChange={(e) => setNewConvFromUnit(e.target.value)}
-                      placeholder="Örn: g"
+                      placeholder={l('ExampleGram', 'Örn: g')}
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:border-emerald-500"
                     />
                   </div>
@@ -1149,7 +1151,7 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
                     className="w-full px-3 py-2 rounded-lg bg-emerald-600 text-white font-semibold text-xs hover:bg-emerald-500 transition-colors shadow-xs flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Dönüşüm Ekle</span>
+                    <span>{l('AddConversion', 'Dönüşüm Ekle')}</span>
                   </button>
                 </div>
 
@@ -1158,9 +1160,9 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
                     <table className="w-full text-left text-xs border-collapse">
                       <thead>
                         <tr className="bg-slate-100/70 border-b border-slate-200 text-slate-500 font-semibold">
-                          <th className="p-2.5">Dönüşüm Tanımı</th>
-                          <th className="p-2.5">Çarpan</th>
-                          <th className="p-2.5 text-right">İşlem</th>
+                          <th className="p-2.5">{l('ConversionDefinition', 'Dönüşüm Tanımı')}</th>
+                          <th className="p-2.5">{l('Multiplier', 'Çarpan')}</th>
+                          <th className="p-2.5 text-right">{l('Transaction', 'İşlem')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -1313,7 +1315,7 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
             <div className="space-y-4 animate-in fade-in duration-150">
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="text-xs font-bold text-slate-800">Şube Stok Kaydı Açma Kapsamı</h4>
+                  <h4 className="text-xs font-bold text-slate-800">{l('BranchStockRecordOpenScope', 'Şube Stok Kaydı Açma Kapsamı')}</h4>
                   <p className="text-[11px] text-slate-500 mt-0.5">
                     Bu malzemenin stok takibinin yapılacağı şubeleri seçin.
                   </p>
@@ -1341,7 +1343,7 @@ export const IngredientFormDrawer: React.FC<IngredientFormDrawerProps> = ({
                 <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
                   <div>
-                    <span className="font-semibold">Şube seçilmediğinde:</span> Stok kaydı yalnız şu anda aktif olduğunuz şubede açılır.
+                    <span className="font-semibold">{l('WhenNoBranchSelected', 'Şube seçilmediğinde:')}</span> Stok kaydı yalnız şu anda aktif olduğunuz şubede açılır.
                   </div>
                 </div>
               )}

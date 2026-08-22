@@ -1,3 +1,4 @@
+import { useLocalization } from '../../context/AbpContext';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   ArrowLeftRight,
@@ -50,6 +51,7 @@ const STATUS_FILTER_TABS: { id: StatusFilter; label: string; status: number | nu
 ];
 
 export const StockTransferView: React.FC = () => {
+  const { l } = useLocalization();
   const { currentOuId, currentOu, isBranchSelected } = useRestaurant();
   const currentOuName = currentOu?.displayName || '';
 
@@ -117,8 +119,8 @@ export const StockTransferView: React.FC = () => {
   if (!isBranchSelected) {
     return (
       <BranchRequiredNotice
-        title="Şube Bağlamı Gerekli"
-        description="Şubeler arası stok transferlerini görüntülemek ve yönetmek için lütfen üst menüden bir şube seçiniz."
+        title={l('BranchContextRequired', 'Şube Bağlamı Gerekli')}
+        description={l('SubelerArasiStokTransferl2', 'Şubeler arası stok transferlerini görüntülemek ve yönetmek için lütfen üst menüden bir şube seçiniz.')}
       />
     );
   }
@@ -228,7 +230,7 @@ export const StockTransferView: React.FC = () => {
             </div>
             <div>
               <h1 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                <span>Şubeler Arası Stok Transferleri</span>
+                <span>{l('InterBranchStockTransfers', 'Şubeler Arası Stok Transferleri')}</span>
               </h1>
               <p className="text-xs text-slate-500 mt-0.5">
                 Kaynak şube çıkışı, yoldaki sevkiyatlar, hedef şube teslimatı ve zayiat takibi.
@@ -256,7 +258,7 @@ export const StockTransferView: React.FC = () => {
             className="btn btn-primary text-xs bg-emerald-600 hover:bg-emerald-500 shadow-sm"
           >
             <Plus size={16} />
-            <span>Yeni Transfer Oluştur</span>
+            <span>{l('CreateNewTransfer', 'Yeni Transfer Oluştur')}</span>
           </button>
         </div>
       </div>
@@ -284,7 +286,7 @@ export const StockTransferView: React.FC = () => {
         <StatsCard
           title="Giden Sevkiyat (Yolda)"
           value={outgoingInTransitCount}
-          subtext="Ulaşması beklenen"
+          subtext={l('ExpectedToArrive', 'Ulaşması beklenen')}
           icon={ArrowUpRight}
           iconColor="text-sky-600"
           iconBgClass="bg-sky-50"
@@ -293,16 +295,16 @@ export const StockTransferView: React.FC = () => {
         <StatsCard
           title="Tamamlanan"
           value={totalReceivedCount}
-          subtext="Teslim alındı"
+          subtext={l('ReceivedLower', 'Teslim alındı')}
           icon={CheckCircle2}
           iconColor="text-teal-600"
           iconBgClass="bg-teal-50"
         />
 
         <StatsCard
-          title="Toplam Kayıp Tutarı"
+          title={l('TotalLossAmount', 'Toplam Kayıp Tutarı')}
           value={`₺${totalLossAmountSum.toFixed(2)}`}
-          subtext="Teslim zayiatı"
+          subtext={l('DeliveryWaste', 'Teslim zayiatı')}
           icon={TrendingDown}
           iconColor="text-amber-600"
           iconBgClass="bg-amber-50"
@@ -370,7 +372,7 @@ export const StockTransferView: React.FC = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Transfer no, şube, malzeme ara..."
+              placeholder={l('SearchByTransferNoBranchOrMaterial', 'Transfer no, şube, malzeme ara...')}
               className="w-full pl-9 pr-3.5 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-500 bg-slate-50/50"
             />
           </div>
@@ -419,14 +421,14 @@ export const StockTransferView: React.FC = () => {
         {loading ? (
           <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-500">
             <div className="w-8 h-8 rounded-full border-2 border-emerald-600 border-t-transparent animate-spin" />
-            <p className="text-sm font-medium">Stok transferleri yükleniyor...</p>
+            <p className="text-sm font-medium">{l('LoadingStockTransfers', 'Stok transferleri yükleniyor...')}</p>
           </div>
         ) : filteredTransfers.length === 0 ? (
           <div className="py-16 text-center space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
               <ArrowLeftRight size={24} />
             </div>
-            <h3 className="text-sm font-bold text-slate-800">Transfer Kaydı Bulunamadı</h3>
+            <h3 className="text-sm font-bold text-slate-800">{l('TransferRecordNotFound', 'Transfer Kaydı Bulunamadı')}</h3>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
               Seçilen filtrelere veya arama kriterlerine uygun stok transferi kaydı mevcut değil.
             </p>
@@ -437,12 +439,12 @@ export const StockTransferView: React.FC = () => {
               <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px] tracking-wider">
                 <tr>
                   <th className="px-4 py-3">Transfer No</th>
-                  <th className="px-4 py-3">Yön</th>
-                  <th className="px-4 py-3">Güzergah (Kaynak → Hedef)</th>
+                  <th className="px-4 py-3">{l('Direction', 'Yön')}</th>
+                  <th className="px-4 py-3">{l('RouteSourceToTarget', 'Güzergah (Kaynak → Hedef)')}</th>
                   <th className="px-4 py-3">Kalem</th>
                   <th className="px-4 py-3">Tarih</th>
                   <th className="px-4 py-3 text-center">Durum</th>
-                  <th className="px-4 py-3 text-center">Toplam Kayıp</th>
+                  <th className="px-4 py-3 text-center">{l('TotalLoss', 'Toplam Kayıp')}</th>
                   <th className="px-4 py-3 text-right">Aksiyonlar</th>
                 </tr>
               </thead>
@@ -550,10 +552,10 @@ export const StockTransferView: React.FC = () => {
                             type="button"
                             onClick={() => setQuickSendTransfer(transfer)}
                             className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors inline-flex items-center gap-1 font-bold text-[11px]"
-                            title="Transferi Gönder (Stoğu Düş)"
+                            title={l('SendTransferDeductStock', 'Transferi Gönder (Stoğu Düş)')}
                           >
                             <Send size={13} />
-                            <span className="hidden sm:inline">Gönder</span>
+                            <span className="hidden sm:inline">{l('Send', 'Gönder')}</span>
                           </button>
                         )}
 
@@ -574,7 +576,7 @@ export const StockTransferView: React.FC = () => {
                           type="button"
                           onClick={() => setSelectedTransferId(transfer.id)}
                           className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors inline-flex items-center gap-1 text-[11px] font-medium"
-                          title="Detay Görüntüle"
+                          title={l('ViewDetailAction', 'Detay Görüntüle')}
                         >
                           <Eye size={14} />
                           <span className="hidden sm:inline">Detay</span>
@@ -639,13 +641,13 @@ export const StockTransferView: React.FC = () => {
       {/* Quick Send Confirm Dialog */}
       <ConfirmDialog
         isOpen={Boolean(quickSendTransfer)}
-        title="Transferi Gönder"
+        title={l('SendTransfer', 'Transferi Gönder')}
         message={
           <div className="space-y-2 text-xs text-slate-600">
             <p>
               <strong>{quickSendTransfer?.transferNumber}</strong> nolu transfer başlatılacak ve malzemeler kaynak şube stoğundan düşülecektir.
             </p>
-            <p className="font-bold text-slate-700">Onaylıyor musunuz?</p>
+            <p className="font-bold text-slate-700">{l('DoYouConfirm', 'Onaylıyor musunuz?')}</p>
           </div>
         }
         confirmText="Evet, Gönder"

@@ -241,7 +241,7 @@ export const StockCountView: React.FC = () => {
               {lines.length} Hammadde
             </span>
             {!systemStockVisible && lines.length > 0 ? (
-              <span className="text-[11px] text-indigo-600">Kör sayım</span>
+              <span className="text-[11px] text-indigo-600">{l('BlindCount', 'Kör sayım')}</span>
             ) : discrepantCount > 0 ? (
               <span className="text-[11px] font-bold text-amber-700">
                 {discrepantCount} Kalemde Fark Var
@@ -259,12 +259,12 @@ export const StockCountView: React.FC = () => {
       render: (c) => (
         <div className="text-xs text-slate-600">
           <div>
-            <span className="text-slate-400 text-[10px] block">Başlangıç:</span>
+            <span className="text-slate-400 text-[10px] block">{l('StartLabel', 'Başlangıç:')}</span>
             <span>{new Date(c.startDate || c.creationTime || Date.now()).toLocaleDateString('tr-TR')}</span>
           </div>
           {c.completionDate && (
             <div className="mt-0.5">
-              <span className="text-slate-400 text-[10px] block">Bitiş:</span>
+              <span className="text-slate-400 text-[10px] block">{l('End', 'Bitiş:')}</span>
               <span>{new Date(c.completionDate).toLocaleDateString('tr-TR')}</span>
             </div>
           )}
@@ -286,7 +286,7 @@ export const StockCountView: React.FC = () => {
 
       {/* Page Header */}
       <PageHeader
-        title="Fiziki Stok Sayım Yönetimi"
+        title={l('PhysicalStockCountManagement', 'Fiziki Stok Sayım Yönetimi')}
         description={`${branchDisplayName} envanter sayım belgeleri, satır bazında fiili miktar girişi ve stok eşitleme onayı.`}
         icon={ClipboardList}
         actions={
@@ -297,7 +297,7 @@ export const StockCountView: React.FC = () => {
             disabled={!canCreate}
           >
             <Plus size={18} />
-            <span>Yeni Sayım Taslağı</span>
+            <span>{l('NewCountDraft', 'Yeni Sayım Taslağı')}</span>
           </button>
         }
       />
@@ -326,7 +326,7 @@ export const StockCountView: React.FC = () => {
             className="px-3.5 py-2 rounded-xl font-bold text-xs bg-amber-600 text-white hover:bg-amber-500 transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer shadow-xs"
             onClick={() => handleOpenDetail(activeDraftCount.id)}
           >
-            <span>Sayıma Devam Et</span>
+            <span>{l('ContinueCount', 'Sayıma Devam Et')}</span>
             <ArrowRight size={13} />
           </button>
         </div>
@@ -360,10 +360,10 @@ export const StockCountView: React.FC = () => {
                   type="button"
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-xs transition-colors cursor-pointer"
                   onClick={() => setSelectedCountForStart(c)}
-                  title="Sayımı Başlat"
+                  title={l('StartCount', 'Sayımı Başlat')}
                 >
                   <Clock size={14} />
-                  <span>Başlat</span>
+                  <span>{l('Begin', 'Başlat')}</span>
                 </button>
               )}
 
@@ -372,7 +372,7 @@ export const StockCountView: React.FC = () => {
                   type="button"
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-xs transition-colors cursor-pointer"
                   onClick={() => handleOpenApproveModal(c)}
-                  title="Fark Özeti ve Onay"
+                  title={l('DifferenceSummaryAndApproval', 'Fark Özeti ve Onay')}
                 >
                   <CheckCircle2 size={14} />
                   <span>Onayla</span>
@@ -424,7 +424,7 @@ export const StockCountView: React.FC = () => {
 
       <ConfirmDialog
         isOpen={Boolean(selectedCountForStart)}
-        title="Sayımı Başlat"
+        title={l('StartCount', 'Sayımı Başlat')}
         message={selectedCountForStart?.countType === StockCountType.Full || String(selectedCountForStart?.countType) === '1'
           ? 'Tam sayım başlatıldığında teorik stok sabitlenir ve şubenin stok etkili işlemleri sayım bitene kadar dondurulur. Açık adisyon varsa başlatma engellenir. Devam etmek istiyor musunuz?'
           : 'Kısmi sayımı başlatmak teorik stokları sabitler. Şube operasyonları dondurulmaz. Devam etmek istiyor musunuz?'}

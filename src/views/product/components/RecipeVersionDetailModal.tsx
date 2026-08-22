@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useState, useEffect } from 'react';
 import {
   History,
@@ -35,6 +36,7 @@ export const RecipeVersionDetailModal: React.FC<RecipeVersionDetailModalProps> =
   recipeName,
   versionSummary,
 }) => {
+  const { l } = useLocalization();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<RecipeVersionDetailDto | null>(null);
@@ -85,14 +87,14 @@ export const RecipeVersionDetailModal: React.FC<RecipeVersionDetailModalProps> =
         {loading ? (
           <div className="py-16 text-center text-slate-400 space-y-3">
             <Loader2 className="size-8 animate-spin mx-auto text-blue-600" />
-            <p className="text-sm">Sürüm içeriği yükleniyor...</p>
+            <p className="text-sm">{l('LoadingVersionContent', 'Sürüm içeriği yükleniyor...')}</p>
           </div>
         ) : error ? (
           <div className="p-4 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-800 flex items-start justify-between gap-3">
             <div className="flex items-start gap-2.5">
               <AlertCircle className="size-4 text-rose-600 shrink-0 mt-0.5" />
               <div>
-                <p className="font-bold">Detay Yüklenemedi</p>
+                <p className="font-bold">{l('DetailLoadFailed', 'Detay Yüklenemedi')}</p>
                 <p className="mt-0.5 text-rose-700">{error}</p>
               </div>
             </div>
@@ -153,8 +155,8 @@ export const RecipeVersionDetailModal: React.FC<RecipeVersionDetailModalProps> =
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                      <th className="p-3">Tür</th>
-                      <th className="p-3">Hammadde / Alt Reçete</th>
+                      <th className="p-3">{l('TypeLabel', 'Tür')}</th>
+                      <th className="p-3">{l('IngredientOrSubRecipe', 'Hammadde / Alt Reçete')}</th>
                       <th className="p-3 text-right">Miktar</th>
                       <th className="p-3 text-right">Birim</th>
                       <th className="p-3 text-right">Birim Maliyet</th>

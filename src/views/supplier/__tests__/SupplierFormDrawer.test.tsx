@@ -4,6 +4,15 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import SupplierFormDrawer from '../components/SupplierFormDrawer';
 import { supplierService } from '../../../api/services';
 
+vi.mock('../../../context/AbpContext', () => ({
+  useLocalization: () => ({
+    l: (key: string, def?: string) => def || key,
+  }),
+  useAbp: () => ({ config: {}, isGranted: () => true }),
+  usePermission: () => ({ isGranted: () => true }),
+}));
+
+
 vi.mock('../../../api/queryClient', () => ({
   default: {
     invalidateQueries: vi.fn(),

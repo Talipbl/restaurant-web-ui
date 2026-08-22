@@ -169,7 +169,7 @@ export const OrganizationUnitSelector: React.FC<OrganizationUnitSelectorProps> =
                   alignItems: 'center',
                   gap: '0.2rem',
                 }}
-                title="Şube Seçimini Temizle"
+                title={l('ClearBranchSelection', 'Şube Seçimini Temizle')}
               >
                 <XCircle size={12} />
                 <span>Temizle</span>

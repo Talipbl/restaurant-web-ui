@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React from 'react';
 import {
   History,
@@ -35,6 +36,7 @@ export const StockTransactionDetailDrawer: React.FC<StockTransactionDetailDrawer
   transaction,
   onViewIngredient,
 }) => {
+  const { l } = useLocalization();
   if (!transaction) return null;
 
   const info = getStockTransactionInfo(transaction);
@@ -45,14 +47,14 @@ export const StockTransactionDetailDrawer: React.FC<StockTransactionDetailDrawer
     <Drawer
       isOpen={isOpen}
       onClose={onClose}
-      title="Stok Defter Hareket Detayı"
+      title={l('StockLedgerMovementDetail', 'Stok Defter Hareket Detayı')}
       subtitle={`Kayıt #${transaction.id.slice(0, 8)} • Immutable Defter İzi`}
       widthClass="max-w-xl"
       footer={
         <div className="flex items-center justify-between w-full">
           <div className="flex items-center gap-1.5 text-xs text-slate-500">
             <Lock size={14} className="text-emerald-600" />
-            <span>Kilitli Kayıt (Değiştirilemez)</span>
+            <span>{l('LockedRecordImmutable', 'Kilitli Kayıt (Değiştirilemez)')}</span>
           </div>
           <button
             type="button"
@@ -72,7 +74,7 @@ export const StockTransactionDetailDrawer: React.FC<StockTransactionDetailDrawer
           </div>
           <div className="space-y-1">
             <div className="text-xs font-bold text-slate-100 flex items-center gap-2">
-              <span>Değiştirilemez Denetim Kütüğü</span>
+              <span>{l('ImmutableAuditLog', 'Değiştirilemez Denetim Kütüğü')}</span>
               <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/30 text-emerald-300 font-semibold">
                 Append-Only Ledger
               </span>
@@ -88,7 +90,7 @@ export const StockTransactionDetailDrawer: React.FC<StockTransactionDetailDrawer
           <div className="flex items-center justify-between gap-4 mb-2">
             <span className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
               <Package size={14} className="text-emerald-600" />
-              <span>İlgili Hammadde</span>
+              <span>{l('RelatedIngredient', 'İlgili Hammadde')}</span>
             </span>
             {onViewIngredient && (
               <button
@@ -96,7 +98,7 @@ export const StockTransactionDetailDrawer: React.FC<StockTransactionDetailDrawer
                 className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1 cursor-pointer"
                 onClick={() => onViewIngredient(transaction.ingredientId)}
               >
-                <span>Malzeme Kartına Git</span>
+                <span>{l('GoToMaterialCard', 'Malzeme Kartına Git')}</span>
                 <ExternalLink size={12} />
               </button>
             )}
@@ -114,7 +116,7 @@ export const StockTransactionDetailDrawer: React.FC<StockTransactionDetailDrawer
         {/* Miktar ve Maliyet Kartları */}
         <div className="grid grid-cols-3 gap-3">
           <div className="p-3.5 rounded-xl bg-white border border-slate-200 shadow-2xs">
-            <span className="text-[11px] font-medium text-slate-500 block mb-1">Hareket Miktarı</span>
+            <span className="text-[11px] font-medium text-slate-500 block mb-1">{l('MovementQuantity', 'Hareket Miktarı')}</span>
             <span
               className={`text-base font-black ${
                 isIn ? 'text-emerald-600' : isWaste ? 'text-rose-600' : 'text-slate-900'
@@ -132,7 +134,7 @@ export const StockTransactionDetailDrawer: React.FC<StockTransactionDetailDrawer
           </div>
 
           <div className="p-3.5 rounded-xl bg-white border border-slate-200 shadow-2xs">
-            <span className="text-[11px] font-medium text-slate-500 block mb-1">Toplam Değer</span>
+            <span className="text-[11px] font-medium text-slate-500 block mb-1">{l('TotalValue', 'Toplam Değer')}</span>
             <span className="text-base font-black text-slate-900">
               ₺{(transaction.totalCost ?? 0).toFixed(2)}
             </span>
@@ -148,31 +150,31 @@ export const StockTransactionDetailDrawer: React.FC<StockTransactionDetailDrawer
 
           <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white text-xs">
             <div className="flex items-center justify-between p-3">
-              <span className="text-slate-500">İşlem Türü</span>
+              <span className="text-slate-500">{l('TransactionType', 'İşlem Türü')}</span>
               <span className={`px-2.5 py-1 rounded-full font-bold border text-[11px] ${info.badgeClass}`}>
                 {info.label}
               </span>
             </div>
 
             <div className="flex items-center justify-between p-3">
-              <span className="text-slate-500">Stok Yönü</span>
+              <span className="text-slate-500">{l('StockDirection', 'Stok Yönü')}</span>
               <span className="font-bold flex items-center gap-1 text-slate-800">
                 {isIn ? (
                   <>
                     <ArrowDownLeft size={14} className="text-emerald-600" />
-                    <span className="text-emerald-700">Stok Girişi (Girdi)</span>
+                    <span className="text-emerald-700">{l('StockInInput', 'Stok Girişi (Girdi)')}</span>
                   </>
                 ) : (
                   <>
                     <ArrowUpRight size={14} className="text-slate-600" />
-                    <span className="text-slate-700">Stok Çıkışı (Sarf / Satış)</span>
+                    <span className="text-slate-700">{l('StockOutConsumptionSale', 'Stok Çıkışı (Sarf / Satış)')}</span>
                   </>
                 )}
               </span>
             </div>
 
             <div className="flex items-center justify-between p-3">
-              <span className="text-slate-500">Referans Belge Türü</span>
+              <span className="text-slate-500">{l('ReferenceDocumentType', 'Referans Belge Türü')}</span>
               <span className="font-mono font-semibold text-slate-800">
                 {transaction.referenceType || 'Doğrudan İşlem'}
               </span>
@@ -187,7 +189,7 @@ export const StockTransactionDetailDrawer: React.FC<StockTransactionDetailDrawer
 
             {transaction.organizationUnitName && (
               <div className="flex items-center justify-between p-3">
-                <span className="text-slate-500">Şube / Depo</span>
+                <span className="text-slate-500">{l('BranchOrWarehouse', 'Şube / Depo')}</span>
                 <span className="font-semibold text-slate-800 flex items-center gap-1">
                   <Building2 size={13} className="text-slate-400" />
                   {transaction.organizationUnitName}
@@ -226,7 +228,7 @@ export const StockTransactionDetailDrawer: React.FC<StockTransactionDetailDrawer
           ) : (
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 flex items-center gap-2">
               <Tag size={14} className="text-slate-400" />
-              <span>Bu harekette parti / SKT kaydı izlenmemektedir (İzlenmiyor).</span>
+              <span>{l('BatchExpiryNotTrackedForMove', 'Bu harekette parti / SKT kaydı izlenmemektedir (İzlenmiyor).')}</span>
             </div>
           )}
         </div>
@@ -235,12 +237,12 @@ export const StockTransactionDetailDrawer: React.FC<StockTransactionDetailDrawer
         <div className="space-y-3 pt-2">
           <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
             <Calendar size={14} className="text-slate-500" />
-            <span>Zaman Damgası & Not</span>
+            <span>{l('TimestampAndNote', 'Zaman Damgası & Not')}</span>
           </h4>
 
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-slate-500">İşlem Tarihi & Saati:</span>
+              <span className="text-slate-500">{l('TransactionDateTime', 'İşlem Tarihi & Saati:')}</span>
               <span className="font-bold text-slate-800">
                 {new Date(transaction.creationTime).toLocaleString('tr-TR')}
               </span>
@@ -248,7 +250,7 @@ export const StockTransactionDetailDrawer: React.FC<StockTransactionDetailDrawer
 
             {transaction.creatorUserName && (
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">İşlemi Yapan Kullanıcı:</span>
+                <span className="text-slate-500">{l('PerformedByUser', 'İşlemi Yapan Kullanıcı:')}</span>
                 <span className="font-medium text-slate-800 flex items-center gap-1">
                   <User size={13} className="text-slate-400" />
                   {transaction.creatorUserName}
@@ -257,7 +259,7 @@ export const StockTransactionDetailDrawer: React.FC<StockTransactionDetailDrawer
             )}
 
             <div className="pt-2 border-t border-slate-200/60">
-              <span className="text-slate-500 block mb-1">İşlem Açıklaması / Not:</span>
+              <span className="text-slate-500 block mb-1">{l('TransactionDescriptionNote', 'İşlem Açıklaması / Not:')}</span>
               <p className="text-slate-700 font-normal bg-white p-2.5 rounded-lg border border-slate-200 italic">
                 {transaction.note || transaction.description || 'Herhangi bir işlem notu girilmemiştir.'}
               </p>

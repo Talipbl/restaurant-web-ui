@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Layers,
@@ -49,6 +50,7 @@ export const RecipeItemDrawer: React.FC<RecipeItemDrawerProps> = ({
   existingIngredientIds = [],
   onSave,
 }) => {
+  const { l } = useLocalization();
   const [selectedIngDefId, setSelectedIngDefId] = useState<string>('');
   const [quantity, setQuantity] = useState<number | ''>(1);
   const [unitCode, setUnitCode] = useState<UnitCode>('kg');
@@ -263,7 +265,7 @@ export const RecipeItemDrawer: React.FC<RecipeItemDrawerProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={mode === 'create' ? 'Yeni Malzeme Ekle' : 'Malzeme Satırını Düzenle'}
-      subtitle="Reçete için hammadde seçimi, miktar, birim ve fire oranı"
+      subtitle={l('SelectIngredientQuantityUnitAndWasteRate', 'Reçete için hammadde seçimi, miktar, birim ve fire oranı')}
       icon={Layers}
       widthClass="max-w-lg"
       footer={
@@ -297,7 +299,7 @@ export const RecipeItemDrawer: React.FC<RecipeItemDrawerProps> = ({
           <div className="relative">
             <input
               type="text"
-              placeholder="Malzeme adı veya kodu ara..."
+              placeholder={l('SearchByMaterialNameOrCode', 'Malzeme adı veya kodu ara...')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -324,7 +326,7 @@ export const RecipeItemDrawer: React.FC<RecipeItemDrawerProps> = ({
                 : 'border-slate-200 focus:ring-emerald-500'
             }`}
           >
-            <option value="">-- Malzeme Seçiniz --</option>
+            <option value="">{l('ChooseMaterial', '-- Malzeme Seçiniz --')}</option>
             {filteredDefs.map((def) => (
               <option key={def.id} value={def.id}>
                 {def.name} {def.code ? `(${def.code})` : ''} - Birim: {getUnitLabel(def.baseUnitCode)}
@@ -344,7 +346,7 @@ export const RecipeItemDrawer: React.FC<RecipeItemDrawerProps> = ({
               type="number"
               min="0.0001"
               step="any"
-              placeholder="Örn: 0.25"
+              placeholder={l('ExampleQuarter', 'Örn: 0.25')}
               value={quantity}
               onChange={(e) => setQuantity(e.target.value === '' ? '' : Number(e.target.value))}
               className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-semibold focus:outline-none focus:ring-2 ${
@@ -362,7 +364,7 @@ export const RecipeItemDrawer: React.FC<RecipeItemDrawerProps> = ({
             </label>
             <UnitSelect
               id="recipe-item-unit-select"
-              aria-label="Ölçü Birimi"
+              aria-label={l('MeasurementUnit', 'Ölçü Birimi')}
               value={unitCode}
               onChange={(val) => setUnitCode(val as UnitCode)}
               options={unitOptions}
@@ -419,7 +421,7 @@ export const RecipeItemDrawer: React.FC<RecipeItemDrawerProps> = ({
           </label>
           <input
             type="text"
-            placeholder="Örn: İnce kıyılmış, oda sıcaklığında"
+            placeholder={l('ExamplePrepNote', 'Örn: İnce kıyılmış, oda sıcaklığında')}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -430,7 +432,7 @@ export const RecipeItemDrawer: React.FC<RecipeItemDrawerProps> = ({
         <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/80 space-y-2.5">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
             <Calculator className="size-4 text-emerald-600" />
-            <span>Satır Maliyet Önizlemesi</span>
+            <span>{l('LineCostPreview', 'Satır Maliyet Önizlemesi')}</span>
           </div>
 
           <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 pt-1">
@@ -457,7 +459,7 @@ export const RecipeItemDrawer: React.FC<RecipeItemDrawerProps> = ({
           </div>
 
           <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-sm">
-            <span className="font-bold text-slate-800">Toplam Satır Maliyeti:</span>
+            <span className="font-bold text-slate-800">{l('TotalLineCost', 'Toplam Satır Maliyeti:')}</span>
             <strong className="text-emerald-700 font-mono font-extrabold text-base">
               ₺{totalItemCost.toFixed(2)}
             </strong>

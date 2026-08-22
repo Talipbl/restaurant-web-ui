@@ -2,10 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { LockKeyhole } from 'lucide-react';
 import { branchOperationService, type FrozenBranchWarningDto } from '../../api/services';
 import { useRestaurant } from '../../context/RestaurantContext';
+import { useLocalization } from '../../context/AbpContext';
 
 /** Visible reminder that the backend is rejecting stock-affecting operations for this branch. */
 const BranchFreezeAlert: React.FC = () => {
   const { currentOuId, isBranchSelected } = useRestaurant();
+  const { l } = useLocalization();
   const [frozenBranch, setFrozenBranch] = useState<FrozenBranchWarningDto | null>(null);
 
   useEffect(() => {
@@ -46,11 +48,10 @@ const BranchFreezeAlert: React.FC = () => {
     <div className="mx-5 mt-4 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 shadow-sm" role="alert">
       <LockKeyhole size={18} className="mt-0.5 shrink-0 text-amber-700" />
       <div className="text-xs leading-relaxed">
-        <strong className="block">Şube stok sayımı nedeniyle donduruldu.</strong>
+        <strong className="block">{l('BranchFrozenTitle', 'Şube stok sayımı nedeniyle donduruldu.')}</strong>
         <span>
-          Stok hareketi, mal kabul, transfer, üretim ve yeni satış işlemleri geçici olarak yapılamaz.
-          Mevcut adisyonların ödeme ve kapatma işlemleri devam eder.
-          {frozenSince ? ` Dondurma zamanı: ${frozenSince}.` : ''}
+          {l('BranchFrozenDetail', 'Stok hareketi, mal kabul, transfer, üretim ve yeni satış işlemleri geçici olarak yapılamaz. Mevcut adisyonların ödeme ve kapatma işlemleri devam eder.')}
+          {frozenSince ? ` ${l('FrozenTime', 'Dondurma zamanı')}: ${frozenSince}.` : ''}
         </span>
       </div>
     </div>

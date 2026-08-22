@@ -1,3 +1,4 @@
+import { useLocalization } from '../../../context/AbpContext';
 import React, { useState } from 'react';
 import {
   AlertTriangle,
@@ -26,6 +27,7 @@ export const StockCountApprovalModal: React.FC<StockCountApprovalModalProps> = (
   count,
   onApproved,
 }) => {
+  const { l } = useLocalization();
   const [confirmed, setConfirmed] = useState(false);
   const [approving, setApproving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,7 +70,7 @@ export const StockCountApprovalModal: React.FC<StockCountApprovalModalProps> = (
     <Modal isOpen={isOpen} onClose={onClose} maxWidthClass="max-w-3xl">
       <ModalHeader
         title={`${count.countNumber} - Sayım Onayı & Stok Eşitleme`}
-        subtitle="Fiili sayım ile sistem stoğu arasındaki sapmaları inceleyip defter düzeltmesini onaylayın."
+        subtitle={l('ReviewActualVsSystemStockDeviation', 'Fiili sayım ile sistem stoğu arasındaki sapmaları inceleyip defter düzeltmesini onaylayın.')}
         onClose={onClose}
       />
 
@@ -85,9 +87,9 @@ export const StockCountApprovalModal: React.FC<StockCountApprovalModalProps> = (
         <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-200 text-amber-950 text-xs flex items-start gap-3">
           <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
           <div className="leading-relaxed">
-            <p className="font-bold text-amber-950 mb-0.5">Geri Alınamaz İşlem Uyarısı</p>
+            <p className="font-bold text-amber-950 mb-0.5">{l('IrreversibleActionWarning', 'Geri Alınamaz İşlem Uyarısı')}</p>
             <p>
-              Bu sayım onaylandığında, sapma olan sayılmış kalemler için otomatik <strong>Sayım Düzeltme (CountAdjustment)</strong> defter hareketleri oluşturulur. Onaylanan sayım geriye dönük düzenlenemez.
+              Bu sayım onaylandığında, sapma olan sayılmış kalemler için otomatik <strong>{l('CountAdjustmentLabel', 'Sayım Düzeltme (CountAdjustment)')}</strong> defter hareketleri oluşturulur. Onaylanan sayım geriye dönük düzenlenemez.
             </p>
           </div>
         </div>
@@ -102,7 +104,7 @@ export const StockCountApprovalModal: React.FC<StockCountApprovalModalProps> = (
           {systemStockVisible && <div className="p-3 rounded-xl border border-rose-200 bg-rose-50/60">
             <span className="text-[11px] text-rose-600 block flex items-center gap-1 font-semibold">
               <TrendingDown size={12} />
-              <span>Eksik Çıkan (Fire)</span>
+              <span>{l('ShortageWaste', 'Eksik Çıkan (Fire)')}</span>
             </span>
             <span className="text-lg font-bold text-rose-700 block mt-0.5">{negativeDiffCount} Kalem</span>
           </div>}
@@ -110,17 +112,17 @@ export const StockCountApprovalModal: React.FC<StockCountApprovalModalProps> = (
           {systemStockVisible && <div className="p-3 rounded-xl border border-emerald-200 bg-emerald-50/60">
             <span className="text-[11px] text-emerald-600 block flex items-center gap-1 font-semibold">
               <TrendingUp size={12} />
-              <span>Fazla Çıkan (+Stok)</span>
+              <span>{l('ExcessStock', 'Fazla Çıkan (+Stok)')}</span>
             </span>
             <span className="text-lg font-bold text-emerald-700 block mt-0.5">{positiveDiffCount} Kalem</span>
           </div>}
 
           {systemStockVisible ? <div className="p-3 rounded-xl border border-slate-200 bg-slate-900 text-white">
-            <span className="text-[11px] text-slate-400 block">Net Maliyet Farkı</span>
+            <span className="text-[11px] text-slate-400 block">{l('NetCostDifference', 'Net Maliyet Farkı')}</span>
             <span className={`text-base font-extrabold block mt-0.5 ${totalCostDifference < 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
               {totalCostDifference >= 0 ? '+' : ''}₺{totalCostDifference.toFixed(2)}
             </span>
-          </div> : <div className="p-3 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-900"><span className="text-[11px] block">Kör Sayım</span><span className="text-sm font-bold block mt-1">Sistem stokları ve farklar gizli</span></div>}
+          </div> : <div className="p-3 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-900"><span className="text-[11px] block">{l('BlindCount', 'Kör Sayım')}</span><span className="text-sm font-bold block mt-1">{l('SystemStockAndDiffsHidden', 'Sistem stokları ve farklar gizli')}</span></div>}
         </div>
 
         {/* Sapma Gösteren Kalemler Tablosu */}
@@ -128,7 +130,7 @@ export const StockCountApprovalModal: React.FC<StockCountApprovalModalProps> = (
           <div className="flex items-center justify-between text-xs font-bold text-slate-800">
             <span>Fark Oluşan Kalemler ({discrepantLines.length})</span>
             {discrepantLines.length === 0 && (
-              <span className="text-emerald-600 font-normal">Tüm sayım sonuçları sistem stoğu ile tam eşleşiyor.</span>
+              <span className="text-emerald-600 font-normal">{l('AllCountResultsMatchSystemStock', 'Tüm sayım sonuçları sistem stoğu ile tam eşleşiyor.')}</span>
             )}
           </div>
 
@@ -139,33 +141,33 @@ export const StockCountApprovalModal: React.FC<StockCountApprovalModalProps> = (
                   <tr>
                     <th className="p-2.5">Hammadde</th>
                     <th className="p-2.5 text-right">Sistem</th>
-                    <th className="p-2.5 text-right">Fiili Sayım</th>
+                    <th className="p-2.5 text-right">{l('ActualCount', 'Fiili Sayım')}</th>
                     <th className="p-2.5 text-right">Fark</th>
                     <th className="p-2.5 text-right">Maliyet Etkisi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {discrepantLines.map((l) => {
-                    const actual = l.actualQuantity ?? l.countedQuantity;
-                    const theoretical = l.theoreticalQuantity ?? l.systemQuantity;
-                    const diff = l.differenceQuantity ?? 0;
-                    const diffCost = l.differenceAmount ?? l.differenceCost ?? 0;
+                  {discrepantLines.map(item => {
+                    const actual = item.actualQuantity ?? item.countedQuantity;
+                    const theoretical = item.theoreticalQuantity ?? item.systemQuantity;
+                    const diff = item.differenceQuantity ?? 0;
+                    const diffCost = item.differenceAmount ?? item.differenceCost ?? 0;
                     return (
-                      <tr key={l.id || l.ingredientId} className="hover:bg-slate-50">
+                      <tr key={item.id || item.ingredientId} className="hover:bg-slate-50">
                         <td className="p-2.5 font-bold text-slate-900">
-                          {l.ingredientName || l.ingredientCode || l.ingredientId}
+                          {item.ingredientName || item.ingredientCode || item.ingredientId}
                         </td>
                         <td className="p-2.5 text-right text-slate-600">
-                          {theoretical} {l.baseUnitCode || l.unitCode}
+                          {theoretical} {item.baseUnitCode || item.unitCode}
                         </td>
                         <td className="p-2.5 text-right font-bold text-slate-900">
-                          {actual} {l.baseUnitCode || l.unitCode}
+                          {actual} {item.baseUnitCode || item.unitCode}
                         </td>
                         <td className="p-2.5 text-right font-bold">
                           <span className={`px-1.5 py-0.5 rounded text-[11px] ${
                             diff > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
                           }`}>
-                            {diff > 0 ? `+${diff}` : diff} {l.baseUnitCode || l.unitCode}
+                            {diff > 0 ? `+${diff}` : diff} {item.baseUnitCode || item.unitCode}
                           </span>
                         </td>
                         <td className="p-2.5 text-right font-semibold text-slate-700">

@@ -94,7 +94,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           onClick={() => onPageChange(1)}
           disabled={currentPage <= 1}
           className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          title="İlk Sayfa"
+          title={l('FirstPage', 'İlk Sayfa')}
         >
           <ChevronsLeft size={14} />
         </button>
@@ -103,7 +103,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage <= 1}
           className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          title="Önceki Sayfa"
+          title={l('PreviousPage', 'Önceki Sayfa')}
         >
           <ChevronLeft size={14} />
         </button>
