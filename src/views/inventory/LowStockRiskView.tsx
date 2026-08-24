@@ -17,6 +17,8 @@ import { useNavigate } from '@tanstack/react-router';
 import { useLocalization } from '../../context/AbpContext';
 import { useRestaurant } from '../../context/RestaurantContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
+import { Button } from '../../components/ui/button';
+import { TableActionButton } from '../../components/common/TableActionButton';
 import {
   ingredientService,
   supplierService,
@@ -403,23 +405,20 @@ export const LowStockRiskView: React.FC = () => {
         }
         actions={(i) => (
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              className="btn btn-secondary btn-icon"
+            <TableActionButton
+              actionType="view"
               onClick={() => handleOpenDetail(i)}
               title={l('MaterialDetail', 'Malzeme Detayı')}
-            >
-              <Eye size={15} />
-            </button>
-            <button
-              type="button"
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-colors border border-emerald-200 cursor-pointer"
+            />
+            <Button
+              variant="soft-emerald"
+              size="xs"
+              leftIcon={<ShoppingCart size={13} />}
               onClick={handleNavigateToOrderSuggestions}
               title={l('GoToPurchaseSuggestion', 'Satın Alma Önerisine Geç')}
             >
-              <ShoppingCart size={13} />
-              <span>{l('OrderSuggestion', 'Sipariş Önerisi')}</span>
-            </button>
+              {l('OrderSuggestion', 'Sipariş Önerisi')}
+            </Button>
           </div>
         )}
       />

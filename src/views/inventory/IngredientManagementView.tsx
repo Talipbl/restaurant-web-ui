@@ -24,6 +24,8 @@ import {
 import { useNavigate } from '@tanstack/react-router';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
+import { Button } from '../../components/ui/button';
+import { TableActionButton } from '../../components/common/TableActionButton';
 import {
   ingredientService,
   supplierService,
@@ -450,43 +452,30 @@ export const IngredientManagementView: React.FC = () => {
         emptyText="Henüz hammadde kaydı bulunmuyor."
         emptySubtext="Yeni bir hammadde tanımlayarak envanter ve reçete yönetimini başlatabilirsiniz."
         actions={(i) => (
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              className="btn btn-secondary btn-icon"
+          <div className="flex items-center gap-1">
+            <TableActionButton
+              actionType="view"
               title={l('DetailAndUnitConversions', 'Detay & Birim Dönüşümleri')}
               onClick={() => handleOpenDetail(i)}
-            >
-              <Eye size={15} />
-            </button>
+            />
 
-            <button
-              type="button"
-              className="btn btn-secondary btn-icon"
+            <TableActionButton
+              actionType="edit"
               title={l('EditMaterial', 'Malzemeyi Düzenle')}
               onClick={() => handleOpenEdit(i)}
-            >
-              <Edit size={15} />
-            </button>
+            />
 
-            <button
-              type="button"
-              className={`btn btn-icon ${i.isActive ? 'btn-secondary text-amber-600 hover:text-amber-700' : 'btn-secondary text-emerald-600 hover:text-emerald-700'
-                }`}
+            <TableActionButton
+              actionType="toggle"
               title={i.isActive ? 'Pasife Al' : 'Aktifleştir'}
               onClick={() => handleToggleStatus(i)}
-            >
-              <Power size={15} />
-            </button>
+            />
 
-            <button
-              type="button"
-              className="btn btn-danger btn-icon"
+            <TableActionButton
+              actionType="delete"
               title="Hammaddeyi Sil"
               onClick={() => handleDeleteRequest(i)}
-            >
-              <Trash2 size={15} />
-            </button>
+            />
           </div>
         )}
       />

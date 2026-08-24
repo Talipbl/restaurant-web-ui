@@ -18,6 +18,8 @@ import { useNavigate } from '@tanstack/react-router';
 import { useLocalization } from '../../context/AbpContext';
 import { useRestaurant } from '../../context/RestaurantContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
+import { Button } from '../../components/ui/button';
+import { TableActionButton } from '../../components/common/TableActionButton';
 import {
   ingredientService,
   type ExpiringBatchDto,
@@ -432,23 +434,19 @@ export const ExpiringBatchesView: React.FC = () => {
           </div>
         }
         actions={(b) => (
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              className="btn btn-secondary btn-icon"
+          <div className="flex items-center gap-1">
+            <TableActionButton
+              actionType="view"
               onClick={() => handleOpenDetail(b)}
               title={l('MaterialDetail', 'Malzeme Detayı')}
-            >
-              <Eye size={15} />
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary btn-icon"
+            />
+            <TableActionButton
+              actionType="custom"
+              variant="soft-slate"
+              icon={<History className="w-4 h-4" />}
               onClick={() => handleNavigateToTransactions(b)}
               title="Stok Hareket Defterine Git"
-            >
-              <History size={15} />
-            </button>
+            />
           </div>
         )}
       />

@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
 import DataTable, { type Column } from '../../components/common/DataTable';
+import { Button } from '../../components/ui/button';
+import { TableActionButton } from '../../components/common/TableActionButton';
 import { StatsGrid, StatCard } from '../../components/common/StatsCard';
 import StatusBadge from '../../components/common/StatusBadge';
 import Toast from '../../components/common/Toast';
@@ -456,34 +458,27 @@ export const SupplierIngredientPricingView: React.FC = () => {
         actions={(item) => (
           <div className="flex items-center gap-1">
             {/* Compare */}
-            <button
-              type="button"
-              className="btn btn-secondary btn-icon"
+            <TableActionButton
+              actionType="custom"
+              variant="soft-slate"
+              icon={<Scale className="w-4 h-4" />}
               title={l('ComparePricesAction', 'Fiyatları Karşılaştır')}
               onClick={() => handleOpenCompare(item)}
-            >
-              <Scale size={15} />
-            </button>
+            />
 
             {/* Edit */}
-            <button
-              type="button"
-              className="btn btn-secondary btn-icon"
+            <TableActionButton
+              actionType="edit"
               title={l('Edit', 'Düzenle')}
               onClick={() => handleOpenEdit(item)}
-            >
-              <Edit size={15} />
-            </button>
+            />
 
             {/* Delete */}
-            <button
-              type="button"
-              className="btn btn-secondary btn-icon text-rose-600 hover:text-rose-700"
+            <TableActionButton
+              actionType="delete"
               title="Sil"
               onClick={() => setDeletingItem(item)}
-            >
-              <Trash2 size={15} />
-            </button>
+            />
           </div>
         )}
       />

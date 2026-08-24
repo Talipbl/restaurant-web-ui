@@ -17,6 +17,8 @@ import {
   type UpdateIdentityUserDto,
 } from "../../api/services/identity/identityService";
 import DataTable, { type Column } from "../../components/common/DataTable";
+import { Button } from "../../components/ui/button";
+import { TableActionButton } from "../../components/common/TableActionButton";
 import Drawer from "../../components/common/Drawer";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import FormField from "../../components/common/FormField";
@@ -414,25 +416,19 @@ export const UserManagementView: React.FC = () => {
         actions={(user) => (
           <div className="flex items-center gap-1">
             {canUpdate && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-icon"
+              <TableActionButton
+                actionType="edit"
                 title={l('Edit', 'Düzenle')}
                 onClick={() => void handleOpenEdit(user)}
-              >
-                <Pencil size={15} />
-              </button>
+              />
             )}
             {canDelete && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-icon text-rose-600"
+              <TableActionButton
+                actionType="delete"
                 title="Sil"
                 disabled={isCurrentUser(user)}
                 onClick={() => setDeletingUser(user)}
-              >
-                <Trash2 size={15} />
-              </button>
+              />
             )}
           </div>
         )}

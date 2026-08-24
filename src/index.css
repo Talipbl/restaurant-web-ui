@@ -720,22 +720,27 @@ body {
   max-width: 650px;
 }
 
-/* ── BUTTONS SYSTEM ──────────────────────────────────────────────────── */
+/* ── BUTTONS SYSTEM (CSS UTILITIES SYNCED WITH DESIGN SYSTEM) ────────── */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   padding: 0.55rem 1rem;
-  border-radius: 10px;
+  border-radius: 0.75rem; /* rounded-xl */
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.2;
   cursor: pointer;
   border: 1px solid transparent;
-  transition: all 0.15s ease;
+  transition: all 0.15s ease-in-out;
   user-select: none;
   text-decoration: none;
+}
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px #10B981;
 }
 
 .btn:active {
@@ -743,20 +748,20 @@ body {
 }
 
 .btn-primary {
-  background: #0284C7;
+  background: #059669;
   color: #FFFFFF;
-  border-color: #0369A1;
-  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.2);
+  border-color: #047857;
+  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.2);
 }
 
 .btn-primary:hover {
-  background: #0369A1;
+  background: #047857;
 }
 
 .btn-secondary {
   background: #F1F5F9;
   color: #334155;
-  border-color: #CBD5E1;
+  border-color: #E2E8F0;
 }
 
 .btn-secondary:hover {
@@ -768,6 +773,7 @@ body {
   background: #FFFFFF;
   color: #475569;
   border-color: #E2E8F0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
 .btn-outline:hover {
@@ -776,19 +782,21 @@ body {
 }
 
 .btn-danger {
-  background: #FEE2E2;
-  color: #DC2626;
-  border-color: #FECACA;
+  background: #FEF2F2;
+  color: #E11D48;
+  border-color: #FECDD3;
 }
 
 .btn-danger:hover {
-  background: #EF4444;
+  background: #E11D48;
   color: #FFFFFF;
 }
 
 .btn-icon {
-  padding: 0.55rem;
-  border-radius: 10px;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border-radius: 0.5rem; /* rounded-lg for table action alignment */
 }
 
 /* ── BADGES & TAGS ───────────────────────────────────────────────────── */

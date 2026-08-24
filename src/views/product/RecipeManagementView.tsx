@@ -3,6 +3,8 @@ import { ChefHat, Plus, Trash2, Power, Layers, PackageCheck, Building2, SquarePe
 import { useNavigate } from '@tanstack/react-router';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
+import { Button } from '../../components/ui/button';
+import { TableActionButton } from '../../components/common/TableActionButton';
 import { recipeService, type RecipeDto } from '../../api/services/product/recipeService';
 import { productService } from '../../api/services/product/productService';
 import {
@@ -472,38 +474,25 @@ export const RecipeManagementView: React.FC = () => {
         actions={(r) => (
           <div className="flex items-center gap-1">
             {isGranted('Recipe.Recipes.Update') && (
-              <button
-                type="button"
-                className="btn btn-icon btn-secondary text-blue-600 hover:bg-blue-50"
+              <TableActionButton
+                actionType="edit"
                 onClick={() => navigate({ to: `/recipes/${r.id}/edit` })}
                 title={l('Edit', 'Düzenle')}
-              >
-                <SquarePen size={16} />
-              </button>
+              />
             )}
             {isGranted('Recipe.Recipes.Update') && (
-              <button
-                type="button"
-                className={`btn btn-icon ${
-                  r.isActive
-                    ? 'btn-secondary text-amber-600 hover:bg-amber-50'
-                    : 'btn-secondary text-emerald-600 hover:bg-emerald-50'
-                }`}
+              <TableActionButton
+                actionType="toggle"
                 onClick={() => handleToggleStatus(r)}
                 title={r.isActive ? 'Pasife Al' : 'Aktifleştir'}
-              >
-                <Power size={16} />
-              </button>
+              />
             )}
             {isGranted('Recipe.Recipes.Delete') && (
-              <button
-                type="button"
-                className="btn btn-danger btn-icon"
+              <TableActionButton
+                actionType="delete"
                 onClick={() => setRecipeToDelete(r)}
                 title="Sil"
-              >
-                <Trash2 size={16} />
-              </button>
+              />
             )}
           </div>
         )}

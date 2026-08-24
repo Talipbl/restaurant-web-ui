@@ -23,6 +23,8 @@ import {
 import { useAbp, useLocalization } from '../../context/AbpContext';
 import { useRestaurant } from '../../context/RestaurantContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
+import { Button } from '../../components/ui/button';
+import { TableActionButton } from '../../components/common/TableActionButton';
 import {
   stockCountService,
   StockCountStatus,
@@ -345,38 +347,35 @@ export const StockCountView: React.FC = () => {
           const isCounting = c.status === StockCountStatus.Counting || String(c.status) === '2' || c.status === 'Counting';
 
           return (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                className="btn btn-secondary btn-icon"
+            <div className="flex items-center gap-1.5">
+              <TableActionButton
+                actionType="view"
                 onClick={() => handleOpenDetail(c.id)}
                 title={isDraft || isCounting ? 'Sayımı Aç' : 'Sayımı İncele'}
-              >
-                <Eye size={15} />
-              </button>
+              />
 
               {isDraft && canStart && (
-                <button
-                  type="button"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-xs transition-colors cursor-pointer"
+                <Button
+                  variant="primary"
+                  size="sm"
+                  leftIcon={<Clock size={14} />}
                   onClick={() => setSelectedCountForStart(c)}
                   title={l('StartCount', 'Sayımı Başlat')}
                 >
-                  <Clock size={14} />
-                  <span>{l('Begin', 'Başlat')}</span>
-                </button>
+                  {l('Begin', 'Başlat')}
+                </Button>
               )}
 
               {isCounting && canApprove && (
-                <button
-                  type="button"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-xs transition-colors cursor-pointer"
+                <Button
+                  variant="soft-emerald"
+                  size="sm"
+                  leftIcon={<Check size={14} />}
                   onClick={() => handleOpenApproveModal(c)}
                   title={l('DifferenceSummaryAndApproval', 'Fark Özeti ve Onay')}
                 >
-                  <CheckCircle2 size={14} />
-                  <span>Onayla</span>
-                </button>
+                  {l('Approve', 'Onayla')}
+                </Button>
               )}
             </div>
           );

@@ -19,6 +19,8 @@ import {
   type PermissionGroupDto,
 } from "../../api/services/identity/permissionManagementService";
 import DataTable, { type Column } from "../../components/common/DataTable";
+import { Button } from "../../components/ui/button";
+import { TableActionButton } from "../../components/common/TableActionButton";
 import Drawer from "../../components/common/Drawer";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import { useUnsavedGuard } from "../../hooks/useUnsavedGuard";
@@ -367,19 +369,15 @@ export const RoleManagementView: React.FC = () => {
         actions={(role) => (
           <div className="flex items-center gap-1">
             {canUpdate && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-icon"
+              <TableActionButton
+                actionType="details"
                 title={l('ManagePermissionMatrix', 'İzin matrisini yönet')}
                 onClick={() => void fetchPermissions(role)}
-              >
-                <ShieldCheck size={15} />
-              </button>
+              />
             )}
             {canUpdate && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-icon"
+              <TableActionButton
+                actionType="edit"
                 title={l('Edit', 'Düzenle')}
                 onClick={() =>
                   setEditor({
@@ -389,19 +387,14 @@ export const RoleManagementView: React.FC = () => {
                     isPublic: role.isPublic,
                   })
                 }
-              >
-                <Pencil size={15} />
-              </button>
+              />
             )}
             {canDelete && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-icon text-rose-600"
+              <TableActionButton
+                actionType="delete"
                 title="Sil"
                 onClick={() => setDeletingRole(role)}
-              >
-                <Trash2 size={15} />
-              </button>
+              />
             )}
           </div>
         )}

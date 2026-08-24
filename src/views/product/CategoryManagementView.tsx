@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
+import { Button } from '../../components/ui/button';
+import { TableActionButton } from '../../components/common/TableActionButton';
 import { categoryService, type ProductCategoryDto } from '../../api/services';
 import { productService } from '../../api/services/product/productService';
 import CategoryFormDrawer from './components/CategoryFormDrawer';
@@ -427,35 +429,26 @@ export const CategoryManagementView: React.FC = () => {
         actions={(c) => (
           <div className="flex items-center gap-1">
             {isGranted('Product.ProductCategories.Update') && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-icon"
+              <TableActionButton
+                actionType="edit"
                 onClick={() => handleOpenEditModal(c)}
                 title={l('Edit', 'Düzenle')}
-              >
-                <Edit className="w-4 h-4" />
-              </button>
+              />
             )}
             {isGranted('Product.ProductCategories.Update') && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-icon"
+              <TableActionButton
+                actionType="toggle"
                 onClick={() => handleToggleActive(c)}
                 title={c.isActive !== false ? l('MakePassive', 'Pasif yap') : l('MakeActive', 'Aktif yap')}
                 aria-label={c.isActive !== false ? l('MakeCategoryPassive', '{{name}} kategorisini pasif yap').replace('{{name}}', c.name) : l('MakeCategoryActive', '{{name}} kategorisini aktif yap').replace('{{name}}', c.name)}
-              >
-                <Power className={`w-4 h-4 ${c.isActive !== false ? 'text-amber-600' : 'text-emerald-600'}`} />
-              </button>
+              />
             )}
             {isGranted('Product.ProductCategories.Delete') && (
-              <button
-                type="button"
-                className="btn btn-danger btn-icon"
+              <TableActionButton
+                actionType="delete"
                 onClick={() => handleRequestDelete(c)}
                 title={l('Delete', 'Sil')}
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              />
             )}
           </div>
         )}

@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Utensils, Plus, Edit, Trash2, PackageCheck, Layers, Power } from 'lucide-react';
+import { Utensils, Plus, PackageCheck, Layers } from 'lucide-react';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
+import { Button } from '../../components/ui/button';
+import { TableActionButton } from '../../components/common/TableActionButton';
 import {
   productService,
   categoryService,
@@ -252,14 +254,14 @@ export const ProductManagementView: React.FC = () => {
         icon={Utensils}
         actions={
           isGranted('Product.Products.Create') && (
-            <button
-              type="button"
-              className="flex items-center gap-2 px-4.5 py-2.5 rounded-xl font-semibold text-white bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 transition-all shadow-md shadow-emerald-600/20 cursor-pointer"
+            <Button
+              variant="default"
+              size="default"
+              leftIcon={<Plus className="w-4 h-4" />}
               onClick={handleOpenAddModal}
             >
-              <Plus size={18} />
-              <span>{l('AddProduct', 'Yeni Ürün Ekle', 'Product')}</span>
-            </button>
+              {l('AddProduct', 'Yeni Ürün Ekle', 'Product')}
+            </Button>
           )
         }
       />
@@ -338,58 +340,46 @@ export const ProductManagementView: React.FC = () => {
         emptySubtext="Menünüze yeni bir ürün ekleyerek satışa başlayabilirsiniz."
         emptyAction={
           isGranted('Product.Products.Create') && (
-            <button
-              type="button"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-white bg-emerald-600 hover:bg-emerald-500 text-xs shadow-xs cursor-pointer transition-colors"
+            <Button
+              variant="default"
+              size="sm"
+              leftIcon={<Plus className="w-4 h-4" />}
               onClick={handleOpenAddModal}
             >
-              <Plus className="w-4 h-4" />
-              <span>{l('AddFirstProduct', 'İlk Ürünü Ekle')}</span>
-            </button>
+              {l('AddFirstProduct', 'İlk Ürünü Ekle')}
+            </Button>
           )
         }
         actions={(p) => (
           <div className="flex items-center gap-1">
             {isGranted('Product.Products.Update') && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-icon"
+              <TableActionButton
+                actionType="details"
                 onClick={() => setVariantProduct(p)}
                 title={l('VariantsBranchesPricesAndCost', 'Varyantlar, şubeler, fiyatlar ve maliyet')}
-              >
-                <Layers size={16} />
-              </button>
+              />
             )}
             {isGranted('Product.Products.Update') && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-icon"
+              <TableActionButton
+                actionType="toggle"
                 onClick={() => handleToggleActive(p)}
                 title={p.isActive ? 'Pasif yap' : 'Aktif yap'}
                 aria-label={p.isActive ? `${p.name} ürününü pasif yap` : `${p.name} ürününü aktif yap`}
-              >
-                <Power size={16} className={p.isActive ? 'text-amber-600' : 'text-emerald-600'} />
-              </button>
+              />
             )}
             {isGranted('Product.Products.Update') && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-icon"
+              <TableActionButton
+                actionType="edit"
                 onClick={() => handleOpenEditModal(p)}
                 title={l('Edit', 'Düzenle')}
-              >
-                <Edit size={16} />
-              </button>
+              />
             )}
             {isGranted('Product.Products.Delete') && (
-              <button
-                type="button"
-                className="btn btn-danger btn-icon"
+              <TableActionButton
+                actionType="delete"
                 onClick={() => handleDelete(p)}
                 title="Sil"
-              >
-                <Trash2 size={16} />
-              </button>
+              />
             )}
           </div>
         )}

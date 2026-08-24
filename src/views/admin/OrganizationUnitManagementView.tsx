@@ -15,6 +15,8 @@ import {
 } from "../../api/services/shared/organizationUnitService";
 import { usePermission, useLocalization } from '../../context/AbpContext';
 import DataTable, { type Column } from "../../components/common/DataTable";
+import { Button } from "../../components/ui/button";
+import { TableActionButton } from "../../components/common/TableActionButton";
 import Drawer from "../../components/common/Drawer";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import FormField from "../../components/common/FormField";
@@ -349,34 +351,25 @@ export const OrganizationUnitManagementView: React.FC = () => {
         actions={(unit) => (
           <div className="flex items-center gap-1">
             {canManageMembers && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-icon"
+              <TableActionButton
+                actionType="details"
                 title={l('ManageMembers', 'Üyeleri yönet')}
                 onClick={() => setMembersUnit(unit)}
-              >
-                <Users size={15} />
-              </button>
+              />
             )}
             {canUpdate && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-icon"
+              <TableActionButton
+                actionType="edit"
                 title={l('Edit', 'Düzenle')}
                 onClick={() => handleOpenEdit(unit)}
-              >
-                <Pencil size={15} />
-              </button>
+              />
             )}
             {canDelete && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-icon text-rose-600"
+              <TableActionButton
+                actionType="delete"
                 title="Sil"
                 onClick={() => setDeletingUnit(unit)}
-              >
-                <Trash2 size={15} />
-              </button>
+              />
             )}
           </div>
         )}

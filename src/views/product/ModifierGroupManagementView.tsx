@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
+import { Button } from '../../components/ui/button';
+import { TableActionButton } from '../../components/common/TableActionButton';
 import {
   modifierGroupService,
   type ModifierGroupDto,
@@ -277,40 +279,27 @@ export const ModifierGroupManagementView: React.FC = () => {
       render: (row) => (
         <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
           {canUpdate && (
-            <button
-              type="button"
+            <TableActionButton
+              actionType="toggle"
               onClick={() => handleToggleActive(row)}
-              className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
-                row.isActive
-                  ? 'text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100'
-                  : 'text-slate-500 bg-slate-100 border-slate-200 hover:bg-slate-200'
-              }`}
               title={row.isActive ? 'Pasifleştir' : 'Aktifleştir'}
-            >
-              <Power size={13} />
-            </button>
+            />
           )}
 
           {canUpdate && (
-            <button
-              type="button"
+            <TableActionButton
+              actionType="edit"
               onClick={() => handleOpenEditDrawer(row)}
-              className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-all border border-slate-200 cursor-pointer"
               title={l('Edit', 'Düzenle')}
-            >
-              <Edit size={13} />
-            </button>
+            />
           )}
 
           {canDelete && (
-            <button
-              type="button"
+            <TableActionButton
+              actionType="delete"
               onClick={() => setDeletingGroup(row)}
-              className="p-1.5 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg transition-all border border-rose-200 cursor-pointer"
               title="Sil"
-            >
-              <Trash2 size={13} />
-            </button>
+            />
           )}
         </div>
       ),

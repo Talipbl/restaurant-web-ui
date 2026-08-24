@@ -19,6 +19,8 @@ import {
 import { useSearch, useNavigate } from '@tanstack/react-router';
 import { useLocalization } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
+import { Button } from '../../components/ui/button';
+import { TableActionButton } from '../../components/common/TableActionButton';
 import {
   stockTransactionService,
   ingredientService,
@@ -507,14 +509,11 @@ export const StockTransactionView: React.FC = () => {
         emptyText="Henüz stok hareketi bulunmuyor."
         emptySubtext="Giriş, çıkış, sayım, transfer veya zayi işlemleri gerçekleştikçe defter kayıtları burada listelenir."
         actions={(t) => (
-          <button
-            type="button"
-            className="btn btn-secondary btn-icon"
+          <TableActionButton
+            actionType="view"
             onClick={() => handleOpenTransactionDetail(t)}
             title={l('ReadOnlyMovementDetail', 'Salt-Okunur Hareket Detayı')}
-          >
-            <Eye size={15} />
-          </button>
+          />
         )}
       />
 

@@ -23,6 +23,8 @@ import {
 } from 'lucide-react';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
+import { Button } from '../../components/ui/button';
+import { TableActionButton } from '../../components/common/TableActionButton';
 import {
   campaignService,
   type CampaignDto,
@@ -372,45 +374,32 @@ export const CampaignManagementView: React.FC = () => {
       key: 'actions',
       title: 'İşlemler',
       render: (row) => (
-        <div className="flex items-center justify-end gap-1.5">
+        <div className="flex items-center justify-end gap-1">
           {/* Activate / Deactivate Toggle */}
           {canUpdate && (
-            <button
-              type="button"
+            <TableActionButton
+              actionType="toggle"
               onClick={() => handleToggleActive(row)}
               title={row.isActive ? 'Pasifleştir' : 'Aktifleştir'}
-              className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
-                row.isActive
-                  ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-emerald-200'
-                  : 'text-slate-400 bg-slate-50 hover:bg-slate-100 border-slate-200'
-              }`}
-            >
-              <Power size={13} />
-            </button>
+            />
           )}
 
           {/* Edit */}
           {canUpdate && (
-            <button
-              type="button"
+            <TableActionButton
+              actionType="edit"
               onClick={() => handleOpenEdit(row)}
               title={l('EditCampaign', 'Kampanyayı Düzenle')}
-              className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-            >
-              <Edit size={13} />
-            </button>
+            />
           )}
 
           {/* Delete */}
           {canDelete && (
-            <button
-              type="button"
+            <TableActionButton
+              actionType="delete"
               onClick={() => setDeletingCampaign(row)}
               title={l('DeleteCampaign', 'Kampanyayı Sil')}
-              className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-            >
-              <Trash2 size={13} />
-            </button>
+            />
           )}
         </div>
       ),
