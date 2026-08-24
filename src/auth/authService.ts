@@ -80,9 +80,7 @@ userManager.events.addSilentRenewError((err) => {
     return;
   }
 
-  console.error('Sessiz token yenileme başarısız, oturum kapatılıyor:', err);
-  localStorage.removeItem('__tenant');
-  void userManager.removeUser();
+  console.warn('Sessiz token yenileme hatası (mevcut token süresi dolana kadar oturum korunuyor):', err);
 });
 
 export const abpAuth = createAbpReactOidcAuth({

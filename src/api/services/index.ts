@@ -49,3 +49,4 @@ export * from './shared/salesDensityService';
 export * from './shared/dayEndReportService';
 export * from './shared/salesReportService';
 export * from './shared/kitchenPerformanceReportService';
+export * from './shared/dashboardService';

@@ -124,24 +124,29 @@ export const organizationUnitService = {
         const { data } = await apiClient.get<OrganizationUnitContextDto>(`${CONTEXT_ENDPOINT}/current-ou`);
         return data;
       } catch (error) {
-        console.warn('OrganizationUnitContext current-ou API çağrısı başarısız, demo/fallback modunda çalışılıyor:', error);
+        try {
+          const { data } = await apiClient.get<PagedResultDto<OrganizationUnitLookupDto>>(UNITS_ENDPOINT, {
+            params: { maxResultCount: 1000 },
+          });
+          const units = getItems(data);
+          const storedOuId = localStorage.getItem('__ou_id');
+          const activeOu = units.find((o) => o.id === storedOuId);
 
-        const fallbackOus: OrganizationUnitLookupDto[] = [
-          { id: '11111111-1111-1111-1111-111111111111', displayName: 'Ana Şube (Merkez)' },
-          { id: '22222222-2222-2222-2222-222222222222', displayName: 'Kadıköy Şubesi' },
-          { id: '33333333-3333-3333-3333-333333333333', displayName: 'Teras Restoran' },
-          { id: '44444444-4444-4444-4444-444444444444', displayName: 'Merkez Mutfak Deposu' },
-        ];
-
-        const storedOuId = localStorage.getItem('__ou_id');
-        const activeOu = fallbackOus.find(o => o.id === storedOuId);
-
-        return {
-          currentOrganizationUnitId: activeOu ? activeOu.id : storedOuId || null,
-          currentOrganizationUnitDisplayName: activeOu ? activeOu.displayName : (storedOuId ? 'Seçili Şube' : null),
-          accessibleOrganizationUnitIds: fallbackOus.map(o => o.id),
-          accessibleOrganizationUnits: fallbackOus,
-        };
+          return {
+            currentOrganizationUnitId: activeOu ? activeOu.id : (storedOuId || null),
+            currentOrganizationUnitDisplayName: activeOu ? activeOu.displayName : (storedOuId ? 'Seçili Şube' : null),
+            accessibleOrganizationUnitIds: units.map((o) => o.id),
+            accessibleOrganizationUnits: units,
+          };
+        } catch {
+          const storedOuId = localStorage.getItem('__ou_id');
+          return {
+            currentOrganizationUnitId: storedOuId || null,
+            currentOrganizationUnitDisplayName: storedOuId ? 'Seçili Şube' : null,
+            accessibleOrganizationUnitIds: [],
+            accessibleOrganizationUnits: [],
+          };
+        }
       }
     })();
 
