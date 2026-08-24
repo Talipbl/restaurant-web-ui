@@ -19,6 +19,7 @@ import PageHeader from '../../components/common/PageHeader';
 import StatsCard, { StatsGrid, StatCard } from '../../components/common/StatsCard';
 import Toast from '../../components/common/Toast';
 import BranchRequiredNotice from '../../components/common/BranchRequiredNotice';
+import { TouchDatePicker } from '../../components/common/TouchDateTimePicker';
 import { useRestaurant } from '../../context/RestaurantContext';
 import CreateProductionOrderDrawer from './components/CreateProductionOrderDrawer';
 import ProductionOrderDetailDrawer from './components/ProductionOrderDetailDrawer';
@@ -263,27 +264,19 @@ export const ProductionOrderView: React.FC = () => {
 
           {/* From Date */}
           <div className="sm:col-span-2">
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-              Başlangıç Tarihi
-            </label>
-            <input
-              type="date"
+            <TouchDatePicker
+              label="Başlangıç Tarihi"
               value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
-              className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500"
+              onChange={setFromDate}
             />
           </div>
 
           {/* To Date */}
           <div className="sm:col-span-2">
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-              Bitiş Tarihi
-            </label>
-            <input
-              type="date"
+            <TouchDatePicker
+              label="Bitiş Tarihi"
               value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
-              className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500"
+              onChange={setToDate}
             />
           </div>
 

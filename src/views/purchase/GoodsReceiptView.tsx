@@ -23,6 +23,7 @@ import { useSearch, useNavigate } from '@tanstack/react-router';
 import PageHeader from '../../components/common/PageHeader';
 import { StatsGrid, StatCard } from '../../components/common/StatsCard';
 import Toast from '../../components/common/Toast';
+import { TouchDatePicker } from '../../components/common/TouchDateTimePicker';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import GoodsReceiptDetailDrawer from './components/GoodsReceiptDetailDrawer';
 import {
@@ -448,19 +449,10 @@ export const GoodsReceiptView: React.FC = () => {
 
               {/* Receipt Date */}
               <div>
-                <label htmlFor="gr-receipt-date" className="block font-semibold text-slate-700 mb-1">
-                  Kabul / Teslim Tarihi <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  id="gr-receipt-date"
-                  type="date"
+                <TouchDatePicker
+                  label="Kabul / Teslim Tarihi *"
                   value={receiptDate}
-                  onChange={(e) => setReceiptDate(e.target.value)}
-                  className={`w-full px-3.5 py-2.5 rounded-xl border text-slate-900 focus:outline-none ${
-                    formErrors.receiptDate
-                      ? 'border-rose-400 focus:border-rose-500'
-                      : 'border-slate-300 focus:border-emerald-500'
-                  }`}
+                  onChange={setReceiptDate}
                 />
                 {formErrors.receiptDate && (
                   <p className="mt-1 text-xs text-rose-500 font-medium">{formErrors.receiptDate}</p>
@@ -664,15 +656,14 @@ export const GoodsReceiptView: React.FC = () => {
                         </td>
 
                         {/* Expiration Date (SKT) */}
-                        <td className="px-3 py-3 align-top">
-                          <input
-                            type="date"
+                        <td className="px-3 py-3 align-top min-w-36">
+                          <TouchDatePicker
                             value={item.expirationDate}
                             disabled={!item.selected || submitting}
-                            onChange={(e) =>
-                              handleLineFieldChange(item.purchaseOrderLineId, 'expirationDate', e.target.value)
+                            onChange={(val) =>
+                              handleLineFieldChange(item.purchaseOrderLineId, 'expirationDate', val)
                             }
-                            className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-emerald-500"
+                            placeholder="SKT"
                           />
                         </td>
 

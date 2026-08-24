@@ -16,6 +16,7 @@ import {
   Info,
 } from 'lucide-react';
 import Drawer from '../../../components/common/Drawer';
+import { TouchDatePicker } from '../../../components/common/TouchDateTimePicker';
 import { useUnsavedGuard } from '../../../hooks/useUnsavedGuard';
 import {
   supplierIngredientService,
@@ -757,16 +758,12 @@ export const SupplierIngredientFormDrawer: React.FC<SupplierIngredientFormDrawer
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Valid From */}
             <div>
-              <label htmlFor="valid-from" className="block text-xs font-semibold text-slate-700 mb-1">
-                Geçerlilik Başlangıç <span className="text-rose-500">*</span>
-              </label>
-              <input
-                id="valid-from"
-                type="date"
+              <TouchDatePicker
+                label="Geçerlilik Başlangıç *"
                 value={form.validFrom}
                 disabled={submitting}
-                onChange={(e) => {
-                  setForm((prev) => ({ ...prev, validFrom: e.target.value }));
+                onChange={(val) => {
+                  setForm((prev) => ({ ...prev, validFrom: val }));
                   if (fieldErrors.validFrom) {
                     setFieldErrors((prev) => {
                       const next = { ...prev };
@@ -775,10 +772,6 @@ export const SupplierIngredientFormDrawer: React.FC<SupplierIngredientFormDrawer
                     });
                   }
                 }}
-                className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-medium bg-white text-slate-900 focus:outline-none ${fieldErrors.validFrom
-                  ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
-                  : 'border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
-                  }`}
               />
               {fieldErrors.validFrom && (
                 <p className="mt-1 text-xs text-rose-500 font-medium flex items-center gap-1">
@@ -791,18 +784,14 @@ export const SupplierIngredientFormDrawer: React.FC<SupplierIngredientFormDrawer
             {/* Valid To */}
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label htmlFor="valid-to" className="block text-xs font-semibold text-slate-700">
-                  Geçerlilik Bitiş
-                </label>
                 <span className="text-[10px] text-slate-400">{l('EmptyMeansOpenEnded', 'Boş = Açık Uçlu')}</span>
               </div>
-              <input
-                id="valid-to"
-                type="date"
+              <TouchDatePicker
+                label="Geçerlilik Bitiş"
                 value={form.validTo}
                 disabled={submitting}
-                onChange={(e) => {
-                  setForm((prev) => ({ ...prev, validTo: e.target.value }));
+                onChange={(val) => {
+                  setForm((prev) => ({ ...prev, validTo: val }));
                   if (fieldErrors.validTo) {
                     setFieldErrors((prev) => {
                       const next = { ...prev };
@@ -811,10 +800,6 @@ export const SupplierIngredientFormDrawer: React.FC<SupplierIngredientFormDrawer
                     });
                   }
                 }}
-                className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-medium bg-white text-slate-900 focus:outline-none ${fieldErrors.validTo
-                  ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
-                  : 'border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
-                  }`}
               />
               {fieldErrors.validTo && (
                 <p className="mt-1 text-xs text-rose-500 font-medium flex items-center gap-1">

@@ -1,0 +1,6 @@
+import apiClient from '../../apiClient';
+export interface SalesAmountsDto { soldQuantity: number; grossAmount: number; netExcludingVatAmount: number; compQuantity: number; wasteQuantity: number; voidedQuantity: number; }
+export interface SalesReportDto { byVariant: Array<{ productVariantId: string; productVariantName?: string; amounts: SalesAmountsDto }>; byDepartment: Array<{ departmentId?: string; departmentName?: string; amounts: SalesAmountsDto }>; byServiceType: Array<{ serviceType: number; amounts: SalesAmountsDto }>; bySalesChannel: Array<{ salesChannel: number; amounts: SalesAmountsDto }>; }
+export interface GetSalesReportInput { organizationUnitId?: string; fromBusinessDate: string; toBusinessDate: string; departmentId?: string; productVariantId?: string; serviceType?: number; }
+const ENDPOINT = '/shared/sales-report';
+export const salesReportService = { async get(input: GetSalesReportInput): Promise<SalesReportDto> { const { data } = await apiClient.get<SalesReportDto>(ENDPOINT, { params: input }); return data; }, async export(input: GetSalesReportInput): Promise<Blob> { const { data } = await apiClient.get<Blob>(`${ENDPOINT}/export`, { params: input, responseType: 'blob' }); return data; } };

@@ -1,6 +1,12 @@
 // Order Domain Services & DTOs
 export * from './order/orderService';
+export * from './order/orderReportService';
 export * from './order/tableService';
+export * from './order/tableTurnoverReportService';
+export * from './order/voidCompWasteReportService';
+export * from './order/staffPerformanceReportService';
+export * from './order/tipReportService';
+export * from './order/campaignUsageReportService';
 
 // Inventory Domain Services & DTOs
 export * from './inventory/ingredientService';
@@ -12,6 +18,7 @@ export * from './inventory/stockTransferService';
 // Product Domain Services & DTOs
 export * from './product/productService';
 export * from './product/categoryService';
+export * from './product/departmentService';
 export * from './product/recipeService';
 export * from './product/productAvailabilityService';
 export * from './product/productVariantService';
@@ -36,3 +43,9 @@ export * from './shared/organizationUnitService';
 export * from './shared/organizationUnitContextService';
 export * from './shared/settingsService';
 export * from './shared/branchOperationService';
+export * from './shared/businessDayService';
+export * from './shared/cashSessionService';
+export * from './shared/salesDensityService';
+export * from './shared/dayEndReportService';
+export * from './shared/salesReportService';
+export * from './shared/kitchenPerformanceReportService';

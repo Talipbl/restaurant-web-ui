@@ -29,9 +29,11 @@ import {
   ingredientService,
   organizationUnitService,
   productService,
+  departmentService,
   type IngredientDefinitionLookupDto,
   type IngredientDto,
   type ProductDto,
+  type DepartmentLookupDto,
 } from '../../../api/services';
 import {
   productVariantService,
@@ -81,6 +83,7 @@ const emptyVariant = (product?: ProductDto | null): UpdateProductVariantDto => (
   stockIngredientDefinitionId: null,
   stockQuantity: null,
   stockUnitCode: null,
+  departmentId: null,
 });
 
 export function getStockModeBadge(mode?: ProductStockMode) {
@@ -147,6 +150,7 @@ export default function ProductVariantManagementDrawer({
   const [variantBranchMap, setVariantBranchMap] = useState<Record<string, string[]>>({});
   const [branches, setBranches] = useState<Array<{ id: string; displayName: string }>>([]);
   const [ingredientDefinitions, setIngredientDefinitions] = useState<IngredientDefinitionLookupDto[]>([]);
+  const [departments, setDepartments] = useState<DepartmentLookupDto[]>([]);
   const [ingredients, setIngredients] = useState<IngredientDto[]>([]);
   const [history, setHistory] = useState<ProductCostSnapshotDto[]>([]);
   const [allergenInfo, setAllergenInfo] = useState<ProductAllergenInfoDto | null>(null);
@@ -258,6 +262,7 @@ export default function ProductVariantManagementDrawer({
       stockIngredientDefinitionId: variant.stockIngredientDefinitionId ?? null,
       stockQuantity: variant.stockQuantity ?? null,
       stockUnitCode: variant.stockUnitCode ?? null,
+      departmentId: variant.departmentId ?? null,
     });
 
     try {
@@ -317,6 +322,7 @@ export default function ProductVariantManagementDrawer({
   useEffect(() => {
     if (isOpen) {
       void loadLookupVariants();
+      void departmentService.getLookup().then(setDepartments).catch(() => setDepartments([]));
     }
   }, [isOpen, loadLookupVariants]);
 
@@ -1061,6 +1067,23 @@ export default function ProductVariantManagementDrawer({
                         <option value={ProductStockMode.DirectStockLink}>{l('DirectStockLinkBoxBottle', 'Doğrudan Stok Bağlantısı (Kutu/Şişe vb.)')}</option>
                         <option value={ProductStockMode.None}>Stoksuz / Hizmet</option>
                         <option value={ProductStockMode.Composite}>{l('ComboBundleProduct', 'Kombo / Paket Ürün')}</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                        Gelir Merkezi
+                      </label>
+                      <select
+                        value={form.departmentId ?? ''}
+                        onChange={(e) => setForm({ ...form, departmentId: e.target.value || null })}
+                        className="form-select text-sm w-full py-2.5 px-3.5 rounded-xl"
+                        disabled={selected ? !canUpdateVariants : !canCreateVariants}
+                      >
+                        <option value="">Atanmamış</option>
+                        {departments.map((department) => (
+                          <option key={department.id} value={department.id}>{department.name}</option>
+                        ))}
                       </select>
                     </div>
 

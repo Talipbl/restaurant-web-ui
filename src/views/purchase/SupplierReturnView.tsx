@@ -5,6 +5,7 @@ import BranchRequiredNotice from '../../components/common/BranchRequiredNotice';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { Drawer } from '../../components/common/Drawer';
 import FormField from '../../components/common/FormField';
+import { TouchDatePicker } from '../../components/common/TouchDateTimePicker';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import Toast from '../../components/common/Toast';
 import { StatsGrid, StatCard } from '../../components/common/StatsCard';
@@ -191,7 +192,7 @@ const SupplierReturnDrawer: React.FC<{ isOpen: boolean; onClose: () => void; onC
       <div className="grid gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
         <FormField label="Kaynak Mal Kabul Belgesi" htmlFor="supplierReturnReceipt" required><select id="supplierReturnReceipt" value={receipt?.id || ''} onChange={(event) => void selectReceipt(event.target.value)} className="form-input w-full" disabled={loadingReceipt}><option value="">{l('SelectDocument', 'Belge seçiniz')}</option>{receipts.map((item) => <option key={item.id} value={item.id}>{item.documentNumber} — {item.supplierTitle}</option>)}</select></FormField>
         <FormField label={l('ReturnDocNo', 'İade Belge No')} htmlFor="supplierReturnDocument" required><input id="supplierReturnDocument" value={documentNumber} onChange={(event) => setDocumentNumber(event.target.value)} className="form-input w-full" /></FormField>
-        <FormField label={l('ReturnDate', 'İade Tarihi')} htmlFor="supplierReturnDate" required><input id="supplierReturnDate" type="date" value={returnDate} onChange={(event) => setReturnDate(event.target.value)} className="form-input w-full" /></FormField>
+        <FormField label={l('ReturnDate', 'İade Tarihi')} htmlFor="supplierReturnDate" required><TouchDatePicker value={returnDate} onChange={setReturnDate} /></FormField>
         <FormField label="Not" htmlFor="supplierReturnNotes"><input id="supplierReturnNotes" value={notes} onChange={(event) => setNotes(event.target.value)} className="form-input w-full" placeholder={l('WaybillTransportOrNote', 'İrsaliye, taşıma veya açıklama notu')} /></FormField>
       </div>
       {loadingReceipt && <p className="py-8 text-center text-xs text-slate-500">{l('LoadingGoodsReceiptLines', 'Mal kabul satırları yükleniyor…')}</p>}

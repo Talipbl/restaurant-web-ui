@@ -24,6 +24,7 @@ import {
   LayoutGrid,
 } from 'lucide-react';
 import Drawer from '../../../components/common/Drawer';
+import { TouchDatePicker, TouchTimePicker } from '../../../components/common/TouchDateTimePicker';
 import {
   campaignService,
   type CampaignDto,
@@ -644,22 +645,18 @@ export const CampaignFormDrawer: React.FC<Props> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">{l('StartDate', 'Başlangıç Tarihi')}</label>
-                  <input
-                    type="date"
+                  <TouchDatePicker
+                    label={l('StartDate', 'Başlangıç Tarihi')}
                     value={validFrom}
-                    onChange={(e) => setValidFrom(e.target.value)}
-                    className="form-input text-xs w-full"
+                    onChange={setValidFrom}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">{l('EndDate', 'Bitiş Tarihi')}</label>
-                  <input
-                    type="date"
+                  <TouchDatePicker
+                    label={l('EndDate', 'Bitiş Tarihi')}
                     value={validTo}
-                    onChange={(e) => setValidTo(e.target.value)}
-                    className="form-input text-xs w-full"
+                    onChange={setValidTo}
                   />
                 </div>
               </div>
@@ -680,22 +677,18 @@ export const CampaignFormDrawer: React.FC<Props> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">{l('StartTime', 'Başlangıç Saati')}</label>
-                  <input
-                    type="time"
+                  <TouchTimePicker
+                    label={l('StartTime', 'Başlangıç Saati')}
                     value={startTime}
-                    onChange={(e) => setStartTime(e.target.value)}
-                    className="form-input text-xs w-full"
+                    onChange={setStartTime}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">{l('EndTime', 'Bitiş Saati')}</label>
-                  <input
-                    type="time"
+                  <TouchTimePicker
+                    label={l('EndTime', 'Bitiş Saati')}
                     value={endTime}
-                    onChange={(e) => setEndTime(e.target.value)}
-                    className="form-input text-xs w-full"
+                    onChange={setEndTime}
                   />
                 </div>
               </div>

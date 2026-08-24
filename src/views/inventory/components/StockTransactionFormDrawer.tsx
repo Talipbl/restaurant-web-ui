@@ -27,6 +27,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useLocalization } from '../../../context/AbpContext';
 import { Drawer } from '../../../components/common/Drawer';
 import FormField from '../../../components/common/FormField';
+import { TouchDatePicker } from '../../../components/common/TouchDateTimePicker';
 import {
   stockTransactionService,
   ingredientService,
@@ -538,12 +539,11 @@ export const StockTransactionFormDrawer: React.FC<StockTransactionFormDrawerProp
                 </FormField>
 
                 <FormField label="Son Kullanma Tarihi (SKT)" htmlFor="expirationDate" error={errors.expirationDate}>
-                  <input
+                  <TouchDatePicker
                     id="expirationDate"
-                    type="date"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 text-sm font-medium bg-white text-slate-900 transition-all focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 cursor-pointer"
                     value={formData.expirationDate || ''}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, expirationDate: e.target.value }))}
+                    onChange={(val) => setFormData((prev) => ({ ...prev, expirationDate: val }))}
+                    placeholder="Son kullanma tarihi seçin"
                   />
                 </FormField>
               </div>

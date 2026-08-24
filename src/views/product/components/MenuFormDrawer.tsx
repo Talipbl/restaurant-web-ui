@@ -19,6 +19,7 @@ import {
   Package,
 } from 'lucide-react';
 import Drawer from '../../../components/common/Drawer';
+import { TouchTimePicker } from '../../../components/common/TouchDateTimePicker';
 import {
   menuService,
   type MenuDto,
@@ -460,29 +461,21 @@ export const MenuFormDrawer: React.FC<Props> = ({
           {/* Time pickers */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Başlangıç Saati
-              </label>
-              <input
-                type="time"
+              <TouchTimePicker
+                label="Başlangıç Saati"
                 value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
+                onChange={setStartTime}
                 disabled={!canEdit}
-                className="form-input text-xs w-full font-medium"
               />
               <span className="text-[10px] text-slate-400 mt-0.5 block">{l('LeaveEmptyForAllDay', 'Tüm gün için boş bırakın.')}</span>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Bitiş Saati
-              </label>
-              <input
-                type="time"
+              <TouchTimePicker
+                label="Bitiş Saati"
                 value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
+                onChange={setEndTime}
                 disabled={!canEdit}
-                className="form-input text-xs w-full font-medium"
               />
               <span className="text-[10px] text-slate-400 mt-0.5 block">{l('LeaveEmptyForAllDay', 'Tüm gün için boş bırakın.')}</span>
             </div>

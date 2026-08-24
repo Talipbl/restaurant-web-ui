@@ -19,6 +19,7 @@ import {
 import { useSearch, useNavigate } from '@tanstack/react-router';
 import { useLocalization } from '../../context/AbpContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
+import { TouchDatePicker } from '../../components/common/TouchDateTimePicker';
 import { Button } from '../../components/ui/button';
 import { TableActionButton } from '../../components/common/TableActionButton';
 import {
@@ -446,28 +447,20 @@ export const StockTransactionView: React.FC = () => {
         {/* Tarih Aralığı Seçicileri */}
         <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-100 text-xs">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-slate-600 flex items-center gap-1">
-              <Calendar size={13} className="text-slate-400" />
-              <span>{l('StartDate', 'Başlangıç Tarihi:')}</span>
-            </span>
-            <input
-              type="date"
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+            <TouchDatePicker
+              label={l('StartDate', 'Başlangıç Tarihi')}
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
+              onChange={setStartDate}
+              className="w-40 sm:w-48"
             />
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-slate-600 flex items-center gap-1">
-              <Calendar size={13} className="text-slate-400" />
-              <span>{l('EndDate', 'Bitiş Tarihi:')}</span>
-            </span>
-            <input
-              type="date"
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+            <TouchDatePicker
+              label={l('EndDate', 'Bitiş Tarihi')}
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
+              onChange={setEndDate}
+              className="w-40 sm:w-48"
             />
           </div>
 

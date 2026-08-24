@@ -18,6 +18,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 import Drawer from '../../../components/common/Drawer';
+import { TouchDatePicker } from '../../../components/common/TouchDateTimePicker';
 import {
   supplierIngredientService,
   type SupplierPriceComparisonDto,
@@ -166,11 +167,10 @@ export const SupplierPriceComparisonDrawer: React.FC<SupplierPriceComparisonDraw
           </div>
 
           <div className="flex items-center gap-2">
-            <input
-              type="date"
+            <TouchDatePicker
               value={asOfDate}
-              onChange={(e) => setAsOfDate(e.target.value || getTodayDateString())}
-              className="px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-slate-50 text-slate-900 focus:outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              onChange={(val) => setAsOfDate(val || getTodayDateString())}
+              className="w-44"
             />
             {asOfDate !== getTodayDateString() && (
               <button

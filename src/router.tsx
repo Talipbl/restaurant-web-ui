@@ -36,15 +36,37 @@ const PosTerminalView = React.lazy(() => import("./views/pos/PosTerminalView"));
 const KitchenDisplayView = React.lazy(
   () => import("./views/kds/KitchenDisplayView"),
 );
+const DailyOperationsView = React.lazy(
+  () => import("./views/operations/DailyOperationsView"),
+);
+const CashSessionView = React.lazy(
+  () => import("./views/operations/CashSessionView"),
+);
+const CashSessionReportView = React.lazy(
+  () => import("./views/operations/CashSessionReportView"),
+);
+const DayEndReportView = React.lazy(() => import("./views/operations/DayEndReportView"));
 const TableManagementView = React.lazy(
   () => import("./views/order/TableManagementView"),
 );
 const OrderListView = React.lazy(() => import("./views/order/OrderListView"));
+const OrderReportView = React.lazy(() => import("./views/order/OrderReportView"));
+const HourlySalesDensityView = React.lazy(() => import("./views/order/HourlySalesDensityView"));
+const SalesReportView = React.lazy(() => import("./views/reports/SalesReportView"));
+const TableEfficiencyView = React.lazy(() => import("./views/reports/TableEfficiencyView"));
+const VoidCompWasteReportView = React.lazy(() => import("./views/reports/VoidCompWasteReportView"));
+const StaffPerformanceView = React.lazy(() => import("./views/reports/StaffPerformanceView"));
+const KitchenPerformanceView = React.lazy(() => import("./views/reports/KitchenPerformanceView"));
+const TipReportView = React.lazy(() => import("./views/reports/TipReportView"));
+const CampaignUsageReportView = React.lazy(() => import("./views/reports/CampaignUsageReportView"));
 const OrderDetailView = React.lazy(
   () => import("./views/order/OrderDetailView"),
 );
 const CategoryManagementView = React.lazy(
   () => import("./views/product/CategoryManagementView"),
+);
+const DepartmentManagementView = React.lazy(
+  () => import("./views/product/DepartmentManagementView"),
 );
 const ModifierGroupManagementView = React.lazy(
   () => import("./views/product/ModifierGroupManagementView"),
@@ -409,6 +431,31 @@ const kdsRoute = createRoute({
   component: KitchenDisplayView,
 });
 
+const dailyOperationsRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/daily-operations",
+  component: DailyOperationsView,
+});
+
+const cashSessionsRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/cash-sessions",
+  component: CashSessionView,
+});
+
+
+const cashSessionReportsRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/reports/cash-sessions",
+  component: CashSessionReportView,
+});
+
+const dayEndReportsRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/reports/day-end",
+  component: DayEndReportView,
+});
+
 const tablesRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: "/tables",
@@ -421,6 +468,25 @@ const ordersRoute = createRoute({
   component: OrderListView,
 });
 
+const orderReportsRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/reports/orders",
+  component: OrderReportView,
+});
+
+const hourlySalesDensityRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/reports/hourly-sales-density",
+  component: HourlySalesDensityView,
+});
+const salesReportRoute = createRoute({ getParentRoute: () => protectedLayoutRoute, path: "/reports/sales", component: SalesReportView });
+const tableEfficiencyRoute = createRoute({ getParentRoute: () => protectedLayoutRoute, path: "/reports/table-efficiency", component: TableEfficiencyView });
+const voidCompWasteReportRoute = createRoute({ getParentRoute: () => protectedLayoutRoute, path: "/reports/void-comp-waste", component: VoidCompWasteReportView });
+const staffPerformanceRoute = createRoute({ getParentRoute: () => protectedLayoutRoute, path: "/reports/staff-performance", component: StaffPerformanceView });
+const kitchenPerformanceRoute = createRoute({ getParentRoute: () => protectedLayoutRoute, path: "/reports/kitchen-performance", component: KitchenPerformanceView });
+const tipReportRoute = createRoute({ getParentRoute: () => protectedLayoutRoute, path: "/reports/tips", component: TipReportView });
+const campaignUsageReportRoute = createRoute({ getParentRoute: () => protectedLayoutRoute, path: "/reports/campaign-usage", component: CampaignUsageReportView });
+
 const orderDetailRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: "/orders/$id",
@@ -431,6 +497,12 @@ const categoriesRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: "/categories",
   component: CategoryManagementView,
+});
+
+const departmentsRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/departments",
+  component: DepartmentManagementView,
 });
 
 const ingredientsRoute = createRoute({
@@ -624,10 +696,24 @@ const routeTree = rootRoute.addChildren([
     dashboardRoute,
     posRoute,
     kdsRoute,
+    dailyOperationsRoute,
+    cashSessionsRoute,
+    cashSessionReportsRoute,
+    dayEndReportsRoute,
     tablesRoute,
     ordersRoute,
+    orderReportsRoute,
+    hourlySalesDensityRoute,
+    salesReportRoute,
+    tableEfficiencyRoute,
+    voidCompWasteReportRoute,
+    staffPerformanceRoute,
+    kitchenPerformanceRoute,
+    tipReportRoute,
+    campaignUsageReportRoute,
     orderDetailRoute,
     categoriesRoute,
+    departmentsRoute,
     ingredientsRoute,
     ingredientNewRoute,
     ingredientEditRoute,

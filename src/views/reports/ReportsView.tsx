@@ -23,6 +23,7 @@ import PageHeader from '../../components/common/PageHeader';
 import { StatsGrid, StatCard } from '../../components/common/StatsCard';
 import StatusBadge from '../../components/common/StatusBadge';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
+import { TouchDatePicker } from '../../components/common/TouchDateTimePicker';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import ForbiddenView from '../common/ForbiddenView';
@@ -206,26 +207,22 @@ export const ReportsView: React.FC = () => {
       <div className="p-4.5 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
           {/* From Date */}
-          <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
-            <Calendar size={16} className="text-slate-500" />
-            <span className="text-xs font-semibold text-slate-600">{l('From', 'Başlangıç')}:</span>
-            <input
-              type="date"
+          <div className="flex items-center gap-2">
+            <TouchDatePicker
+              label={l('From', 'Başlangıç')}
               value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
-              className="text-xs font-semibold text-slate-900 bg-transparent outline-none cursor-pointer"
+              onChange={setFromDate}
+              className="w-40 sm:w-48"
             />
           </div>
 
           {/* To Date */}
-          <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
-            <Calendar size={16} className="text-slate-500" />
-            <span className="text-xs font-semibold text-slate-600">{l('To', 'Bitiş')}:</span>
-            <input
-              type="date"
+          <div className="flex items-center gap-2">
+            <TouchDatePicker
+              label={l('To', 'Bitiş')}
               value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
-              className="text-xs font-semibold text-slate-900 bg-transparent outline-none cursor-pointer"
+              onChange={setToDate}
+              className="w-40 sm:w-48"
             />
           </div>
 

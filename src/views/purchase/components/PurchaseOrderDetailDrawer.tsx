@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 import Drawer from '../../../components/common/Drawer';
+import { TouchDatePicker } from '../../../components/common/TouchDateTimePicker';
 import ConfirmDialog from '../../../components/common/ConfirmDialog';
 import Toast from '../../../components/common/Toast';
 import PurchaseOrderLineFormDrawer from './PurchaseOrderLineFormDrawer';
@@ -548,25 +549,17 @@ export const PurchaseOrderDetailDrawer: React.FC<PurchaseOrderDetailDrawerProps>
                 <div className="space-y-3 pt-1">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Sipariş Tarihi
-                      </label>
-                      <input
-                        type="date"
+                      <TouchDatePicker
+                        label="Sipariş Tarihi"
                         value={headerOrderDate}
-                        onChange={(e) => setHeaderOrderDate(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-emerald-500"
+                        onChange={setHeaderOrderDate}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Beklenen Teslim Tarihi
-                      </label>
-                      <input
-                        type="date"
+                      <TouchDatePicker
+                        label="Beklenen Teslim Tarihi"
                         value={headerDeliveryDate}
-                        onChange={(e) => setHeaderDeliveryDate(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-emerald-500"
+                        onChange={setHeaderDeliveryDate}
                       />
                     </div>
                     <div>

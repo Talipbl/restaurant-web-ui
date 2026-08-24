@@ -18,6 +18,8 @@ export interface ProductVariantDto {
   stockIngredientDefinitionName?: string | null;
   stockQuantity?: number | null;
   stockUnitCode?: string | null;
+  departmentId?: string | null;
+  departmentName?: string | null;
   isActive: boolean;
   isDefault: boolean;
   displayOrder: number;
@@ -34,6 +36,7 @@ export interface CreateProductVariantDto {
   stockIngredientDefinitionId?: string | null;
   stockQuantity?: number | null;
   stockUnitCode?: string | null;
+  departmentId?: string | null;
 }
 
 export interface UpdateProductVariantDto {
@@ -45,6 +48,7 @@ export interface UpdateProductVariantDto {
   stockIngredientDefinitionId?: string | null;
   stockQuantity?: number | null;
   stockUnitCode?: string | null;
+  departmentId?: string | null;
 }
 
 export interface ProductCostSnapshotDto {
