@@ -50,3 +50,6 @@ export * from './shared/dayEndReportService';
 export * from './shared/salesReportService';
 export * from './shared/kitchenPerformanceReportService';
 export * from './shared/dashboardService';
+export * from './shared/userPinService';
+export * from './shared/sessionLockService';
+export * from './shared/branchSecuritySettingsService';

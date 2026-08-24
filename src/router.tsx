@@ -12,6 +12,10 @@ import {
 import { abpAuth, useAuthSnapshot } from "./auth/authService";
 import { useLocalization, usePermission } from "./context/AbpContext";
 import i18n from "./lib/i18n/i18n";
+import queryClient from "./api/queryClient";
+import userPinService from "./api/services/shared/userPinService";
+import { USER_PIN_STATUS_QUERY_KEY } from "./api/pinStatusQueryKey";
+import { isPinResetPending } from "./state/pinResetFlag";
 import Sidebar from "./components/Sidebar";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import { RestaurantProvider } from "./context/RestaurantContext";
@@ -23,10 +27,15 @@ import { Bell, PanelLeft, Sun, Moon, Monitor } from "lucide-react";
 import LanguageSelector from "./components/common/LanguageSelector";
 import OrganizationUnitSelector from "./components/common/OrganizationUnitSelector";
 import BranchFreezeAlert from "./components/common/BranchFreezeAlert";
+import SessionLockOverlay from "./components/common/SessionLockOverlay";
+import { useInactivityAutoLock } from "./hooks/useInactivityAutoLock";
 import { ThemeProvider, useTheme } from "./context/ThemeContext";
 
 // Views
 import LoginView from "./views/auth/LoginView";
+import SetPinView from "./views/auth/SetPinView";
+import ResetPinView from "./views/auth/ResetPinView";
+import LockView from "./views/auth/LockView";
 import AuthCallback from "./auth/AuthCallback";
 import LogoutCallback from "./auth/LogoutCallback";
 const DashboardView = React.lazy(
@@ -200,6 +209,15 @@ const ThemeToggleButton: React.FC = () => {
   );
 };
 
+// ── REST-232: hareketsizlikte otomatik kilit ────────────────────────────────
+// useInactivityAutoLock, RestaurantProvider'ın (currentOuId için) İÇİNDE çağrılmalı - bu yüzden
+// ProtectedLayoutContent'in kendisinde değil, RestaurantProvider'ın bir ÇOCUĞU olarak ayrı bir
+// bileşende yaşıyor.
+const SessionLockGate: React.FC = () => {
+  const { warningSecondsLeft, extendSession } = useInactivityAutoLock();
+  return <SessionLockOverlay warningSecondsLeft={warningSecondsLeft} onExtendSession={extendSession} />;
+};
+
 // ── Korumalı Alan Layout Bileşeni ──────────────────────────────────────────
 const ProtectedLayoutContent: React.FC = () => {
   const { user } = useAuthSnapshot();
@@ -253,6 +271,7 @@ const ProtectedLayoutContent: React.FC = () => {
 
   return (
     <RestaurantProvider>
+      <SessionLockGate />
       <div
         className={`app-container ${isSidebarCollapsed ? "sidebar-collapsed" : ""}`}
       >
@@ -371,6 +390,45 @@ async function requireAuthGuard() {
   }
 }
 
+/** bkz. REST-230 - kararı: zorunlu yönlendirme API sözleşmesi (428) + bu router guard'ı üzerinden uygulanır. */
+async function fetchPinStatus() {
+  return queryClient.fetchQuery({
+    queryKey: USER_PIN_STATUS_QUERY_KEY,
+    queryFn: () => userPinService.getStatus(),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+async function requirePinGuard() {
+  const status = await fetchPinStatus();
+  if (!status.hasPin) {
+    throw redirect({ to: "/set-pin" });
+  }
+}
+
+async function protectedLayoutGuard() {
+  await requireAuthGuard();
+  await requirePinGuard();
+}
+
+async function setPinGuard() {
+  await requireAuthGuard();
+
+  const status = await fetchPinStatus();
+  if (status.hasPin) {
+    throw redirect({ to: "/" });
+  }
+}
+
+/** bkz. REST-233 - "PIN'imi unuttum" akışı: bu route yalnızca pinResetFlag set edilmişken erişilebilir. */
+async function resetPinGuard() {
+  await requireAuthGuard();
+
+  if (!isPinResetPending()) {
+    throw redirect({ to: "/" });
+  }
+}
+
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/login",
@@ -391,10 +449,33 @@ const logoutCallbackRoute = createRoute({
   component: LogoutCallback,
 });
 
+const setPinRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/set-pin",
+  beforeLoad: setPinGuard,
+  pendingComponent: LoadingScreen,
+  component: SetPinView,
+});
+
+const resetPinRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/reset-pin",
+  beforeLoad: resetPinGuard,
+  pendingComponent: LoadingScreen,
+  component: ResetPinView,
+});
+
+const lockRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/lock",
+  pendingComponent: LoadingScreen,
+  component: LockView,
+});
+
 const protectedLayoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "protected",
-  beforeLoad: requireAuthGuard,
+  beforeLoad: protectedLayoutGuard,
   pendingComponent: LoadingScreen,
   component: ProtectedLayout,
 });
@@ -689,6 +770,9 @@ const rolesAdminRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
+  setPinRoute,
+  resetPinRoute,
+  lockRoute,
   authCallbackRoute,
   logoutCallbackRoute,
   protectedLayoutRoute.addChildren([

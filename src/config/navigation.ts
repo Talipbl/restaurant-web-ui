@@ -744,6 +744,12 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     icon: Users,
     requiredPermission: "Shared.OrganizationUnits.View",
   },
+  "/lock": {
+    path: "/lock",
+    titleKey: "LockScreen",
+    defaultTitle: "Kilit Ekranı",
+    icon: Lock,
+  },
 };
 
 export interface BreadcrumbSegment {

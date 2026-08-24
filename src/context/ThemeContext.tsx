@@ -44,7 +44,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return saved;
       }
     } catch {}
-    return 'auto';
+    return 'light';
   });
 
   const [autoState, setAutoState] = useState(calculateAutoState);

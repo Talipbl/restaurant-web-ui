@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import type { User } from 'oidc-client-ts';
 import { logout } from '../auth/authService';
+import { sessionLockService } from '../api/services';
+import { setSessionLocked } from '../state/sessionLockStore';
 import { useLocalization, usePermission } from '../context/AbpContext';
 import LanguageSelector from './common/LanguageSelector';
 import OrganizationUnitSelector from './common/OrganizationUnitSelector';
@@ -127,6 +129,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   };
 
+  // bkz. REST-233 - "Kilitle" ve "Çıkış" AYRI eylemler. Bu buton eskiden yanlışlıkla
+  // handleOpenLogoutModal'ı çağırıyordu (yani "Kilitle" yazıp aslında çıkış yapıyordu).
+  const handleLock = async () => {
+    try {
+      await sessionLockService.lock();
+    } finally {
+      setSessionLocked(true);
+    }
+  };
+
   const username = user?.profile?.name || user?.profile?.preferred_username || user?.profile?.email || 'Caner Yıldız';
   const roleName = 'Yönetici / Kasadar';
 
@@ -195,7 +207,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span className="sidebar-logo-text">Gusto<span>ERP</span></span>
               )}
             </Link>
-
+            {setIsCollapsed && (
+              <button
+                type="button"
+                className="sidebar-collapse-btn"
+                onClick={() => setIsCollapsed((prev) => !prev)}
+                title={isCollapsed ? l('ExpandSidebar', 'Menüyü Genişlet') : l('CollapseSidebar', 'Menüyü Daralt')}
+                aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              >
+                {isCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+              </button>
+            )}
           </div>
 
           {/* Functional Sidebar Branch Selector Dropdown (Shown when expanded) */}
@@ -349,31 +371,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* ── 3. BOTTOM SECTION (Alt Kısım: Sistem & Kullanıcı) ──────────────── */}
         <div className="sidebar-bottom">
-          {/* Vardiya / Kasa Kilitle Button */}
+          {/* bkz. REST-233 - Kilitle: oturumu kilitler, vardiya/kasa oturumunu ETKİLEMEZ (bkz. REST-234). Çıkış'tan AYRI bir eylem, üstte (daha sık kullanılacak). */}
           <button
             type="button"
-            onClick={handleOpenLogoutModal}
-            className={`btn ${!isExpanded ? 'btn-icon sidebar-bottom-compact-btn' : ''}`}
-            style={{
-              width: '100%',
-              justifyContent: 'center',
-              gap: '0.5rem',
-              background: '#FEF2F2',
-              color: '#EF4444',
-              border: '1px solid #FECACA',
-              fontSize: '0.8rem',
-              padding: isExpanded ? '0.55rem 0.75rem' : '0.55rem',
-              marginBottom: '0.65rem',
-              borderRadius: '10px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              transition: 'all 0.2s ease',
-            }}
-            title={l('LockShift', 'Vardiya Kapat / Kasa Kilitle')}
-            aria-label={l('LockShift', 'Vardiya Kapat / Kasa Kilitle')}
+            onClick={() => void handleLock()}
+            className={`w-full flex items-center justify-center gap-2 rounded-xl transition-all cursor-pointer font-semibold text-xs py-2 mb-2.5 ${
+              isExpanded
+                ? 'px-3 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/20 shadow-xs'
+                : 'h-9 w-9 mx-auto bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/20 shadow-xs'
+            }`}
+            title={l('LockSession', 'Oturumu Kilitle')}
+            aria-label={l('LockSession', 'Oturumu Kilitle')}
           >
-            <Lock size={16} />
-            {isExpanded && <span>Vardiya / Kasa Kilitle</span>}
+            <Lock size={15} />
+            {isExpanded && <span>{l('LockSession', 'Kilitle')}</span>}
           </button>
 
           {/* Active Employee User Profile Box */}

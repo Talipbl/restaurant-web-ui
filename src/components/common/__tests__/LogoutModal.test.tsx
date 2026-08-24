@@ -61,7 +61,7 @@ describe('LogoutModal', () => {
     expect(handleClose).toHaveBeenCalledTimes(1);
   });
 
-  it('calls onConfirmLogout when logout action is selected and confirmed', () => {
+  it('calls onConfirmLogout when submit button is clicked', () => {
     const handleLogout = vi.fn();
     render(
       <LogoutModal
@@ -74,25 +74,6 @@ describe('LogoutModal', () => {
     const submitButton = screen.getByTestId('logout-submit-btn');
     fireEvent.click(submitButton);
     expect(handleLogout).toHaveBeenCalledTimes(1);
-  });
-
-  it('calls onConfirmLockShift when lock shift action is selected and confirmed', () => {
-    const handleLock = vi.fn();
-    render(
-      <LogoutModal
-        isOpen={true}
-        onClose={vi.fn()}
-        onConfirmLogout={vi.fn()}
-        onConfirmLockShift={handleLock}
-      />
-    );
-
-    const lockActionCard = screen.getByTestId('logout-action-lock');
-    fireEvent.click(lockActionCard);
-
-    const submitButton = screen.getByTestId('logout-submit-btn');
-    fireEvent.click(submitButton);
-    expect(handleLock).toHaveBeenCalledTimes(1);
   });
 
   it('disables buttons and shows loading spinner when isLoggingOut is true', () => {
@@ -110,3 +91,4 @@ describe('LogoutModal', () => {
     expect(cancelButton).toBeDisabled();
   });
 });
+

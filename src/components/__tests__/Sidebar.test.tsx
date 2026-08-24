@@ -36,6 +36,14 @@ vi.mock('../common/LanguageSelector', () => ({
   default: () => <div data-testid="lang-selector">TR</div>,
 }));
 
+// Mock RestaurantContext
+vi.mock('../../context/RestaurantContext', () => ({
+  useRestaurant: () => ({
+    currentOu: { id: 'ou-1', displayName: 'Kadıköy Şubesi' },
+    isBranchSelected: true,
+  }),
+}));
+
 describe('Sidebar Component', () => {
   it('renders expanded sidebar correctly with labels and quick actions', () => {
     render(

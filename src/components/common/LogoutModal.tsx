@@ -1,10 +1,8 @@
-import React, { useEffect, useState } from 'react';
-import { LogOut, Lock, X, Loader2, Store, User as UserIcon, AlertTriangle } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { LogOut, X, Loader2, Store, User as UserIcon, AlertTriangle } from 'lucide-react';
 import { useLocalization } from '../../context/AbpContext';
 import { useRestaurant } from '../../context/RestaurantContext';
 import type { User } from 'oidc-client-ts';
-
-export type LogoutActionType = 'logout' | 'lock';
 
 export interface LogoutModalProps {
   /** Modalin açık veya kapalı durumu */
@@ -13,8 +11,6 @@ export interface LogoutModalProps {
   onClose: () => void;
   /** Oturumu kapatma eylemi */
   onConfirmLogout: () => void | Promise<void>;
-  /** Vardiya / Kasa kilitleme eylemi (opsiyonel) */
-  onConfirmLockShift?: () => void | Promise<void>;
   /** Aktif kullanıcı nesnesi veya detayları */
   user?: User | null | { profile?: { name?: string; preferred_username?: string; email?: string } };
   /** Kullanıcı rolü adı */
@@ -27,14 +23,12 @@ export const LogoutModal: React.FC<LogoutModalProps> = ({
   isOpen,
   onClose,
   onConfirmLogout,
-  onConfirmLockShift,
   user,
   roleName = 'Yönetici / Kasadar',
   isLoggingOut = false,
 }) => {
   const { l } = useLocalization();
   const { currentOu, isBranchSelected } = useRestaurant();
-  const [selectedAction, setSelectedAction] = useState<LogoutActionType>('logout');
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -62,11 +56,7 @@ export const LogoutModal: React.FC<LogoutModalProps> = ({
 
   const handleConfirm = async () => {
     if (isLoggingOut) return;
-    if (selectedAction === 'lock' && onConfirmLockShift) {
-      await onConfirmLockShift();
-    } else {
-      await onConfirmLogout();
-    }
+    await onConfirmLogout();
   };
 
   return (
@@ -94,7 +84,7 @@ export const LogoutModal: React.FC<LogoutModalProps> = ({
                 {l('LogoutModalTitle', 'Oturumu Kapat', 'Shared')}
               </h3>
               <p id="logout-modal-description" className="text-xs text-slate-500 mt-0.5">
-                {l('LogoutModalSubtitle', 'GustoERP oturumunuzu sonlandırın veya kasayı kilitleyin.', 'Shared')}
+                {l('LogoutModalSubtitle', 'GustoERP oturumunuzu sonlandırmak üzeresiniz.', 'Shared')}
               </p>
             </div>
           </div>
@@ -114,7 +104,7 @@ export const LogoutModal: React.FC<LogoutModalProps> = ({
         </div>
 
         {/* Modal İçeriği */}
-        <div className="p-6 space-y-5">
+        <div className="p-6 space-y-4">
           {/* Kullanıcı Profili Özeti */}
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
@@ -142,86 +132,15 @@ export const LogoutModal: React.FC<LogoutModalProps> = ({
             </div>
           </div>
 
-          {/* İşlem Tipi Seçenekleri */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => setSelectedAction('logout')}
-              disabled={isLoggingOut}
-              data-testid="logout-action-logout"
-              className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                selectedAction === 'logout'
-                  ? 'border-rose-500 bg-rose-50/50 ring-2 ring-rose-500/20 text-rose-900'
-                  : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-2">
-                <LogOut size={18} className={selectedAction === 'logout' ? 'text-rose-600' : 'text-slate-400'} />
-                <div
-                  className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                    selectedAction === 'logout'
-                      ? 'border-rose-600 bg-rose-600 text-white'
-                      : 'border-slate-300'
-                  }`}
-                >
-                  {selectedAction === 'logout' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs font-bold">{l('LogoutActionFull', 'Tam Çıkış Yap', 'Shared')}</div>
-                <div className="text-[11px] text-slate-500 mt-0.5 leading-tight">
-                  {l('LogoutActionDesc', 'Oturumu tamamen sonlandırır.', 'Shared')}
-                </div>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSelectedAction('lock')}
-              disabled={isLoggingOut}
-              data-testid="logout-action-lock"
-              className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                selectedAction === 'lock'
-                  ? 'border-amber-500 bg-amber-50/50 ring-2 ring-amber-500/20 text-amber-900'
-                  : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-2">
-                <Lock size={18} className={selectedAction === 'lock' ? 'text-amber-600' : 'text-slate-400'} />
-                <div
-                  className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                    selectedAction === 'lock'
-                      ? 'border-amber-600 bg-amber-600 text-white'
-                      : 'border-slate-300'
-                  }`}
-                >
-                  {selectedAction === 'lock' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs font-bold">{l('LockShiftAction', 'Vardiya / Kasa Kilitle', 'Shared')}</div>
-                <div className="text-[11px] text-slate-500 mt-0.5 leading-tight">
-                  {l('LockShiftDesc', 'Ekranı kilitler, kasayı korur.', 'Shared')}
-                </div>
-              </div>
-            </button>
-          </div>
-
           {/* Uyarı Kutusu */}
           <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200/80 text-amber-900 text-xs flex items-start gap-2.5">
             <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
             <div className="leading-relaxed">
-              {selectedAction === 'logout'
-                ? l(
-                    'LogoutWarningNote',
-                    'Açık adisyonlarınız veya kaydedilmemiş sipariş verileriniz varsa lütfen çıkış yapmadan önce kontrol ediniz.',
-                    'Shared'
-                  )
-                : l(
-                    'LockShiftWarningNote',
-                    'Vardiya ekranı kilitlenecek. Yeniden erişim sağlamak için pin kodunuzu veya şifrenizi girmeniz gerekecektir.',
-                    'Shared'
-                  )}
+              {l(
+                'LogoutWarningNote',
+                'Açık adisyonlarınız veya kaydedilmemiş sipariş verileriniz varsa lütfen çıkış yapmadan önce kontrol ediniz.',
+                'Shared'
+              )}
             </div>
           </div>
         </div>
@@ -243,26 +162,17 @@ export const LogoutModal: React.FC<LogoutModalProps> = ({
             onClick={handleConfirm}
             disabled={isLoggingOut}
             data-testid="logout-submit-btn"
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white transition-all shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-              selectedAction === 'logout'
-                ? 'bg-rose-600 hover:bg-rose-500 active:bg-rose-700 shadow-rose-600/20'
-                : 'bg-amber-600 hover:bg-amber-500 active:bg-amber-700 shadow-amber-600/20'
-            }`}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white transition-all shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-rose-600 hover:bg-rose-500 active:bg-rose-700 shadow-rose-600/20"
           >
             {isLoggingOut ? (
               <>
                 <Loader2 size={16} className="animate-spin" />
                 <span>{l('LoggingOut', 'Çıkış Yapılıyor...', 'Shared')}</span>
               </>
-            ) : selectedAction === 'logout' ? (
+            ) : (
               <>
                 <LogOut size={16} />
                 <span>{l('ConfirmLogout', 'Çıkış Yap', 'Shared')}</span>
-              </>
-            ) : (
-              <>
-                <Lock size={16} />
-                <span>{l('ConfirmLockShift', 'Vardiyayı Kilitle', 'Shared')}</span>
               </>
             )}
           </button>

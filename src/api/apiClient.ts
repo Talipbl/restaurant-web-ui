@@ -2,6 +2,9 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { getAccessToken, isTransientAuthNetworkError, login, userManager } from '../auth/authService';
 import { getStoredCulture } from './abpConfigService';
 import i18n from '../lib/i18n/i18n';
+import queryClient from './queryClient';
+import { USER_PIN_STATUS_QUERY_KEY } from './pinStatusQueryKey';
+import { setSessionLocked } from '../state/sessionLockStore';
 
 export const BASE_API_URL = import.meta.env.VITE_API_BASE_URL ?? 'https://localhost:44361';
 
@@ -88,6 +91,26 @@ apiClient.interceptors.response.use(
         await login();
         return Promise.reject(error);
       }
+    }
+
+    // bkz. REST-231/232 - oturum kilitliyken backend HER isteği 423 ile reddeder (açma ucu ve
+    // statik varlıklar hariç). PIN_REQUIRED'ın aksine burada NAVİGASYON YAPILMAZ - sayfa/form
+    // durumu korunmalı (bkz. REST-232 kabul kriteri). Yalnızca global bayrak set edilir; bir
+    // overlay bileşeni (SessionLockOverlay) buna abone olup mevcut sayfanın ÜZERİNDE render olur.
+    if (error.response?.status === 423 && (error.response.data as any)?.error === 'SESSION_LOCKED') {
+      setSessionLocked(true);
+      return Promise.reject(error);
+    }
+
+    // bkz. REST-230 - PIN'i olmayan kullanıcının API isteği backend middleware'i tarafından 428
+    // ile reddedilir. Ana yol router guard'ıdır (bkz. router.tsx requirePinGuard); bu, yalnızca
+    // cache'in bayat kaldığı nadir durumlar (ör. çoklu sekme) için bir güvenlik ağıdır.
+    if (error.response?.status === 428 && (error.response.data as any)?.error === 'PIN_REQUIRED') {
+      await queryClient.invalidateQueries({ queryKey: USER_PIN_STATUS_QUERY_KEY });
+      if (window.location.pathname !== '/set-pin') {
+        window.location.assign('/set-pin');
+      }
+      return Promise.reject(error);
     }
 
     const abpError = (error.response?.data as any)?.error;
