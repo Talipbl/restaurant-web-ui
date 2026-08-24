@@ -59,6 +59,7 @@ const mockTables = [
     id: 'tbl-1',
     number: 'Masa 1',
     tableNumber: 'Masa 1',
+    zone: 'Salon',
     isOccupied: false,
     organizationUnitId: 'ou-1',
     creationTime: '2026-08-15T10:00:00Z',
@@ -67,6 +68,7 @@ const mockTables = [
     id: 'tbl-2',
     number: 'Masa 2',
     tableNumber: 'Masa 2',
+    zone: 'VIP',
     isOccupied: true,
     organizationUnitId: 'ou-1',
     creationTime: '2026-08-15T10:05:00Z',
@@ -77,6 +79,7 @@ const mockTables = [
     id: 'tbl-3',
     number: 'Bahçe 1',
     tableNumber: 'Bahçe 1',
+    zone: 'Bahçe',
     isOccupied: false,
     organizationUnitId: 'ou-1',
     creationTime: '2026-08-15T10:10:00Z',
@@ -110,7 +113,7 @@ describe('TableManagementView', () => {
     });
   });
 
-  it('renders operational table grid with cards, badges, and branch name', async () => {
+  it('renders operational table grid with cards, badges, zones, and branch name', async () => {
     render(<TableManagementView />);
 
     await waitFor(() => {
@@ -121,6 +124,10 @@ describe('TableManagementView', () => {
 
     expect(screen.getByText('Kadıköy Şubesi')).toBeInTheDocument();
     expect(screen.getByText(/Operasyonel Grid Modu:/i)).toBeInTheDocument();
+    // Check zone badges on cards
+    expect(screen.getAllByText('Salon').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('VIP').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Bahçe').length).toBeGreaterThanOrEqual(1);
   });
 
   it('displays branch required notice if no branch is selected', async () => {
@@ -156,6 +163,23 @@ describe('TableManagementView', () => {
     await waitFor(() => {
       expect(screen.getAllByText('Masa 2').length).toBeGreaterThanOrEqual(1);
       expect(screen.queryByText('Masa 1')).not.toBeInTheDocument();
+    });
+  });
+
+  it('filters tables by zone filter dropdown', async () => {
+    render(<TableManagementView />);
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Masa 1').length).toBeGreaterThanOrEqual(1);
+    });
+
+    const zoneSelect = screen.getByLabelText('Bölgeye Göre Filtrele');
+    fireEvent.change(zoneSelect, { target: { value: 'Bahçe' } });
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Bahçe 1').length).toBeGreaterThanOrEqual(1);
+      expect(screen.queryByText('Masa 1')).not.toBeInTheDocument();
+      expect(screen.queryByText('Masa 2')).not.toBeInTheDocument();
     });
   });
 
@@ -235,11 +259,12 @@ describe('TableManagementView', () => {
     });
   });
 
-  it('opens Right Drawer with ONLY table number field and creates new table', async () => {
+  it('opens Right Drawer and creates new table with zone', async () => {
     vi.mocked(tableService.create).mockResolvedValue({
       id: 'tbl-4',
       number: 'Teras 1',
       tableNumber: 'Teras 1',
+      zone: 'Teras',
       isOccupied: false,
       organizationUnitId: 'ou-1',
       creationTime: '2026-08-15T12:00:00Z',
@@ -256,8 +281,11 @@ describe('TableManagementView', () => {
 
     expect(screen.getByText('Yeni Masa Ekle')).toBeInTheDocument();
 
-    const input = screen.getByPlaceholderText('Örn: Masa 1, T-04, Bahçe 2');
-    fireEvent.change(input, { target: { value: 'Teras 1' } });
+    const numberInput = screen.getByPlaceholderText('Örn: Masa 1, T-04, Bahçe 2');
+    fireEvent.change(numberInput, { target: { value: 'Teras 1' } });
+
+    const zoneInput = screen.getByPlaceholderText('Örn: Teras, Bahçe, Salon, VIP');
+    fireEvent.change(zoneInput, { target: { value: 'Teras' } });
 
     const saveBtn = screen.getByRole('button', { name: 'Kaydet' });
     fireEvent.click(saveBtn);
@@ -265,15 +293,17 @@ describe('TableManagementView', () => {
     await waitFor(() => {
       expect(tableService.create).toHaveBeenCalledWith({
         number: 'Teras 1',
+        zone: 'Teras',
       });
     });
   });
 
-  it('opens Right Drawer and updates table number', async () => {
+  it('opens Right Drawer and updates table number and zone', async () => {
     vi.mocked(tableService.update).mockResolvedValue({
       id: 'tbl-1',
       number: 'Masa 100',
       tableNumber: 'Masa 100',
+      zone: 'VIP Lounge',
       isOccupied: false,
       organizationUnitId: 'ou-1',
       creationTime: '2026-08-15T10:00:00Z',
@@ -290,8 +320,11 @@ describe('TableManagementView', () => {
 
     expect(screen.getByText('Masa Düzenle')).toBeInTheDocument();
 
-    const input = screen.getByPlaceholderText('Örn: Masa 1, T-04, Bahçe 2');
-    fireEvent.change(input, { target: { value: 'Masa 100' } });
+    const numberInput = screen.getByPlaceholderText('Örn: Masa 1, T-04, Bahçe 2');
+    fireEvent.change(numberInput, { target: { value: 'Masa 100' } });
+
+    const zoneInput = screen.getByPlaceholderText('Örn: Teras, Bahçe, Salon, VIP');
+    fireEvent.change(zoneInput, { target: { value: 'VIP Lounge' } });
 
     const saveBtn = screen.getByRole('button', { name: 'Kaydet' });
     fireEvent.click(saveBtn);
@@ -299,6 +332,7 @@ describe('TableManagementView', () => {
     await waitFor(() => {
       expect(tableService.update).toHaveBeenCalledWith('tbl-1', {
         number: 'Masa 100',
+        zone: 'VIP Lounge',
       });
     });
   });
@@ -341,7 +375,7 @@ describe('TableManagementView', () => {
     expect(tableService.delete).not.toHaveBeenCalled();
   });
 
-  it('switches between Grid and List view', async () => {
+  it('switches between Grid and List view with Zone column', async () => {
     render(<TableManagementView />);
 
     await waitFor(() => {
@@ -351,9 +385,10 @@ describe('TableManagementView', () => {
     const listModeBtn = screen.getByTitle('Yönetim Listesi');
     fireEvent.click(listModeBtn);
 
-    // In List mode, DataTable headers are rendered
+    // In List mode, DataTable headers including Zone are rendered
     await waitFor(() => {
       expect(screen.getByText('Masa No / Adı')).toBeInTheDocument();
+      expect(screen.getByText('Bölge / Alan')).toBeInTheDocument();
       expect(screen.getByText('Açık Sipariş / Tutar')).toBeInTheDocument();
     });
   });

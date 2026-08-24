@@ -74,6 +74,7 @@ export interface OrderLineDto {
   taxAmount?: number;
   status: OrderLineStatus;
   firedAt?: string;
+  preparationStartedAt?: string;
   wasteReason?: WasteReason | null;
   wasteReasonNote?: string | null;
 }
@@ -257,6 +258,12 @@ export const orderService = {
   /** Satırları mutfağa gönder (Fire) */
   async fireLines(id: string, input: OrderLineIdsDto): Promise<OrderDto> {
     const { data } = await apiClient.post<OrderDto>(`${ENDPOINT}/${id}/lines/fire`, input);
+    return data;
+  },
+
+  /** Mutfaktaki satırların hazırlamaya başlama zamanını kaydeder. */
+  async startPreparingLines(id: string, input: OrderLineIdsDto): Promise<OrderDto> {
+    const { data } = await apiClient.post<OrderDto>(`${ENDPOINT}/${id}/lines/start-preparation`, input);
     return data;
   },
 

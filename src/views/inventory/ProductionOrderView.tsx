@@ -220,68 +220,62 @@ export const ProductionOrderView: React.FC = () => {
 
       {/* Filters Bar */}
       <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        <div className="flex flex-wrap items-center gap-3 w-full">
           {/* Search Query */}
-          <div className="sm:col-span-4">
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-              Arama
-            </label>
+          <div className="flex-1 min-w-[220px]">
             <div className="relative">
               <Search
-                size={14}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                size={16}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
               />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={l('SearchByProductionNoRecipeOrOutput', 'Üretim no, reçete veya çıktı ara...')}
-                className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500"
+                className="w-full h-11 pl-10 pr-3.5 text-sm rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               />
             </div>
           </div>
 
           {/* Recipe Filter */}
-          <div className="sm:col-span-3">
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-              Reçete
-            </label>
+          <div className="w-52">
             <select
               value={selectedRecipeFilter}
               onChange={(e) => setSelectedRecipeFilter(e.target.value)}
-              className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500"
+              className="w-full h-11 px-3.5 text-sm rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer"
             >
               <option value="">{l('AllRecipesOption', 'Tüm Reçeteler')}</option>
-              {recipeFilterOptions.map((recipe) => {
-                return (
-                  <option key={recipe.recipeId} value={recipe.recipeId}>
-                    {recipe.label}
-                  </option>
-                );
-              })}
+              {recipeFilterOptions.map((recipe) => (
+                <option key={recipe.recipeId} value={recipe.recipeId}>
+                  {recipe.label}
+                </option>
+              ))}
             </select>
           </div>
 
           {/* From Date */}
-          <div className="sm:col-span-2">
+          <div className="w-40 sm:w-44">
             <TouchDatePicker
-              label="Başlangıç Tarihi"
+              placeholder="Başlangıç Tarihi"
+              aria-label="Başlangıç Tarihi"
               value={fromDate}
               onChange={setFromDate}
             />
           </div>
 
           {/* To Date */}
-          <div className="sm:col-span-2">
+          <div className="w-40 sm:w-44">
             <TouchDatePicker
-              label="Bitiş Tarihi"
+              placeholder="Bitiş Tarihi"
+              aria-label="Bitiş Tarihi"
               value={toDate}
               onChange={setToDate}
             />
           </div>
 
           {/* Reset Filters */}
-          <div className="sm:col-span-1">
+          <div>
             <button
               type="button"
               onClick={() => {
@@ -290,10 +284,10 @@ export const ProductionOrderView: React.FC = () => {
                 setToDate('');
                 setSearchQuery('');
               }}
-              className="w-full py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold"
+              className="h-11 px-4 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-semibold transition-colors cursor-pointer"
               title="Filtreleri Temizle"
             >
-              Sıfırla
+              Temizle
             </button>
           </div>
         </div>

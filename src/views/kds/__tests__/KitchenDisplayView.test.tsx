@@ -32,6 +32,7 @@ vi.mock('../../../api/services/order/orderService', async (importOriginal) => {
       getList: vi.fn(),
       markLinesReady: vi.fn(),
       markLinesDelivered: vi.fn(),
+      startPreparingLines: vi.fn(),
       fireLines: vi.fn(),
     },
   };
@@ -89,6 +90,17 @@ describe('KitchenDisplayView', () => {
       creationTime: '2026-08-15T12:00:00.000Z',
     });
     vi.mocked(orderService.markLinesDelivered).mockResolvedValue({
+      id: 'order-1',
+      orderNumber: '1001',
+      organizationUnitId: 'ou-1',
+      serviceType: ServiceType.Table,
+      status: OrderStatus.Open,
+      totalAmount: 100,
+      lines: [],
+      payments: [],
+      creationTime: '2026-08-15T12:00:00.000Z',
+    });
+    vi.mocked(orderService.startPreparingLines).mockResolvedValue({
       id: 'order-1',
       orderNumber: '1001',
       organizationUnitId: 'ou-1',
@@ -211,7 +223,7 @@ describe('KitchenDisplayView', () => {
     });
   });
 
-  it('moves an already-fired order line to Hazırlananlar without firing it again', async () => {
+  it('persists preparation start for an already-fired order line without firing it again', async () => {
     vi.mocked(orderService.getList).mockResolvedValue({
       totalCount: 1,
       items: [
@@ -236,7 +248,7 @@ describe('KitchenDisplayView', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /Hazırlamaya Al/i })).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: /Hazırlamaya Al/i }));
 
-    await waitFor(() => expect(screen.getByRole('button', { name: /Hazır İşaretle/i })).toBeInTheDocument());
+    await waitFor(() => expect(orderService.startPreparingLines).toHaveBeenCalledWith('order-1', { lineIds: [10] }));
     expect(orderService.fireLines).not.toHaveBeenCalled();
   });
 });

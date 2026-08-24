@@ -309,14 +309,16 @@ export const OrderReportView: React.FC = () => {
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto flex-1">
           <div className="w-40 sm:w-44">
             <TouchDatePicker
-              label="Başlangıç"
+              placeholder="Başlangıç Tarihi"
+              aria-label="Başlangıç Tarihi"
               value={from}
               onChange={setFrom}
             />
           </div>
           <div className="w-40 sm:w-44">
             <TouchDatePicker
-              label="Bitiş"
+              placeholder="Bitiş Tarihi"
+              aria-label="Bitiş Tarihi"
               value={to}
               onChange={setTo}
             />

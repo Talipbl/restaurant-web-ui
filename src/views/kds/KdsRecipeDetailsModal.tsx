@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from '../../components/ui/dialog';
 
-interface KdsRecipeDetailsModalProps {
+interface RecipeDetailsModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   productVariantId: string;
@@ -79,7 +79,7 @@ function RecipeContent({ recipe, lineQuantity }: { recipe: RecipeDto; lineQuanti
   );
 }
 
-export function KdsRecipeDetailsModal({
+export function RecipeDetailsModal({
   open,
   onOpenChange,
   productVariantId,
@@ -87,10 +87,10 @@ export function KdsRecipeDetailsModal({
   lineQuantity,
   organizationUnitId,
   stockMode,
-}: KdsRecipeDetailsModalProps) {
+}: RecipeDetailsModalProps) {
   const { t } = useTranslation();
   const recipeQuery = useQuery({
-    queryKey: ['kds', 'recipe', productVariantId, organizationUnitId],
+    queryKey: ['recipe-details', productVariantId, organizationUnitId],
     queryFn: async () => {
       const result = await recipeService.getList({
         productVariantId,
@@ -100,14 +100,14 @@ export function KdsRecipeDetailsModal({
       });
       return result.items[0] ?? null;
     },
-    enabled: open && stockMode === ProductStockMode.Composite,
+    enabled: open && stockMode === ProductStockMode.Recipe,
     staleTime: 60_000,
   });
 
   const componentsQuery = useQuery({
-    queryKey: ['kds', 'components', productVariantId, organizationUnitId],
+    queryKey: ['product-components', productVariantId, organizationUnitId],
     queryFn: () => productVariantService.getComponents(productVariantId, organizationUnitId),
-    enabled: open,
+    enabled: open && stockMode === ProductStockMode.Composite,
     staleTime: 60_000,
   });
 
@@ -141,7 +141,7 @@ export function KdsRecipeDetailsModal({
 
           {recipeQuery.data && <RecipeContent recipe={recipeQuery.data} lineQuantity={lineQuantity} />}
 
-          {!recipeQuery.isLoading && !recipeQuery.isError && !recipeQuery.data && (
+          {stockMode === ProductStockMode.Recipe && !recipeQuery.isLoading && !recipeQuery.isError && !recipeQuery.data && (
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 text-center text-sm text-slate-600">
               <PackageOpen className="mx-auto mb-2 size-6 text-slate-400" />
               {t('KdsRecipeUnavailable', 'Bu ürün için aktif bir reçete bulunmuyor.')}
@@ -166,3 +166,6 @@ export function KdsRecipeDetailsModal({
     </Dialog>
   );
 }
+
+// Geçiş sürecinde KDS import'larını kırmamak için geriye dönük ad.
+export { RecipeDetailsModal as KdsRecipeDetailsModal };

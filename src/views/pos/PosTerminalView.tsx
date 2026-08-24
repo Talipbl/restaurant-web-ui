@@ -1270,7 +1270,7 @@ export const PosTerminalView: React.FC = () => {
                   placeholder={l('SelectTableRequired', '-- Masa Seçiniz (Zorunlu) --')}
                   options={tables.map((t) => ({
                     value: t.id,
-                    label: `${l('Table', 'Masa')} ${t.number || t.tableNumber} ${t.isOccupied ? l('OccupiedInParentheses', '(Dolu)') : l('EmptyInParentheses', '(Boş)')}`,
+                    label: `${l('Table', 'Masa')} ${t.number || t.tableNumber}${t.zone ? ` (${t.zone})` : ''} ${t.isOccupied ? l('OccupiedInParentheses', '(Dolu)') : l('EmptyInParentheses', '(Boş)')}`,
                   }))}
                   className="w-full"
                 />

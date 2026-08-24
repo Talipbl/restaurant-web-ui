@@ -132,6 +132,7 @@ export const Select: React.FC<SelectProps> = ({
         aria-expanded={isOpen}
         tabIndex={disabled ? -1 : 0}
         aria-disabled={disabled}
+        disabled={disabled}
         onClick={() => !disabled && setIsOpen(!isOpen)}
         onKeyDown={(event) => {
           if (!disabled && (event.key === 'Enter' || event.key === ' ')) {
@@ -142,7 +143,7 @@ export const Select: React.FC<SelectProps> = ({
             setIsOpen(false);
           }
         }}
-        className={`w-full flex items-center justify-between px-3.5 py-2.5 bg-white border rounded-xl text-sm text-left transition-all focus:outline-none focus:ring-2 disabled:bg-slate-100 disabled:cursor-not-allowed shadow-2xs cursor-pointer ${
+        className={`w-full flex items-center justify-between px-3.5 h-11 bg-white border rounded-xl text-sm text-left transition-all focus:outline-none focus:ring-2 disabled:bg-slate-100 disabled:cursor-not-allowed shadow-2xs cursor-pointer ${
           error
             ? 'border-rose-300 text-rose-900 focus:border-rose-500 focus:ring-rose-500/20'
             : 'border-slate-300 text-slate-900 focus:border-emerald-500 focus:ring-emerald-500/20'

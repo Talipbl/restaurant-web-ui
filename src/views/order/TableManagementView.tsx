@@ -49,6 +49,7 @@ export const TableManagementView: React.FC = () => {
   const [openOrders, setOpenOrders] = useState<OrderDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TableFilterTab>('all');
+  const [selectedZoneFilter, setSelectedZoneFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
 
@@ -56,6 +57,7 @@ export const TableManagementView: React.FC = () => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [editingTable, setEditingTable] = useState<TableDto | null>(null);
   const [tableNumberInput, setTableNumberInput] = useState('');
+  const [zoneInput, setZoneInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -129,6 +131,17 @@ export const TableManagementView: React.FC = () => {
   const occupiedCount = tables.filter((t) => t.isOccupied).length;
   const emptyCount = totalCount - occupiedCount;
 
+  // Distinct zones extracted from current branch tables
+  const distinctZones = useMemo(() => {
+    const set = new Set<string>();
+    tables.forEach((t) => {
+      if (t.zone && t.zone.trim()) {
+        set.add(t.zone.trim());
+      }
+    });
+    return Array.from(set).sort();
+  }, [tables]);
+
   // Filtered tables for client display
   const displayedTables = useMemo(() => {
     return tables.filter((t) => {
@@ -139,17 +152,27 @@ export const TableManagementView: React.FC = () => {
             ? t.isOccupied
             : !t.isOccupied;
 
-      const numStr = (t.number || t.tableNumber || '').toLowerCase();
-      const matchSearch = !searchQuery.trim() || numStr.includes(searchQuery.toLowerCase());
+      const matchZone =
+        selectedZoneFilter === 'all'
+          ? true
+          : selectedZoneFilter === 'unassigned'
+            ? !t.zone
+            : t.zone === selectedZoneFilter;
 
-      return matchTab && matchSearch;
+      const numStr = (t.number || t.tableNumber || '').toLowerCase();
+      const zoneStr = (t.zone || '').toLowerCase();
+      const q = searchQuery.trim().toLowerCase();
+      const matchSearch = !q || numStr.includes(q) || zoneStr.includes(q);
+
+      return matchTab && matchZone && matchSearch;
     });
-  }, [tables, activeTab, searchQuery]);
+  }, [tables, activeTab, selectedZoneFilter, searchQuery]);
 
   // Drawer Actions
   const handleOpenAddDrawer = () => {
     setEditingTable(null);
     setTableNumberInput(`Masa ${tables.length + 1}`);
+    setZoneInput('');
     setFormError(null);
     setIsDrawerOpen(true);
   };
@@ -157,6 +180,7 @@ export const TableManagementView: React.FC = () => {
   const handleOpenEditDrawer = (table: TableDto) => {
     setEditingTable(table);
     setTableNumberInput(table.number || table.tableNumber || '');
+    setZoneInput(table.zone || '');
     setFormError(null);
     setIsDrawerOpen(true);
   };
@@ -164,6 +188,7 @@ export const TableManagementView: React.FC = () => {
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanNumber = tableNumberInput.trim();
+    const cleanZone = zoneInput.trim() || undefined;
     if (!cleanNumber) {
       setFormError(l('TableNumberRequired', 'Lütfen masa numarasını girin.'));
       return;
@@ -173,13 +198,13 @@ export const TableManagementView: React.FC = () => {
     setFormError(null);
     try {
       if (editingTable) {
-        await tableService.update(editingTable.id, { number: cleanNumber });
+        await tableService.update(editingTable.id, { number: cleanNumber, zone: cleanZone });
         setNotification({
           type: 'success',
           message: l('TableUpdatedSuccess', 'Masa başarıyla güncellendi.'),
         });
       } else {
-        await tableService.create({ number: cleanNumber });
+        await tableService.create({ number: cleanNumber, zone: cleanZone });
         setNotification({
           type: 'success',
           message: l('TableCreatedSuccess', 'Masa başarıyla eklendi.'),
@@ -300,6 +325,35 @@ export const TableManagementView: React.FC = () => {
       ),
     },
     {
+      key: 'zone',
+      title: l('TableZone', 'Bölge / Alan'),
+      sortable: true,
+      render: (t) =>
+        t.zone ? (
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              padding: '0.25rem 0.6rem',
+              borderRadius: '6px',
+              fontSize: '0.75rem',
+              fontWeight: 600,
+              backgroundColor: '#f1f5f9',
+              color: '#334155',
+              border: '1px solid #e2e8f0',
+            }}
+          >
+            <Layers size={12} style={{ color: '#64748b' }} />
+            {t.zone}
+          </span>
+        ) : (
+          <span style={{ fontSize: '0.75rem', color: '#94a3b8', fontStyle: 'italic' }}>
+            {l('UnassignedZone', 'Genel / Atanmamış')}
+          </span>
+        ),
+    },
+    {
       key: 'isOccupied',
       title: l('Status', 'Durum'),
       sortable: true,
@@ -361,7 +415,6 @@ export const TableManagementView: React.FC = () => {
     {
       key: 'activeOrderTotalAmount',
       title: l('ActiveOrderBadge', 'Açık Sipariş / Tutar'),
-      sortable: true,
       render: (t) => {
         if (!t.isOccupied) return <span style={{ color: '#94a3b8' }}>-</span>;
         const matchingOrder = openOrders.find((o) => o.tableId === t.id);
@@ -684,6 +737,35 @@ export const TableManagementView: React.FC = () => {
               {occupiedCount}
             </span>
           </button>
+
+          {/* Zone Filter (when zones exist) */}
+          {distinctZones.length > 0 && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginLeft: '0.25rem' }}>
+              <select
+                className="form-input"
+                aria-label={l('FilterByZone', 'Bölgeye Göre Filtrele')}
+                value={selectedZoneFilter}
+                onChange={(e) => setSelectedZoneFilter(e.target.value)}
+                style={{
+                  minHeight: '44px',
+                  padding: '0 0.85rem',
+                  borderRadius: '8px',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  color: selectedZoneFilter !== 'all' ? '#0369a1' : '#475569',
+                  borderColor: selectedZoneFilter !== 'all' ? '#0284c7' : '#e2e8f0',
+                  backgroundColor: selectedZoneFilter !== 'all' ? '#f0f9ff' : '#ffffff',
+                  cursor: 'pointer',
+                }}
+              >
+                <option value="all">{l('AllZones', 'Tüm Bölgeler')}</option>
+                {distinctZones.map((z) => (
+                  <option key={z} value={z}>{z}</option>
+                ))}
+                <option value="unassigned">{l('UnassignedZone', 'Atanmamış')}</option>
+              </select>
+            </div>
+          )}
         </div>
 
         {/* Search & View Mode Switcher */}
@@ -907,38 +989,60 @@ export const TableManagementView: React.FC = () => {
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            fontSize: '1.15rem',
+                            fontSize: '1.05rem',
                             fontWeight: 800,
                             backgroundColor: isOccupied ? '#fee2e2' : '#d1fae5',
                             color: isOccupied ? '#b91c1c' : '#047857',
                             border: isOccupied ? '1px solid #fca5a5' : '1px solid #6ee7b7',
                           }}
                         >
+                          {table.number || table.tableNumber || '?'}
                         </div>
                         <div>
                           <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>
-                            {table.number}
+                            {table.number || table.tableNumber}
                           </div>
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.3rem',
-                              fontSize: '0.75rem',
-                              fontWeight: 700,
-                              color: isOccupied ? '#dc2626' : '#059669',
-                            }}
-                          >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.15rem' }}>
                             <span
                               style={{
-                                width: '7px',
-                                height: '7px',
-                                borderRadius: '50%',
-                                backgroundColor: isOccupied ? '#ef4444' : '#10b981',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.3rem',
+                                fontSize: '0.75rem',
+                                fontWeight: 700,
+                                color: isOccupied ? '#dc2626' : '#059669',
                               }}
-                            />
-                            {isOccupied ? l('OccupiedTable', 'Dolu') : l('EmptyTable', 'Boş')}
-                          </span>
+                            >
+                              <span
+                                style={{
+                                  width: '7px',
+                                  height: '7px',
+                                  borderRadius: '50%',
+                                  backgroundColor: isOccupied ? '#ef4444' : '#10b981',
+                                }}
+                              />
+                              {isOccupied ? l('OccupiedTable', 'Dolu') : l('EmptyTable', 'Boş')}
+                            </span>
+                            {table.zone && (
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.25rem',
+                                  fontSize: '0.7rem',
+                                  fontWeight: 600,
+                                  padding: '0.1rem 0.45rem',
+                                  borderRadius: '6px',
+                                  backgroundColor: '#f1f5f9',
+                                  color: '#475569',
+                                  border: '1px solid #e2e8f0',
+                                }}
+                              >
+                                <Layers size={11} style={{ color: '#64748b' }} />
+                                {table.zone}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
 
@@ -1197,6 +1301,57 @@ export const TableManagementView: React.FC = () => {
               {l(
                 'TableNumberHelp',
                 'Şube içindeki masayı benzersiz şekilde tanımlayan numara veya adlandırma.'
+              )}
+            </p>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label" style={{ fontWeight: 600, color: '#1e293b', marginBottom: '0.4rem' }}>
+              {l('TableZone', 'Bölge / Salon Alanı (Zone)')}{' '}
+              <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 400 }}>
+                ({l('Optional', 'Opsiyonel')})
+              </span>
+            </label>
+            <input
+              type="text"
+              className="form-input"
+              value={zoneInput}
+              onChange={(e) => {
+                setZoneInput(e.target.value);
+                if (formError) setFormError(null);
+              }}
+              placeholder={l('TableZonePlaceholder', 'Örn: Teras, Bahçe, Salon, VIP')}
+              maxLength={100}
+              style={{ minHeight: '46px', fontSize: '0.95rem', borderRadius: '10px' }}
+            />
+            {distinctZones.length > 0 && (
+              <div style={{ marginTop: '0.5rem', display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.72rem', color: '#64748b' }}>{l('QuickSuggestions', 'Mevcut Bölgeler')}:</span>
+                {distinctZones.map((z) => (
+                  <button
+                    key={z}
+                    type="button"
+                    onClick={() => setZoneInput(z)}
+                    style={{
+                      fontSize: '0.75rem',
+                      padding: '0.2rem 0.55rem',
+                      borderRadius: '6px',
+                      border: '1px solid #e2e8f0',
+                      backgroundColor: zoneInput === z ? '#e0f2fe' : '#f8fafc',
+                      color: zoneInput === z ? '#0369a1' : '#475569',
+                      fontWeight: zoneInput === z ? 700 : 500,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {z}
+                  </button>
+                ))}
+              </div>
+            )}
+            <p style={{ margin: '0.4rem 0 0 0', fontSize: '0.75rem', color: '#64748b' }}>
+              {l(
+                'TableZoneHelp',
+                'Masanın bulunduğu salon alanını (Teras, VIP, Bahçe vb.) belirtir. Doluluk ve devir hızı raporlarında gruplama için kullanılır.'
               )}
             </p>
           </div>

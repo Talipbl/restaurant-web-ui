@@ -191,7 +191,7 @@ export const NewOrderModal: React.FC<NewOrderModalProps> = ({
                   placeholder={`-- ${l('SelectEmptyTable', 'Boş Masa Seçin')} --`}
                   options={displayTables.map((t) => ({
                     value: t.id,
-                    label: `${l('Tables', 'Masa')} ${t.tableNumber} ${t.isOccupied ? `(${l('OccupiedTable', 'Dolu')})` : `(${l('EmptyTable', 'Boş')})`}`,
+                    label: `${l('Tables', 'Masa')} ${t.tableNumber || t.number}${t.zone ? ` (${t.zone})` : ''} ${t.isOccupied ? `(${l('OccupiedTable', 'Dolu')})` : `(${l('EmptyTable', 'Boş')})`}`,
                   }))}
                 />
               )}

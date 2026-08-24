@@ -9,6 +9,7 @@ export interface TableDto {
   id: string;
   number: string;
   tableNumber?: string; // Geriye uyumluluk için alias
+  zone?: string | null;
   isOccupied: boolean;
   organizationUnitId?: string;
   creationTime?: string;
@@ -28,12 +29,14 @@ export interface GetTableListDto {
 export interface CreateTableDto {
   number: string;
   tableNumber?: string; // Geriye uyumluluk için alias
+  zone?: string | null;
   capacity?: number;
 }
 
 export interface UpdateTableDto {
   number: string;
   tableNumber?: string; // Geriye uyumluluk için alias
+  zone?: string | null;
   capacity?: number;
 }
 
@@ -47,11 +50,13 @@ const ENDPOINT = '/order/tables';
 function normalizeTable(t: any): TableDto {
   if (!t) return t;
   const num = t.number || t.Number || t.tableNumber || t.TableNumber || '';
+  const zoneVal = t.zone ?? t.Zone ?? null;
   return {
     ...t,
     id: t.id || t.Id,
     number: num,
     tableNumber: num,
+    zone: zoneVal ? String(zoneVal).trim() : null,
     isOccupied: Boolean(t.isOccupied ?? t.IsOccupied ?? false),
     organizationUnitId: t.organizationUnitId || t.OrganizationUnitId,
     creationTime: t.creationTime || t.CreationTime,
@@ -118,7 +123,11 @@ export const tableService = {
 
   async create(input: CreateTableDto): Promise<TableDto> {
     const num = input.number || input.tableNumber || '';
-    const payload = { number: num };
+    const zone = input.zone != null && input.zone.trim() ? input.zone.trim() : undefined;
+    const payload: { number: string; zone?: string } = { number: num };
+    if (zone !== undefined) {
+      payload.zone = zone;
+    }
     const { data } = await apiClient.post<any>(ENDPOINT, payload);
     return normalizeTable(data);
   },
@@ -129,7 +138,11 @@ export const tableService = {
 
   async update(id: string, input: UpdateTableDto): Promise<TableDto> {
     const num = input.number || input.tableNumber || '';
-    const payload = { number: num };
+    const zone = input.zone != null && input.zone.trim() ? input.zone.trim() : undefined;
+    const payload: { number: string; zone?: string | null } = {
+      number: num,
+      zone: zone !== undefined ? zone : null,
+    };
     const { data } = await apiClient.put<any>(`${ENDPOINT}/${id}`, payload);
     return normalizeTable(data);
   },

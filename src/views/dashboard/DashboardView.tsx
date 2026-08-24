@@ -73,7 +73,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   const canViewOrders = isGranted('Order.Orders.View');
   const canViewIngredients = isGranted('Inventory.Ingredients.View');
   const canViewDailyOps = isGranted('Shared.BusinessDay.View');
-  const canViewCashSessions = isGranted('Shared.CashSession.View');
+  const canViewCashSessions = isGranted('Shared.CashSessions.View');
   const canViewKitchen = isGranted('Shared.KitchenPerformance.View') || isGranted('Reports.KitchenPerformance.View');
 
   const loadData = useCallback(async () => {
@@ -238,13 +238,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           {alerts.map((alert) => (
             <div
               key={alert.id}
-              className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 text-sm transition-colors ${
-                alert.severity === 'error'
+              className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 text-sm transition-colors ${alert.severity === 'error'
                   ? 'bg-rose-50 border-rose-200 text-rose-900'
                   : alert.severity === 'warning'
-                  ? 'bg-amber-50 border-amber-200 text-amber-900'
-                  : 'bg-sky-50 border-sky-200 text-sky-900'
-              }`}
+                    ? 'bg-amber-50 border-amber-200 text-amber-900'
+                    : 'bg-sky-50 border-sky-200 text-sky-900'
+                }`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <AlertTriangle size={18} className="shrink-0" />
@@ -380,22 +379,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               <button
                 type="button"
                 onClick={() => setMetricView('revenue')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                  metricView === 'revenue'
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${metricView === 'revenue'
                     ? 'bg-blue-600 text-white'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
+                  }`}
               >
                 Ciro (₺)
               </button>
               <button
                 type="button"
                 onClick={() => setMetricView('orders')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                  metricView === 'orders'
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${metricView === 'orders'
                     ? 'bg-blue-600 text-white'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
+                  }`}
               >
                 Sipariş Adedi
               </button>
@@ -602,7 +599,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               </button>
               <button
                 type="button"
-                onClick={() => onNavigate('reports/kitchen')}
+                onClick={() => onNavigate('reports/kitchen-performance')}
                 className="flex-1 py-2 px-3 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold text-xs transition-colors text-center"
               >
                 Mutfak Süresi

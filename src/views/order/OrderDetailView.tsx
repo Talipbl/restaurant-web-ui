@@ -23,6 +23,7 @@ import {
   X,
   Info,
   Sparkles,
+  BookOpen,
 } from 'lucide-react';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { useLocalization, usePermission } from '../../context/AbpContext';
@@ -31,6 +32,7 @@ import BranchRequiredNotice from '../../components/common/BranchRequiredNotice';
 import Drawer from '../../components/common/Drawer';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import PaymentDrawer from '../../components/pos/PaymentDrawer';
+import { RecipeDetailsModal } from '../kds/KdsRecipeDetailsModal';
 import {
   orderService,
   tableService,
@@ -92,6 +94,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
   const [wasteReason, setWasteReason] = useState<WasteReason>(WasteReason.CookingError);
   const [wasteNote, setWasteNote] = useState('');
   const [directDeliveryLine, setDirectDeliveryLine] = useState<OrderLineDto | null>(null);
+  const [recipeDetailsLine, setRecipeDetailsLine] = useState<OrderLineDto | null>(null);
 
   const [isCancelOrderModalOpen, setIsCancelOrderModalOpen] = useState(false);
   const [cancelOrderNote, setCancelOrderNote] = useState('');
@@ -241,7 +244,11 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
   }, [order]);
 
   const getProductName = useCallback(
-    (line: OrderLineDto) => products.find((product) => product.id === line.productVariantId)?.name || l('SelectedProduct', 'Seçili ürün'),
+    (line: OrderLineDto) =>
+      line.productVariantName ||
+      line.productName ||
+      products.find((product) => product.id === line.productVariantId)?.name ||
+      l('SelectedProduct', 'Seçili ürün'),
     [l, products]
   );
 
@@ -253,6 +260,18 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
       {!!line.discountAmount && <span>{l('Discount', 'İndirim')}: -{line.discountAmount.toFixed(2)} ₺</span>}
       {line.taxAmount != null && <span>{l('Tax', 'KDV')} %{line.taxRate ?? 0}: {line.taxAmount.toFixed(2)} ₺</span>}
     </div>
+  );
+
+  const renderRecipeDetailsButton = (line: OrderLineDto) => (
+    <button
+      type="button"
+      onClick={() => setRecipeDetailsLine(line)}
+      className="mt-2 inline-flex min-h-8 items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 text-xs font-bold text-amber-800 hover:bg-amber-100"
+      data-testid={`recipe-details-line-${line.id}`}
+    >
+      <BookOpen size={13} />
+      {l('RecipeDetails', 'Reçete Detayı')}
+    </button>
   );
 
   const isDirectDeliveryEligible = useCallback(
@@ -929,6 +948,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
                         <strong style={{ color: '#0f172a' }}>{(line.lineTotal || 0).toFixed(2)} ₺</strong>
                       </div>
                       {renderLineFinancialSnapshot(line)}
+                      {renderRecipeDetailsButton(line)}
                     </div>
 
                     {!isReadOnly && (
@@ -1055,6 +1075,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
                         <strong style={{ color: '#0f172a' }}>{(line.lineTotal || 0).toFixed(2)} ₺</strong>
                       </div>
                       {renderLineFinancialSnapshot(line)}
+                      {renderRecipeDetailsButton(line)}
                     </div>
 
                     {!isReadOnly && (
@@ -1179,6 +1200,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
                         <strong style={{ color: '#0f172a' }}>{(line.lineTotal || 0).toFixed(2)} ₺</strong>
                       </div>
                       {renderLineFinancialSnapshot(line)}
+                      {renderRecipeDetailsButton(line)}
                     </div>
 
                     {!isReadOnly && (
@@ -1303,6 +1325,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
                         <strong style={{ color: '#0f172a' }}>{(line.lineTotal || 0).toFixed(2)} ₺</strong>
                       </div>
                       {renderLineFinancialSnapshot(line)}
+                      {renderRecipeDetailsButton(line)}
                     </div>
 
                     {!isReadOnly && (
@@ -1410,6 +1433,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
                           {line.wasteReason && <span style={{ marginLeft: '0.5rem', color: '#dc2626' }}>({line.wasteReason})</span>}
                         </div>
                         {renderLineFinancialSnapshot(line)}
+                        {renderRecipeDetailsButton(line)}
                       </div>
 
                       <div>
@@ -2214,6 +2238,18 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
             setOrder(closedOrder);
             setIsPaymentDrawerOpen(false);
           }}
+        />
+      )}
+
+      {recipeDetailsLine && (
+        <RecipeDetailsModal
+          open
+          onOpenChange={(open) => !open && setRecipeDetailsLine(null)}
+          productVariantId={recipeDetailsLine.productVariantId}
+          productName={getProductName(recipeDetailsLine)}
+          lineQuantity={recipeDetailsLine.quantity}
+          organizationUnitId={order?.organizationUnitId}
+          stockMode={recipeDetailsLine.stockMode}
         />
       )}
     </div>

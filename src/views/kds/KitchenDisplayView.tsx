@@ -6,7 +6,6 @@ import {
   Clock,
   Flame,
   PackageCheck,
-  RotateCcw,
   Search,
   UtensilsCrossed,
   WifiOff,
@@ -37,14 +36,6 @@ function getEarliestFiredAt(order: KdsOrder): number {
     .map((line) => (line.firedAt ? new Date(line.firedAt).getTime() : Number.NaN))
     .filter((timestamp) => Number.isFinite(timestamp));
   return timestamps.length > 0 ? Math.min(...timestamps) : Number.MAX_SAFE_INTEGER;
-}
-
-interface UndoState {
-  orderId: string;
-  lineIds: number[];
-  previousStatus: OrderLineStatus;
-  message: string;
-  expiresAt: number;
 }
 
 const POLLING_INTERVAL_MS = 8_000;
@@ -90,8 +81,6 @@ export default function KitchenDisplayView() {
 
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [lastRefreshAt, setLastRefreshAt] = useState<Date | null>(null);
-  const [inPrepOrderIds, setInPrepOrderIds] = useState<Set<string>>(() => new Set());
-  const [undoState, setUndoState] = useState<UndoState | null>(null);
   const [columnFilters, setColumnFilters] = useState<{ queue: string; in_progress: string; ready: string }>({
     queue: '',
     in_progress: '',
@@ -145,7 +134,7 @@ export default function KitchenDisplayView() {
 
   // Split orders into the 3 columns:
   // Column 1: Sırada Bekleyenler (queue) -> mutfağa gönderilmiş, henüz hazırlığa alınmamış satırlar
-  // Column 2: Hazırlananlar (in_progress) -> lines in InKitchen that staff explicitly clicked "Hazırlamaya Al"
+  // Column 2: Hazırlananlar (in_progress) -> sunucuda hazırlama başlangıcı kaydedilmiş satırlar
   // Column 3: Hazır Bekleyenler (ready) -> lines in Ready status
   const queueOrders = useMemo(() => {
     return (ordersQuery.data ?? [])
@@ -154,12 +143,12 @@ export default function KitchenDisplayView() {
         lines: order.lines.filter(
           (line) =>
             line.status === OrderLineStatus.InKitchen &&
-            !inPrepOrderIds.has(order.id)
+            !line.preparationStartedAt
         ),
       }))
       .filter((order) => order.lines.length > 0)
       .sort((a, b) => getEarliestFiredAt(a) - getEarliestFiredAt(b));
-  }, [ordersQuery.data, inPrepOrderIds]);
+  }, [ordersQuery.data]);
 
   const inPrepOrders = useMemo(() => {
     return (ordersQuery.data ?? [])
@@ -168,12 +157,12 @@ export default function KitchenDisplayView() {
         lines: order.lines.filter(
           (line) =>
             line.status === OrderLineStatus.InKitchen &&
-            inPrepOrderIds.has(order.id)
+            Boolean(line.preparationStartedAt)
         ),
       }))
       .filter((order) => order.lines.length > 0)
       .sort((a, b) => getEarliestFiredAt(a) - getEarliestFiredAt(b));
-  }, [ordersQuery.data, inPrepOrderIds]);
+  }, [ordersQuery.data]);
 
   const readyOrders = useMemo(() => {
     return (ordersQuery.data ?? [])
@@ -200,99 +189,34 @@ export default function KitchenDisplayView() {
     knownKitchenLineIds.current = incomingIds;
   }, [queueOrders, inPrepOrders, soundEnabled]);
 
-  // Status mutations with Undo support
+  const startPreparingMutation = useMutation({
+    mutationFn: ({ orderId, lineIds }: { orderId: string; lineIds: number[] }) =>
+      orderService.startPreparingLines(orderId, { lineIds }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['kds', 'orders', currentOuId] });
+    },
+  });
+
+  // Status mutations
   const markReadyMutation = useMutation({
     mutationFn: ({ orderId, lineIds }: { orderId: string; lineIds: number[] }) =>
       orderService.markLinesReady(orderId, { lineIds }),
-    onSuccess: (_, variables) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['kds', 'orders', currentOuId] });
-      // Remove from prep set if was in prep
-      setInPrepOrderIds((prev) => {
-        const next = new Set(prev);
-        next.delete(variables.orderId);
-        return next;
-      });
-      // Show 5-second undo toast
-      triggerUndoToast({
-        orderId: variables.orderId,
-        lineIds: variables.lineIds,
-        previousStatus: OrderLineStatus.InKitchen,
-        message: t('KdsOrderReadyToast'),
-      });
     },
   });
 
   const markDeliveredMutation = useMutation({
     mutationFn: ({ orderId, lineIds }: { orderId: string; lineIds: number[] }) =>
       orderService.markLinesDelivered(orderId, { lineIds }),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['kds', 'orders', currentOuId] });
-      triggerUndoToast({
-        orderId: variables.orderId,
-        lineIds: variables.lineIds,
-        previousStatus: OrderLineStatus.Ready,
-        message: t('KdsOrderDeliveredToast'),
-      });
-    },
-  });
-
-  const fireLinesMutation = useMutation({
-    mutationFn: ({ orderId, lineIds }: { orderId: string; lineIds: number[] }) =>
-      orderService.fireLines(orderId, { lineIds }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['kds', 'orders', currentOuId] });
     },
   });
 
-  const triggerUndoToast = ({
-    orderId,
-    lineIds,
-    previousStatus,
-    message,
-  }: {
-    orderId: string;
-    lineIds: number[];
-    previousStatus: OrderLineStatus;
-    message: string;
-  }) => {
-    setUndoState({
-      orderId,
-      lineIds,
-      previousStatus,
-      message,
-      expiresAt: Date.now() + 5000,
-    });
-  };
-
-  // Undo Toast Countdown
-  useEffect(() => {
-    if (!undoState) return;
-    const interval = setInterval(() => {
-      if (Date.now() >= undoState.expiresAt) {
-        setUndoState(null);
-      }
-    }, 500);
-    return () => clearInterval(interval);
-  }, [undoState]);
-
-  const handleUndo = () => {
-    if (!undoState) return;
-    const { orderId, lineIds, previousStatus } = undoState;
-    if (previousStatus === OrderLineStatus.InKitchen) {
-      // Revert from Ready to InKitchen / Prep
-      setInPrepOrderIds((prev) => new Set(prev).add(orderId));
-      fireLinesMutation.mutate({ orderId, lineIds });
-    } else if (previousStatus === OrderLineStatus.Ready) {
-      // Revert from Delivered to Ready
-      markReadyMutation.mutate({ orderId, lineIds });
-    }
-    setUndoState(null);
-  };
-
   const handleAction = (orderId: string, lineIds: number[], actionType: 'start' | 'ready' | 'deliver') => {
     if (actionType === 'start') {
-      // Move to Hazırlananlar (in_progress)
-      setInPrepOrderIds((prev) => new Set(prev).add(orderId));
+      startPreparingMutation.mutate({ orderId, lineIds });
     } else if (actionType === 'ready') {
       // Move to Hazır Bekleyenler (ready)
       markReadyMutation.mutate({ orderId, lineIds });
@@ -366,7 +290,7 @@ export default function KitchenDisplayView() {
             filterText={columnFilters.queue}
             onFilterChange={(val) => setColumnFilters((prev) => ({ ...prev, queue: val }))}
             organizationUnitId={currentOuId ?? undefined}
-            isSubmitting={markReadyMutation.isPending}
+            isSubmitting={startPreparingMutation.isPending}
             onAction={handleAction}
             emptyMessage={t('KdsNoPendingOrders')}
           />
@@ -403,28 +327,6 @@ export default function KitchenDisplayView() {
         </div>
       )}
 
-      {/* Floating Undo Toast (5 Seconds) */}
-      {undoState && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-4 rounded-2xl border-2 border-amber-400 bg-slate-900 px-6 py-4 text-white shadow-2xl animate-in slide-in-from-bottom-5">
-          <div className="flex items-center gap-3">
-            <PackageCheck className="size-7 text-emerald-400" />
-            <div>
-              <p className="font-extrabold text-base">{undoState.message}</p>
-              <p className="text-xs text-slate-300 font-mono">
-                #{undoState.orderId.slice(0, 8)}
-              </p>
-            </div>
-          </div>
-          <Button
-            type="button"
-            className="min-h-12 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm px-5 rounded-xl shadow active:scale-95 touch-manipulation"
-            onClick={handleUndo}
-          >
-            <RotateCcw className="size-5 mr-1.5" />
-            {t('KdsUndo')}
-          </Button>
-        </div>
-      )}
     </section>
   );
 }

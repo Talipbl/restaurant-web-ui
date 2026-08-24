@@ -448,7 +448,8 @@ export const StockTransactionView: React.FC = () => {
         <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-100 text-xs">
           <div className="flex items-center gap-2">
             <TouchDatePicker
-              label={l('StartDate', 'Başlangıç Tarihi')}
+              placeholder={l('StartDate', 'Başlangıç Tarihi')}
+              aria-label={l('StartDate', 'Başlangıç Tarihi')}
               value={startDate}
               onChange={setStartDate}
               className="w-40 sm:w-48"
@@ -457,7 +458,8 @@ export const StockTransactionView: React.FC = () => {
 
           <div className="flex items-center gap-2">
             <TouchDatePicker
-              label={l('EndDate', 'Bitiş Tarihi')}
+              placeholder={l('EndDate', 'Bitiş Tarihi')}
+              aria-label={l('EndDate', 'Bitiş Tarihi')}
               value={endDate}
               onChange={setEndDate}
               className="w-40 sm:w-48"

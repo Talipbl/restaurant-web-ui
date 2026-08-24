@@ -209,7 +209,8 @@ export const ReportsView: React.FC = () => {
           {/* From Date */}
           <div className="flex items-center gap-2">
             <TouchDatePicker
-              label={l('From', 'Başlangıç')}
+              placeholder={l('From', 'Başlangıç Tarihi')}
+              aria-label={l('From', 'Başlangıç')}
               value={fromDate}
               onChange={setFromDate}
               className="w-40 sm:w-48"
@@ -219,7 +220,8 @@ export const ReportsView: React.FC = () => {
           {/* To Date */}
           <div className="flex items-center gap-2">
             <TouchDatePicker
-              label={l('To', 'Bitiş')}
+              placeholder={l('To', 'Bitiş Tarihi')}
+              aria-label={l('To', 'Bitiş')}
               value={toDate}
               onChange={setToDate}
               className="w-40 sm:w-48"
@@ -227,7 +229,7 @@ export const ReportsView: React.FC = () => {
           </div>
 
           {/* Branch Filter */}
-          <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+          <div className="flex items-center gap-2 bg-slate-50 px-3.5 h-11 rounded-xl border border-slate-200">
             <Building2 size={16} className="text-slate-500" />
             <span className="text-xs font-semibold text-slate-600">{l('Branch', 'Şube')}:</span>
             <select

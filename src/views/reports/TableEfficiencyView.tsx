@@ -259,14 +259,16 @@ export const TableEfficiencyView: React.FC = () => {
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto flex-1">
           <div className="w-40 sm:w-44">
             <TouchDatePicker
-              label="Başlangıç"
+              placeholder="Başlangıç Tarihi"
+              aria-label="Başlangıç Tarihi"
               value={from}
               onChange={setFrom}
             />
           </div>
           <div className="w-40 sm:w-44">
             <TouchDatePicker
-              label="Bitiş"
+              placeholder="Bitiş Tarihi"
+              aria-label="Bitiş Tarihi"
               value={to}
               onChange={setTo}
             />
@@ -286,7 +288,7 @@ export const TableEfficiencyView: React.FC = () => {
               value={zone}
               onChange={(e) => setZone(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && void load()}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium bg-white text-slate-900 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+              className="w-full h-11 px-3.5 rounded-xl border border-slate-300 text-sm font-medium bg-white text-slate-900 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
             />
           </div>
         </div>
