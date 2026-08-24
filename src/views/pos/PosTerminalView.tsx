@@ -52,6 +52,7 @@ import {
   type TableDto,
   type OrderDto,
   type OrderLineDto,
+  type PaymentDto,
   type ModifierGroupDto,
   type ModifierOptionDto,
   type OrderLineModifierSelectionDto,
@@ -90,6 +91,7 @@ export interface ActiveOrder {
   totalAmount: number;
   paidAmount?: number;
   remainingAmount?: number;
+  payments: PaymentDto[];
   items: OrderItem[];
   status: OrderStatus;
   creationTime?: string;
@@ -135,6 +137,7 @@ export const PosTerminalView: React.FC = () => {
       totalAmount: 0,
       paidAmount: 0,
       remainingAmount: 0,
+      payments: [],
       items: [],
       status: OrderStatus.Open,
       creationTime: new Date().toISOString(),
@@ -314,6 +317,7 @@ export const PosTerminalView: React.FC = () => {
           totalAmount: o.totalAmount,
           paidAmount: paid,
           remainingAmount: remaining,
+          payments: o.payments ?? [],
           items,
           status: o.status,
           creationTime: o.creationTime,
@@ -341,6 +345,7 @@ export const PosTerminalView: React.FC = () => {
               totalAmount: 0,
               paidAmount: 0,
               remainingAmount: 0,
+              payments: [],
               items: [],
               status: OrderStatus.Open,
               creationTime: new Date().toISOString(),
@@ -406,6 +411,7 @@ export const PosTerminalView: React.FC = () => {
       totalAmount: 0,
       paidAmount: 0,
       remainingAmount: 0,
+      payments: [],
       items: [],
       status: OrderStatus.Open,
       creationTime: new Date().toISOString(),
@@ -1020,7 +1026,7 @@ export const PosTerminalView: React.FC = () => {
         taxAmount: i.taxAmount || 0,
         status: i.status,
       })),
-      payments: [],
+      payments: currentOrder.payments,
       creationTime: currentOrder.creationTime || new Date().toISOString(),
     };
   }, [currentOrder, currentOuId]);
@@ -2337,7 +2343,18 @@ export const PosTerminalView: React.FC = () => {
           isOpen={isPaymentDrawerOpen}
           order={orderDtoForDrawer}
           onClose={() => setIsPaymentDrawerOpen(false)}
-          onPaymentAdded={async () => {
+          onPaymentAdded={async (updatedOrder) => {
+            setActiveOrders((orders) => orders.map((activeOrder) =>
+              activeOrder.id === updatedOrder.id
+                ? {
+                    ...activeOrder,
+                    totalAmount: updatedOrder.totalAmount,
+                    paidAmount: getOrderPaidAmount(updatedOrder),
+                    remainingAmount: getOrderRemainingAmount(updatedOrder),
+                    payments: updatedOrder.payments ?? [],
+                  }
+                : activeOrder
+            ));
             await fetchPosData();
           }}
           onOrderClosed={async () => {

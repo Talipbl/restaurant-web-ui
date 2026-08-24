@@ -269,6 +269,27 @@ describe('PaymentDrawer Component', () => {
     });
   });
 
+  it('explains when cash payment is rejected because the cashier session is closed', async () => {
+    vi.mocked(orderService.addPayment).mockRejectedValue({
+      response: { data: { error: { code: 'Shared:CashSession:NotOpen' } } },
+    });
+
+    render(
+      <PaymentDrawer
+        isOpen={true}
+        order={mockOrderUnpaid}
+        onClose={mockOnClose}
+        onPaymentAdded={mockOnPaymentAdded}
+        onOrderClosed={mockOnOrderClosed}
+      />
+    );
+
+    fireEvent.click(screen.getByTestId(`payment-type-btn-${PaymentType.Cash}`));
+    fireEvent.click(screen.getByTestId('submit-payment-btn'));
+
+    expect(await screen.findByText('Nakit tahsilat için kendi kasa oturumunuzu açmanız gerekir.')).toBeInTheDocument();
+  });
+
   it('enables "Siparişi Kapat" when remaining balance is 0 and all lines are delivered', async () => {
     vi.mocked(orderService.close).mockResolvedValue({
       ...mockOrderPaidWithDeliveredLines,

@@ -34,6 +34,21 @@ interface PaymentDrawerProps {
   onOrderClosed?: (closedOrder: OrderDto) => void;
 }
 
+function getPaymentErrorMessage(error: unknown, fallback: string): string {
+  const response = (error as { response?: { status?: number; data?: { error?: { code?: string; message?: string }; message?: string } } })?.response;
+  const code = response?.data?.error?.code;
+
+  if (code === 'Shared:CashSession:NotOpen') {
+    return 'Nakit tahsilat için kendi kasa oturumunuzu açmanız gerekir.';
+  }
+
+  if (response?.status === 403) {
+    return 'Ödeme alma yetkiniz bulunmuyor. Yönetici rolünüze Ödeme Al yetkisini tanımlamalıdır.';
+  }
+
+  return response?.data?.error?.message || response?.data?.message || (error as { message?: string })?.message || fallback;
+}
+
 export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
   isOpen,
   order,
@@ -164,8 +179,8 @@ export const PaymentDrawer: React.FC<PaymentDrawerProps> = ({
       if (onPaymentAdded) {
         onPaymentAdded(updatedOrder);
       }
-    } catch (err: any) {
-      showToast(err?.message || l('PaymentFailed', 'Ödeme işlemi gerçekleştirilemedi.'), true);
+    } catch (err: unknown) {
+      showToast(getPaymentErrorMessage(err, l('PaymentFailed', 'Ödeme işlemi gerçekleştirilemedi.')), true);
     } finally {
       setIsSubmitting(false);
     }
