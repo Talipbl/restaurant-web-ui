@@ -22,6 +22,7 @@ import { setSessionLocked } from '../state/sessionLockStore';
 import { useLocalization, usePermission } from '../context/AbpContext';
 import LanguageSelector from './common/LanguageSelector';
 import OrganizationUnitSelector from './common/OrganizationUnitSelector';
+import QuickAccessMenu from './common/QuickAccessMenu';
 import LogoutModal from './common/LogoutModal';
 import { NAVIGATION_MODULES, type NavModuleItem } from '../config/navigation';
 
@@ -158,23 +159,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
           <span className="sidebar-logo-text">Gusto<span>ERP</span></span>
         </div>
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
           <OrganizationUnitSelector variant="navbar" />
+          <QuickAccessMenu />
           <LanguageSelector />
           <button
             className="btn btn-danger btn-icon"
             onClick={handleOpenLogoutModal}
             title={l('Logout', 'Çıkış Yap', 'Shared')}
-            style={{ minWidth: '40px', minHeight: '40px' }}
+            style={{ width: '36px', height: '36px', minWidth: '36px', minHeight: '36px', padding: 0 }}
           >
-            <LogOut size={18} />
+            <LogOut size={16} />
           </button>
           <button
             className="btn btn-secondary btn-icon"
             onClick={() => setIsOpen(!isOpen)}
-            style={{ minWidth: '40px', minHeight: '40px' }}
+            style={{ width: '36px', height: '36px', minWidth: '36px', minHeight: '36px', padding: 0 }}
           >
-            {isOpen ? <X size={20} /> : <Menu size={20} />}
+            {isOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
       </div>
@@ -371,15 +373,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* ── 3. BOTTOM SECTION (Alt Kısım: Sistem & Kullanıcı) ──────────────── */}
         <div className="sidebar-bottom">
-          {/* bkz. REST-233 - Kilitle: oturumu kilitler, vardiya/kasa oturumunu ETKİLEMEZ (bkz. REST-234). Çıkış'tan AYRI bir eylem, üstte (daha sık kullanılacak). */}
           <button
             type="button"
             onClick={() => void handleLock()}
-            className={`w-full flex items-center justify-center gap-2 rounded-xl transition-all cursor-pointer font-semibold text-xs py-2 mb-2.5 ${
-              isExpanded
-                ? 'px-3 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/20 shadow-xs'
-                : 'h-9 w-9 mx-auto bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/20 shadow-xs'
-            }`}
+            className={`w-full flex items-center justify-center gap-2 rounded-xl transition-all cursor-pointer font-semibold text-xs py-2 mb-2.5 ${isExpanded
+              ? 'px-3 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/20 shadow-xs'
+              : 'h-9 w-9 mx-auto bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/20 shadow-xs'
+              }`}
             title={l('LockSession', 'Oturumu Kilitle')}
             aria-label={l('LockSession', 'Oturumu Kilitle')}
           >

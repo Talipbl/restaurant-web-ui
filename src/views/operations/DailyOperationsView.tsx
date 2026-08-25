@@ -14,11 +14,9 @@ import {
   Calendar,
 } from 'lucide-react';
 import {
-  branchSecuritySettingsService,
   businessDayService,
   BusinessDayStatus,
   type BranchDaySettingsDto,
-  type BranchSecuritySettingsDto,
   type BusinessDayDto,
 } from '../../api/services';
 import { useAbp, useLocalization } from '../../context/AbpContext';
@@ -55,15 +53,12 @@ export const DailyOperationsView: React.FC = () => {
   const [currentDay, setCurrentDay] = useState<BusinessDayDto | null>(null);
   const [days, setDays] = useState<BusinessDayDto[]>([]);
   const [settings, setSettings] = useState<BranchDaySettingsDto | null>(null);
-  const [securitySettings, setSecuritySettings] = useState<BranchSecuritySettingsDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ParsedApiError | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [submitting, setSubmitting] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
-  const [savingSecuritySettings, setSavingSecuritySettings] = useState(false);
   const [dayStartHour, setDayStartHour] = useState('');
-  const [inactivityLockTimeoutMinutes, setInactivityLockTimeoutMinutes] = useState('');
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [closureBlocker, setClosureBlocker] = useState<ClosureBlocker | null>(null);
 
@@ -72,7 +67,6 @@ export const DailyOperationsView: React.FC = () => {
   const canOpen = allowed('Shared.BusinessDay.Open');
   const canClose = allowed('Shared.BusinessDay.Close');
   const canManageSettings = allowed('Shared.BusinessDay.ManageSettings');
-  const canManageSecuritySettings = allowed('Shared.SessionLock.ManageSettings');
 
   const load = useCallback(async () => {
     if (!isBranchSelected || !canView) return;
@@ -82,27 +76,23 @@ export const DailyOperationsView: React.FC = () => {
       const requests: [
         Promise<BusinessDayDto | null>,
         Promise<{ items: BusinessDayDto[] }>,
-        Promise<BranchDaySettingsDto | null>,
-        Promise<BranchSecuritySettingsDto | null>
+        Promise<BranchDaySettingsDto | null>
       ] = [
         businessDayService.getCurrent(),
         businessDayService.getList({ maxResultCount: 20, sorting: 'businessDate DESC' }),
         canManageSettings ? businessDayService.getSettings() : Promise.resolve(null),
-        canManageSecuritySettings ? branchSecuritySettingsService.getSettings() : Promise.resolve(null),
       ];
-      const [current, history, branchSettings, branchSecurity] = await Promise.all(requests);
+      const [current, history, branchSettings] = await Promise.all(requests);
       setCurrentDay(current);
       setDays(history.items || []);
       setSettings(branchSettings);
       setDayStartHour(branchSettings ? String(branchSettings.dayStartHour) : '');
-      setSecuritySettings(branchSecurity);
-      setInactivityLockTimeoutMinutes(branchSecurity ? String(branchSecurity.inactivityLockTimeoutMinutes) : '');
     } catch (err) {
       setError(parseApiError(err, 'İş günü bilgileri yüklenemedi.'));
     } finally {
       setLoading(false);
     }
-  }, [canManageSecuritySettings, canManageSettings, canView, isBranchSelected]);
+  }, [canManageSettings, canView, isBranchSelected]);
 
   useEffect(() => {
     load();
@@ -165,30 +155,6 @@ export const DailyOperationsView: React.FC = () => {
       setToast({ message: `${parsed.title}: ${parsed.message}`, type: 'error' });
     } finally {
       setSavingSettings(false);
-    }
-  };
-
-  // bkz. REST-232 - hareketsizlik kilidi süresi şube bazında ayarlanabilir.
-  const saveSecuritySettings = async () => {
-    const value = Number(inactivityLockTimeoutMinutes);
-    if (!Number.isInteger(value) || value < 1 || value > 120) {
-      setToast({
-        message: 'Hareketsizlik kilidi süresi 1 ile 120 dakika arasında tam sayı olmalıdır.',
-        type: 'error',
-      });
-      return;
-    }
-    setSavingSecuritySettings(true);
-    try {
-      const updated = await branchSecuritySettingsService.updateSettings({ inactivityLockTimeoutMinutes: value });
-      setSecuritySettings(updated);
-      setInactivityLockTimeoutMinutes(String(updated.inactivityLockTimeoutMinutes));
-      setToast({ message: 'Hareketsizlik kilidi süresi güncellendi.', type: 'success' });
-    } catch (err) {
-      const parsed = parseApiError(err, 'Hareketsizlik kilidi süresi güncellenemedi.');
-      setToast({ message: `${parsed.title}: ${parsed.message}`, type: 'error' });
-    } finally {
-      setSavingSecuritySettings(false);
     }
   };
 
@@ -444,50 +410,6 @@ export const DailyOperationsView: React.FC = () => {
               ) : (
                 <p className="mt-3 text-xs text-slate-500">
                   Gün başlangıç saati ayarını görüntüleme veya değiştirme izniniz yok.
-                </p>
-              )}
-            </section>
-
-            {/* bkz. REST-232 - Hareketsizlik Kilidi Süresi Ayar Kartı */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-              <div className="flex items-center gap-2">
-                <LockKeyhole size={18} className="text-slate-500" />
-                <h2 className="font-bold text-slate-900">Hareketsizlik Kilidi</h2>
-              </div>
-              {canManageSecuritySettings && securitySettings ? (
-                <>
-                  <p className="mt-2 text-xs text-slate-600 leading-relaxed">
-                    Terminal bu süre boyunca kullanılmazsa oturum otomatik kilitlenir.
-                  </p>
-                  <label
-                    className="mt-4 block text-xs font-bold uppercase tracking-wider text-slate-700"
-                    htmlFor="inactivity-lock-timeout"
-                  >
-                    Süre (1–120 dakika)
-                  </label>
-                  <input
-                    id="inactivity-lock-timeout"
-                    type="number"
-                    min="1"
-                    max="120"
-                    step="1"
-                    value={inactivityLockTimeoutMinutes}
-                    onChange={(event) => setInactivityLockTimeoutMinutes(event.target.value)}
-                    className="mt-1.5 w-full h-11 px-3.5 rounded-xl border border-slate-300 text-sm font-medium bg-white text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition-all"
-                  />
-                  <button
-                    type="button"
-                    className="mt-3.5 w-full h-11 inline-flex items-center justify-center gap-2 px-4 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors disabled:opacity-50 cursor-pointer"
-                    onClick={saveSecuritySettings}
-                    disabled={savingSecuritySettings}
-                  >
-                    {savingSecuritySettings ? <Loader2 size={15} className="animate-spin" /> : null}
-                    <span>Kaydet</span>
-                  </button>
-                </>
-              ) : (
-                <p className="mt-3 text-xs text-slate-500">
-                  Hareketsizlik kilidi süresini görüntüleme veya değiştirme izniniz yok.
                 </p>
               )}
             </section>

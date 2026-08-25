@@ -702,12 +702,6 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     icon: TrendingUp,
     requiredPermission: "Order.Orders.ViewDiscountMarginReport",
   },
-  "/settings": {
-    path: "/settings",
-    titleKey: "Settings",
-    defaultTitle: "Sistem Ayarları",
-    icon: Settings,
-  },
   "/admin": {
     path: "/admin",
     titleKey: "AdminManagement",
@@ -749,6 +743,12 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     titleKey: "LockScreen",
     defaultTitle: "Kilit Ekranı",
     icon: Lock,
+  },
+  "/settings": {
+    path: "/settings",
+    titleKey: "Settings",
+    defaultTitle: "Sistem Ayarları",
+    icon: Settings,
   },
 };
 

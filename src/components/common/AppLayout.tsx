@@ -9,6 +9,7 @@ import Sidebar from '../Sidebar';
 import Breadcrumbs from './Breadcrumbs';
 import OrganizationUnitSelector from './OrganizationUnitSelector';
 import LanguageSelector from './LanguageSelector';
+import QuickAccessMenu from './QuickAccessMenu';
 import ErrorBoundary from './ErrorBoundary';
 import { ROUTE_REGISTRY } from '../../config/navigation';
 import BranchFreezeAlert from './BranchFreezeAlert';
@@ -117,6 +118,7 @@ export const AppLayoutContent: React.FC<AppLayoutProps> = ({ children }) => {
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
               <OrganizationUnitSelector variant="navbar" />
+              <QuickAccessMenu />
               <LanguageSelector />
               <button
                 type="button"

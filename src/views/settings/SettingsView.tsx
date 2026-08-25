@@ -1,15 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
+  KeyRound,
   Loader2,
   Lock,
+  LockKeyhole,
   Package,
   Save,
   Settings,
-  Utensils,
   ShieldCheck,
-  KeyRound,
+  Utensils,
 } from 'lucide-react';
 import {
+  branchSecuritySettingsService,
   settingsService,
   userPinService,
   type InventorySettingsDto,
@@ -20,10 +23,172 @@ import PageHeader from '../../components/common/PageHeader';
 import PinDigitsInput from '../../components/common/PinDigitsInput';
 import Toast from '../../components/common/Toast';
 import { usePermission, useLocalization } from '../../context/AbpContext';
+import { useRestaurant } from '../../context/RestaurantContext';
 import { logout } from '../../auth/authService';
 import { markPinResetPending } from '../../state/pinResetFlag';
+import { parseApiError } from '../../utils/apiErrorHandler';
 
 type Section = 'product' | 'inventory' | 'security';
+
+/** Şube Güvenlik ve Hareketsizlik Kilidi Ayarları */
+const BranchSecuritySection: React.FC<{
+  l: (key: string, fallback: string) => string;
+  onResult: (toast: { message: string; type: 'success' | 'error' }) => void;
+}> = ({ l, onResult }) => {
+  const { can } = usePermission();
+  const { isBranchSelected } = useRestaurant();
+  const canManageSecurity = can('Shared.SessionLock.ManageSettings');
+
+  const [inactivityMinutes, setInactivityMinutes] = useState<string>('');
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!isBranchSelected || !canManageSecurity) return;
+
+    setLoading(true);
+    branchSecuritySettingsService
+      .getSettings()
+      .then((data) => {
+        if (active && data) {
+          setInactivityMinutes(String(data.inactivityLockTimeoutMinutes));
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          const parsed = parseApiError(err, 'Hareketsizlik kilidi ayarları yüklenemedi.');
+          onResult({ message: `${parsed.title}: ${parsed.message}`, type: 'error' });
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isBranchSelected, canManageSecurity, onResult]);
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const value = Number(inactivityMinutes);
+    if (!Number.isInteger(value) || value < 1 || value > 120) {
+      onResult({
+        message: l(
+          'InactivityTimeoutRangeError',
+          'Hareketsizlik kilidi süresi 1 ile 120 dakika arasında tam sayı olmalıdır.'
+        ),
+        type: 'error',
+      });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const updated = await branchSecuritySettingsService.updateSettings({
+        inactivityLockTimeoutMinutes: value,
+      });
+      setInactivityMinutes(String(updated.inactivityLockTimeoutMinutes));
+      onResult({
+        message: l('InactivityLockUpdated', 'Hareketsizlik kilidi süresi güncellendi.'),
+        type: 'success',
+      });
+    } catch (err: any) {
+      const parsed = parseApiError(err, 'Hareketsizlik kilidi süresi güncellenemedi.');
+      onResult({ message: `${parsed.title}: ${parsed.message}`, type: 'error' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="max-w-xl space-y-6">
+      <div>
+        <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+          <LockKeyhole size={18} className="text-emerald-600" />
+          <span>{l('InactivityLock', 'Hareketsizlik Kilidi')}</span>
+        </h2>
+        <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+          {l(
+            'InactivityLockExplanation',
+            'Terminal bu süre boyunca kullanılmazsa oturum otomatik kilitlenir.'
+          )}
+        </p>
+      </div>
+
+      {!isBranchSelected ? (
+        <div className="p-4 rounded-xl border border-amber-200 bg-amber-50 text-xs text-amber-900 flex items-start gap-2.5">
+          <AlertCircle size={16} className="text-amber-600 shrink-0 mt-0.5" />
+          <span>
+            {l(
+              'BranchRequiredForSecuritySettings',
+              'Hareketsizlik kilidi şube bazında yapılandırılır. Ayarları görüntülemek veya değiştirmek için lütfen bir şube seçin.'
+            )}
+          </span>
+        </div>
+      ) : !canManageSecurity ? (
+        <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-600">
+          {l(
+            'NoPermissionSecuritySettings',
+            'Hareketsizlik kilidi süresini görüntüleme veya değiştirme izniniz yok.'
+          )}
+        </div>
+      ) : loading ? (
+        <div className="py-6 flex items-center gap-2 text-xs text-slate-500">
+          <Loader2 size={16} className="animate-spin text-emerald-600" />
+          <span>{l('Loading', 'Yükleniyor...')}</span>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="inactivity-lock-timeout"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700"
+            >
+              {l('InactivityTimeoutLabel', 'Süre (1–120 dakika)')}
+            </label>
+            <div className="relative">
+              <input
+                id="inactivity-lock-timeout"
+                type="number"
+                min="1"
+                max="120"
+                step="1"
+                value={inactivityMinutes}
+                onChange={(event) => setInactivityMinutes(event.target.value)}
+                className="w-full h-11 px-3.5 pr-14 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-900 shadow-2xs focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+              />
+              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">
+                dk
+              </span>
+            </div>
+          </div>
+
+          <div className="pt-2 flex justify-end">
+            <button
+              type="submit"
+              disabled={saving || !inactivityMinutes}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
+            >
+              {saving ? (
+                <>
+                  <Loader2 size={15} className="animate-spin" />
+                  <span>{l('Saving', 'Kaydediliyor...')}</span>
+                </>
+              ) : (
+                <>
+                  <Save size={15} />
+                  <span>{l('Save', 'Kaydet')}</span>
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+};
 
 /** PIN Değiştirme ve Güvenlik Yönetimi */
 const PinSecuritySection: React.FC<{
@@ -632,7 +797,12 @@ export const SettingsView: React.FC = () => {
       <div className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 shadow-xs max-w-3xl">
         {/* 1. GÜVENLİK BÖLÜMÜ */}
         {activeSection === 'security' && (
-          <PinSecuritySection l={l} onResult={setToast} />
+          <div className="space-y-10">
+            <BranchSecuritySection l={l} onResult={setToast} />
+            <div className="border-t border-slate-200 pt-10">
+              <PinSecuritySection l={l} onResult={setToast} />
+            </div>
+          </div>
         )}
 
         {/* 2. ÜRÜN AYARLARI BÖLÜMÜ */}

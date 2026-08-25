@@ -62,6 +62,8 @@ export const OrganizationUnitSelector: React.FC<OrganizationUnitSelectorProps> =
         type="button"
         className={!isBranchSelected ? 'btn btn-warning' : 'btn btn-outline'}
         onClick={() => setIsOpen(!isOpen)}
+        title={displayName}
+        aria-label={displayName}
         style={
           isSidebar
             ? {
@@ -81,9 +83,12 @@ export const OrganizationUnitSelector: React.FC<OrganizationUnitSelectorProps> =
             : {
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.45rem 0.85rem',
-                borderRadius: '10px',
+                justifyContent: 'center',
+                gap: '0.4rem',
+                padding: '0.4rem 0.6rem',
+                borderRadius: '8px',
+                height: '36px',
+                minWidth: '36px',
                 fontSize: '0.825rem',
                 fontWeight: !isBranchSelected ? 800 : 600,
                 cursor: 'pointer',
@@ -92,16 +97,17 @@ export const OrganizationUnitSelector: React.FC<OrganizationUnitSelectorProps> =
               }
         }
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
           {!isBranchSelected ? (
             <AlertCircle size={16} className="text-amber-600 animate-bounce" />
           ) : (
             <Store size={15} color="#D97706" />
           )}
-          <span>{displayName}</span>
+          <span className={isSidebar ? '' : 'hidden md:inline'}>{displayName}</span>
         </div>
         <ChevronDown
           size={14}
+          className={isSidebar ? '' : 'hidden md:inline-block'}
           style={{
             color: '#475569',
             transform: isOpen ? 'rotate(180deg)' : 'none',

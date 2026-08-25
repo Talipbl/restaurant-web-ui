@@ -45,21 +45,30 @@ export const LanguageSelector: React.FC = () => {
         type="button"
         className="btn btn-outline"
         onClick={() => setIsOpen(!isOpen)}
+        title={currentLangInfo.displayName}
+        aria-label={currentLangInfo.displayName}
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: '0.5rem',
-          padding: '0.4rem 0.75rem',
+          justifyContent: 'center',
+          gap: '0.4rem',
+          padding: '0.4rem 0.6rem',
           borderRadius: '8px',
+          height: '36px',
+          minWidth: '36px',
           fontSize: '0.85rem',
           fontWeight: 600,
           cursor: 'pointer',
           transition: 'all 0.2s ease',
         }}
       >
-        <span style={{ fontSize: '1.1rem' }}>{FLAG_EMOJIS[currentLanguage] || <Globe size={16} />}</span>
-        <span>{currentLangInfo.displayName}</span>
-        <ChevronDown size={14} style={{ opacity: 0.7, transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+        <span style={{ fontSize: '1.1rem', lineHeight: 1 }}>{FLAG_EMOJIS[currentLanguage] || <Globe size={16} />}</span>
+        <span className="hidden md:inline">{currentLangInfo.displayName}</span>
+        <ChevronDown
+          size={14}
+          className="hidden md:inline-block"
+          style={{ opacity: 0.7, transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}
+        />
       </button>
 
       {isOpen && (

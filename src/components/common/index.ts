@@ -29,3 +29,4 @@ export { BranchRequiredNotice } from './BranchRequiredNotice';
 export { ErrorBoundary } from './ErrorBoundary';
 export { UnitSelect } from './UnitSelect';
 export type { UnitSelectProps } from './UnitSelect';
+export { QuickAccessMenu } from './QuickAccessMenu';

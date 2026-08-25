@@ -36,6 +36,11 @@ vi.mock('../common/LanguageSelector', () => ({
   default: () => <div data-testid="lang-selector">TR</div>,
 }));
 
+// Mock QuickAccessMenu
+vi.mock('../common/QuickAccessMenu', () => ({
+  default: () => <div data-testid="quick-access-menu">Hızlı Erişim</div>,
+}));
+
 // Mock RestaurantContext
 vi.mock('../../context/RestaurantContext', () => ({
   useRestaurant: () => ({

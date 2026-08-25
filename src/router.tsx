@@ -26,6 +26,7 @@ import { ROUTE_REGISTRY } from "./config/navigation";
 import { Bell, PanelLeft, Sun, Moon, Monitor } from "lucide-react";
 import LanguageSelector from "./components/common/LanguageSelector";
 import OrganizationUnitSelector from "./components/common/OrganizationUnitSelector";
+import QuickAccessMenu from "./components/common/QuickAccessMenu";
 import BranchFreezeAlert from "./components/common/BranchFreezeAlert";
 import SessionLockOverlay from "./components/common/SessionLockOverlay";
 import { useInactivityAutoLock } from "./hooks/useInactivityAutoLock";
@@ -323,6 +324,7 @@ const ProtectedLayoutContent: React.FC = () => {
               style={{ display: "flex", alignItems: "center", gap: "0.85rem" }}
             >
               <OrganizationUnitSelector variant="navbar" />
+              <QuickAccessMenu />
               <LanguageSelector />
               <button
                 type="button"
@@ -333,7 +335,7 @@ const ProtectedLayoutContent: React.FC = () => {
                   height: "36px",
                   padding: 0,
                 }}
-                title="Bildirimler"
+                title={l("Notifications", "Bildirimler")}
               >
                 <Bell size={16} color="#64748B" />
               </button>
