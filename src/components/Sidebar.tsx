@@ -15,7 +15,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
 } from 'lucide-react';
-import type { User } from 'oidc-client-ts';
+import type { CurrentUser } from '../types/abp';
 import { logout } from '../auth/authService';
 import { sessionLockService } from '../api/services';
 import { setSessionLocked } from '../state/sessionLockStore';
@@ -29,7 +29,7 @@ import { NAVIGATION_MODULES, type NavModuleItem } from '../config/navigation';
 interface SidebarProps {
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
-  user?: User | null;
+  user?: CurrentUser | null;
   isCollapsed?: boolean;
   setIsCollapsed?: (collapsed: boolean | ((prev: boolean) => boolean)) => void;
 }
@@ -123,7 +123,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       setIsLoggingOut(true);
       await logout();
     } catch (err) {
-      console.error('OIDC logout hatası:', err);
+      console.error('Çıkış hatası:', err);
     } finally {
       setIsLoggingOut(false);
       setIsLogoutModalOpen(false);
@@ -140,7 +140,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   };
 
-  const username = user?.profile?.name || user?.profile?.preferred_username || user?.profile?.email || 'Caner Yıldız';
+  const username = user?.name || user?.userName || user?.email || 'Caner Yıldız';
   const roleName = 'Yönetici / Kasadar';
 
   return (

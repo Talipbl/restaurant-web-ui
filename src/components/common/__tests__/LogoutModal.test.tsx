@@ -34,7 +34,7 @@ describe('LogoutModal', () => {
         isOpen={true}
         onClose={vi.fn()}
         onConfirmLogout={vi.fn()}
-        user={{ profile: { name: 'Ahmet Yılmaz', email: 'ahmet@example.com' } }}
+        user={{ isAuthenticated: true, name: 'Ahmet Yılmaz', email: 'ahmet@example.com' }}
         roleName="Baş Kasadar"
       />
     );

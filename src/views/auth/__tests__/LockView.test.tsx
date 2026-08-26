@@ -20,11 +20,10 @@ vi.mock('../../../api/services', () => ({
 vi.mock('../../../auth/authService', () => ({
   useAuthSnapshot: () => ({
     user: {
-      profile: {
-        name: 'Kaan Arslan',
-        role: 'Kıdemli Garson',
-      },
+      name: 'Kaan Arslan',
+      roles: ['Kıdemli Garson'],
     },
+    isAuthenticated: true,
   }),
   logout: vi.fn(),
 }));

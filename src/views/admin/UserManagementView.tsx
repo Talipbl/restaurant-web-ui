@@ -163,7 +163,7 @@ export const UserManagementView: React.FC = () => {
   };
 
   const isCurrentUser = (user: IdentityUserDto) =>
-    user.id === authUser?.profile?.sub;
+    user.id === authUser?.id;
 
   const handleSave = async () => {
     if (

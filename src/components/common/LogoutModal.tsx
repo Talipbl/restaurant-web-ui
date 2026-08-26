@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { LogOut, X, Loader2, Store, User as UserIcon, AlertTriangle } from 'lucide-react';
 import { useLocalization } from '../../context/AbpContext';
 import { useRestaurant } from '../../context/RestaurantContext';
-import type { User } from 'oidc-client-ts';
+import type { CurrentUser } from '../../types/abp';
 
 export interface LogoutModalProps {
   /** Modalin açık veya kapalı durumu */
@@ -12,7 +12,7 @@ export interface LogoutModalProps {
   /** Oturumu kapatma eylemi */
   onConfirmLogout: () => void | Promise<void>;
   /** Aktif kullanıcı nesnesi veya detayları */
-  user?: User | null | { profile?: { name?: string; preferred_username?: string; email?: string } };
+  user?: CurrentUser | null;
   /** Kullanıcı rolü adı */
   roleName?: string;
   /** Oturum kapatma işleminin sürdüğünü belirten durum */
@@ -43,9 +43,9 @@ export const LogoutModal: React.FC<LogoutModalProps> = ({
   if (!isOpen) return null;
 
   const username =
-    user?.profile?.name ||
-    user?.profile?.preferred_username ||
-    user?.profile?.email ||
+    user?.name ||
+    user?.userName ||
+    user?.email ||
     'Caner Yıldız';
 
   const userInitial = username.charAt(0).toUpperCase();

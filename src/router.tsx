@@ -9,7 +9,8 @@ import {
   useNavigate,
   useRouterState,
 } from "@tanstack/react-router";
-import { abpAuth, useAuthSnapshot } from "./auth/authService";
+import { login, useAuthSnapshot } from "./auth/authService";
+import { fetchApplicationConfiguration } from "./api/abpConfigService";
 import { useLocalization, usePermission } from "./context/AbpContext";
 import i18n from "./lib/i18n/i18n";
 import queryClient from "./api/queryClient";
@@ -33,12 +34,9 @@ import { useInactivityAutoLock } from "./hooks/useInactivityAutoLock";
 import { ThemeProvider, useTheme } from "./context/ThemeContext";
 
 // Views
-import LoginView from "./views/auth/LoginView";
 import SetPinView from "./views/auth/SetPinView";
 import ResetPinView from "./views/auth/ResetPinView";
 import LockView from "./views/auth/LockView";
-import AuthCallback from "./auth/AuthCallback";
-import LogoutCallback from "./auth/LogoutCallback";
 const DashboardView = React.lazy(
   () => import("./views/dashboard/DashboardView"),
 );
@@ -238,7 +236,7 @@ const ProtectedLayoutContent: React.FC = () => {
       const next = !prev;
       try {
         localStorage.setItem("gusto_sidebar_collapsed", String(next));
-      } catch {}
+      } catch { }
       return next;
     });
   };
@@ -371,24 +369,29 @@ const rootRoute = createRootRoute({
   component: Outlet,
 });
 
-async function initAuthWithTimeout(timeoutMs = 6000) {
-  const timeout = new Promise<null>((resolve) =>
-    setTimeout(() => resolve(null), timeoutMs),
-  );
-  return Promise.race([abpAuth.init(), timeout]);
+// Oturum durumu artık OIDC snapshot'ı değil, /api/abp/application-configuration
+// yanıtındaki currentUser. react-query'nin cache'i üzerinden okunuyor (fetchPinStatus ile aynı
+// desen) - ardışık route geçişlerinde her seferinde yeniden istek atılmasını önlüyor.
+const CURRENT_USER_QUERY_KEY = ["currentUser"];
+
+async function fetchCurrentUserCached() {
+  const config = await queryClient.fetchQuery({
+    queryKey: CURRENT_USER_QUERY_KEY,
+    queryFn: () => fetchApplicationConfiguration(),
+    staleTime: 60 * 1000,
+  });
+  return config.currentUser;
 }
 
-async function guestOnlyGuard() {
-  const snapshot = await initAuthWithTimeout();
-  if (snapshot?.isAuthenticated) {
-    throw redirect({ to: "/" });
-  }
-}
-
+/** Girişi olmayan kullanıcı, React'in kendi /login rotası yerine
+ * doğrudan Razor login sayfasına tam sayfa yönlendirmeyle gönderilir. login() window.location
+ * ile gerçek bir navigasyon başlattığı için, TanStack Router'ın devam eden navigasyonunu
+ * durdurmak amacıyla asla çözülmeyen bir promise ile bekletiliyor. */
 async function requireAuthGuard() {
-  const snapshot = await initAuthWithTimeout();
-  if (!snapshot?.isAuthenticated) {
-    throw redirect({ to: "/login" });
+  const user = await fetchCurrentUserCached();
+  if (!user?.isAuthenticated) {
+    login();
+    await new Promise<never>(() => { });
   }
 }
 
@@ -430,26 +433,6 @@ async function resetPinGuard() {
     throw redirect({ to: "/" });
   }
 }
-
-const loginRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/login",
-  beforeLoad: guestOnlyGuard,
-  pendingComponent: LoadingScreen,
-  component: LoginView,
-});
-
-const authCallbackRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/auth/callback",
-  component: AuthCallback,
-});
-
-const logoutCallbackRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/auth/logout-callback",
-  component: LogoutCallback,
-});
 
 const setPinRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -771,12 +754,9 @@ const rolesAdminRoute = createRoute({
 });
 
 const routeTree = rootRoute.addChildren([
-  loginRoute,
   setPinRoute,
   resetPinRoute,
   lockRoute,
-  authCallbackRoute,
-  logoutCallbackRoute,
   protectedLayoutRoute.addChildren([
     indexRoute,
     dashboardRoute,
@@ -833,7 +813,8 @@ const routeTree = rootRoute.addChildren([
   ]),
 ]);
 
-export const router = createRouter({ routeTree });
+// Restaurant.Web'den same-origin `/app` altında servis ediliyor.
+export const router = createRouter({ routeTree, basepath: '/app' });
 
 declare module "@tanstack/react-router" {
   interface Register {

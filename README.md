@@ -33,7 +33,7 @@ GustoERP Web UI, modern restoran zincirleri ve gıda işletmeleri için tasarlan
 - **Framework**: React 19, TypeScript 6, Vite 8
 - **Stil & Tasarım**: Vanilla CSS (CSS Variables, Flexbox/Grid, Dark Mode)
 - **API Servisi**: Axios (ABP Framework DTO standartları, auto authorization & `X-OrganizationUnitId` header interceptor)
-- **Auth**: OpenID Connect (`oidc-client-ts` + ABP IdentityServer)
+- **Auth**: Çerez tabanlı (BFF) - React same-origin (`/app`) servis edilir, Razor Pages'in kimlik çerezini paylaşır (bkz. FED-160)
 - **Test**: Vitest + React Testing Library + JSDOM
 - **Statik Analiz**: Oxlint
 
@@ -47,15 +47,19 @@ npm install
 ```
 
 ### 2. Ortam Değişkenleri (`.env`)
-Proje kök dizininde `.env` dosyasını kontrol edin veya `.env.example` dosyasından kopyalayın:
-```env
-VITE_API_BASE_URL=https://localhost:44361
-```
+Proje kök dizininde `.env` dosyasını kontrol edin veya `.env.example` dosyasından kopyalayın. API base URL göreli olduğu için (bkz. FED-160) ayrıca ayarlamaya gerek yok; dev proxy hedefini değiştirmek isterseniz `restaurant-web-ui/vite.config.ts`'teki `VITE_BACKEND_ORIGIN`/`VITE_DEV_CERT_PATH`/`VITE_DEV_CERT_KEY_PATH`'e bakın.
 
 ### 3. Geliştirme Sunucusu (Dev Mode)
+
+> **Önkoşul (bkz. FED-163):** Dev server, `restaurant-web` backend'ini same-origin taklit etmek için proxy'liyor ve HTTPS ile çalışıyor — bu, `restaurant-web`'in `etc/dev-cert/generate-dev-cert.ps1` script'iyle üretilen bir sertifika gerektiriyor. `restaurant-web`'in README'sindeki "Dev sertifikası (`/app` ve kiracı subdomain'leri)" bölümüne bakın. Sertifika yoksa dev server yine açılır ama HTTP üzerinden — çerez tabanlı auth (bkz. FED-160) bu durumda çalışmaz.
+>
+> `restaurant-web` ve `restaurant-web-ui`'nin **kardeş klasörler** olduğu varsayılır (`VITE_DEV_CERT_PATH`/`VITE_DEV_CERT_KEY_PATH` ile override edilebilir). Backend'in kendisi `https://localhost:44361`'de çalışıyor olmalı (`VITE_BACKEND_ORIGIN` ile override edilebilir).
+
 ```bash
 npm run dev
 ```
+
+Uygulama `https://localhost:5173/app/` yerine, bir kiracıyla test etmek için `https://{kiracı-slug}.localhost:5173/app/` üzerinden açılmalı (ör. `https://yildiz-restoran.localhost:5173/app/`) - `/api`, `/Account`, `/Abp`, `/connect` yolları backend'e proxy'lenir, Host header'ı korunur (`changeOrigin: false`) böylece REST-241'in domain tabanlı kiracı çözümlemesi dev'de de çalışır.
 
 ### 4. Testleri Çalıştırma (Vitest)
 ```bash

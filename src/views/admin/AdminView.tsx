@@ -87,9 +87,9 @@ const adminModules: AdminModuleCard[] = [
 export const AdminView: React.FC = () => {
   const { l } = useLocalization();
   const { isGranted } = usePermission();
-  const apiBaseUrl =
-    import.meta.env.VITE_API_BASE_URL || "https://localhost:44361";
-  const swaggerUrl = `${apiBaseUrl}/swagger`;
+  // React same-origin (`/app`) servis edildiği için Swagger de aynı origin'de
+  // (backend'in kendisi tarafından) sunuluyor; ayrı bir API host'u/base URL'i yok.
+  const swaggerUrl = `${window.location.origin}/swagger`;
 
   const [stats, setStats] = useState({
     userCount: 0,

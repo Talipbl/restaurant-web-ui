@@ -44,13 +44,12 @@ export const LockView: React.FC<LockViewProps> = ({ onUnlocked, returnTo }) => {
 
   // Display user details
   const userName =
-    user?.profile?.name ||
-    user?.profile?.preferred_username ||
-    user?.profile?.email ||
+    user?.name ||
+    user?.userName ||
+    user?.email ||
     'Personel';
   const userRole =
-    (user?.profile as any)?.role ||
-    (user?.profile as any)?.roles?.[0] ||
+    user?.roles?.[0] ||
     l('SeniorServer', 'Kıdemli Garson');
   const userInitial = userName.charAt(0).toUpperCase();
 

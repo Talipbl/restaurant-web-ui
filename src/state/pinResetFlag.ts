@@ -1,8 +1,3 @@
-/**
- * bkz. REST-233 - "PIN'imi unuttum" akışı. Tam giriş (kullanıcı adı+parola), OIDC yönlendirmesiyle
- * TARAYICI SEKMESİNİ TAMAMEN TERK EDER - React state hayatta kalmaz. localStorage, bu round-trip
- * boyunca "kullanıcı PIN sıfırlama akışındaydı" bilgisini taşıyan tek güvenilir mekanizma.
- */
 const STORAGE_KEY = '__pin_reset_pending';
 
 export function markPinResetPending(): void {
