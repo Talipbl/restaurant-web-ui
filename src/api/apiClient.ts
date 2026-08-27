@@ -11,7 +11,6 @@ import { APP_BASE_PATH } from '../config/basePath';
 // servis edildiği için backend'e her zaman aynı origin'den istek atılır - ayrı bir API host'u
 // yok. withCredentials olmadan tarayıcı kimlik çerezini isteklere eklemez. xsrfCookieName/
 // xsrfHeaderName axios'un native CSRF desteği - ABP'nin antiforgery filtresi bunu bekliyor
-// (canlı doğrulandı, bkz. FED-156 - header adı DOKÜMANTASYONDAKİ 'X-XSRF-TOKEN' DEĞİL).
 const apiClient = axios.create({
   baseURL: '/api',
   withCredentials: true,
@@ -60,18 +59,12 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // bkz. REST-231/232 - oturum kilitliyken backend HER isteği 423 ile reddeder (açma ucu ve
-    // statik varlıklar hariç). PIN_REQUIRED'ın aksine burada NAVİGASYON YAPILMAZ - sayfa/form
-    // durumu korunmalı (bkz. REST-232 kabul kriteri). Yalnızca global bayrak set edilir; bir
-    // overlay bileşeni (SessionLockOverlay) buna abone olup mevcut sayfanın ÜZERİNDE render olur.
+    // Oturum kilitliyken backend HER isteği 423 ile reddeder.
     if (error.response?.status === 423 && (error.response.data as any)?.error === 'SESSION_LOCKED') {
       setSessionLocked(true);
       return Promise.reject(error);
     }
 
-    // bkz. REST-230 - PIN'i olmayan kullanıcının API isteği backend middleware'i tarafından 428
-    // ile reddedilir. Ana yol router guard'ıdır (bkz. router.tsx requirePinGuard); bu, yalnızca
-    // cache'in bayat kaldığı nadir durumlar (ör. çoklu sekme) için bir güvenlik ağıdır.
     if (error.response?.status === 428 && (error.response.data as any)?.error === 'PIN_REQUIRED') {
       await queryClient.invalidateQueries({ queryKey: USER_PIN_STATUS_QUERY_KEY });
       if (window.location.pathname !== `${APP_BASE_PATH}/set-pin`) {

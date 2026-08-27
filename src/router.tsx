@@ -545,13 +545,47 @@ const hourlySalesDensityRoute = createRoute({
   path: "/reports/hourly-sales-density",
   component: HourlySalesDensityView,
 });
-const salesReportRoute = createRoute({ getParentRoute: () => protectedLayoutRoute, path: "/reports/sales", component: SalesReportView });
-const tableEfficiencyRoute = createRoute({ getParentRoute: () => protectedLayoutRoute, path: "/reports/table-efficiency", component: TableEfficiencyView });
-const voidCompWasteReportRoute = createRoute({ getParentRoute: () => protectedLayoutRoute, path: "/reports/void-comp-waste", component: VoidCompWasteReportView });
-const staffPerformanceRoute = createRoute({ getParentRoute: () => protectedLayoutRoute, path: "/reports/staff-performance", component: StaffPerformanceView });
-const kitchenPerformanceRoute = createRoute({ getParentRoute: () => protectedLayoutRoute, path: "/reports/kitchen-performance", component: KitchenPerformanceView });
-const tipReportRoute = createRoute({ getParentRoute: () => protectedLayoutRoute, path: "/reports/tips", component: TipReportView });
-const campaignUsageReportRoute = createRoute({ getParentRoute: () => protectedLayoutRoute, path: "/reports/campaign-usage", component: CampaignUsageReportView });
+
+const salesReportRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/reports/sales", component: SalesReportView
+});
+
+const tableEfficiencyRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/reports/table-efficiency",
+  component: TableEfficiencyView
+});
+
+const voidCompWasteReportRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/reports/void-comp-waste",
+  component: VoidCompWasteReportView
+});
+
+const staffPerformanceRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/reports/staff-performance",
+  component: StaffPerformanceView
+});
+
+const kitchenPerformanceRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/reports/kitchen-performance",
+  component: KitchenPerformanceView
+});
+
+const tipReportRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/reports/tips",
+  component: TipReportView
+});
+
+const campaignUsageReportRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/reports/campaign-usage",
+  component: CampaignUsageReportView
+});
 
 const orderDetailRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
@@ -813,7 +847,7 @@ const routeTree = rootRoute.addChildren([
   ]),
 ]);
 
-// Restaurant.Web'den same-origin `/app` altında servis ediliyor.
+// Same-origin `/app` altında servis ediliyor.
 export const router = createRouter({ routeTree, basepath: '/app' });
 
 declare module "@tanstack/react-router" {
