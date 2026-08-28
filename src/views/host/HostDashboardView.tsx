@@ -332,22 +332,20 @@ export const HostDashboardView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setChartMetric("percentage")}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
-                    chartMetric === "percentage"
+                  className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${chartMetric === "percentage"
                       ? "bg-white text-indigo-700 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
-                  }`}
+                    }`}
                 >
                   {l("Percentage", "Yüzde (%)")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setChartMetric("count")}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
-                    chartMetric === "count"
+                  className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${chartMetric === "count"
                       ? "bg-white text-indigo-700 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
-                  }`}
+                    }`}
                 >
                   {l("TenantCount", "Kiracı Sayısı")}
                 </button>
@@ -529,17 +527,16 @@ export const HostDashboardView: React.FC = () => {
               return (
                 <div
                   key={tenant.tenantId}
-                  className={`rounded-xl border p-4 transition-all ${
-                    isAtLimit
+                  className={`rounded-xl border p-4 transition-all ${isAtLimit
                       ? "border-rose-200 bg-rose-50/40 hover:border-rose-300"
                       : "border-amber-200 bg-amber-50/40 hover:border-amber-300"
-                  }`}
+                    }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <Link
                         to="/admin/tenants/$tenantId"
-                        params={{ tenantId: tenant.tenantId }}
+                        params={{ tenantId: tenant.tenantId } as any}
                         className="truncate text-sm font-bold text-slate-900 hover:text-indigo-600 hover:underline block"
                       >
                         {tenant.tenantName}
@@ -549,11 +546,10 @@ export const HostDashboardView: React.FC = () => {
                       </p>
                     </div>
                     <span
-                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                        isAtLimit
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${isAtLimit
                           ? "border border-rose-200 bg-rose-50 text-rose-700"
                           : "border border-amber-200 bg-amber-50 text-amber-700"
-                      }`}
+                        }`}
                     >
                       {isAtLimit
                         ? l("QuotaLimitReached", "Limite Ulaşıldı")

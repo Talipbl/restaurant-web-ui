@@ -99,7 +99,7 @@
   "ApplyFilter": "Filtreyi Uygula",
   "ArchivedLines": "İkram / Zayi / İptal Geçmişi",
   "AreYouSureToLogout": "Oturumu kapatmak istediğinize emin misiniz?",
-  "HostDashboard": "Host Paneli",
+  "HostDashboard": "Yönetim Paneli",
   "HostDashboardDescription": "Kiracılarınızın genel durumu, kota baskısı ve modül kullanımı.",
   "HostDashboardLoadError": "Host paneli yüklenemedi.",
   "HostFeatureBypassNotice": "Host tüm özellik kontrollerini zaten atlar; buradaki değerler host'un çalışma zamanı davranışını değiştirmez. Kiracı limitleri için ilgili kiracının detay ekranını kullanın.",

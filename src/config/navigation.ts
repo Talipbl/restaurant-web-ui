@@ -867,7 +867,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
   "/host": {
     path: "/host",
     titleKey: "HostDashboard",
-    defaultTitle: "Host Paneli",
+    defaultTitle: "Yönetici Paneli",
     icon: LayoutDashboard,
     audience: "host",
   },

@@ -993,7 +993,7 @@ const routeTree = rootRoute.addChildren([
 ]);
 
 // Same-origin `/app` altında servis ediliyor.
-export const router = createRouter({ routeTree, basepath: '/app' });
+export const router = createRouter({ routeTree, basepath: '/app' } as any);
 
 declare module "@tanstack/react-router" {
   interface Register {
