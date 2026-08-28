@@ -53,6 +53,13 @@ vi.mock('../../context/RestaurantContext', () => ({
   }),
 }));
 
+const HOST_USER = { isAuthenticated: true, id: 'host-user' };
+const TENANT_USER = {
+  isAuthenticated: true,
+  id: 'tenant-user',
+  tenantId: 'tenant-1',
+};
+
 describe('Sidebar Component', () => {
   it('shows host management only to an authenticated host user', () => {
     const { rerender } = render(
@@ -61,12 +68,12 @@ describe('Sidebar Component', () => {
         setIsOpen={vi.fn()}
         isCollapsed={false}
         setIsCollapsed={vi.fn()}
-        user={{ isAuthenticated: true, id: 'host-user' }}
+        user={HOST_USER}
       />
     );
 
-    expect(screen.getByText('Host Yönetimi')).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Host Yönetimi'));
+    expect(screen.getByText('Kiracı Yönetimi')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Kiracı Yönetimi'));
     expect(screen.getByText('Tenantlar')).toBeInTheDocument();
 
     rerender(
@@ -75,16 +82,63 @@ describe('Sidebar Component', () => {
         setIsOpen={vi.fn()}
         isCollapsed={false}
         setIsCollapsed={vi.fn()}
-        user={{
-          isAuthenticated: true,
-          id: 'tenant-user',
-          tenantId: 'tenant-1',
-        }}
+        user={TENANT_USER}
       />
     );
 
-    expect(screen.queryByText('Host Yönetimi')).not.toBeInTheDocument();
+    expect(screen.queryByText('Kiracı Yönetimi')).not.toBeInTheDocument();
     expect(screen.queryByText('Tenantlar')).not.toBeInTheDocument();
+  });
+
+  // bkz. NavAudience beyaz listesi - host'un restoran operasyonu yoktur.
+  it('hides restaurant operations, POS/KDS shortcuts and the branch selector from the host', () => {
+    render(
+      <Sidebar
+        isOpen={false}
+        setIsOpen={vi.fn()}
+        isCollapsed={false}
+        setIsCollapsed={vi.fn()}
+        user={HOST_USER}
+      />
+    );
+
+    // Operasyonel modüller menüde olmamalı
+    expect(screen.queryByText('Hızlı Satış & Masa Düzeni')).not.toBeInTheDocument();
+    expect(screen.queryByText('Stok & Envanter Takibi')).not.toBeInTheDocument();
+    expect(screen.queryByText('Mal Kabul & Satın Alma')).not.toBeInTheDocument();
+    expect(screen.queryByText('Raporlar & Analizler')).not.toBeInTheDocument();
+
+    // POS/KDS hızlı butonları ve şube seçici de host'ta render edilmemeli
+    expect(screen.queryByText('Hızlı POS Satış')).not.toBeInTheDocument();
+    expect(screen.queryByText('Mutfak Ekranı KDS')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('ou-selector')).not.toBeInTheDocument();
+
+    // bkz. SessionLockEnforcementMiddleware - host'un PIN'i yok, kilidi açamaz.
+    expect(screen.queryByText('Kilitle')).not.toBeInTheDocument();
+
+    // Host alanı görünmeli
+    expect(screen.getByText('Host Paneli')).toBeInTheDocument();
+    expect(screen.getByText('Host Raporları')).toBeInTheDocument();
+  });
+
+  it('keeps the full operational menu for a tenant user', () => {
+    render(
+      <Sidebar
+        isOpen={false}
+        setIsOpen={vi.fn()}
+        isCollapsed={false}
+        setIsCollapsed={vi.fn()}
+        user={TENANT_USER}
+      />
+    );
+
+    expect(screen.getByText('Hızlı Satış & Masa Düzeni')).toBeInTheDocument();
+    expect(screen.getByText('Hızlı POS Satış')).toBeInTheDocument();
+    expect(screen.getAllByTestId('ou-selector').length).toBeGreaterThan(0);
+
+    // Host alanı kiracıya kapalı
+    expect(screen.queryByText('Host Paneli')).not.toBeInTheDocument();
+    expect(screen.queryByText('Host Raporları')).not.toBeInTheDocument();
   });
 
   it('renders expanded sidebar correctly with labels and quick actions', () => {

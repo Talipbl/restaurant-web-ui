@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Store, ChevronDown, Check, AlertCircle, XCircle } from 'lucide-react';
 import { useLocalization } from '../../context/AbpContext';
 import { useRestaurant } from '../../context/RestaurantContext';
+import { useAuthSnapshot } from '../../auth/authService';
+import { isHostUser } from '../../auth/hostAuthorization';
 import type { OrganizationUnitLookupDto } from '../../api/services/shared/organizationUnitService';
 
 interface OrganizationUnitSelectorProps {
@@ -11,6 +13,11 @@ interface OrganizationUnitSelectorProps {
 export const OrganizationUnitSelector: React.FC<OrganizationUnitSelectorProps> = ({
   variant = 'navbar',
 }) => {
+  const { user } = useAuthSnapshot();
+  if (isHostUser(user)) {
+    return null;
+  }
+
   const { l } = useLocalization();
   const {
     currentOu,

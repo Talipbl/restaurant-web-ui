@@ -25,6 +25,7 @@ import FormField from "../../components/common/FormField";
 import PageHeader from "../../components/common/PageHeader";
 import Toast from "../../components/common/Toast";
 import StatusBadge from "../../components/common/StatusBadge";
+import Switch from "../../components/common/Switch";
 import FilterBar from "../../components/common/FilterBar";
 import { StatsGrid, StatCard } from "../../components/common/StatsCard";
 import { parseApiError } from "../../utils/apiErrorHandler";
@@ -603,30 +604,30 @@ export const UserManagementView: React.FC = () => {
           </div>
 
           {editor?.user && (
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <label className="flex cursor-pointer items-center justify-between">
+            <div className="card p-4">
+              <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-bold text-slate-900">
-                    Hesap Durumu
+                  <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    {l("AccountStatus", "Hesap Durumu")}
                   </p>
-                  <p className="text-xs text-slate-500">
-                    Pasif yapılan kullanıcılar sisteme giriş yapamaz.
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {l(
+                      "PassiveUserNote",
+                      "Pasif yapılan kullanıcılar sisteme giriş yapamaz.",
+                    )}
                   </p>
                 </div>
-                <input
-                  type="checkbox"
-                  className="h-5 w-5 rounded text-emerald-600 focus:ring-emerald-500"
+                <Switch
                   checked={editor.isActive}
                   disabled={isCurrentUser(editor.user)}
-                  onChange={(event) =>
+                  onChange={(checked) =>
                     setEditor((current) =>
-                      current
-                        ? { ...current, isActive: event.target.checked }
-                        : current,
+                      current ? { ...current, isActive: checked } : current,
                     )
                   }
+                  size="md"
                 />
-              </label>
+              </div>
             </div>
           )}
         </div>

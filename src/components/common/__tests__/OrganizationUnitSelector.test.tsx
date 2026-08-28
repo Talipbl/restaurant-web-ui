@@ -12,6 +12,12 @@ vi.mock('../../../context/AbpContext', () => ({
   }),
 }));
 
+vi.mock('../../../auth/authService', () => ({
+  useAuthSnapshot: () => ({
+    user: { id: 'u-1', tenantId: 'tenant-1', isAuthenticated: true },
+  }),
+}));
+
 vi.mock('../../../context/RestaurantContext', () => ({
   useRestaurant: () => ({
     currentOu: { id: 'ou-1', displayName: 'Nişantaşı Merkez' },

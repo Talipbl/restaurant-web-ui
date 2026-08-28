@@ -15,6 +15,12 @@ vi.mock('../../../context/AbpContext', () => ({
   }),
 }));
 
+vi.mock('../../../auth/authService', () => ({
+  useAuthSnapshot: () => ({
+    user: { id: 'u-1', tenantId: 'tenant-1', isAuthenticated: true },
+  }),
+}));
+
 describe('QuickAccessMenu component', () => {
   beforeEach(() => {
     vi.clearAllMocks();

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouterState } from '@tanstack/react-router';
 import { Bell, PanelLeft, Sun, Moon, Monitor } from 'lucide-react';
 import { useAuthSnapshot } from '../../auth/authService';
+import { isHostUser } from '../../auth/hostAuthorization';
 import { useLocalization } from '../../context/AbpContext';
 import { RestaurantProvider } from '../../context/RestaurantContext';
 import { ThemeProvider, useTheme } from '../../context/ThemeContext';
@@ -75,9 +76,7 @@ export const AppLayoutContent: React.FC<AppLayoutProps> = ({ children }) => {
   const meta = getRouteMeta(pathname);
   const currentTitle = meta ? l(meta.titleKey, meta.defaultTitle) : l('Dashboard', 'Genel Bakış');
 
-  useEffect(() => {
-    document.title = `GustoERP | ${currentTitle}`;
-  }, [currentTitle]);
+  const isHost = isHostUser(user);
 
   return (
     <RestaurantProvider>
@@ -117,8 +116,8 @@ export const AppLayoutContent: React.FC<AppLayoutProps> = ({ children }) => {
               <Breadcrumbs />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-              <OrganizationUnitSelector variant="navbar" />
-              <QuickAccessMenu />
+              {!isHost && <OrganizationUnitSelector variant="navbar" />}
+              {!isHost && <QuickAccessMenu />}
               <LanguageSelector />
               <button
                 type="button"

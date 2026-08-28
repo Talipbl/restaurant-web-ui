@@ -302,7 +302,7 @@ export const OrganizationUnitManagementView: React.FC = () => {
       />
 
       {/* Summary Stats */}
-      <StatsGrid columns={4}>
+      <StatsGrid columns={3}>
         <StatCard
           title="Toplam Birim"
           value={loading ? "…" : units.length}
@@ -326,14 +326,6 @@ export const OrganizationUnitManagementView: React.FC = () => {
           iconColor="text-indigo-600"
           iconBgClass="bg-indigo-50"
           subtext={l('DepartmentsAffiliatedBran', 'Departman ve bağlı şubeler')}
-        />
-        <StatCard
-          title={l('MembershipInfrastructure', 'Üyelik Altyapısı')}
-          value="AbpOu"
-          icon={FolderTree}
-          iconColor="text-amber-600"
-          iconBgClass="bg-amber-50"
-          subtext={l('UnitBasedMemberAssignment', 'Birim bazlı üye ataması')}
         />
       </StatsGrid>
 

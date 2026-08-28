@@ -9,6 +9,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useLocalization } from '../../context/AbpContext';
+import { useAuthSnapshot } from '../../auth/authService';
+import { isHostUser } from '../../auth/hostAuthorization';
 
 interface QuickAccessItem {
   id: string;
@@ -95,6 +97,11 @@ const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
 ];
 
 export const QuickAccessMenu: React.FC = () => {
+  const { user } = useAuthSnapshot();
+  if (isHostUser(user)) {
+    return null;
+  }
+
   const { l } = useLocalization();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);

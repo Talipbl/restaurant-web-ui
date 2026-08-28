@@ -24,8 +24,13 @@ import LanguageSelector from './common/LanguageSelector';
 import OrganizationUnitSelector from './common/OrganizationUnitSelector';
 import QuickAccessMenu from './common/QuickAccessMenu';
 import LogoutModal from './common/LogoutModal';
-import { NAVIGATION_MODULES, type NavModuleItem } from '../config/navigation';
-import { canAccessHostTenantManagement } from '../auth/hostAuthorization';
+import {
+  NAVIGATION_MODULES,
+  getRouteMeta,
+  isVisibleToAudience,
+  type NavModuleItem,
+} from '../config/navigation';
+import { isHostUser } from '../auth/hostAuthorization';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -50,10 +55,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // Effective expanded state: fully open or temporarily opened on hover
   const isExpanded = !isCollapsed || isHovered;
 
-  // ── FILTER MODULES & SUB-ITEMS BY USER PERMISSIONS ───────────────────────
+  // bkz. NavAudience - host/kiracı ayrımı KİMLİK ile (isHostUser), yetkilendirme ise ayrıca
+  // requiredPermission ile yapılır. Eskiden bu ayrım canAccessHostTenantManagement üzerinden
+  // yapılıyordu; o, "AbpTenantManagement.Tenants" iznine bağlı olduğundan host paneli/raporları
+  // gibi BAŞKA izinlere sahip host sayfaları için yanlış kapıydı.
+  const isHost = isHostUser(user);
+
+  // ── FILTER MODULES & SUB-ITEMS BY AUDIENCE + PERMISSIONS ─────────────────
   const modules = useMemo(() => {
     return NAVIGATION_MODULES.filter((mod) => {
-      if (mod.hostOnly && !canAccessHostTenantManagement(user, isGranted)) {
+      if (!isVisibleToAudience(mod.audience, isHost)) {
         return false;
       }
       // Check top level permission
@@ -67,9 +78,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }).map((mod) => {
       if (!mod.subItems) return mod;
 
-      // Filter sub items by permission
+      // Filter sub items by audience + permission
       const filteredSubItems = mod.subItems.filter((sub) => {
-        if (sub.hostOnly && !canAccessHostTenantManagement(user, isGranted)) {
+        if (!isVisibleToAudience(sub.audience, isHost)) {
           return false;
         }
         if (sub.requiredPermission && !isGranted(sub.requiredPermission)) {
@@ -92,7 +103,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       }
       return true;
     });
-  }, [isGranted, user]);
+  }, [isGranted, isHost]);
 
   // Accordion state for expandable sub-menus
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
@@ -167,8 +178,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span className="sidebar-logo-text">Gusto<span>ERP</span></span>
         </div>
         <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
-          <OrganizationUnitSelector variant="navbar" />
-          <QuickAccessMenu />
+          {/* bkz. NavAudience - host'un şubesi (OrganizationUnit) YOKTUR; seçici host'ta boş/anlamsız kalır. */}
+          {!isHost && <OrganizationUnitSelector variant="navbar" />}
+          {!isHost && <QuickAccessMenu />}
           <LanguageSelector />
           <button
             className="btn btn-danger btn-icon"
@@ -204,7 +216,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="sidebar-header-row">
             {/* Desktop/Tablet Logo & Business Name */}
             <Link
-              to="/dashboard"
+              to={isHost ? '/host' : '/dashboard'}
               className="sidebar-logo"
               style={{ textDecoration: 'none' }}
               title={!isExpanded ? 'GustoERP' : undefined}
@@ -229,8 +241,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
           </div>
 
+          {/* Glowing Host Management Panel Badge (Single color glowing badge) */}
+          {isExpanded && isHost && (
+            <div className="sidebar-management-badge mt-2 px-0.5">
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-indigo-50/90 dark:bg-indigo-950/60 px-2.5 py-1.5 border border-indigo-300/80 dark:border-indigo-700/60 shadow-[0_0_12px_rgba(99,102,241,0.22)] backdrop-blur-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="relative flex h-2 w-2 shrink-0">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-600 dark:bg-indigo-400 shadow-[0_0_8px_rgba(99,102,241,0.9)]" />
+                  </span>
+                  <span className="text-[11px] font-extrabold tracking-wide uppercase text-indigo-700 dark:text-indigo-300 truncate">
+                    {l('HostManagementPanelBadge', 'Yönetim Paneli')}
+                  </span>
+                </div>
+                <span className="shrink-0 rounded-md bg-indigo-100 dark:bg-indigo-900/60 px-1.5 py-0.5 text-[9px] font-bold text-indigo-700 dark:text-indigo-300 uppercase border border-indigo-200 dark:border-indigo-800">
+                  Host
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* Functional Sidebar Branch Selector Dropdown (Shown when expanded) */}
-          {isExpanded && (
+          {isExpanded && !isHost && (
             <div className="sidebar-branch-wrapper">
               <OrganizationUnitSelector variant="sidebar" />
             </div>
@@ -241,7 +273,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* ── 2. MIDDLE SECTION (Orta Kısım: Öncelikli Operasyonel Navigasyon) ── */}
         <div className="sidebar-middle" style={{ flex: 1, overflowY: 'auto' }}>
-          {/* Vibrant Quick Action POS & KDS Buttons */}
+          {/* Vibrant Quick Action POS & KDS Buttons - bkz. NavAudience: host'un restoran
+              operasyonu yoktur, bu iki kısayol host'ta hiç render edilmez. */}
+          {!isHost && (
           <div className={`sidebar-quick-actions ${!isExpanded ? 'collapsed-actions' : ''}`}>
             <Link
               to="/pos"
@@ -275,8 +309,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {isExpanded && <span>{l('KitchenDisplayKds', 'Mutfak Ekranı KDS')}</span>}
             </Link>
           </div>
+          )}
 
-          <div className="sidebar-divider" style={{ margin: '0.65rem 0' }} />
+          {!isHost && <div className="sidebar-divider" style={{ margin: '0.65rem 0' }} />}
 
           <nav>
             <ul className="sidebar-menu">
@@ -291,7 +326,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                 // When collapsed and not hovered, show ONLY top-level menu icon
                 if (!isExpanded) {
-                  const targetPath = mod.path || (hasSub && mod.subItems ? mod.subItems[0].path : '#');
+                  // bkz. NavAudience - modülün KENDİ path'i bu kullanıcıya kapalı olabilir
+                  // (ör. host için "admin" modülü görünür ama /admin genel bakışı kiracıya özeldir).
+                  // Böyle bir durumda daraltılmış moddaki ikon, kullanıcıya AÇIK olan ilk alt
+                  // sayfaya götürülür - aksi halde tıklayınca guard geri atardı.
+                  const ownPathVisible =
+                    mod.path !== undefined &&
+                    isVisibleToAudience(getRouteMeta(mod.path)?.audience, isHost);
+                  const targetPath =
+                    (ownPathVisible ? mod.path : undefined) ||
+                    (hasSub && mod.subItems && mod.subItems.length > 0
+                      ? mod.subItems[0].path
+                      : mod.path) ||
+                    '#';
                   return (
                     <li key={mod.id}>
                       <Link
@@ -380,6 +427,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* ── 3. BOTTOM SECTION (Alt Kısım: Sistem & Kullanıcı) ──────────────── */}
         <div className="sidebar-bottom">
+          {/* bkz. SessionLockEnforcementMiddleware host muafiyeti - kilit YALNIZCA PIN ile açılır,
+              host'un ise PIN'i yoktur (RequirePinSetupMiddleware'den de muaf). Buton host'a
+              gösterilseydi, tıklayan host kendini açamayacağı bir kilide sokardı. */}
+          {!isHost && (
           <button
             type="button"
             onClick={() => void handleLock()}
@@ -393,6 +444,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <Lock size={15} />
             {isExpanded && <span>{l('LockSession', 'Kilitle')}</span>}
           </button>
+          )}
 
           {/* Active Employee User Profile Box */}
           <div

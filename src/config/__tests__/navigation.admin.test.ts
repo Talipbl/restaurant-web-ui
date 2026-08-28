@@ -4,6 +4,7 @@ import {
   NAVIGATION_MODULES,
   ROUTE_REGISTRY,
   getRouteMeta,
+  isVisibleToAudience,
 } from "../navigation";
 
 describe("administration route metadata", () => {
@@ -34,25 +35,116 @@ describe("administration route metadata", () => {
 
     expect(hostModule).toMatchObject({
       path: "/admin/tenants",
-      hostOnly: true,
+      audience: "host",
       requiredPermission: HOST_PERMISSIONS.tenants.default,
     });
     expect(hostModule?.subItems?.[0]).toMatchObject({
       path: "/admin/tenants",
-      hostOnly: true,
+      audience: "host",
       requiredPermission: HOST_PERMISSIONS.tenants.default,
     });
   });
 
   it("protects list and dynamic tenant detail metadata", () => {
     expect(ROUTE_REGISTRY["/admin/tenants"]).toMatchObject({
-      hostOnly: true,
+      audience: "host",
       requiredPermission: HOST_PERMISSIONS.tenants.default,
     });
     expect(getRouteMeta("/admin/tenants/tenant-1")).toMatchObject({
       path: "/admin/tenants/$tenantId",
-      hostOnly: true,
+      audience: "host",
       requiredPermission: HOST_PERMISSIONS.tenants.default,
     });
+  });
+});
+
+describe("host/tenant audience separation", () => {
+  it("defaults every unmarked module to the tenant audience", () => {
+    // bkz. NavAudience - varsayılan-reddet güvencesi: bayrağı unutulan bir modül host'a
+    // sızmamalı. Bu test o güvenceyi kilitler.
+    const operationalModules = NAVIGATION_MODULES.filter(
+      (module) => module.audience === undefined,
+    );
+
+    expect(operationalModules.length).toBeGreaterThan(0);
+    for (const module of operationalModules) {
+      expect(isVisibleToAudience(module.audience, true)).toBe(false);
+      expect(isVisibleToAudience(module.audience, false)).toBe(true);
+    }
+  });
+
+  it("hides restaurant operations from the host and host pages from tenants", () => {
+    const visibleToHost = NAVIGATION_MODULES.filter((module) =>
+      isVisibleToAudience(module.audience, true),
+    ).map((module) => module.id);
+
+    // Host yalnızca host alanını + ortak yönetimi görür.
+    expect(visibleToHost).toEqual([
+      "host-dashboard",
+      "host-management",
+      "host-reports",
+      "host-features",
+      "admin",
+    ]);
+
+    const visibleToTenant = NAVIGATION_MODULES.filter((module) =>
+      isVisibleToAudience(module.audience, false),
+    ).map((module) => module.id);
+
+    expect(visibleToTenant).toContain("pos-tables-module");
+    expect(visibleToTenant).not.toContain("host-dashboard");
+    expect(visibleToTenant).not.toContain("host-reports");
+  });
+
+  it("keeps user and role management available to both audiences", () => {
+    const admin = NAVIGATION_MODULES.find((module) => module.id === "admin");
+    const users = admin?.subItems?.find((sub) => sub.id === "admin-users");
+    const roles = admin?.subItems?.find((sub) => sub.id === "admin-roles");
+    const organizationUnits = admin?.subItems?.find(
+      (sub) => sub.id === "admin-organization-units",
+    );
+
+    expect(isVisibleToAudience(users?.audience, true)).toBe(true);
+    expect(isVisibleToAudience(roles?.audience, true)).toBe(true);
+    // Organizasyon Birimi bir restoran/şube kavramıdır - host'ta görünmemeli.
+    expect(isVisibleToAudience(organizationUnits?.audience, true)).toBe(false);
+  });
+
+  it("marks every host route in the registry as host audience", () => {
+    for (const [path, meta] of Object.entries(ROUTE_REGISTRY)) {
+      if (path.startsWith("/host")) {
+        expect(meta.audience).toBe("host");
+      }
+    }
+  });
+
+  /**
+   * Menü ile ROUTE_REGISTRY iki AYRI listedir; kitleyi yalnızca birinde işaretlemek sessiz bir
+   * hataya yol açar: öğe menüde görünür ama requireAudienceGuard girişte geri atar (canlıda
+   * "kullanıcı/rol sayfaları açılmıyor" olarak ortaya çıktı). Bu test o ayrışmayı kilitler.
+   */
+  it("keeps navigation audience in sync with the route registry", () => {
+    const mismatches: string[] = [];
+
+    const check = (path: string, navAudience: string | undefined) => {
+      const meta = ROUTE_REGISTRY[path];
+      if (!meta) return; // registry'de olmayan yollar bu testin konusu değil
+      const navEffective = navAudience ?? "tenant";
+      const metaEffective = meta.audience ?? "tenant";
+      if (navEffective !== metaEffective) {
+        mismatches.push(
+          `${path}: menü="${navEffective}" ROUTE_REGISTRY="${metaEffective}"`,
+        );
+      }
+    };
+
+    for (const module of NAVIGATION_MODULES) {
+      if (module.path) check(module.path, module.audience);
+      for (const sub of module.subItems ?? []) {
+        check(sub.path, sub.audience);
+      }
+    }
+
+    expect(mismatches).toEqual([]);
   });
 });

@@ -74,6 +74,33 @@ export const featureManagementService = {
       params: tenantProviderParams(tenantId),
     });
   },
+
+  /**
+   * DİKKAT - host için sağlayıcı adı "H" DEĞİL, "T"dir (providerKey verilmeden).
+   *
+   * ABP'nin FeatureAppService.CheckProviderPolicy'si host'u TAM OLARAK şöyle tanır:
+   *   providerName == "T" && CurrentTenant.Id == null && providerKey == null
+   *       -> "FeatureManagement.ManageHostFeatures" politikası
+   * "H" diye kayıtlı bir sağlayıcı YOKTUR; gönderilirse sunucu
+   * "No policy defined ... for the provider 'H'" diye exception fırlatır (canlıda doğrulandı).
+   *
+   * Bu, REST-261'de HostBypassFeatureChecker yazılırken bulunan davranışın aynısıdır: ABP host'u
+   * ayrı bir sağlayıcı olarak değil, ProviderKey'i null olan bir "kiracı" olarak ele alır.
+   */
+  async getHostFeatures(): Promise<FeatureListResultDto> {
+    const { data } = await apiClient.get<FeatureListResultDto>(
+      FEATURES_ENDPOINT,
+      { params: { providerName: TENANT_FEATURE_PROVIDER } },
+    );
+    return data;
+  },
+
+  async updateHostFeatures(features: UpdateFeatureDto[]): Promise<void> {
+    const input: UpdateFeaturesDto = { features };
+    await apiClient.put(FEATURES_ENDPOINT, input, {
+      params: { providerName: TENANT_FEATURE_PROVIDER },
+    });
+  },
 };
 
 export default featureManagementService;

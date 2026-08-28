@@ -31,6 +31,29 @@ import {
 } from "lucide-react";
 import { HOST_PERMISSIONS } from "../auth/hostAuthorization";
 
+/**
+ * Bir menü öğesinin / rotanın KİME görünür olduğu.
+ *
+ * Varsayılan bilinçli olarak "tenant": host, yalnızca AÇIKÇA kendisine işaretlenmiş öğeleri görür
+ * (beyaz liste / varsayılan-reddet). Böylece ileride eklenen yeni bir restoran modülü, bayrak
+ * koymayı unutan biri yüzünden host menüsüne KAZAYLA sızamaz. Host'un restoran operasyonu yoktur.
+ *
+ * - "host"   → yalnızca host (kiracı yönetimi, host raporları)
+ * - "tenant" → yalnızca kiracı (POS, KDS, stok, satın alma, şubeler...) — VARSAYILAN
+ * - "both"   → ikisi de (kullanıcı/rol yönetimi gibi ortak yönetim ekranları)
+ */
+export type NavAudience = "host" | "tenant" | "both";
+
+/** Varsayılan "tenant" kuralını tek yerde tutar - bkz. NavAudience. */
+export function isVisibleToAudience(
+  audience: NavAudience | undefined,
+  isHost: boolean,
+): boolean {
+  const effective = audience ?? "tenant";
+  if (effective === "both") return true;
+  return isHost ? effective === "host" : effective === "tenant";
+}
+
 export interface NavSubItem {
   id: string;
   path: string;
@@ -38,7 +61,7 @@ export interface NavSubItem {
   defaultName: string;
   requiredPermission?: string;
   requiredAnyPermissions?: string[];
-  hostOnly?: boolean;
+  audience?: NavAudience;
   isComingSoon?: boolean;
 }
 
@@ -50,7 +73,7 @@ export interface NavModuleItem {
   path?: string;
   requiredPermission?: string;
   requiredAnyPermissions?: string[];
-  hostOnly?: boolean;
+  audience?: NavAudience;
   isComingSoon?: boolean;
   subItems?: NavSubItem[];
 }
@@ -64,7 +87,7 @@ export interface RouteMeta {
   parentDefaultTitle?: string;
   icon?: LucideIcon;
   requiredPermission?: string;
-  hostOnly?: boolean;
+  audience?: NavAudience;
   isComingSoon?: boolean;
 }
 
@@ -336,14 +359,25 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
       "Inventory.Settings.Manage",
     ],
   },
+  // ── HOST ALANI ────────────────────────────────────────────────────────────
+  // Host'un açılış sayfası. Kiracının /dashboard'unun karşılığıdır - restoran
+  // operasyonu yerine kiracı/kota/modül özeti gösterir.
+  {
+    id: "host-dashboard",
+    nameKey: "HostDashboard",
+    defaultName: "Host Paneli",
+    icon: LayoutDashboard,
+    path: "/host",
+    audience: "host",
+  },
   {
     id: "host-management",
     nameKey: "HostManagement",
-    defaultName: "Host Yönetimi",
+    defaultName: "Kiracı Yönetimi",
     icon: Building2,
     path: "/admin/tenants",
     requiredPermission: HOST_PERMISSIONS.tenants.default,
-    hostOnly: true,
+    audience: "host",
     subItems: [
       {
         id: "host-tenants",
@@ -351,16 +385,59 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         nameKey: "TenantManagement",
         defaultName: "Tenantlar",
         requiredPermission: HOST_PERMISSIONS.tenants.default,
-        hostOnly: true,
+        audience: "host",
       },
     ],
   },
+  {
+    id: "host-reports",
+    nameKey: "HostReports",
+    defaultName: "Host Raporları",
+    icon: TrendingUp,
+    path: "/host/reports/quota-usage",
+    requiredPermission: HOST_PERMISSIONS.tenantQuotas.default,
+    audience: "host",
+    subItems: [
+      {
+        id: "host-quota-usage",
+        path: "/host/reports/quota-usage",
+        nameKey: "QuotaUsageReport",
+        defaultName: "Kota Kullanımı",
+        requiredPermission: HOST_PERMISSIONS.tenantQuotas.default,
+        audience: "host",
+      },
+      {
+        id: "host-module-adoption",
+        path: "/host/reports/module-adoption",
+        nameKey: "ModuleAdoptionReport",
+        defaultName: "Modül Kullanımı",
+        requiredPermission: HOST_PERMISSIONS.tenantQuotas.default,
+        audience: "host",
+      },
+    ],
+  },
+  {
+    id: "host-features",
+    nameKey: "HostFeatures",
+    defaultName: "Host Özellikleri",
+    icon: Settings,
+    path: "/host/features",
+    requiredPermission: HOST_PERMISSIONS.features.manageHostFeatures,
+    audience: "host",
+  },
+  // ── ORTAK YÖNETİM ─────────────────────────────────────────────────────────
+  // Kullanıcı ve rol yönetimi HEM host hem kiracı için anlamlıdır (host kendi
+  // yönetici hesaplarını buradan yönetir). Organizasyon Birimleri ise bir
+  // restoran/şube kavramı olduğundan yalnızca kiracıya bırakılır.
   {
     id: "admin",
     nameKey: "AdminManagement",
     defaultName: "Yönetim & Yetkiler",
     icon: Users,
-    path: "/admin",
+    // bkz. NavAudience tutarlılık testi - modül "both" ama /admin genel bakışı (AdminView)
+    // kiracıya özeldir. Modülün KENDİ path'i olsaydı host, açamayacağı bir sayfayı hedef
+    // gösterirdi. Saf kapsayıcı: hedef, kullanıcıya görünen ilk alt sayfadır.
+    audience: "both",
     subItems: [
       {
         id: "admin-overview",
@@ -374,6 +451,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         nameKey: "Users",
         defaultName: "Kullanıcı Yönetimi",
         requiredPermission: "AbpIdentity.Users",
+        audience: "both",
       },
       {
         id: "admin-roles",
@@ -381,6 +459,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         nameKey: "Roles",
         defaultName: "Rol ve İzin Yönetimi",
         requiredPermission: "AbpIdentity.Roles",
+        audience: "both",
       },
       {
         id: "admin-organization-units",
@@ -731,6 +810,9 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     defaultTitle: "Yönetim & Yetkiler",
     icon: Users,
   },
+  // bkz. NavAudience "both" - kullanıcı/rol yönetimi HEM host hem kiracı için anlamlıdır
+  // (host kendi yönetici hesaplarını buradan yönetir). Menüdeki karşılıklarıyla AYNI kitle
+  // işaretlenmelidir: aksi halde menüde görünür ama requireAudienceGuard girişte geri atar.
   "/admin/users": {
     path: "/admin/users",
     titleKey: "Users",
@@ -740,6 +822,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     parentDefaultTitle: "Yönetim & Yetkiler",
     icon: Users,
     requiredPermission: "AbpIdentity.Users",
+    audience: "both",
   },
   "/admin/roles": {
     path: "/admin/roles",
@@ -750,6 +833,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     parentDefaultTitle: "Yönetim & Yetkiler",
     icon: Lock,
     requiredPermission: "AbpIdentity.Roles",
+    audience: "both",
   },
   "/admin/organization-units": {
     path: "/admin/organization-units",
@@ -767,7 +851,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     defaultTitle: "Tenantlar",
     icon: Building2,
     requiredPermission: HOST_PERMISSIONS.tenants.default,
-    hostOnly: true,
+    audience: "host",
   },
   "/admin/tenants/$tenantId": {
     path: "/admin/tenants/$tenantId",
@@ -778,7 +862,47 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     parentDefaultTitle: "Tenantlar",
     icon: Building2,
     requiredPermission: HOST_PERMISSIONS.tenants.default,
-    hostOnly: true,
+    audience: "host",
+  },
+  "/host": {
+    path: "/host",
+    titleKey: "HostDashboard",
+    defaultTitle: "Host Paneli",
+    icon: LayoutDashboard,
+    audience: "host",
+  },
+  "/host/reports/quota-usage": {
+    path: "/host/reports/quota-usage",
+    titleKey: "QuotaUsageReport",
+    defaultTitle: "Kota Kullanımı",
+    parentPath: "/host",
+    parentTitleKey: "HostDashboard",
+    parentDefaultTitle: "Host Paneli",
+    icon: FileSpreadsheet,
+    requiredPermission: HOST_PERMISSIONS.tenantQuotas.default,
+    audience: "host",
+  },
+  "/host/reports/module-adoption": {
+    path: "/host/reports/module-adoption",
+    titleKey: "ModuleAdoptionReport",
+    defaultTitle: "Modül Kullanımı",
+    parentPath: "/host",
+    parentTitleKey: "HostDashboard",
+    parentDefaultTitle: "Host Paneli",
+    icon: FileSpreadsheet,
+    requiredPermission: HOST_PERMISSIONS.tenantQuotas.default,
+    audience: "host",
+  },
+  "/host/features": {
+    path: "/host/features",
+    titleKey: "HostFeatures",
+    defaultTitle: "Host Özellikleri",
+    parentPath: "/host",
+    parentTitleKey: "HostDashboard",
+    parentDefaultTitle: "Host Paneli",
+    icon: Settings,
+    requiredPermission: HOST_PERMISSIONS.features.manageHostFeatures,
+    audience: "host",
   },
   "/lock": {
     path: "/lock",

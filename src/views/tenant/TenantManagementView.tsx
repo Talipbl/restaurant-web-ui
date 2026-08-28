@@ -300,7 +300,7 @@ export const TenantManagementView: React.FC = () => {
                 onClick={() =>
                   void navigate({
                     to: "/admin/tenants/$tenantId",
-                    params: { tenantId: tenant.id },
+                    params: { tenantId: tenant.id } as any,
                   })
                 }
               >
@@ -339,8 +339,8 @@ export const TenantManagementView: React.FC = () => {
         render: (tenant) => (
           <span
             className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${tenant.domain
-                ? DOMAIN_STATUS_STYLES[tenant.domain.status]
-                : "border-slate-200 bg-slate-50 text-slate-500"
+              ? DOMAIN_STATUS_STYLES[tenant.domain.status]
+              : "border-slate-200 bg-slate-50 text-slate-500"
               }`}
           >
             {statusLabel(tenant.domain?.status)}

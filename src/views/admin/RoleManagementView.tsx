@@ -28,6 +28,7 @@ import FormField from "../../components/common/FormField";
 import PageHeader from "../../components/common/PageHeader";
 import Toast from "../../components/common/Toast";
 import StatusBadge from "../../components/common/StatusBadge";
+import Switch from "../../components/common/Switch";
 import SearchInput from "../../components/common/SearchInput";
 import { StatsGrid, StatCard } from "../../components/common/StatsCard";
 import { parseApiError } from "../../utils/apiErrorHandler";
@@ -320,7 +321,7 @@ export const RoleManagementView: React.FC = () => {
       />
 
       {/* Summary Stats */}
-      <StatsGrid columns={4}>
+      <StatsGrid columns={3}>
         <StatCard
           title="Toplam Rol"
           value={loading ? "…" : roles.length}
@@ -344,14 +345,6 @@ export const RoleManagementView: React.FC = () => {
           iconColor="text-blue-600"
           iconBgClass="bg-blue-50"
           subtext={l('OpenSystemWide', 'Sistem genelinde açık')}
-        />
-        <StatCard
-          title={l('PermissionMatrix', 'İzin Matrisi')}
-          value="ABP Permissions"
-          icon={ShieldCheck}
-          iconColor="text-amber-600"
-          iconBgClass="bg-amber-50"
-          subtext={l('GranularAuthorization', 'Granüler yetkilendirme')}
         />
       </StatsGrid>
 
@@ -446,52 +439,51 @@ export const RoleManagementView: React.FC = () => {
             />
           </FormField>
 
-          <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-            <label className="flex cursor-pointer items-start gap-3">
-              <input
-                type="checkbox"
-                className="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500"
-                checked={editor?.isDefault || false}
-                onChange={(event) =>
-                  setEditor((current) =>
-                    current
-                      ? { ...current, isDefault: event.target.checked }
-                      : current,
-                  )
-                }
-              />
+          <div className="card p-4 space-y-4">
+            <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-bold text-slate-800">
-                  Varsayılan Rol
+                <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                  {l("DefaultRole", "Varsayılan Rol")}
                 </p>
-                <p className="text-xs text-slate-500">
-                  Yeni oluşturulan kullanıcılara bu rol otomatik olarak atanır.
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {l(
+                    "DefaultRoleDescription",
+                    "Yeni oluşturulan kullanıcılara bu rol otomatik olarak atanır.",
+                  )}
                 </p>
               </div>
-            </label>
+              <Switch
+                checked={editor?.isDefault || false}
+                onChange={(checked) =>
+                  setEditor((current) =>
+                    current ? { ...current, isDefault: checked } : current,
+                  )
+                }
+                size="md"
+              />
+            </div>
 
-            <div className="border-t border-slate-200 pt-3">
-              <label className="flex cursor-pointer items-start gap-3">
-                <input
-                  type="checkbox"
-                  className="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500"
-                  checked={editor?.isPublic || false}
-                  onChange={(event) =>
-                    setEditor((current) =>
-                      current
-                        ? { ...current, isPublic: event.target.checked }
-                        : current,
-                    )
-                  }
-                />
-                <div>
-                  <p className="text-sm font-bold text-slate-800">Genel Rol</p>
-                  <p className="text-xs text-slate-500">
-                    Rolün sistem genelinde ve istemcilerde görünür kalmasını
-                    sağlar.
-                  </p>
-                </div>
-              </label>
+            <div className="border-t border-slate-100 dark:border-slate-800 pt-4 flex items-center justify-between">
+              <div>
+                <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                  {l("PublicRole", "Genel Rol")}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {l(
+                    "PublicRoleDescription",
+                    "Rolün sistem genelinde ve istemcilerde görünür kalmasını sağlar.",
+                  )}
+                </p>
+              </div>
+              <Switch
+                checked={editor?.isPublic || false}
+                onChange={(checked) =>
+                  setEditor((current) =>
+                    current ? { ...current, isPublic: checked } : current,
+                  )
+                }
+                size="md"
+              />
             </div>
           </div>
         </div>

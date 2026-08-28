@@ -22,8 +22,12 @@ import ErrorBoundary from "./components/common/ErrorBoundary";
 import { RestaurantProvider } from "./context/RestaurantContext";
 import Breadcrumbs from "./components/common/Breadcrumbs";
 import ForbiddenView from "./views/common/ForbiddenView";
-import { getRouteMeta } from "./config/navigation";
-import { canAccessHostTenantManagement } from "./auth/hostAuthorization";
+import { getRouteMeta, isVisibleToAudience } from "./config/navigation";
+import {
+  canAccessHostTenantManagement,
+  isHostUser,
+  HOST_PERMISSIONS,
+} from "./auth/hostAuthorization";
 import { Bell, PanelLeft, Sun, Moon, Monitor } from "lucide-react";
 import LanguageSelector from "./components/common/LanguageSelector";
 import OrganizationUnitSelector from "./components/common/OrganizationUnitSelector";
@@ -45,6 +49,18 @@ const TenantManagementView = React.lazy(
 );
 const TenantDetailView = React.lazy(
   () => import("./views/tenant/TenantDetailView"),
+);
+const HostDashboardView = React.lazy(
+  () => import("./views/host/HostDashboardView"),
+);
+const QuotaUsageReportView = React.lazy(
+  () => import("./views/host/QuotaUsageReportView"),
+);
+const ModuleAdoptionReportView = React.lazy(
+  () => import("./views/host/ModuleAdoptionReportView"),
+);
+const HostFeaturesView = React.lazy(
+  () => import("./views/host/HostFeaturesView"),
 );
 const PosTerminalView = React.lazy(() => import("./views/pos/PosTerminalView"));
 const KitchenDisplayView = React.lazy(
@@ -250,10 +266,11 @@ const ProtectedLayoutContent: React.FC = () => {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const meta = getRouteMeta(pathname);
+  // bkz. NavAudience - hedef sayfanın kitlesi kullanıcının kimliğiyle uyuşmuyorsa yetkisiz say.
+  // (Asıl engelleme requireAudienceGuard'da; bu, layout'un başlık/içerik render'ı içindir.)
   const isUnauthorized = Boolean(
     (meta?.requiredPermission && !can(meta.requiredPermission)) ||
-    (meta?.hostOnly &&
-      !canAccessHostTenantManagement(user, (permission) => can(permission))),
+    (meta && !isVisibleToAudience(meta.audience, isHostUser(user))),
   );
   const currentTitle = meta
     ? l(meta.titleKey, meta.defaultTitle)
@@ -329,8 +346,8 @@ const ProtectedLayoutContent: React.FC = () => {
             <div
               style={{ display: "flex", alignItems: "center", gap: "0.85rem" }}
             >
-              <OrganizationUnitSelector variant="navbar" />
-              <QuickAccessMenu />
+              {!isHostUser(user) && <OrganizationUnitSelector variant="navbar" />}
+              {!isHostUser(user) && <QuickAccessMenu />}
               <LanguageSelector />
               <button
                 type="button"
@@ -349,7 +366,7 @@ const ProtectedLayoutContent: React.FC = () => {
             </div>
           </header>
 
-          <BranchFreezeAlert />
+          {!isHostUser(user) && <BranchFreezeAlert />}
 
           <main className="main-content">
             <ErrorBoundary>
@@ -417,15 +434,44 @@ async function fetchPinStatus() {
 }
 
 async function requirePinGuard() {
+  // bkz. RequirePinSetupMiddleware host muafiyeti - PIN bir restoran TERMİNALİ kavramıdır
+  // (REST-230/231); host'un terminali yoktur. Sunucu tarafı da host'a 428 döndürmez; bu atlama
+  // onun istemci tarafındaki simetriğidir (iki ayrı zorlama noktası, ikisi de gerekli).
+  const user = await fetchCurrentUserCached();
+  if (isHostUser(user)) {
+    return;
+  }
+
   const status = await fetchPinStatus();
   if (!status.hasPin) {
     throw redirect({ to: "/set-pin" });
   }
 }
 
-async function protectedLayoutGuard() {
+/**
+ * bkz. NavAudience - menüde gizlemek YETMEZ: host doğrudan /pos yazarak restoran ekranına
+ * (şubesi olmadığı için çalışmayacak bir ekrana) girebilirdi. Kontrol TEK yerde, mevcut
+ * ROUTE_REGISTRY metadatası üzerinden yapılır - her rotaya ayrı guard eklemek yerine.
+ */
+async function requireAudienceGuard(pathname: string) {
+  const user = await fetchCurrentUserCached();
+  const isHost = isHostUser(user);
+  const meta = getRouteMeta(pathname);
+
+  // Kayıtlı olmayan yollar (ör. /403, /lock) serbest bırakılır - kendi guard'ları vardır.
+  if (!meta) {
+    return;
+  }
+
+  if (!isVisibleToAudience(meta.audience, isHost)) {
+    throw redirect({ to: isHost ? "/host" : "/403" });
+  }
+}
+
+async function protectedLayoutGuard({ location }: { location: { pathname: string } }) {
   await requireAuthGuard();
   await requirePinGuard();
+  await requireAudienceGuard(location.pathname);
 }
 
 async function requireHostTenantManagementGuard() {
@@ -492,8 +538,10 @@ const protectedLayoutRoute = createRoute({
 const indexRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: "/",
-  beforeLoad: () => {
-    throw redirect({ to: "/dashboard" });
+  beforeLoad: async () => {
+    // bkz. NavAudience - /dashboard restoran genel bakışıdır; host'un karşılığı /host'tur.
+    const user = await fetchCurrentUserCached();
+    throw redirect({ to: isHostUser(user) ? "/host" : "/dashboard" });
   },
 });
 
@@ -798,6 +846,56 @@ const tenantDetailAdminRoute = createRoute({
   },
 });
 
+/**
+ * bkz. requireHostTenantManagementGuard - o, "AbpTenantManagement.Tenants" iznine SABİTLENMİŞTİR
+ * ve kiracı yönetimi dışındaki host sayfaları (panel, raporlar, host özellikleri) için yanlış
+ * kapıdır. Bu fabrika, host KİMLİĞİNİ sayfanın KENDİ izninden ayırır.
+ */
+function createHostGuard(requiredPermission?: string) {
+  return async () => {
+    const config = await fetchApplicationConfigurationCached();
+
+    if (!isHostUser(config.currentUser)) {
+      throw redirect({ to: "/403" });
+    }
+
+    if (
+      requiredPermission &&
+      !config.auth.grantedPolicies[requiredPermission]
+    ) {
+      throw redirect({ to: "/403" });
+    }
+  };
+}
+
+const hostDashboardRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/host",
+  beforeLoad: createHostGuard(),
+  component: HostDashboardView,
+});
+
+const hostQuotaUsageReportRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/host/reports/quota-usage",
+  beforeLoad: createHostGuard(HOST_PERMISSIONS.tenantQuotas.default),
+  component: QuotaUsageReportView,
+});
+
+const hostModuleAdoptionReportRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/host/reports/module-adoption",
+  beforeLoad: createHostGuard(HOST_PERMISSIONS.tenantQuotas.default),
+  component: ModuleAdoptionReportView,
+});
+
+const hostFeaturesRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/host/features",
+  beforeLoad: createHostGuard(HOST_PERMISSIONS.features.manageHostFeatures),
+  component: HostFeaturesView,
+});
+
 const settingsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: "/settings",
@@ -882,6 +980,10 @@ const routeTree = rootRoute.addChildren([
     forbiddenRoute,
     tenantsAdminRoute,
     tenantDetailAdminRoute,
+    hostDashboardRoute,
+    hostQuotaUsageReportRoute,
+    hostModuleAdoptionReportRoute,
+    hostFeaturesRoute,
     settingsRoute,
     adminRoute,
     organizationUnitsAdminRoute,

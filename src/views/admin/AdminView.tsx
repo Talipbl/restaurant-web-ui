@@ -2,10 +2,14 @@ import React, { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowRight,
+  Blocks,
   Building2,
   Code,
   ExternalLink,
+  Gauge,
   KeyRound,
+  Layers,
+  Settings,
   Shield,
   ShieldCheck,
   UserCheck,
@@ -14,16 +18,17 @@ import {
 } from "lucide-react";
 import PageHeader from "../../components/common/PageHeader";
 import { StatsGrid, StatCard } from "../../components/common/StatsCard";
-import { usePermission, useLocalization } from '../../context/AbpContext';
+import { usePermission, useLocalization } from "../../context/AbpContext";
 import { identityService } from "../../api/services/identity/identityService";
 import { organizationUnitService } from "../../api/services/shared/organizationUnitService";
+import { tenantQuotaUsageService } from "../../api/services/tenant";
 
 interface AdminModuleCard {
   title: string;
   description: string;
   icon: React.ComponentType<{ className?: string; size?: number }>;
-  to: "/admin/users" | "/admin/roles" | "/admin/organization-units";
-  permission: string;
+  to: string;
+  permission?: string;
   badgeText: string;
   colorClass: {
     bg: string;
@@ -33,7 +38,7 @@ interface AdminModuleCard {
   };
 }
 
-const adminModules: AdminModuleCard[] = [
+const baseAdminModules: AdminModuleCard[] = [
   {
     title: "Kullanıcı Yönetimi",
     description:
@@ -43,9 +48,9 @@ const adminModules: AdminModuleCard[] = [
     permission: "AbpIdentity.Users",
     badgeText: "Hesaplar & Yetkiler",
     colorClass: {
-      bg: "bg-blue-50",
-      border: "border-blue-200",
-      text: "text-blue-600",
+      bg: "bg-blue-50 dark:bg-blue-950/40",
+      border: "border-blue-200 dark:border-blue-900/40",
+      text: "text-blue-600 dark:text-blue-400",
       hoverBorder: "hover:border-blue-400",
     },
   },
@@ -58,9 +63,9 @@ const adminModules: AdminModuleCard[] = [
     permission: "AbpIdentity.Roles",
     badgeText: "İzin Matrisi",
     colorClass: {
-      bg: "bg-indigo-50",
-      border: "border-indigo-200",
-      text: "text-indigo-600",
+      bg: "bg-indigo-50 dark:bg-indigo-950/40",
+      border: "border-indigo-200 dark:border-indigo-900/40",
+      text: "text-indigo-600 dark:text-indigo-400",
       hoverBorder: "hover:border-indigo-400",
     },
   },
@@ -73,10 +78,55 @@ const adminModules: AdminModuleCard[] = [
     permission: "Shared.OrganizationUnits.View",
     badgeText: "Hiyerarşi & Şubeler",
     colorClass: {
-      bg: "bg-emerald-50",
-      border: "border-emerald-200",
-      text: "text-emerald-600",
+      bg: "bg-emerald-50 dark:bg-emerald-950/40",
+      border: "border-emerald-200 dark:border-emerald-900/40",
+      text: "text-emerald-600 dark:text-emerald-400",
       hoverBorder: "hover:border-emerald-400",
+    },
+  },
+  {
+    title: "Kiracı (Tenant) Yönetimi",
+    description:
+      "SaaS platformundaki kiracıları yönetin, özel domainler atayın ve kotaları yapılandırın.",
+    icon: Layers,
+    to: "/admin/tenants",
+    permission: "AbpTenantManagement.Tenants",
+    badgeText: "SaaS Kiracıları",
+    colorClass: {
+      bg: "bg-violet-50 dark:bg-violet-950/40",
+      border: "border-violet-200 dark:border-violet-900/40",
+      text: "text-violet-600 dark:text-violet-400",
+      hoverBorder: "hover:border-violet-400",
+    },
+  },
+  {
+    title: "Kota Kullanım Raporu",
+    description:
+      "Tüm kiracıların anlık kullanıcı, şube ve ürün kota doluluk durumlarını analiz edin.",
+    icon: Gauge,
+    to: "/host/reports/quota-usage",
+    permission: "AbpTenantManagement.Tenants",
+    badgeText: "Kapasite Analitiği",
+    colorClass: {
+      bg: "bg-amber-50 dark:bg-amber-950/40",
+      border: "border-amber-200 dark:border-amber-900/40",
+      text: "text-amber-600 dark:text-amber-400",
+      hoverBorder: "hover:border-amber-400",
+    },
+  },
+  {
+    title: "Modül Benimseme Raporu",
+    description:
+      "Hangi SaaS modüllerinin hangi kiracılarda aktif olduğunu gösteren kullanım matrisi.",
+    icon: Blocks,
+    to: "/host/reports/module-adoption",
+    permission: "AbpTenantManagement.Tenants",
+    badgeText: "Modül Matrisi",
+    colorClass: {
+      bg: "bg-sky-50 dark:bg-sky-950/40",
+      border: "border-sky-200 dark:border-sky-900/40",
+      text: "text-sky-600 dark:text-sky-400",
+      hoverBorder: "hover:border-sky-400",
     },
   },
 ];
@@ -87,14 +137,13 @@ const adminModules: AdminModuleCard[] = [
 export const AdminView: React.FC = () => {
   const { l } = useLocalization();
   const { isGranted } = usePermission();
-  // React same-origin (`/app`) servis edildiği için Swagger de aynı origin'de
-  // (backend'in kendisi tarafından) sunuluyor; ayrı bir API host'u/base URL'i yok.
   const swaggerUrl = `${window.location.origin}/swagger`;
 
   const [stats, setStats] = useState({
     userCount: 0,
     roleCount: 0,
     unitCount: 0,
+    tenantCount: 0,
     loading: true,
   });
 
@@ -102,7 +151,7 @@ export const AdminView: React.FC = () => {
     let isMounted = true;
     const fetchCounts = async () => {
       try {
-        const [usersRes, rolesRes, unitsRes] = await Promise.allSettled([
+        const [usersRes, rolesRes, unitsRes, tenantsRes] = await Promise.allSettled([
           isGranted("AbpIdentity.Users")
             ? identityService.getUsers({ maxResultCount: 1 })
             : null,
@@ -111,6 +160,9 @@ export const AdminView: React.FC = () => {
             : null,
           isGranted("Shared.OrganizationUnits.View")
             ? organizationUnitService.getPage({ maxResultCount: 1 })
+            : null,
+          isGranted("AbpTenantManagement.Tenants")
+            ? tenantQuotaUsageService.getList()
             : null,
         ]);
 
@@ -129,6 +181,10 @@ export const AdminView: React.FC = () => {
             unitsRes.status === "fulfilled" && unitsRes.value
               ? unitsRes.value.totalCount ?? unitsRes.value.items?.length ?? 0
               : 0,
+          tenantCount:
+            tenantsRes.status === "fulfilled" && tenantsRes.value
+              ? tenantsRes.value.length
+              : 0,
           loading: false,
         });
       } catch {
@@ -144,17 +200,20 @@ export const AdminView: React.FC = () => {
     };
   }, [isGranted]);
 
-  const accessibleModules = adminModules.filter((mod) =>
-    isGranted(mod.permission),
+  const accessibleModules = baseAdminModules.filter(
+    (mod) => !mod.permission || isGranted(mod.permission),
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-10">
       <PageHeader
-        title={l('ManagementPermissions', 'Yönetim ve Yetkiler')}
-        description={l('ManageSystemUsersSecurity', 'Sistem kullanıcıları, güvenlik rolleri, erişim izinleri ve organizasyon yapısını yönetin.')}
+        title={l("ManagementPermissions", "Yönetim ve Yetkiler")}
+        description={l(
+          "ManageSystemUsersSecurity",
+          "Sistem kullanıcıları, güvenlik rolleri, erişim izinleri, organizasyon birimleri ve kiracı yapısını yönetin.",
+        )}
         icon={Shield}
-        iconColor="text-emerald-600"
+        iconColor="text-emerald-600 dark:text-emerald-400"
         badgeBgClass="bg-emerald-500/10"
         badgeBorderClass="border-emerald-500/20"
         actions={
@@ -162,11 +221,11 @@ export const AdminView: React.FC = () => {
             href={swaggerUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn btn-secondary shadow-2xs"
+            className="btn btn-secondary shadow-2xs text-xs"
           >
-            <Code size={16} />
-            <span>Swagger API Docs</span>
-            <ExternalLink size={14} />
+            <Code size={15} />
+            <span>Swagger API</span>
+            <ExternalLink size={13} />
           </a>
         }
       />
@@ -174,36 +233,48 @@ export const AdminView: React.FC = () => {
       {/* Summary Statistics Grid */}
       <StatsGrid columns={4}>
         <StatCard
-          title={l('SystemUsers', 'Sistem Kullanıcıları')}
+          title={l("SystemUsers", "Sistem Kullanıcıları")}
           value={stats.loading ? "…" : stats.userCount}
           icon={Users}
-          iconColor="text-blue-600"
-          iconBgClass="bg-blue-50"
-          subtext={l('RegisteredActiveAccounts', 'Kayıtlı aktif hesaplar')}
+          iconColor="text-blue-600 dark:text-blue-400"
+          iconBgClass="bg-blue-50 dark:bg-blue-950/40"
+          subtext={l("RegisteredActiveAccounts", "Kayıtlı aktif hesaplar")}
         />
         <StatCard
-          title={l('DefinedRolesLabel', 'Tanımlı Roller')}
+          title={l("DefinedRolesLabel", "Tanımlı Roller")}
           value={stats.loading ? "…" : stats.roleCount}
           icon={ShieldCheck}
-          iconColor="text-indigo-600"
-          iconBgClass="bg-indigo-50"
-          subtext={l('AccessRoles', 'Erişim rolleri')}
+          iconColor="text-indigo-600 dark:text-indigo-400"
+          iconBgClass="bg-indigo-50 dark:bg-indigo-950/40"
+          subtext={l("AccessRoles", "Erişim rolleri")}
         />
         <StatCard
-          title="Organizasyon Birimleri"
+          title={l("OrganizationUnits", "Organizasyon Birimleri")}
           value={stats.loading ? "…" : stats.unitCount}
           icon={Building2}
-          iconColor="text-emerald-600"
-          iconBgClass="bg-emerald-50"
-          subtext={l('BranchesDepartments', 'Şube & departmanlar')}
+          iconColor="text-emerald-600 dark:text-emerald-400"
+          iconBgClass="bg-emerald-50 dark:bg-emerald-950/40"
+          subtext={l("BranchesDepartments", "Şube & departmanlar")}
         />
         <StatCard
-          title={l('SecurityInfrastructure', 'Güvenlik Altyapısı')}
-          value="ABP Identity"
-          icon={UserCheck}
-          iconColor="text-amber-600"
-          iconBgClass="bg-amber-50"
-          subtext="OAuth2 / OpenID Connect"
+          title={
+            stats.tenantCount > 0
+              ? l("ActiveTenants", "SaaS Kiracıları")
+              : l("SecurityInfrastructure", "Güvenlik Altyapısı")
+          }
+          value={
+            stats.tenantCount > 0
+              ? stats.tenantCount
+              : "ABP Identity"
+          }
+          icon={stats.tenantCount > 0 ? Layers : UserCheck}
+          iconColor="text-amber-600 dark:text-amber-400"
+          iconBgClass="bg-amber-50 dark:bg-amber-950/40"
+          subtext={
+            stats.tenantCount > 0
+              ? l("ManagedTenants", "Yönetilen kiracı")
+              : "OAuth2 / OpenID Connect"
+          }
         />
       </StatsGrid>
 
@@ -214,8 +285,8 @@ export const AdminView: React.FC = () => {
           return (
             <Link
               key={mod.to}
-              to={mod.to}
-              className={`group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${mod.colorClass.hoverBorder}`}
+              to={mod.to as any}
+              className={`card p-6 group flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${mod.colorClass.hoverBorder}`}
             >
               <div>
                 <div className="mb-4 flex items-center justify-between">
@@ -224,20 +295,20 @@ export const AdminView: React.FC = () => {
                   >
                     <Icon size={24} />
                   </div>
-                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                  <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
                     {mod.badgeText}
                   </span>
                 </div>
-                <h2 className="text-lg font-bold text-slate-900 transition-colors group-hover:text-emerald-600">
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 transition-colors group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
                   {mod.title}
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-500">
+                <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                   {mod.description}
                 </p>
               </div>
 
-              <div className="mt-6 flex items-center gap-1 text-xs font-bold text-slate-700 transition-colors group-hover:text-emerald-600">
-                <span>{l('GoToManagement', 'Yönetime Git')}</span>
+              <div className="mt-6 flex items-center gap-1 text-xs font-bold text-slate-700 dark:text-slate-300 transition-colors group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
+                <span>{l("GoToManagement", "Yönetime Git")}</span>
                 <ArrowRight
                   size={14}
                   className="transition-transform group-hover:translate-x-1"
@@ -252,3 +323,4 @@ export const AdminView: React.FC = () => {
 };
 
 export default AdminView;
+
