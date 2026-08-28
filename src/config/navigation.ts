@@ -27,6 +27,7 @@ import {
   Banknote,
   FileSpreadsheet,
   Percent,
+  UserRound,
   type LucideIcon,
 } from "lucide-react";
 import { HOST_PERMISSIONS } from "../auth/hostAuthorization";
@@ -909,6 +910,15 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     titleKey: "LockScreen",
     defaultTitle: "Kilit Ekranı",
     icon: Lock,
+  },
+  // Kendi hesabı - izin gerektirmez, host dahil her oturum açmış kullanıcı erişir.
+  // Menüde YER ALMAZ (bkz. NAVIGATION_MODULES): erişim Sidebar'daki kullanıcı kutusundandır.
+  "/profile": {
+    path: "/profile",
+    titleKey: "MyProfile",
+    defaultTitle: "Profilim",
+    icon: UserRound,
+    audience: "both",
   },
   "/settings": {
     path: "/settings",

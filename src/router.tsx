@@ -159,6 +159,7 @@ const SupplierReturnView = React.lazy(
   () => import("./views/purchase/SupplierReturnView"),
 );
 const ReportsView = React.lazy(() => import("./views/reports/ReportsView"));
+const ProfileView = React.lazy(() => import("./views/account/ProfileView"));
 const SettingsView = React.lazy(() => import("./views/settings/SettingsView"));
 const AdminView = React.lazy(() => import("./views/admin/AdminView"));
 const OrganizationUnitManagementView = React.lazy(
@@ -896,6 +897,14 @@ const hostFeaturesRoute = createRoute({
   component: HostFeaturesView,
 });
 
+// Profil HER kullanıcı için erişilebilirdir - izin gerektirmez (kendi hesabı) ve host da
+// kendi parolasını buradan değiştirir; bu yüzden ROUTE_REGISTRY'de audience "both".
+const profileRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/profile",
+  component: ProfileView,
+});
+
 const settingsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: "/settings",
@@ -984,6 +993,7 @@ const routeTree = rootRoute.addChildren([
     hostQuotaUsageReportRoute,
     hostModuleAdoptionReportRoute,
     hostFeaturesRoute,
+    profileRoute,
     settingsRoute,
     adminRoute,
     organizationUnitsAdminRoute,

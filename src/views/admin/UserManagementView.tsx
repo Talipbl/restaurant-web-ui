@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Eye,
+  EyeOff,
+  KeyRound,
   Pencil,
   Plus,
   Shield,
@@ -21,6 +24,13 @@ import { Button } from "../../components/ui/button";
 import { TableActionButton } from "../../components/common/TableActionButton";
 import Drawer from "../../components/common/Drawer";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
+import {
+  Modal,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+} from "../../components/common/Modal";
+import { userPasswordService } from "../../api/services/shared/userPasswordService";
 import FormField from "../../components/common/FormField";
 import PageHeader from "../../components/common/PageHeader";
 import Toast from "../../components/common/Toast";
@@ -71,6 +81,17 @@ export const UserManagementView: React.FC = () => {
     null,
   );
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Parola sıfırlama, kullanıcı düzenleme drawer'ından AYRI tutulur: ayrı bir izin
+  // (Shared.Users.ResetPassword) ve ayrı bir uç kullanır; düzenleme formuna gömülseydi
+  // parolayı değiştirme yetkisi olmayan bir yönetici için alanı gizlemek gerekirdi.
+  const [passwordResetUser, setPasswordResetUser] =
+    useState<IdentityUserDto | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showResetNew, setShowResetNew] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
 
   // Filter state
   const [searchQuery, setSearchQuery] = useState("");
@@ -240,6 +261,55 @@ export const UserManagementView: React.FC = () => {
     }
   };
 
+  const closePasswordReset = () => {
+    setPasswordResetUser(null);
+    setNewPassword("");
+    setConfirmPassword("");
+    setShowResetNew(false);
+    setShowResetConfirm(false);
+  };
+
+  const handleResetPassword = async () => {
+    if (!passwordResetUser) return;
+
+    // Uzunluk/karmaşıklık kuralları BİLİNÇLİ olarak burada tekrarlanmaz - tek doğruluk
+    // kaynağı sunucudaki Abp.Identity.Password.* ayarlarıdır (kiracı bazında değişebilir).
+    // Burada yalnızca sunucunun bilemeyeceği şey doğrulanır: iki alanın tutarlılığı.
+    if (newPassword !== confirmPassword) {
+      setToast({
+        message: l("PasswordsDoNotMatch", "Girdiğiniz parolalar eşleşmiyor."),
+        type: "error",
+      });
+      return;
+    }
+
+    setIsResettingPassword(true);
+    try {
+      await userPasswordService.resetPassword(passwordResetUser.id, {
+        newPassword,
+      });
+      closePasswordReset();
+      setToast({
+        message: l(
+          "UserPasswordResetSuccessfully",
+          "Kullanıcının parolası sıfırlandı.",
+        ),
+        type: "success",
+      });
+    } catch (err: unknown) {
+      setToast({
+        message: parseApiError(
+          err,
+          l("UserPasswordCouldNotBeReset", "Parola sıfırlanamadı."),
+          l,
+        ).message,
+        type: "error",
+      });
+    } finally {
+      setIsResettingPassword(false);
+    }
+  };
+
   const toggleRole = (roleName: string) => {
     setEditor((current) =>
       current
@@ -316,6 +386,9 @@ export const UserManagementView: React.FC = () => {
   const canCreate = isGranted("AbpIdentity.Users.Create");
   const canUpdate = isGranted("AbpIdentity.Users.Update");
   const canDelete = isGranted("AbpIdentity.Users.Delete");
+  // ABP'nin AbpIdentity.Users.Update izninden AYRI - parola sıfırlama şube (OU) kapsamlı,
+  // kendi ucu ve kendi izni var (bkz. userPasswordService).
+  const canResetPassword = isGranted("Shared.Users.ResetPassword");
 
   return (
     <div className="space-y-6">
@@ -421,6 +494,22 @@ export const UserManagementView: React.FC = () => {
                 actionType="edit"
                 title={l('Edit', 'Düzenle')}
                 onClick={() => void handleOpenEdit(user)}
+              />
+            )}
+            {canResetPassword && (
+              <TableActionButton
+                variant="soft-amber"
+                icon={<KeyRound className="h-4 w-4" />}
+                title={l("ResetPassword", "Parolayı Sıfırla")}
+                // Sunucu da kendine sıfırlamayı reddeder (Shared:UserPassword:CannotResetSelf);
+                // bu, o kuralın istemci tarafındaki simetriğidir - kendi parolası için
+                // kullanıcı Profilim ekranını kullanır (mevcut parola sorulur).
+                disabled={isCurrentUser(user)}
+                onClick={() => {
+                  setNewPassword("");
+                  setConfirmPassword("");
+                  setPasswordResetUser(user);
+                }}
               />
             )}
             {canDelete && (
@@ -632,6 +721,112 @@ export const UserManagementView: React.FC = () => {
           )}
         </div>
       </Drawer>
+
+      {/* Parola Sıfırlama */}
+      <Modal
+        isOpen={Boolean(passwordResetUser)}
+        onClose={() => !isResettingPassword && closePasswordReset()}
+        maxWidthClass="max-w-md"
+      >
+        <ModalHeader
+          title={l("ResetPassword", "Parolayı Sıfırla")}
+          subtitle={
+            passwordResetUser
+              ? `@${passwordResetUser.userName}`
+              : undefined
+          }
+          icon={KeyRound}
+          iconColor="text-amber-600"
+          badgeBgClass="bg-amber-500/10"
+          badgeBorderClass="border-amber-500/20"
+          onClose={() => !isResettingPassword && closePasswordReset()}
+        />
+        <ModalBody>
+          <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            {l(
+              "ResetPasswordExplanation",
+              "Kullanıcının mevcut parolası sorulmaz. Belirlediğiniz yeni parolayı kullanıcıya güvenli bir kanaldan iletin; işlem kayıt altına alınır.",
+            )}
+          </p>
+
+          <FormField
+            label={l("NewPassword", "Yeni Parola")}
+            htmlFor="reset-new-password"
+            required
+          >
+            <div className="relative">
+              <input
+                id="reset-new-password"
+                type={showResetNew ? "text" : "password"}
+                autoComplete="new-password"
+                className="form-input w-full pr-10"
+                value={newPassword}
+                onChange={(event) => setNewPassword(event.target.value)}
+              />
+              <button
+                type="button"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+                onClick={() => setShowResetNew(!showResetNew)}
+                tabIndex={-1}
+                aria-label={showResetNew ? l("HidePassword", "Gizle") : l("ShowPassword", "Göster")}
+              >
+                {showResetNew ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+          </FormField>
+
+          <FormField
+            label={l("ConfirmNewPassword", "Yeni Parola (Tekrar)")}
+            htmlFor="reset-confirm-password"
+            required
+            error={
+              confirmPassword && newPassword !== confirmPassword
+                ? l("PasswordsDoNotMatch", "Girdiğiniz parolalar eşleşmiyor.")
+                : null
+            }
+          >
+            <div className="relative">
+              <input
+                id="reset-confirm-password"
+                type={showResetConfirm ? "text" : "password"}
+                autoComplete="new-password"
+                className="form-input w-full pr-10"
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+              />
+              <button
+                type="button"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+                onClick={() => setShowResetConfirm(!showResetConfirm)}
+                tabIndex={-1}
+                aria-label={showResetConfirm ? l("HidePassword", "Gizle") : l("ShowPassword", "Göster")}
+              >
+                {showResetConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+          </FormField>
+
+          <div className="flex items-center gap-2.5 rounded-2xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/80 dark:bg-amber-950/30 p-3.5 text-xs text-amber-900 dark:text-amber-300">
+            <Shield size={18} className="shrink-0 text-amber-600 dark:text-amber-400" />
+            <span>
+              {l(
+                "ResetPasswordSignsOutUser",
+                "Parola sıfırlandığında kullanıcının açık oturumları kapanır. PIN kodu bu işlemden etkilenmez.",
+              )}
+            </span>
+          </div>
+        </ModalBody>
+        <ModalFooter
+          onCancel={closePasswordReset}
+          onSubmit={() => void handleResetPassword()}
+          cancelText={l("Cancel", "Vazgeç")}
+          submitText={l("ResetPassword", "Parolayı Sıfırla")}
+          submitting={isResettingPassword}
+          submitDisabled={!newPassword || !confirmPassword}
+          submitIcon={KeyRound}
+          noteText={l("RequiredFieldsNote", "Zorunlu alanları (*) doldurun.")}
+        />
+      </Modal>
 
       {/* Delete Dialog */}
       <ConfirmDialog

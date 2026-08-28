@@ -53,6 +53,10 @@ export * from './shared/dashboardService';
 export * from './shared/userPinService';
 export * from './shared/sessionLockService';
 export * from './shared/branchSecuritySettingsService';
+export * from './shared/userPasswordService';
+
+// Account (self-service profile) Services & DTOs
+export * from './account/profileService';
 
 // Host Tenant Management Services & DTOs
 export * from './tenant';

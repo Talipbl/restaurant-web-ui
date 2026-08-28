@@ -451,15 +451,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className={`user-profile-box ${!isExpanded ? 'user-profile-box-collapsed' : ''}`}
             title={!isExpanded ? `${username} (${roleName})` : undefined}
           >
-            <div className="user-avatar-container">
-              <div className="user-avatar-badge">
-                {username.charAt(0).toUpperCase()}
+            {/* Avatar ve isim, kullanıcının kendi profil ekranına (/profile) götürür - menüde
+                ayrı bir "Profilim" girdisi YOK: profil bir modül değil, hesabın kendisidir. */}
+            <Link
+              to="/profile"
+              title={l('MyProfile', 'Profilim')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                minWidth: 0,
+                flex: isExpanded ? 1 : undefined,
+                textDecoration: 'none',
+              }}
+            >
+              <div className="user-avatar-container">
+                <div className="user-avatar-badge">
+                  {username.charAt(0).toUpperCase()}
+                </div>
+                <div className="user-status-dot" title={l('Online', 'Çevrimiçi')} />
               </div>
-              <div className="user-status-dot" title={l('Online', 'Çevrimiçi')} />
-            </div>
 
-            {isExpanded && (
-              <>
+              {isExpanded && (
                 <div style={{ overflow: 'hidden', flex: 1 }}>
                   <div style={{ fontWeight: 700, fontSize: '0.825rem', color: '#FFFFFF', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {username}
@@ -468,6 +481,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     {roleName}
                   </div>
                 </div>
+              )}
+            </Link>
+
+            {isExpanded && (
+              <>
                 <button
                   onClick={handleOpenLogoutModal}
                   style={{
