@@ -11,7 +11,7 @@ import OrganizationUnitSelector from './OrganizationUnitSelector';
 import LanguageSelector from './LanguageSelector';
 import QuickAccessMenu from './QuickAccessMenu';
 import ErrorBoundary from './ErrorBoundary';
-import { ROUTE_REGISTRY } from '../../config/navigation';
+import { getRouteMeta } from '../../config/navigation';
 import BranchFreezeAlert from './BranchFreezeAlert';
 
 export interface AppLayoutProps {
@@ -72,7 +72,7 @@ export const AppLayoutContent: React.FC<AppLayoutProps> = ({ children }) => {
 
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
-  const meta = ROUTE_REGISTRY[pathname];
+  const meta = getRouteMeta(pathname);
   const currentTitle = meta ? l(meta.titleKey, meta.defaultTitle) : l('Dashboard', 'Genel Bakış');
 
   useEffect(() => {

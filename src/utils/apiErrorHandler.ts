@@ -6,13 +6,18 @@ export interface ParsedApiError {
   validationErrors?: Array<{ message: string; members: string[] }>;
 }
 
+export type ApiErrorLocalizer = (key: string, fallback: string) => string;
+
 export function parseApiError(
   error: any,
-  fallbackMessage = 'İşlem gerçekleştirilirken beklenmeyen bir sorun oluştu.'
+  fallbackMessage = 'İşlem gerçekleştirilirken beklenmeyen bir sorun oluştu.',
+  localize?: ApiErrorLocalizer,
 ): ParsedApiError {
+  const t = (key: string, fallback: string) => localize?.(key, fallback) ?? fallback;
+
   if (!error) {
     return {
-      title: 'Hata Oluştu',
+      title: t('ErrorOccurred', 'Hata Oluştu'),
       message: fallbackMessage,
     };
   }
@@ -24,16 +29,22 @@ export function parseApiError(
     (error.name === 'AxiosError' && !error.response)
   ) {
     return {
-      title: 'Ağ Bağlantı Hatası',
-      message: 'Sunucuya ulaşılamıyor. Lütfen internet bağlantınızı kontrol edip tekrar deneyin.',
+      title: t('NetworkConnectionError', 'Ağ Bağlantı Hatası'),
+      message: t(
+        'NetworkConnectionErrorDescription',
+        'Sunucuya ulaşılamıyor. Lütfen internet bağlantınızı kontrol edip tekrar deneyin.',
+      ),
     };
   }
 
   // Timeout Error
   if (error.code === 'ECONNABORTED' || (error.message && error.message.includes('timeout'))) {
     return {
-      title: 'İstek Zaman Aşımına Uğradı',
-      message: 'Sunucudan yanıt alınamadı. Lütfen birkaç saniye sonra tekrar deneyin.',
+      title: t('RequestTimedOut', 'İstek Zaman Aşımına Uğradı'),
+      message: t(
+        'RequestTimedOutDescription',
+        'Sunucudan yanıt alınamadı. Lütfen birkaç saniye sonra tekrar deneyin.',
+      ),
     };
   }
 
@@ -63,12 +74,14 @@ export function parseApiError(
 
   // Determine title based on status code
   const getTitle = (defaultTitle: string): string => {
-    if (statusCode === 401) return 'Oturum Süresi Doldu';
-    if (statusCode === 403) return 'Yetkisiz Erişim';
-    if (statusCode === 404) return 'Kayıt Bulunamadı';
-    if (statusCode === 400 || statusCode === 422) return 'Geçersiz İstek';
-    if (statusCode === 409) return 'Çakışma Hatası';
-    if (typeof statusCode === 'number' && statusCode >= 500) return 'Sunucu Hatası (5xx)';
+    if (statusCode === 401) return t('SessionExpired', 'Oturum Süresi Doldu');
+    if (statusCode === 403) return t('UnauthorizedAccess', 'Yetkisiz Erişim');
+    if (statusCode === 404) return t('RecordNotFound', 'Kayıt Bulunamadı');
+    if (statusCode === 400 || statusCode === 422) return t('InvalidRequest', 'Geçersiz İstek');
+    if (statusCode === 409) return t('ConflictError', 'Çakışma Hatası');
+    if (typeof statusCode === 'number' && statusCode >= 500) {
+      return t('ServerError', 'Sunucu Hatası (5xx)');
+    }
     return defaultTitle;
   };
 
@@ -80,7 +93,7 @@ export function parseApiError(
 
   if (backendMessage) {
     return {
-      title: getTitle('İşlem Tamamlanamadı'),
+      title: getTitle(t('OperationCouldNotBeCompleted', 'İşlem Tamamlanamadı')),
       message: backendMessage,
       statusCode,
       code: abpCode,
@@ -92,30 +105,30 @@ export function parseApiError(
   switch (statusCode) {
     case 401:
       return {
-        title: 'Oturum Süresi Doldu',
-        message: 'Oturumunuzun süresi dolmuş. Lütfen sayfayı yenileyin veya tekrar giriş yapın.',
+        title: t('SessionExpired', 'Oturum Süresi Doldu'),
+        message: t('SessionExpiredDescription', 'Oturumunuzun süresi dolmuş. Lütfen sayfayı yenileyin veya tekrar giriş yapın.'),
         statusCode: 401,
       };
 
     case 403:
       return {
-        title: 'Yetkisiz Erişim',
-        message: 'Bu verileri görüntülemek veya işlemi gerçekleştirmek için yetkiniz bulunmamaktadır.',
+        title: t('UnauthorizedAccess', 'Yetkisiz Erişim'),
+        message: t('UnauthorizedAccessDescription', 'Bu verileri görüntülemek veya işlemi gerçekleştirmek için yetkiniz bulunmamaktadır.'),
         statusCode: 403,
       };
 
     case 404:
       return {
-        title: 'Kayıt Bulunamadı',
-        message: 'İstediğiniz kayıt veya kaynak sunucuda bulunamadı.',
+        title: t('RecordNotFound', 'Kayıt Bulunamadı'),
+        message: t('RecordNotFoundDescription', 'İstediğiniz kayıt veya kaynak sunucuda bulunamadı.'),
         statusCode: 404,
       };
 
     case 400:
     case 422:
       return {
-        title: 'Geçersiz İstek',
-        message: 'Gönderilen veriler doğrulanamadı. Lütfen alanları kontrol edin.',
+        title: t('InvalidRequest', 'Geçersiz İstek'),
+        message: t('InvalidRequestDescription', 'Gönderilen veriler doğrulanamadı. Lütfen alanları kontrol edin.'),
         statusCode,
         code: abpCode,
         validationErrors: abpError?.validationErrors,
@@ -123,8 +136,8 @@ export function parseApiError(
 
     case 409:
       return {
-        title: 'Çakışma Hatası',
-        message: 'Bu işlem başka bir kayıtla çakışmaktadır.',
+        title: t('ConflictError', 'Çakışma Hatası'),
+        message: t('ConflictErrorDescription', 'Bu işlem başka bir kayıtla çakışmaktadır.'),
         statusCode: 409,
         code: abpCode,
       };
@@ -132,8 +145,8 @@ export function parseApiError(
     default:
       if (typeof statusCode === 'number' && statusCode >= 500) {
         return {
-          title: 'Sunucu Hatası (5xx)',
-          message: 'Sunucu tarafında bir hata oluştu. Lütfen bir süre sonra tekrar deneyin veya sistem yöneticisine başvurun.',
+          title: t('ServerError', 'Sunucu Hatası (5xx)'),
+          message: t('ServerErrorDescription', 'Sunucu tarafında bir hata oluştu. Lütfen bir süre sonra tekrar deneyin veya sistem yöneticisine başvurun.'),
           statusCode,
           code: abpCode,
         };
@@ -142,7 +155,7 @@ export function parseApiError(
   }
 
   return {
-    title: getTitle('Hata Oluştu'),
+    title: getTitle(t('ErrorOccurred', 'Hata Oluştu')),
     message: error?.message || fallbackMessage,
     statusCode,
     code: abpCode,

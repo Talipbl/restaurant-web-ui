@@ -3,6 +3,10 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { Sidebar } from '../Sidebar';
 
+const { isGrantedMock } = vi.hoisted(() => ({
+  isGrantedMock: vi.fn(() => true),
+}));
+
 // Mock TanStack Router
 vi.mock('@tanstack/react-router', () => ({
   useRouterState: (options?: { select?: (s: any) => any }) => {
@@ -22,7 +26,7 @@ vi.mock('../../context/AbpContext', () => ({
     l: (key: string, def?: string) => def || key,
   }),
   usePermission: () => ({
-    isGranted: () => true,
+    isGranted: isGrantedMock,
   }),
 }));
 
@@ -50,6 +54,39 @@ vi.mock('../../context/RestaurantContext', () => ({
 }));
 
 describe('Sidebar Component', () => {
+  it('shows host management only to an authenticated host user', () => {
+    const { rerender } = render(
+      <Sidebar
+        isOpen={false}
+        setIsOpen={vi.fn()}
+        isCollapsed={false}
+        setIsCollapsed={vi.fn()}
+        user={{ isAuthenticated: true, id: 'host-user' }}
+      />
+    );
+
+    expect(screen.getByText('Host Yönetimi')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Host Yönetimi'));
+    expect(screen.getByText('Tenantlar')).toBeInTheDocument();
+
+    rerender(
+      <Sidebar
+        isOpen={false}
+        setIsOpen={vi.fn()}
+        isCollapsed={false}
+        setIsCollapsed={vi.fn()}
+        user={{
+          isAuthenticated: true,
+          id: 'tenant-user',
+          tenantId: 'tenant-1',
+        }}
+      />
+    );
+
+    expect(screen.queryByText('Host Yönetimi')).not.toBeInTheDocument();
+    expect(screen.queryByText('Tenantlar')).not.toBeInTheDocument();
+  });
+
   it('renders expanded sidebar correctly with labels and quick actions', () => {
     render(
       <Sidebar
@@ -65,7 +102,7 @@ describe('Sidebar Component', () => {
     expect(sidebar).not.toHaveClass('collapsed');
 
     // Should render logo text
-    expect(screen.getByText('ERP')).toBeInTheDocument();
+    expect(screen.getAllByText('ERP').length).toBeGreaterThan(0);
 
     // Should render quick actions text
     expect(screen.getByText('Hızlı POS Satış')).toBeInTheDocument();

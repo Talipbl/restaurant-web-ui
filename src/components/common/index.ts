@@ -27,6 +27,6 @@ export { PermissionGuard } from './PermissionGuard';
 export { OrganizationUnitSelector } from './OrganizationUnitSelector';
 export { BranchRequiredNotice } from './BranchRequiredNotice';
 export { ErrorBoundary } from './ErrorBoundary';
-export { UnitSelect } from './UnitSelect';
-export type { UnitSelectProps } from './UnitSelect';
 export { QuickAccessMenu } from './QuickAccessMenu';
+export { Switch } from './Switch';
+export type { SwitchProps } from './Switch';

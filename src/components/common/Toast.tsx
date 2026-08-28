@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { CheckCircle2, AlertCircle, X } from 'lucide-react';
+import { useLocalization } from '../../context/AbpContext';
 
 export interface ToastProps {
   message: string;
@@ -19,6 +20,7 @@ export const Toast: React.FC<ToastProps> = ({
   onClose,
   duration = 4000,
 }) => {
+  const { l } = useLocalization();
   useEffect(() => {
     if (duration > 0) {
       const timer = setTimeout(() => {
@@ -39,7 +41,7 @@ export const Toast: React.FC<ToastProps> = ({
 
   return (
     <div
-      role="alert"
+      role={isError ? 'alert' : 'status'}
       aria-live="polite"
       className={`fixed top-5 right-5 z-[9999] flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl transition-all duration-300 animate-in fade-in slide-in-from-top-4 ${bgColor}`}
       style={{ minWidth: '280px', maxWidth: '440px' }}
@@ -67,7 +69,7 @@ export const Toast: React.FC<ToastProps> = ({
         type="button"
         onClick={onClose}
         className="p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
-        aria-label="Kapat"
+        aria-label={l('Close', 'Kapat')}
       >
         <X className="w-4 h-4" />
       </button>

@@ -25,6 +25,7 @@ import OrganizationUnitSelector from './common/OrganizationUnitSelector';
 import QuickAccessMenu from './common/QuickAccessMenu';
 import LogoutModal from './common/LogoutModal';
 import { NAVIGATION_MODULES, type NavModuleItem } from '../config/navigation';
+import { canAccessHostTenantManagement } from '../auth/hostAuthorization';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -52,6 +53,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // ── FILTER MODULES & SUB-ITEMS BY USER PERMISSIONS ───────────────────────
   const modules = useMemo(() => {
     return NAVIGATION_MODULES.filter((mod) => {
+      if (mod.hostOnly && !canAccessHostTenantManagement(user, isGranted)) {
+        return false;
+      }
       // Check top level permission
       if (mod.requiredPermission && !isGranted(mod.requiredPermission)) {
         return false;
@@ -65,6 +69,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       // Filter sub items by permission
       const filteredSubItems = mod.subItems.filter((sub) => {
+        if (sub.hostOnly && !canAccessHostTenantManagement(user, isGranted)) {
+          return false;
+        }
         if (sub.requiredPermission && !isGranted(sub.requiredPermission)) {
           return false;
         }
@@ -85,7 +92,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       }
       return true;
     });
-  }, [isGranted]);
+  }, [isGranted, user]);
 
   // Accordion state for expandable sub-menus
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});

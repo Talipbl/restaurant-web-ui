@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId } from 'react';
 import { X, type LucideIcon } from 'lucide-react';
+import { useLocalization } from '../../context/AbpContext';
 
 export interface DrawerProps {
   isOpen: boolean;
@@ -26,6 +27,8 @@ export const Drawer: React.FC<DrawerProps> = ({
   children,
   footer,
 }) => {
+  const { l } = useLocalization();
+  const titleId = useId();
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
@@ -70,6 +73,7 @@ export const Drawer: React.FC<DrawerProps> = ({
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby={title ? titleId : undefined}
           className={`pointer-events-auto w-screen ${effectiveWidthClass} sm:w-full bg-white shadow-2xl flex flex-col fixed top-0 bottom-0 ${placementClass}`}
           style={inlineStyle}
         >
@@ -83,7 +87,7 @@ export const Drawer: React.FC<DrawerProps> = ({
               )}
               <div className="min-w-0">
                 {title && (
-                  <h2 className="text-base font-bold text-slate-900 truncate">
+                  <h2 id={titleId} className="text-base font-bold text-slate-900 truncate">
                     {title}
                   </h2>
                 )}
@@ -98,7 +102,8 @@ export const Drawer: React.FC<DrawerProps> = ({
               type="button"
               onClick={onClose}
               className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors shrink-0"
-              title="Kapat"
+              title={l('Close', 'Kapat')}
+              aria-label={l('Close', 'Kapat')}
             >
               <X size={18} />
             </button>

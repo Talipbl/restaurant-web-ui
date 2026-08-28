@@ -75,4 +75,25 @@ describe('DataTable resilience', () => {
     fireEvent.click(screen.getByTitle('Sonraki Sayfa'));
     expect(onPageChange).toHaveBeenCalledWith(3);
   });
+
+  it('exposes sortable headers as keyboard-native buttons with sort state', () => {
+    render(
+      <AbpProvider>
+        <DataTable
+          data={[
+            { id: 1, name: 'B' },
+            { id: 2, name: 'A' },
+          ]}
+          columns={[{ key: 'name', title: 'Ad', sortable: true }]}
+          keyExtractor={(item) => item.id}
+        />
+      </AbpProvider>,
+    );
+
+    const sortButton = screen.getByRole('button', { name: 'Ad' });
+    expect(sortButton.closest('th')).toHaveAttribute('aria-sort', 'none');
+    fireEvent.click(sortButton);
+    expect(sortButton.closest('th')).toHaveAttribute('aria-sort', 'ascending');
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('A');
+  });
 });

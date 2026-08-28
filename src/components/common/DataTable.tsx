@@ -76,12 +76,12 @@ export function DataTable<T extends Record<string, any>>({
   error = null,
   onRetry,
   showSearchHeader = false,
-  searchPlaceholder = 'Ara...',
+  searchPlaceholder,
   searchFields,
   initialPageSize = 10,
   pageSizeOptions = [5, 10, 20, 50],
   actions,
-  actionsHeaderTitle = 'İşlemler',
+  actionsHeaderTitle,
   emptyText,
   emptySubtext,
   emptyAction,
@@ -89,6 +89,8 @@ export function DataTable<T extends Record<string, any>>({
   serverSide,
 }: DataTableProps<T>) {
   const { l } = useLocalization();
+  const resolvedSearchPlaceholder = searchPlaceholder || l('Search', 'Ara...');
+  const resolvedActionsHeaderTitle = actionsHeaderTitle || l('Actions', 'İşlemler');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -196,7 +198,7 @@ export function DataTable<T extends Record<string, any>>({
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
             <Input
               type="text"
-              placeholder={searchPlaceholder}
+              placeholder={resolvedSearchPlaceholder}
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -207,6 +209,8 @@ export function DataTable<T extends Record<string, any>>({
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
+                type="button"
+                aria-label={l('ClearSearch', 'Aramayı temizle')}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
               >
                 <X className="size-4" />
@@ -231,7 +235,12 @@ export function DataTable<T extends Record<string, any>>({
         <EmptyState
           icon={Search}
           title={l('NoSearchResultsFound', 'Arama Sonucu Bulunamadı')}
-          description={`"${searchQuery}" aramasıyla eşleşen herhangi bir kayıt bulunamadı.`}
+          description={l(
+            'NoSearchResultsDescription',
+            '"{0}" aramasıyla eşleşen herhangi bir kayıt bulunamadı.',
+            undefined,
+            [searchQuery],
+          )}
           action={
             <Button
               variant="outline"
@@ -239,7 +248,7 @@ export function DataTable<T extends Record<string, any>>({
               onClick={() => setSearchQuery('')}
               className="text-xs font-semibold cursor-pointer"
             >
-              Aramayı Temizle
+              {l('ClearSearch', 'Aramayı Temizle')}
             </Button>
           }
         />
@@ -253,13 +262,25 @@ export function DataTable<T extends Record<string, any>>({
                   return (
                     <TableHead
                       key={col.key}
-                      onClick={() => handleSort(col.key, col.sortable)}
                       style={{ width: col.width }}
-                      className={`${col.sortable ? 'cursor-pointer select-none hover:text-slate-900 transition-colors' : ''} ${col.className || ''}`}
+                      aria-sort={
+                        col.sortable && isSorted
+                          ? activeSortDirection === 'asc'
+                            ? 'ascending'
+                            : 'descending'
+                          : col.sortable
+                            ? 'none'
+                            : undefined
+                      }
+                      className={col.className || ''}
                     >
-                      <div className="flex items-center gap-1.5">
-                        <span>{col.title || col.header}</span>
-                        {col.sortable && (
+                      {col.sortable ? (
+                        <button
+                          type="button"
+                          className="flex w-full items-center gap-1.5 text-left transition-colors hover:text-slate-900"
+                          onClick={() => handleSort(col.key, true)}
+                        >
+                          <span>{col.title || col.header}</span>
                           <span className={isSorted ? 'opacity-100' : 'opacity-40'}>
                             {isSorted ? (
                               activeSortDirection === 'asc' ? (
@@ -271,12 +292,16 @@ export function DataTable<T extends Record<string, any>>({
                               <ArrowUpDown className="size-3.5 text-slate-400" />
                             )}
                           </span>
-                        )}
-                      </div>
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-1.5">
+                        <span>{col.title || col.header}</span>
+                        </div>
+                      )}
                     </TableHead>
                   );
                 })}
-                {actions && <TableHead className="text-right">{actionsHeaderTitle}</TableHead>}
+                {actions && <TableHead className="text-right">{resolvedActionsHeaderTitle}</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -345,6 +370,7 @@ export function DataTable<T extends Record<string, any>>({
                 disabled={safeCurrentPage === 1}
                 onClick={() => serverSide ? serverSide.onPageChange(1) : setCurrentPage(1)}
                 title={l('FirstPage', 'İlk Sayfa')}
+                aria-label={l('FirstPage', 'İlk Sayfa')}
                 className="h-8 w-8"
               >
                 <ChevronsLeft className="size-4" />
@@ -355,12 +381,13 @@ export function DataTable<T extends Record<string, any>>({
                 disabled={safeCurrentPage === 1}
                 onClick={() => serverSide ? serverSide.onPageChange(Math.max(1, safeCurrentPage - 1)) : setCurrentPage((p) => Math.max(1, p - 1))}
                 title={l('PreviousPage', 'Önceki Sayfa')}
+                aria-label={l('PreviousPage', 'Önceki Sayfa')}
                 className="h-8 w-8"
               >
                 <ChevronLeft className="size-4" />
               </Button>
 
-              <span className="px-3 text-xs font-semibold text-slate-700">
+              <span aria-live="polite" className="px-3 text-xs font-semibold text-slate-700">
                 {safeCurrentPage} / {totalPages}
               </span>
 
@@ -369,7 +396,8 @@ export function DataTable<T extends Record<string, any>>({
                 size="icon"
                 disabled={safeCurrentPage === totalPages}
                 onClick={() => serverSide ? serverSide.onPageChange(Math.min(totalPages, safeCurrentPage + 1)) : setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                title="Sonraki Sayfa"
+                title={l('NextPage', 'Sonraki Sayfa')}
+                aria-label={l('NextPage', 'Sonraki Sayfa')}
                 className="h-8 w-8"
               >
                 <ChevronRight className="size-4" />
@@ -379,7 +407,8 @@ export function DataTable<T extends Record<string, any>>({
                 size="icon"
                 disabled={safeCurrentPage === totalPages}
                 onClick={() => serverSide ? serverSide.onPageChange(totalPages) : setCurrentPage(totalPages)}
-                title="Son Sayfa"
+                title={l('LastPage', 'Son Sayfa')}
+                aria-label={l('LastPage', 'Son Sayfa')}
                 className="h-8 w-8"
               >
                 <ChevronsRight className="size-4" />

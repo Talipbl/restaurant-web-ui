@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import { AlertTriangle, Info, Trash2, Loader2, X } from "lucide-react";
 import { useLocalization } from "../../context/AbpContext";
 
@@ -17,6 +17,7 @@ export interface ConfirmDialogProps {
   loading?: boolean;
   isLoading?: boolean;
   hideConfirm?: boolean;
+  confirmDisabled?: boolean;
 }
 
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
@@ -34,8 +35,10 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   loading = false,
   isLoading,
   hideConfirm = false,
+  confirmDisabled = false,
 }) => {
   const { l } = useLocalization();
+  const titleId = useId();
 
   if (!isOpen) return null;
   const resolvedLoading = isLoading ?? loading;
@@ -100,6 +103,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       <div
         role="dialog"
         aria-modal="true"
+        aria-labelledby={titleId}
         className="relative w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-6 z-10 animate-in fade-in zoom-in-95 duration-150"
       >
         <div className="flex items-start gap-4">
@@ -110,7 +114,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           </div>
 
           <div className="flex-1 min-w-0">
-            <h3 className="text-base font-bold text-slate-900 leading-6">
+            <h3 id={titleId} className="text-base font-bold text-slate-900 leading-6">
               {title || defaultTitle}
             </h3>
             <div className="mt-2 text-sm text-slate-600 leading-relaxed">
@@ -127,7 +131,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               type="button"
               onClick={close}
               className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
-              title="Kapat"
+              title={l("Close", "Kapat")}
+              aria-label={l("Close", "Kapat")}
             >
               <X size={16} />
             </button>
@@ -148,7 +153,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             <button
               type="button"
               onClick={handleConfirm}
-              disabled={resolvedLoading}
+              disabled={resolvedLoading || confirmDisabled}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow-xs transition-colors focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${currentVariant.btnClass}`}
             >
               {resolvedLoading && (

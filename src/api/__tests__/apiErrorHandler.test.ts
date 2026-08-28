@@ -71,4 +71,55 @@ describe('API Error Handler (parseApiError)', () => {
     });
     expect(notFoundParsed.message).toBe('İstediğiniz kayıt veya kaynak sunucuda bulunamadı.');
   });
+
+  it('shows the server message unchanged for quota and tenant-domain errors', () => {
+    const quota = parseApiError(
+      {
+        response: {
+          status: 403,
+          data: {
+            error: {
+              code: 'Shared:Quota:Exceeded',
+              message: 'Maximum user quota has been reached.',
+            },
+          },
+        },
+      },
+      'Could not save.',
+    );
+    const duplicateDomain = parseApiError(
+      {
+        response: {
+          status: 409,
+          data: {
+            error: {
+              code: 'Shared:TenantDomain:DuplicateHostname',
+              message: 'This hostname is already registered to another tenant.',
+            },
+          },
+        },
+      },
+      'Could not add domain.',
+    );
+
+    expect(quota).toMatchObject({
+      code: 'Shared:Quota:Exceeded',
+      message: 'Maximum user quota has been reached.',
+    });
+    expect(duplicateDomain).toMatchObject({
+      code: 'Shared:TenantDomain:DuplicateHostname',
+      message: 'This hostname is already registered to another tenant.',
+    });
+  });
+
+  it('localizes connection errors when a localizer is supplied', () => {
+    const parsed = parseApiError(
+      { code: 'ERR_NETWORK' },
+      'Fallback',
+      (key, fallback) =>
+        key === 'NetworkConnectionError' ? 'Network error' : fallback,
+    );
+
+    expect(parsed.title).toBe('Network error');
+  });
 });

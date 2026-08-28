@@ -29,6 +29,7 @@ import {
   Percent,
   type LucideIcon,
 } from "lucide-react";
+import { HOST_PERMISSIONS } from "../auth/hostAuthorization";
 
 export interface NavSubItem {
   id: string;
@@ -37,6 +38,7 @@ export interface NavSubItem {
   defaultName: string;
   requiredPermission?: string;
   requiredAnyPermissions?: string[];
+  hostOnly?: boolean;
   isComingSoon?: boolean;
 }
 
@@ -48,6 +50,7 @@ export interface NavModuleItem {
   path?: string;
   requiredPermission?: string;
   requiredAnyPermissions?: string[];
+  hostOnly?: boolean;
   isComingSoon?: boolean;
   subItems?: NavSubItem[];
 }
@@ -61,6 +64,7 @@ export interface RouteMeta {
   parentDefaultTitle?: string;
   icon?: LucideIcon;
   requiredPermission?: string;
+  hostOnly?: boolean;
   isComingSoon?: boolean;
 }
 
@@ -330,6 +334,25 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
     requiredAnyPermissions: [
       "Product.Settings.Manage",
       "Inventory.Settings.Manage",
+    ],
+  },
+  {
+    id: "host-management",
+    nameKey: "HostManagement",
+    defaultName: "Host Yönetimi",
+    icon: Building2,
+    path: "/admin/tenants",
+    requiredPermission: HOST_PERMISSIONS.tenants.default,
+    hostOnly: true,
+    subItems: [
+      {
+        id: "host-tenants",
+        path: "/admin/tenants",
+        nameKey: "TenantManagement",
+        defaultName: "Tenantlar",
+        requiredPermission: HOST_PERMISSIONS.tenants.default,
+        hostOnly: true,
+      },
     ],
   },
   {
@@ -738,6 +761,25 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     icon: Users,
     requiredPermission: "Shared.OrganizationUnits.View",
   },
+  "/admin/tenants": {
+    path: "/admin/tenants",
+    titleKey: "TenantManagement",
+    defaultTitle: "Tenantlar",
+    icon: Building2,
+    requiredPermission: HOST_PERMISSIONS.tenants.default,
+    hostOnly: true,
+  },
+  "/admin/tenants/$tenantId": {
+    path: "/admin/tenants/$tenantId",
+    titleKey: "TenantDetails",
+    defaultTitle: "Tenant Detayı",
+    parentPath: "/admin/tenants",
+    parentTitleKey: "TenantManagement",
+    parentDefaultTitle: "Tenantlar",
+    icon: Building2,
+    requiredPermission: HOST_PERMISSIONS.tenants.default,
+    hostOnly: true,
+  },
   "/lock": {
     path: "/lock",
     titleKey: "LockScreen",
@@ -757,12 +799,33 @@ export interface BreadcrumbSegment {
   path?: string;
 }
 
+function matchesRoutePattern(pattern: string, pathname: string): boolean {
+  const patternSegments = pattern.split("/").filter(Boolean);
+  const pathSegments = pathname.split("/").filter(Boolean);
+
+  return (
+    patternSegments.length === pathSegments.length &&
+    patternSegments.every(
+      (segment, index) => segment.startsWith("$") || segment === pathSegments[index],
+    )
+  );
+}
+
+export function getRouteMeta(pathname: string): RouteMeta | undefined {
+  return (
+    ROUTE_REGISTRY[pathname] ||
+    Object.entries(ROUTE_REGISTRY).find(([pattern]) =>
+      matchesRoutePattern(pattern, pathname),
+    )?.[1]
+  );
+}
+
 export function getBreadcrumbItems(
   pathname: string,
   localize?: (key: string, defaultValue?: string) => string,
 ): BreadcrumbSegment[] {
   const l = localize || ((_key: string, def?: string) => def || _key);
-  const meta = ROUTE_REGISTRY[pathname];
+  const meta = getRouteMeta(pathname);
 
   const rootSegment: BreadcrumbSegment = {
     label: l("Home", "Ana Sayfa"),

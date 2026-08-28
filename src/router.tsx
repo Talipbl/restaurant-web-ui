@@ -21,9 +21,9 @@ import Sidebar from "./components/Sidebar";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import { RestaurantProvider } from "./context/RestaurantContext";
 import Breadcrumbs from "./components/common/Breadcrumbs";
-import ComingSoonView from "./views/common/ComingSoonView";
 import ForbiddenView from "./views/common/ForbiddenView";
-import { ROUTE_REGISTRY } from "./config/navigation";
+import { getRouteMeta } from "./config/navigation";
+import { canAccessHostTenantManagement } from "./auth/hostAuthorization";
 import { Bell, PanelLeft, Sun, Moon, Monitor } from "lucide-react";
 import LanguageSelector from "./components/common/LanguageSelector";
 import OrganizationUnitSelector from "./components/common/OrganizationUnitSelector";
@@ -39,6 +39,12 @@ import ResetPinView from "./views/auth/ResetPinView";
 import LockView from "./views/auth/LockView";
 const DashboardView = React.lazy(
   () => import("./views/dashboard/DashboardView"),
+);
+const TenantManagementView = React.lazy(
+  () => import("./views/tenant/TenantManagementView"),
+);
+const TenantDetailView = React.lazy(
+  () => import("./views/tenant/TenantDetailView"),
 );
 const PosTerminalView = React.lazy(() => import("./views/pos/PosTerminalView"));
 const KitchenDisplayView = React.lazy(
@@ -243,10 +249,12 @@ const ProtectedLayoutContent: React.FC = () => {
 
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
-  const meta = ROUTE_REGISTRY[pathname];
-  const isUnauthorized = meta?.requiredPermission
-    ? !can(meta.requiredPermission)
-    : false;
+  const meta = getRouteMeta(pathname);
+  const isUnauthorized = Boolean(
+    (meta?.requiredPermission && !can(meta.requiredPermission)) ||
+    (meta?.hostOnly &&
+      !canAccessHostTenantManagement(user, (permission) => can(permission))),
+  );
   const currentTitle = meta
     ? l(meta.titleKey, meta.defaultTitle)
     : l("Dashboard", "Genel Bakış");
@@ -374,12 +382,16 @@ const rootRoute = createRootRoute({
 // desen) - ardışık route geçişlerinde her seferinde yeniden istek atılmasını önlüyor.
 const CURRENT_USER_QUERY_KEY = ["currentUser"];
 
-async function fetchCurrentUserCached() {
-  const config = await queryClient.fetchQuery({
+async function fetchApplicationConfigurationCached() {
+  return queryClient.fetchQuery({
     queryKey: CURRENT_USER_QUERY_KEY,
     queryFn: () => fetchApplicationConfiguration(),
     staleTime: 60 * 1000,
   });
+}
+
+async function fetchCurrentUserCached() {
+  const config = await fetchApplicationConfigurationCached();
   return config.currentUser;
 }
 
@@ -414,6 +426,18 @@ async function requirePinGuard() {
 async function protectedLayoutGuard() {
   await requireAuthGuard();
   await requirePinGuard();
+}
+
+async function requireHostTenantManagementGuard() {
+  const config = await fetchApplicationConfigurationCached();
+  const isAllowed = canAccessHostTenantManagement(
+    config.currentUser,
+    (permission) => Boolean(config.auth.grantedPolicies[permission]),
+  );
+
+  if (!isAllowed) {
+    throw redirect({ to: "/403" });
+  }
 }
 
 async function setPinGuard() {
@@ -757,6 +781,23 @@ const forbiddenRoute = createRoute({
   component: ForbiddenView,
 });
 
+const tenantsAdminRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/admin/tenants",
+  beforeLoad: requireHostTenantManagementGuard,
+  component: TenantManagementView,
+});
+
+const tenantDetailAdminRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/admin/tenants/$tenantId",
+  beforeLoad: requireHostTenantManagementGuard,
+  component: () => {
+    const params = tenantDetailAdminRoute.useParams();
+    return <TenantDetailView tenantId={params.tenantId} />;
+  },
+});
+
 const settingsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: "/settings",
@@ -839,6 +880,8 @@ const routeTree = rootRoute.addChildren([
     recipeEditRoute,
     reportsRoute,
     forbiddenRoute,
+    tenantsAdminRoute,
+    tenantDetailAdminRoute,
     settingsRoute,
     adminRoute,
     organizationUnitsAdminRoute,
