@@ -8,10 +8,7 @@ import PinSetupScreen from '../../components/common/PinSetupScreen';
 import queryClient from '../../api/queryClient';
 import { USER_PIN_STATUS_QUERY_KEY } from '../../api/pinStatusQueryKey';
 
-/**
- * bkz. REST-230 - PIN'i olmayan kullanıcı tam giriş sonrası buraya yönlendirilir; PIN
- * belirlemeden başka hiçbir sayfaya gidemez (bkz. router.tsx requirePinGuard).
- */
+/** İlk PIN oluşturma ekranı. */
 export const SetPinView: React.FC = () => {
   const { l } = useLocalization();
   const navigate = useNavigate();

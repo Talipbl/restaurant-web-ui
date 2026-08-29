@@ -231,10 +231,7 @@ const ThemeToggleButton: React.FC = () => {
   );
 };
 
-// ── REST-232: hareketsizlikte otomatik kilit ────────────────────────────────
-// useInactivityAutoLock, RestaurantProvider'ın (currentOuId için) İÇİNDE çağrılmalı - bu yüzden
-// ProtectedLayoutContent'in kendisinde değil, RestaurantProvider'ın bir ÇOCUĞU olarak ayrı bir
-// bileşende yaşıyor.
+// Hareketsizlik durumunda otomatik kilit kapısı
 const SessionLockGate: React.FC = () => {
   const { warningSecondsLeft, extendSession } = useInactivityAutoLock();
   return <SessionLockOverlay warningSecondsLeft={warningSecondsLeft} onExtendSession={extendSession} />;
@@ -267,8 +264,7 @@ const ProtectedLayoutContent: React.FC = () => {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const meta = getRouteMeta(pathname);
-  // bkz. NavAudience - hedef sayfanın kitlesi kullanıcının kimliğiyle uyuşmuyorsa yetkisiz say.
-  // (Asıl engelleme requireAudienceGuard'da; bu, layout'un başlık/içerik render'ı içindir.)
+  // Hedef sayfa izin ve kitle kontrolü
   const isUnauthorized = Boolean(
     (meta?.requiredPermission && !can(meta.requiredPermission)) ||
     (meta && !isVisibleToAudience(meta.audience, isHostUser(user))),
@@ -425,7 +421,7 @@ async function requireAuthGuard() {
   }
 }
 
-/** bkz. REST-230 - kararı: zorunlu yönlendirme API sözleşmesi (428) + bu router guard'ı üzerinden uygulanır. */
+/** PIN durumu sorgulama. */
 async function fetchPinStatus() {
   return queryClient.fetchQuery({
     queryKey: USER_PIN_STATUS_QUERY_KEY,
@@ -435,9 +431,7 @@ async function fetchPinStatus() {
 }
 
 async function requirePinGuard() {
-  // bkz. RequirePinSetupMiddleware host muafiyeti - PIN bir restoran TERMİNALİ kavramıdır
-  // (REST-230/231); host'un terminali yoktur. Sunucu tarafı da host'a 428 döndürmez; bu atlama
-  // onun istemci tarafındaki simetriğidir (iki ayrı zorlama noktası, ikisi de gerekli).
+  // Host kullanıcıları PIN zorunluluğundan muaftır.
   const user = await fetchCurrentUserCached();
   if (isHostUser(user)) {
     return;
@@ -449,17 +443,12 @@ async function requirePinGuard() {
   }
 }
 
-/**
- * bkz. NavAudience - menüde gizlemek YETMEZ: host doğrudan /pos yazarak restoran ekranına
- * (şubesi olmadığı için çalışmayacak bir ekrana) girebilirdi. Kontrol TEK yerde, mevcut
- * ROUTE_REGISTRY metadatası üzerinden yapılır - her rotaya ayrı guard eklemek yerine.
- */
+/** Rota kitle erişim kontrolü. */
 async function requireAudienceGuard(pathname: string) {
   const user = await fetchCurrentUserCached();
   const isHost = isHostUser(user);
   const meta = getRouteMeta(pathname);
 
-  // Kayıtlı olmayan yollar (ör. /403, /lock) serbest bırakılır - kendi guard'ları vardır.
   if (!meta) {
     return;
   }
@@ -496,7 +485,7 @@ async function setPinGuard() {
   }
 }
 
-/** bkz. REST-233 - "PIN'imi unuttum" akışı: bu route yalnızca pinResetFlag set edilmişken erişilebilir. */
+/** PIN sıfırlama rotası kontrolü. */
 async function resetPinGuard() {
   await requireAuthGuard();
 
@@ -540,7 +529,7 @@ const indexRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: "/",
   beforeLoad: async () => {
-    // bkz. NavAudience - /dashboard restoran genel bakışıdır; host'un karşılığı /host'tur.
+    // Giriş sonrası varsayılan yönlendirme
     const user = await fetchCurrentUserCached();
     throw redirect({ to: isHostUser(user) ? "/host" : "/dashboard" });
   },
@@ -847,11 +836,7 @@ const tenantDetailAdminRoute = createRoute({
   },
 });
 
-/**
- * bkz. requireHostTenantManagementGuard - o, "AbpTenantManagement.Tenants" iznine SABİTLENMİŞTİR
- * ve kiracı yönetimi dışındaki host sayfaları (panel, raporlar, host özellikleri) için yanlış
- * kapıdır. Bu fabrika, host KİMLİĞİNİ sayfanın KENDİ izninden ayırır.
- */
+/** Host rotaları için yetki kontrol fabrikası. */
 function createHostGuard(requiredPermission?: string) {
   return async () => {
     const config = await fetchApplicationConfigurationCached();

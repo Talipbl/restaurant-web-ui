@@ -45,7 +45,7 @@ import { HOST_PERMISSIONS } from "../auth/hostAuthorization";
  */
 export type NavAudience = "host" | "tenant" | "both";
 
-/** Varsayılan "tenant" kuralını tek yerde tutar - bkz. NavAudience. */
+/** Hedef kitle görünürlük kontrolü. */
 export function isVisibleToAudience(
   audience: NavAudience | undefined,
   isHost: boolean,
@@ -435,9 +435,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
     nameKey: "AdminManagement",
     defaultName: "Yönetim & Yetkiler",
     icon: Users,
-    // bkz. NavAudience tutarlılık testi - modül "both" ama /admin genel bakışı (AdminView)
-    // kiracıya özeldir. Modülün KENDİ path'i olsaydı host, açamayacağı bir sayfayı hedef
-    // gösterirdi. Saf kapsayıcı: hedef, kullanıcıya görünen ilk alt sayfadır.
+    // Yönetim modülü hem host hem kiracı için geçerlidir.
     audience: "both",
     subItems: [
       {
@@ -811,9 +809,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     defaultTitle: "Yönetim & Yetkiler",
     icon: Users,
   },
-  // bkz. NavAudience "both" - kullanıcı/rol yönetimi HEM host hem kiracı için anlamlıdır
-  // (host kendi yönetici hesaplarını buradan yönetir). Menüdeki karşılıklarıyla AYNI kitle
-  // işaretlenmelidir: aksi halde menüde görünür ama requireAudienceGuard girişte geri atar.
+  // Kullanıcı yönetimi
   "/admin/users": {
     path: "/admin/users",
     titleKey: "Users",
@@ -911,8 +907,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     defaultTitle: "Kilit Ekranı",
     icon: Lock,
   },
-  // Kendi hesabı - izin gerektirmez, host dahil her oturum açmış kullanıcı erişir.
-  // Menüde YER ALMAZ (bkz. NAVIGATION_MODULES): erişim Sidebar'daki kullanıcı kutusundandır.
+  // Kullanıcı profil ve hesap ayarları
   "/profile": {
     path: "/profile",
     titleKey: "MyProfile",

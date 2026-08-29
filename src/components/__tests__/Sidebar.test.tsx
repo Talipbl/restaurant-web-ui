@@ -90,7 +90,6 @@ describe('Sidebar Component', () => {
     expect(screen.queryByText('Tenantlar')).not.toBeInTheDocument();
   });
 
-  // bkz. NavAudience beyaz listesi - host'un restoran operasyonu yoktur.
   it('hides restaurant operations, POS/KDS shortcuts and the branch selector from the host', () => {
     render(
       <Sidebar
@@ -113,7 +112,7 @@ describe('Sidebar Component', () => {
     expect(screen.queryByText('Mutfak Ekranı KDS')).not.toBeInTheDocument();
     expect(screen.queryByTestId('ou-selector')).not.toBeInTheDocument();
 
-    // bkz. SessionLockEnforcementMiddleware - host'un PIN'i yok, kilidi açamaz.
+    // Host kullanıcısında kilitleme butonu gösterilmez
     expect(screen.queryByText('Kilitle')).not.toBeInTheDocument();
 
     // Host alanı görünmeli

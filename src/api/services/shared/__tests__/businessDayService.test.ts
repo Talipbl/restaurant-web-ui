@@ -9,7 +9,7 @@ vi.mock('../../../apiClient', () => ({
 describe('businessDayService', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('uses the REST-215 business-day endpoints and typed list parameters', async () => {
+  it('uses business-day endpoints and typed list parameters', async () => {
     const current = {
       id: 'day-1', organizationUnitId: 'ou-1', businessDate: '2026-08-24',
       status: BusinessDayStatus.Open, openedAt: '2026-08-24T06:00:00Z', openedByUserId: 'user-1', openedByUserName: 'kasiyer',

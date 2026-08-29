@@ -1,11 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * bkz. REST-231/232 - "oturum kilitli mi" bayrağı için minimal, React'ten bağımsız bir store.
- * Hem apiClient.ts (423 SESSION_LOCKED yakalandığında, saf bir modül - React bileşeni DEĞİL)
- * hem de React bileşenleri (useSessionLock hook'u ile) buna ihtiyaç duyuyor. Kilitlenince
- * SAYFA DEĞİŞTİRİLMEZ/YENİDEN YÜKLENMEZ (bkz. REST-232 - "kaldığı yere dönüyor, veri kaybolmuyor")
- * - yalnızca bu bayrak değişir, bir overlay bileşeni buna göre render olur/olmaz.
+ * Oturum kilidi durumunu tutan hafif, harici durum deposu.
  */
 type Listener = () => void;
 

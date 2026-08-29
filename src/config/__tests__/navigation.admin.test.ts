@@ -60,8 +60,7 @@ describe("administration route metadata", () => {
 
 describe("host/tenant audience separation", () => {
   it("defaults every unmarked module to the tenant audience", () => {
-    // bkz. NavAudience - varsayılan-reddet güvencesi: bayrağı unutulan bir modül host'a
-    // sızmamalı. Bu test o güvenceyi kilitler.
+    // Belirtilmemiş modüller varsayılan olarak yalnızca kiracıya görünür.
     const operationalModules = NAVIGATION_MODULES.filter(
       (module) => module.audience === undefined,
     );

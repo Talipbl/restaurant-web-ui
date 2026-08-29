@@ -23,7 +23,7 @@ describe('supplierReturnService', () => {
     }));
   });
 
-  it('requests supplier summary from the REST-196 endpoint', async () => {
+  it('requests supplier summary from the supplier summary endpoint', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: [] } as any);
 
     await supplierReturnService.getSummaryBySupplier({ fromDate: '2026-08-01', toDate: '2026-08-22' });

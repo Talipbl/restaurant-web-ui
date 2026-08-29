@@ -6,11 +6,7 @@ import { useLocalization } from '../../context/AbpContext';
 import PinSetupScreen from '../../components/common/PinSetupScreen';
 import { clearPinResetPending } from '../../state/pinResetFlag';
 
-/**
- * bkz. REST-233 - "PIN'imi unuttum" akışı. Buraya yalnızca kullanıcı tam giriş (kullanıcı
- * adı+parola) yaptıktan SONRA ulaşılır (bkz. router.tsx resetPinGuard, pinResetFlag.ts).
- * Mevcut PIN İSTEMEZ - REST-230'un kararı: tam giriş zaten yeterince güçlü doğrulama.
- */
+/** PIN sıfırlama ve yeni PIN belirleme ekranı. */
 export const ResetPinView: React.FC = () => {
   const { l } = useLocalization();
   const navigate = useNavigate();

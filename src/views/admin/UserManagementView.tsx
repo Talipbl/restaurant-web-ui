@@ -82,9 +82,7 @@ export const UserManagementView: React.FC = () => {
   );
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Parola sıfırlama, kullanıcı düzenleme drawer'ından AYRI tutulur: ayrı bir izin
-  // (Shared.Users.ResetPassword) ve ayrı bir uç kullanır; düzenleme formuna gömülseydi
-  // parolayı değiştirme yetkisi olmayan bir yönetici için alanı gizlemek gerekirdi.
+  // Parola sıfırlama modalı durumu
   const [passwordResetUser, setPasswordResetUser] =
     useState<IdentityUserDto | null>(null);
   const [newPassword, setNewPassword] = useState("");
@@ -272,9 +270,7 @@ export const UserManagementView: React.FC = () => {
   const handleResetPassword = async () => {
     if (!passwordResetUser) return;
 
-    // Uzunluk/karmaşıklık kuralları BİLİNÇLİ olarak burada tekrarlanmaz - tek doğruluk
-    // kaynağı sunucudaki Abp.Identity.Password.* ayarlarıdır (kiracı bazında değişebilir).
-    // Burada yalnızca sunucunun bilemeyeceği şey doğrulanır: iki alanın tutarlılığı.
+    // Şifre eşleşme kontrolü
     if (newPassword !== confirmPassword) {
       setToast({
         message: l("PasswordsDoNotMatch", "Girdiğiniz parolalar eşleşmiyor."),
@@ -386,8 +382,6 @@ export const UserManagementView: React.FC = () => {
   const canCreate = isGranted("AbpIdentity.Users.Create");
   const canUpdate = isGranted("AbpIdentity.Users.Update");
   const canDelete = isGranted("AbpIdentity.Users.Delete");
-  // ABP'nin AbpIdentity.Users.Update izninden AYRI - parola sıfırlama şube (OU) kapsamlı,
-  // kendi ucu ve kendi izni var (bkz. userPasswordService).
   const canResetPassword = isGranted("Shared.Users.ResetPassword");
 
   return (
@@ -501,9 +495,7 @@ export const UserManagementView: React.FC = () => {
                 variant="soft-amber"
                 icon={<KeyRound className="h-4 w-4" />}
                 title={l("ResetPassword", "Parolayı Sıfırla")}
-                // Sunucu da kendine sıfırlamayı reddeder (Shared:UserPassword:CannotResetSelf);
-                // bu, o kuralın istemci tarafındaki simetriğidir - kendi parolası için
-                // kullanıcı Profilim ekranını kullanır (mevcut parola sorulur).
+                // Kullanıcı kendi şifresini profil ekranından günceller
                 disabled={isCurrentUser(user)}
                 onClick={() => {
                   setNewPassword("");

@@ -29,7 +29,7 @@ export const userPinService = {
     await apiClient.post(`${ENDPOINT}/change`, input);
   },
 
-  /** bkz. REST-233 - "PIN'imi unuttum" akışı: mevcut PIN istemez, yalnızca tam giriş sonrası çağrılmalı. */
+  /** PIN sıfırlama akışı: kullanıcı tam giriş yaptıktan sonra yeni PIN tanımlar. */
   async resetPin(input: SetInitialPinDto): Promise<void> {
     await apiClient.post(`${ENDPOINT}/reset`, input);
   },

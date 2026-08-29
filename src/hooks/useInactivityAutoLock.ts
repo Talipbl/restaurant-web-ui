@@ -5,10 +5,8 @@ import { useRestaurant } from '../context/RestaurantContext';
 import { setSessionLocked, useIsSessionLocked } from '../state/sessionLockStore';
 
 /**
- * bkz. REST-232 - hareketsizlikte otomatik kilit. Yalnızca GERÇEK kullanıcı etkileşimini
- * (mouse/klavye/dokunma) dinler - arka plan istekleri (react-query polling, vb.) bilinçli
- * olarak sayacı sıfırlamaz (bkz. kabul kriteri). Kilitleme, ikinci bir kilit yolu YAZMADAN
- * REST-231'in mevcut Lock endpoint'ini çağırır.
+ * Hareketsizlik durumunda kullanıcı oturumunu otomatik kilitleyen hook.
+ * Kullanıcı etkileşimlerini (mouse, klavye, dokunma) dinleyerek sayacı yönetir.
  */
 const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'wheel', 'scroll'] as const;
 const ACTIVITY_THROTTLE_MS = 1000;
@@ -48,8 +46,6 @@ export function useInactivityAutoLock() {
     try {
       await sessionLockService.lock();
     } finally {
-      // bkz. REST-232 - lock çağrısı ağ hatasıyla başarısız olsa bile bayrağı set ederiz;
-      // overlay göründüğünde bir sonraki gerçek API isteği zaten 423 ile aynı sonuca ulaşır.
       setSessionLocked(true);
     }
   }, [clearTimers]);
@@ -80,8 +76,7 @@ export function useInactivityAutoLock() {
     }, timeoutMs);
   }, [timeoutMinutes, clearTimers, triggerLock]);
 
-  // bkz. REST-232 - kilitliyken zamanlayıcı DURUR (overlay üzerindeki etkileşim boşa
-  // yeniden planlama yapmasın); kilit açıldığında YENİ bir hareketsizlik penceresi başlar.
+  // Oturum kilitliyken zamanlayıcı durdurulur; kilit açıldığında yeni sayaç başlar.
   useEffect(() => {
     if (isLocked) {
       clearTimers();

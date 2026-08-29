@@ -55,10 +55,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // Effective expanded state: fully open or temporarily opened on hover
   const isExpanded = !isCollapsed || isHovered;
 
-  // bkz. NavAudience - host/kiracı ayrımı KİMLİK ile (isHostUser), yetkilendirme ise ayrıca
-  // requiredPermission ile yapılır. Eskiden bu ayrım canAccessHostTenantManagement üzerinden
-  // yapılıyordu; o, "AbpTenantManagement.Tenants" iznine bağlı olduğundan host paneli/raporları
-  // gibi BAŞKA izinlere sahip host sayfaları için yanlış kapıydı.
+  // Host ve kiracı ayrımı kullanıcı kimliğine göre yapılır.
   const isHost = isHostUser(user);
 
   // ── FILTER MODULES & SUB-ITEMS BY AUDIENCE + PERMISSIONS ─────────────────
@@ -148,8 +145,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   };
 
-  // bkz. REST-233 - "Kilitle" ve "Çıkış" AYRI eylemler. Bu buton eskiden yanlışlıkla
-  // handleOpenLogoutModal'ı çağırıyordu (yani "Kilitle" yazıp aslında çıkış yapıyordu).
+  // Oturumu kilitleme işlemi.
   const handleLock = async () => {
     try {
       await sessionLockService.lock();
@@ -178,7 +174,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span className="sidebar-logo-text">Gusto<span>ERP</span></span>
         </div>
         <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
-          {/* bkz. NavAudience - host'un şubesi (OrganizationUnit) YOKTUR; seçici host'ta boş/anlamsız kalır. */}
+          {/* Host kullanıcıları şube seçicisinden ve operasyonel hızlı erişimden muaftır. */}
           {!isHost && <OrganizationUnitSelector variant="navbar" />}
           {!isHost && <QuickAccessMenu />}
           <LanguageSelector />
@@ -273,8 +269,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* ── 2. MIDDLE SECTION (Orta Kısım: Öncelikli Operasyonel Navigasyon) ── */}
         <div className="sidebar-middle" style={{ flex: 1, overflowY: 'auto' }}>
-          {/* Vibrant Quick Action POS & KDS Buttons - bkz. NavAudience: host'un restoran
-              operasyonu yoktur, bu iki kısayol host'ta hiç render edilmez. */}
+          {/* POS ve KDS operasyonel kısayolları (yalnızca kiracı kullanıcıları için) */}
           {!isHost && (
           <div className={`sidebar-quick-actions ${!isExpanded ? 'collapsed-actions' : ''}`}>
             <Link
@@ -324,12 +319,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 const isItemExpanded = !!expandedModules[mod.id];
                 const displayName = l(mod.nameKey, mod.defaultName);
 
-                // When collapsed and not hovered, show ONLY top-level menu icon
+                // Daraltılmış modda doğrudan hedef veya ilk alt menü rotası kullanılır.
                 if (!isExpanded) {
-                  // bkz. NavAudience - modülün KENDİ path'i bu kullanıcıya kapalı olabilir
-                  // (ör. host için "admin" modülü görünür ama /admin genel bakışı kiracıya özeldir).
-                  // Böyle bir durumda daraltılmış moddaki ikon, kullanıcıya AÇIK olan ilk alt
-                  // sayfaya götürülür - aksi halde tıklayınca guard geri atardı.
                   const ownPathVisible =
                     mod.path !== undefined &&
                     isVisibleToAudience(getRouteMeta(mod.path)?.audience, isHost);
@@ -427,9 +418,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* ── 3. BOTTOM SECTION (Alt Kısım: Sistem & Kullanıcı) ──────────────── */}
         <div className="sidebar-bottom">
-          {/* bkz. SessionLockEnforcementMiddleware host muafiyeti - kilit YALNIZCA PIN ile açılır,
-              host'un ise PIN'i yoktur (RequirePinSetupMiddleware'den de muaf). Buton host'a
-              gösterilseydi, tıklayan host kendini açamayacağı bir kilide sokardı. */}
+          {/* Oturum kilitleme butonu (yalnızca PIN kullanan kiracı kullanıcıları için) */}
           {!isHost && (
           <button
             type="button"
@@ -451,8 +440,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className={`user-profile-box ${!isExpanded ? 'user-profile-box-collapsed' : ''}`}
             title={!isExpanded ? `${username} (${roleName})` : undefined}
           >
-            {/* Avatar ve isim, kullanıcının kendi profil ekranına (/profile) götürür - menüde
-                ayrı bir "Profilim" girdisi YOK: profil bir modül değil, hesabın kendisidir. */}
+            {/* Kullanıcı profil sayfasına bağlantı */}
             <Link
               to="/profile"
               title={l('MyProfile', 'Profilim')}

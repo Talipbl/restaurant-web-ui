@@ -11,7 +11,7 @@ export interface GoodsReceiptLineInput {
 }
 
 export interface GoodsReceiptLineDto {
-  /** REST-196 için iade kaynağıdır; eski API yanıtlarında bulunmayabilir. */
+  /** Mal kabul satır kimliği. */
   id?: number;
   purchaseOrderLineId: number;
   ingredientDefinitionId?: string;

@@ -1,12 +1,6 @@
 import apiClient from '../../apiClient';
 
-/**
- * Kullanıcının KENDİ hesabı. ABP'nin hazır Account modülü ucudur - kendi backend'imizde bu
- * uç için ayrı bir AppService YAZILMADI (mevcut parola doğrulaması, dış sağlayıcı kontrolü ve
- * parola politikası ABP'nin ProfileAppService'inde zaten doğru işliyor).
- *
- * Başka bir kullanıcının parolasını sıfırlamak BURADA DEĞİL - bkz. userPasswordService.
- */
+/** Kullanıcının kendi profil ve hesap yönetim DTO modeli. */
 export interface ProfileDto {
   userName: string;
   email?: string;

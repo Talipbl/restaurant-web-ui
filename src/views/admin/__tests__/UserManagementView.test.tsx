@@ -72,7 +72,7 @@ describe("UserManagementView", () => {
     mocks.resetPassword.mockResolvedValue(undefined);
   });
 
-  /** FormField zorunlu alanlarda etiketin İÇİNE yıldız basıyor - bkz. ProfileView testi. */
+  /** Zorunlu form alanları için regex eşleştirici. */
   const labelFor = (text: string) => {
     const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     return new RegExp(`^${escaped}\\s*\\*?$`);

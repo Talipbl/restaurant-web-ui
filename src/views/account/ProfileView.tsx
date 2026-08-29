@@ -25,11 +25,7 @@ import queryClient from '../../api/queryClient';
 
 type ToastState = { message: string; type: 'success' | 'error' } | null;
 
-/**
- * Sidebar'daki isim/rol kutusu application-configuration yanıtından besleniyor ve router
- * bunu ["currentUser"] anahtarıyla cache'liyor. Profil kaydedildikten sonra bu cache
- * düşürülmezse kullanıcı adını değiştirir ama sol menüde ESKİ adını görmeye devam eder.
- */
+/** Profil güncellemesi sonrası kullanıcı adı cache invalidation anahtarı. */
 const CURRENT_USER_QUERY_KEY = ['currentUser'];
 
 interface ProfileFormState {
