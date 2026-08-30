@@ -81,7 +81,7 @@ export const LanguageSelector: React.FC = () => {
             zIndex: 1000,
             minWidth: '150px',
             borderRadius: '10px',
-            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)',
+            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.2)',
             padding: '4px',
           }}
         >
@@ -92,27 +92,15 @@ export const LanguageSelector: React.FC = () => {
                 key={lang.cultureName}
                 type="button"
                 onClick={() => handleSelectLanguage(lang.cultureName)}
-                style={{
-                  width: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.5rem',
-                  padding: '0.5rem 0.75rem',
-                  border: 'none',
-                  borderRadius: '6px',
-                  fontSize: '0.85rem',
-                  fontWeight: isSelected ? 700 : 500,
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  transition: 'background 0.15s ease',
-                }}
+                className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md text-xs transition-colors cursor-pointer text-left text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 ${
+                  isSelected ? 'font-bold bg-slate-50 dark:bg-slate-800/60' : 'font-medium'
+                }`}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <span style={{ fontSize: '1.1rem' }}>{FLAG_EMOJIS[lang.cultureName] || '🌐'}</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-base leading-none">{FLAG_EMOJIS[lang.cultureName] || '🌐'}</span>
                   <span>{lang.displayName}</span>
                 </div>
-                {isSelected && <Check size={14} color="#0284C7" />}
+                {isSelected && <Check size={14} className="text-amber-500 shrink-0" />}
               </button>
             );
           })}

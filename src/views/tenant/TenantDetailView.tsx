@@ -32,8 +32,9 @@ import { parseApiError, type ParsedApiError } from "../../utils/apiErrorHandler"
 import { buildDefaultTenantUrl } from "./tenantManagementUtils";
 import TenantFeaturesTab from "./TenantFeaturesTab";
 import TenantDomainsTab from "./TenantDomainsTab";
+import TenantProfileTab from "./TenantProfileTab";
 
-type TenantDetailTab = "general" | "features" | "domains";
+type TenantDetailTab = "general" | "profile" | "features" | "domains";
 
 export interface TenantDetailViewProps {
   tenantId: string;
@@ -258,6 +259,12 @@ export const TenantDetailView: React.FC<TenantDetailViewProps> = ({
     icon: React.ComponentType<{ size?: number }>;
   }> = [
     { id: "general", label: l("General", "Genel"), icon: Info },
+    // Kiracının işletme profili ve davet bağlantısı yönetimi
+    {
+      id: "profile",
+      label: l("BusinessProfile", "İşletme Profili"),
+      icon: Building2,
+    },
     {
       id: "features",
       label: l("ModulesAndQuotas", "Modüller ve Kotalar"),
@@ -418,6 +425,12 @@ export const TenantDetailView: React.FC<TenantDetailViewProps> = ({
             />
           </div>
         </section>
+      )}
+
+      {activeTab === "profile" && (
+        <div className="pt-2">
+          <TenantProfileTab tenantId={tenant.id} />
+        </div>
       )}
 
       {activeTab === "features" && (

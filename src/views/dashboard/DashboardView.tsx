@@ -33,6 +33,7 @@ import {
   ServiceType,
 } from '../../api/services';
 import { parseApiError, type ParsedApiError } from '../../utils/apiErrorHandler';
+import ProfileCompletionCard from '../../components/common/ProfileCompletionCard';
 
 interface DashboardViewProps {
   onNavigate: (tab: string) => void;
@@ -162,6 +163,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }} className="pb-12">
+      {/* Eksik işletme profili tamamlama kartı */}
+      <ProfileCompletionCard />
+
       {/* 1. HERO BANNER CARD WITH BLURRED BACKGROUND KITCHEN IMAGE */}
       <div
         className="hero-banner"

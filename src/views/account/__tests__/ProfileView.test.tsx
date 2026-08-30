@@ -7,12 +7,24 @@ const mocks = vi.hoisted(() => ({
   getProfile: vi.fn(),
   updateProfile: vi.fn(),
   changePassword: vi.fn(),
+  changePin: vi.fn(),
+  getBranchSecuritySettings: vi.fn(),
+  updateBranchSecuritySettings: vi.fn(),
   invalidateQueries: vi.fn(),
   l: (key: string, fallback?: string) => fallback || key,
 }));
 
 vi.mock('../../../context/AbpContext', () => ({
   useLocalization: () => ({ l: mocks.l }),
+  usePermission: () => ({ can: () => true }),
+}));
+
+vi.mock('../../../context/RestaurantContext', () => ({
+  useRestaurant: () => ({
+    isBranchSelected: true,
+    currentOuId: 'ou-123',
+    currentOu: { id: 'ou-123', displayName: 'Merkez Şube' },
+  }),
 }));
 
 vi.mock('../../../api/services', () => ({
@@ -20,6 +32,13 @@ vi.mock('../../../api/services', () => ({
     getProfile: mocks.getProfile,
     updateProfile: mocks.updateProfile,
     changePassword: mocks.changePassword,
+  },
+  userPinService: {
+    changePin: mocks.changePin,
+  },
+  branchSecuritySettingsService: {
+    getSettings: mocks.getBranchSecuritySettings,
+    updateSettings: mocks.updateBranchSecuritySettings,
   },
 }));
 
@@ -41,11 +60,6 @@ const baseProfile = {
 const typeInto = (element: HTMLElement, value: string) =>
   fireEvent.change(element, { target: { value } });
 
-/**
- * FormField zorunlu alanlarda etiketin İÇİNE bir yıldız işareti basıyor ("Yeni Parola*"),
- * bu yüzden düz metin eşleşmesi tutmaz. Sondaki yıldız isteğe bağlı, ama başı/sonu
- * sabitlenmiş olmalı - aksi halde "Yeni Parola" deseni "Yeni Parola (Tekrar)" ile de eşleşir.
- */
 const labelFor = (text: string) => {
   const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`^${escaped}\\s*\\*?$`);
@@ -60,13 +74,26 @@ describe('ProfileView', () => {
       concurrencyStamp: 'stamp-2',
     });
     mocks.changePassword.mockResolvedValue(undefined);
+    mocks.changePin.mockResolvedValue(undefined);
+    mocks.getBranchSecuritySettings.mockResolvedValue({
+      organizationUnitId: 'ou-123',
+      inactivityLockTimeoutMinutes: 5,
+    });
+    mocks.updateBranchSecuritySettings.mockResolvedValue({
+      organizationUnitId: 'ou-123',
+      inactivityLockTimeoutMinutes: 15,
+    });
     mocks.invalidateQueries.mockResolvedValue(undefined);
   });
 
-  it('fills the account form from the loaded profile', async () => {
+  it('renders tabs and fills the account form from the loaded profile', async () => {
     render(<ProfileView />);
 
-    expect(await screen.findByDisplayValue('ayse')).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: /Hesap Bilgilerim/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Parola Değiştir/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Güvenlik & PIN/i })).toBeInTheDocument();
+
+    expect(screen.getByDisplayValue('ayse')).toBeInTheDocument();
     expect(screen.getByDisplayValue('ayse@example.com')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Yilmaz')).toBeInTheDocument();
   });
@@ -82,14 +109,16 @@ describe('ProfileView', () => {
         expect.objectContaining({ name: 'Ayse Nur', concurrencyStamp: 'stamp-1' }),
       ),
     );
-    // Sidebar'daki isim ["currentUser"] cache'inden besleniyor - düşürülmezse eski ad kalır.
     expect(mocks.invalidateQueries).toHaveBeenCalledWith({
       queryKey: ['currentUser'],
     });
   });
 
-  it('refuses to submit when the two new password fields differ', async () => {
+  it('switches to password tab and refuses to submit when two new passwords differ', async () => {
     render(<ProfileView />);
+
+    const passwordTab = await screen.findByRole('tab', { name: /Parola Değiştir/i });
+    fireEvent.click(passwordTab);
 
     typeInto(await screen.findByLabelText(labelFor('Mevcut Parola')), 'Old1!');
     typeInto(screen.getByLabelText(labelFor('Yeni Parola')), 'New1!');
@@ -97,15 +126,16 @@ describe('ProfileView', () => {
     fireEvent.click(screen.getByRole('button', { name: /Parolayı Güncelle/ }));
 
     expect(mocks.changePassword).not.toHaveBeenCalled();
-    // Uyarı iki yerde birden çıkar: alanın altındaki satır içi hata ve toast - findByText
-    // "birden fazla eşleşme" ile patlardı, bu yüzden en az bir tanesinin varlığı aranır.
     expect(
       (await screen.findAllByText('Girdiğiniz parolalar eşleşmiyor.')).length,
     ).toBeGreaterThan(0);
   });
 
-  it('changes the password with the current one and reloads the profile afterwards', async () => {
+  it('switches to password tab, changes password and reloads profile', async () => {
     render(<ProfileView />);
+
+    const passwordTab = await screen.findByRole('tab', { name: /Parola Değiştir/i });
+    fireEvent.click(passwordTab);
 
     typeInto(await screen.findByLabelText(labelFor('Mevcut Parola')), 'Old1!');
     typeInto(screen.getByLabelText(labelFor('Yeni Parola')), 'New1!');
@@ -118,15 +148,15 @@ describe('ProfileView', () => {
         newPassword: 'New1!',
       }),
     );
-    // Parola değişince sunucudaki damga da değişir; bayat damgayla yapılacak bir profil
-    // kaydı reddedilirdi - bu yüzden profil yeniden okunmalı.
     await waitFor(() => expect(mocks.getProfile).toHaveBeenCalledTimes(2));
   });
 
-  /** hasPassword=false - ABP mevcut parolayı sormaz, alan da gösterilmemeli. */
   it('hides the current password field when the account has no password yet', async () => {
     mocks.getProfile.mockResolvedValue({ ...baseProfile, hasPassword: false });
     render(<ProfileView />);
+
+    const passwordTab = await screen.findByRole('tab', { name: /Parola Değiştir/i });
+    fireEvent.click(passwordTab);
 
     await screen.findByLabelText(labelFor('Yeni Parola'));
     expect(screen.queryByLabelText(labelFor('Mevcut Parola'))).not.toBeInTheDocument();
@@ -143,13 +173,35 @@ describe('ProfileView', () => {
     );
   });
 
+  it('switches to security PIN tab and renders PIN inputs and inactivity lock', async () => {
+    render(<ProfileView />);
+
+    const securityTab = await screen.findByRole('tab', { name: /Güvenlik & PIN/i });
+    fireEvent.click(securityTab);
+
+    expect(await screen.findByRole('heading', { level: 2, name: /Terminal PIN & Güvenlik/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /PIN Kodunu Güncelle/i })).toBeInTheDocument();
+
+    expect(await screen.findByRole('heading', { level: 2, name: /Hareketsizlik Kilidi/i })).toBeInTheDocument();
+    const timeoutInput = screen.getByLabelText('Süre (1–120 dakika)');
+    expect(timeoutInput).toHaveValue(5);
+
+    fireEvent.change(timeoutInput, { target: { value: '15' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+
+    await waitFor(() =>
+      expect(mocks.updateBranchSecuritySettings).toHaveBeenCalledWith({
+        inactivityLockTimeoutMinutes: 15,
+      }),
+    );
+  });
+
   it('disables the identity fields for externally managed accounts', async () => {
     mocks.getProfile.mockResolvedValue({ ...baseProfile, isExternal: true });
     render(<ProfileView />);
 
     expect(await screen.findByDisplayValue('ayse')).toBeDisabled();
     expect(screen.getByDisplayValue('ayse@example.com')).toBeDisabled();
-    // Ad/soyad dış sağlayıcıda da düzenlenebilir kalır.
     expect(screen.getByDisplayValue('Ayse')).not.toBeDisabled();
   });
 });

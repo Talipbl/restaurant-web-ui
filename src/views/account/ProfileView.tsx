@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  AlertCircle,
   KeyRound,
   Loader2,
+  Lock,
+  LockKeyhole,
   Save,
   ShieldCheck,
   UserRound,
@@ -13,17 +16,25 @@ import {
   CheckCircle2,
   Sparkles,
 } from 'lucide-react';
-import { profileService, type ProfileDto } from '../../api/services';
+import {
+  branchSecuritySettingsService,
+  profileService,
+  userPinService,
+  type ProfileDto,
+} from '../../api/services';
 import FormField from '../../components/common/FormField';
 import PageHeader from '../../components/common/PageHeader';
+import PinDigitsInput from '../../components/common/PinDigitsInput';
 import Toast from '../../components/common/Toast';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
-import { useLocalization } from '../../context/AbpContext';
+import { useLocalization, usePermission } from '../../context/AbpContext';
+import { useRestaurant } from '../../context/RestaurantContext';
 import { parseApiError } from '../../utils/apiErrorHandler';
 import queryClient from '../../api/queryClient';
 
 type ToastState = { message: string; type: 'success' | 'error' } | null;
+export type ProfileTabId = 'account' | 'password' | 'security';
 
 /** Profil güncellemesi sonrası kullanıcı adı cache invalidation anahtarı. */
 const CURRENT_USER_QUERY_KEY = ['currentUser'];
@@ -475,6 +486,289 @@ const ChangePasswordSection: React.FC<{
 };
 
 // ──────────────────────────────────────────────
+// Güvenlik & PIN Bölümü
+// ──────────────────────────────────────────────
+const AccountSecuritySection: React.FC<{
+  l: (key: string, fallback: string) => string;
+  onResult: (toast: ToastState) => void;
+}> = ({ l, onResult }) => {
+  const [currentPin, setCurrentPin] = useState('');
+  const [newPin, setNewPin] = useState('');
+  const [confirmPin, setConfirmPin] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const resetForm = () => {
+    setCurrentPin('');
+    setNewPin('');
+    setConfirmPin('');
+  };
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+
+    if (!/^[0-9]{4}$/.test(newPin)) {
+      onResult({
+        message: l('PinMustBeFourDigits', 'PIN 4 haneli rakamlardan oluşmalıdır.'),
+        type: 'error',
+      });
+      return;
+    }
+    if (newPin !== confirmPin) {
+      onResult({
+        message: l('PinsDoNotMatch', "Girdiğiniz PIN'ler eşleşmiyor."),
+        type: 'error',
+      });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await userPinService.changePin({ currentPin, newPin });
+      resetForm();
+      onResult({
+        message: l('PinChangedSuccessfully', 'PIN başarıyla değiştirildi.'),
+        type: 'success',
+      });
+    } catch (error: unknown) {
+      onResult({
+        message: parseApiError(error, l('PinCouldNotBeChanged', 'PIN değiştirilemedi.'), l).message,
+        type: 'error',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const isSubmitDisabled = saving || !currentPin || !newPin || !confirmPin;
+
+  return (
+    <section className="card p-6">
+      <div className="mb-6">
+        <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
+          <ShieldCheck size={18} className="text-emerald-500" />
+          <span>{l('TerminalPinAndSecurity', 'Terminal PIN & Güvenlik')}</span>
+        </h2>
+        <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+          {l(
+            'ChangePinExplanation',
+            "Oturum kilidini açmak için kullandığınız 4 haneli PIN'i değiştirmek için mevcut ve yeni PIN'inizi girin.",
+          )}
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4 max-w-xl">
+        <div className="space-y-1.5">
+          <label htmlFor="profile-current-pin" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            {l('CurrentPin', 'Mevcut PIN')}
+          </label>
+          <PinDigitsInput
+            id="profile-current-pin"
+            value={currentPin}
+            onChange={setCurrentPin}
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="profile-new-pin" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            {l('NewPin', 'Yeni PIN')}
+          </label>
+          <PinDigitsInput id="profile-new-pin" value={newPin} onChange={setNewPin} />
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="profile-confirm-new-pin" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            {l('ConfirmPin', 'PIN (Tekrar)')}
+          </label>
+          <PinDigitsInput id="profile-confirm-new-pin" value={confirmPin} onChange={setConfirmPin} />
+        </div>
+
+        <div className="flex justify-end pt-2 border-t border-slate-100 dark:border-slate-800/80">
+          <button
+            type="submit"
+            disabled={isSubmitDisabled}
+            className="btn btn-primary"
+          >
+            {saving ? (
+              <>
+                <Loader2 size={15} className="animate-spin" />
+                <span>{l('Saving', 'Kaydediliyor...')}</span>
+              </>
+            ) : (
+              <>
+                <Save size={15} />
+                <span>{l('UpdatePin', 'PIN Kodunu Güncelle')}</span>
+              </>
+            )}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+};
+
+// ──────────────────────────────────────────────
+// Şube Hareketsizlik Kilidi Ayarları
+// ──────────────────────────────────────────────
+const BranchSecuritySection: React.FC<{
+  l: (key: string, fallback: string) => string;
+  onResult: (toast: ToastState) => void;
+}> = ({ l, onResult }) => {
+  const { can } = usePermission();
+  const { isBranchSelected } = useRestaurant();
+  const canManageSecurity = can('Shared.SessionLock.ManageSettings');
+
+  const [inactivityMinutes, setInactivityMinutes] = useState<string>('');
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!isBranchSelected || !canManageSecurity) return;
+
+    setLoading(true);
+    branchSecuritySettingsService
+      .getSettings()
+      .then((data) => {
+        if (active && data) {
+          setInactivityMinutes(String(data.inactivityLockTimeoutMinutes));
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          const parsed = parseApiError(err, l('InactivityLockSettingsCouldNotBeLoaded', 'Hareketsizlik kilidi ayarları yüklenemedi.'), l);
+          onResult({ message: `${parsed.title}: ${parsed.message}`, type: 'error' });
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isBranchSelected, canManageSecurity, l, onResult]);
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const value = Number(inactivityMinutes);
+    if (!Number.isInteger(value) || value < 1 || value > 120) {
+      onResult({
+        message: l(
+          'InactivityTimeoutRangeError',
+          'Hareketsizlik kilidi süresi 1 ile 120 dakika arasında tam sayı olmalıdır.',
+        ),
+        type: 'error',
+      });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const updated = await branchSecuritySettingsService.updateSettings({
+        inactivityLockTimeoutMinutes: value,
+      });
+      setInactivityMinutes(String(updated.inactivityLockTimeoutMinutes));
+      onResult({
+        message: l('InactivityLockUpdated', 'Hareketsizlik kilidi süresi güncellendi.'),
+        type: 'success',
+      });
+    } catch (err: unknown) {
+      const parsed = parseApiError(err, l('InactivityLockCouldNotBeUpdated', 'Hareketsizlik kilidi süresi güncellenemedi.'), l);
+      onResult({ message: `${parsed.title}: ${parsed.message}`, type: 'error' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="card p-6">
+      <div className="mb-6">
+        <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
+          <LockKeyhole size={18} className="text-emerald-500" />
+          <span>{l('InactivityLock', 'Hareketsizlik Kilidi')}</span>
+        </h2>
+        <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+          {l(
+            'InactivityLockExplanation',
+            'Terminal bu süre boyunca kullanılmazsa oturum otomatik kilitlenir.',
+          )}
+        </p>
+      </div>
+
+      {!isBranchSelected ? (
+        <div className="p-4 rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/80 dark:bg-amber-950/30 text-xs text-amber-900 dark:text-amber-300 flex items-start gap-2.5">
+          <AlertCircle size={16} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <span>
+            {l(
+              'BranchRequiredForSecuritySettings',
+              'Hareketsizlik kilidi şube bazında yapılandırılır. Ayarları görüntülemek veya değiştirmek için lütfen bir şube seçin.',
+            )}
+          </span>
+        </div>
+      ) : !canManageSecurity ? (
+        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-600 dark:text-slate-300">
+          {l(
+            'NoPermissionSecuritySettings',
+            'Hareketsizlik kilidi süresini görüntüleme veya değiştirme izniniz yok.',
+          )}
+        </div>
+      ) : loading ? (
+        <div className="py-6 flex items-center gap-2 text-xs text-slate-500">
+          <Loader2 size={16} className="animate-spin text-emerald-600" />
+          <span>{l('Loading', 'Yükleniyor...')}</span>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4 max-w-xl">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="inactivity-lock-timeout"
+              className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
+              {l('InactivityTimeoutLabel', 'Süre (1–120 dakika)')}
+            </label>
+            <div className="relative">
+              <input
+                id="inactivity-lock-timeout"
+                type="number"
+                min="1"
+                max="120"
+                step="1"
+                value={inactivityMinutes}
+                onChange={(event) => setInactivityMinutes(event.target.value)}
+                className="form-input w-full pr-12 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+              />
+              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">
+                dk
+              </span>
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-2 border-t border-slate-100 dark:border-slate-800/80">
+            <button
+              type="submit"
+              disabled={saving || !inactivityMinutes}
+              className="btn btn-primary"
+            >
+              {saving ? (
+                <>
+                  <Loader2 size={15} className="animate-spin" />
+                  <span>{l('Saving', 'Kaydediliyor...')}</span>
+                </>
+              ) : (
+                <>
+                  <Save size={15} />
+                  <span>{l('Save', 'Kaydet')}</span>
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+};
+
+// ──────────────────────────────────────────────
 // Profil Ekranı
 // ──────────────────────────────────────────────
 export const ProfileView: React.FC = () => {
@@ -483,6 +777,7 @@ export const ProfileView: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<{ title: string; message: string } | null>(null);
   const [toast, setToast] = useState<ToastState>(null);
+  const [activeTab, setActiveTab] = useState<ProfileTabId>('account');
 
   const fetchProfile = useCallback(async () => {
     setLoading(true);
@@ -499,6 +794,32 @@ export const ProfileView: React.FC = () => {
   useEffect(() => {
     void fetchProfile();
   }, [fetchProfile]);
+
+  const tabs: Array<{
+    id: ProfileTabId;
+    label: string;
+    icon: React.ComponentType<{ size?: number }>;
+    activeColor: string;
+  }> = [
+    {
+      id: 'account',
+      label: l('MyAccountInformation', 'Hesap Bilgilerim'),
+      icon: UserRound,
+      activeColor: 'bg-blue-600 shadow-blue-600/20 text-white',
+    },
+    {
+      id: 'password',
+      label: l('ChangePassword', 'Parola Değiştir'),
+      icon: KeyRound,
+      activeColor: 'bg-amber-600 shadow-amber-600/20 text-white',
+    },
+    {
+      id: 'security',
+      label: l('TerminalPinAndSecurity', 'Güvenlik & PIN'),
+      icon: ShieldCheck,
+      activeColor: 'bg-emerald-600 shadow-emerald-600/20 text-white',
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -525,7 +846,6 @@ export const ProfileView: React.FC = () => {
           </div>
           <div className="lg:col-span-8 space-y-6">
             <LoadingSkeleton height={320} className="rounded-2xl" />
-            <LoadingSkeleton height={280} className="rounded-2xl" />
           </div>
         </div>
       )}
@@ -544,19 +864,66 @@ export const ProfileView: React.FC = () => {
             <ProfileIdentityCard profile={profile} l={l} />
           </div>
           <div className="lg:col-span-8 space-y-6">
-            <AccountInfoSection
-              key={profile.concurrencyStamp ?? profile.userName}
-              l={l}
-              profile={profile}
-              onSaved={setProfile}
-              onResult={setToast}
-            />
-            <ChangePasswordSection
-              l={l}
-              hasPassword={profile.hasPassword}
-              onChanged={() => void fetchProfile()}
-              onResult={setToast}
-            />
+            {/* Modern Tabs Navigation */}
+            <div
+              role="tablist"
+              aria-label={l('ProfileTabs', 'Profil sekmeleri')}
+              className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-3"
+            >
+              {tabs.map((tab) => {
+                const Icon = tab.icon;
+                const selected = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+                      selected
+                        ? `${tab.activeColor} shadow-md`
+                        : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 shadow-2xs'
+                    }`}
+                    onClick={() => setActiveTab(tab.id)}
+                  >
+                    <Icon size={16} />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeTab === 'account' && (
+              <AccountInfoSection
+                key={profile.concurrencyStamp ?? profile.userName}
+                l={l}
+                profile={profile}
+                onSaved={setProfile}
+                onResult={setToast}
+              />
+            )}
+
+            {activeTab === 'password' && (
+              <ChangePasswordSection
+                l={l}
+                hasPassword={profile.hasPassword}
+                onChanged={() => void fetchProfile()}
+                onResult={setToast}
+              />
+            )}
+
+            {activeTab === 'security' && (
+              <div className="space-y-6">
+                <AccountSecuritySection
+                  l={l}
+                  onResult={setToast}
+                />
+                <BranchSecuritySection
+                  l={l}
+                  onResult={setToast}
+                />
+              </div>
+            )}
           </div>
         </div>
       )}

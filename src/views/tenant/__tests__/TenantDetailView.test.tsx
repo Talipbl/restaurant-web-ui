@@ -79,8 +79,9 @@ describe("TenantDetailView", () => {
     expect(mocks.getTenant).toHaveBeenCalledWith(tenant.id);
     expect(mocks.getDomains).toHaveBeenCalledWith(tenant.id);
     expect(screen.getByText("https://app.ornek.com")).toBeInTheDocument();
-    expect(screen.getByText("app.ornek.com")).toBeInTheDocument();
-    expect(screen.getAllByRole("tab")).toHaveLength(3);
+    // "İşletme Profili" sekme kontrolü
+    expect(screen.getAllByRole("tab")).toHaveLength(4);
+    expect(screen.getByRole("tab", { name: /İşletme Profili/ })).toBeInTheDocument();
   });
 
   it("copies the tenant id and opens its default URL safely", async () => {

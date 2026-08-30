@@ -350,14 +350,34 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
     ],
   },
   {
-    id: "settings",
+    id: "settings-module",
     nameKey: "Settings",
-    defaultName: "Sistem Ayarları",
+    defaultName: "Ayarlar",
     icon: Settings,
     path: "/settings",
     requiredAnyPermissions: [
       "Product.Settings.Manage",
       "Inventory.Settings.Manage",
+      "Shared.TenantProfiles",
+    ],
+    subItems: [
+      {
+        id: "business-profile",
+        path: "/settings/business-profile",
+        nameKey: "BusinessProfile",
+        defaultName: "İşletme Profili",
+        requiredPermission: "Shared.TenantProfiles",
+      },
+      {
+        id: "settings",
+        path: "/settings",
+        nameKey: "SystemSettings",
+        defaultName: "Sistem Ayarları",
+        requiredAnyPermissions: [
+          "Product.Settings.Manage",
+          "Inventory.Settings.Manage",
+        ],
+      },
     ],
   },
   // ── HOST ALANI ────────────────────────────────────────────────────────────
@@ -917,9 +937,21 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
   },
   "/settings": {
     path: "/settings",
-    titleKey: "Settings",
+    titleKey: "SystemSettings",
     defaultTitle: "Sistem Ayarları",
+    parentPath: "/settings",
+    parentTitleKey: "Settings",
+    parentDefaultTitle: "Ayarlar",
     icon: Settings,
+  },
+  "/settings/business-profile": {
+    path: "/settings/business-profile",
+    titleKey: "BusinessProfile",
+    defaultTitle: "İşletme Profili",
+    parentPath: "/settings",
+    parentTitleKey: "Settings",
+    parentDefaultTitle: "Ayarlar",
+    icon: Building2,
   },
 };
 

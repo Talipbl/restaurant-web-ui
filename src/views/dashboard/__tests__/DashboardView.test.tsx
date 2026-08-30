@@ -18,6 +18,12 @@ vi.mock('../../../context/AbpContext', () => ({
   }),
   usePermission: () => ({
     isGranted: () => true,
+    hasPermission: () => false,
+  }),
+  useAbp: () => ({
+    config: {
+      currentUser: { id: 'test-user-id', userName: 'admin', roles: ['admin'] },
+    },
   }),
   AbpProvider: ({ children }: { children: React.ReactNode }) => children,
 }));

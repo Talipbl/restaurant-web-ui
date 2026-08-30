@@ -19,35 +19,7 @@ export interface AppLayoutProps {
   children?: React.ReactNode;
 }
 
-const ThemeToggleButton: React.FC = () => {
-  const { themeMode, cycleThemeMode, effectiveTheme } = useTheme();
-  const { l } = useLocalization();
-
-  const getLabel = () => {
-    if (themeMode === 'auto') return `${l('ThemeAuto', 'Otomatik (Güneş Batımı)')} [${effectiveTheme === 'dark' ? 'Koyu' : 'Açık'}]`;
-    if (themeMode === 'dark') return l('ThemeDark', 'Koyu Mod');
-    return l('ThemeLight', 'Açık Mod');
-  };
-
-  return (
-    <button
-      type="button"
-      className="btn btn-outline btn-icon"
-      onClick={cycleThemeMode}
-      style={{ borderRadius: '8px', width: '36px', height: '36px', padding: 0 }}
-      title={getLabel()}
-      aria-label="Toggle Theme"
-    >
-      {themeMode === 'auto' ? (
-        <Monitor size={16} color={effectiveTheme === 'dark' ? '#60A5FA' : '#64748B'} />
-      ) : themeMode === 'dark' ? (
-        <Moon size={16} color="#60A5FA" />
-      ) : (
-        <Sun size={16} color="#F59E0B" />
-      )}
-    </button>
-  );
-};
+import ThemeToggle from './ThemeToggle';
 
 export const AppLayoutContent: React.FC<AppLayoutProps> = ({ children }) => {
   const { user } = useAuthSnapshot();
@@ -127,7 +99,7 @@ export const AppLayoutContent: React.FC<AppLayoutProps> = ({ children }) => {
               >
                 <Bell size={16} color="#64748B" />
               </button>
-              <ThemeToggleButton />
+              <ThemeToggle />
             </div>
           </header>
 

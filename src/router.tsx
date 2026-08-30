@@ -39,6 +39,9 @@ import { ThemeProvider, useTheme } from "./context/ThemeContext";
 
 // Views
 import SetPinView from "./views/auth/SetPinView";
+const OnboardingWizardView = React.lazy(
+  () => import("./views/onboarding/OnboardingWizardView"),
+);
 import ResetPinView from "./views/auth/ResetPinView";
 import LockView from "./views/auth/LockView";
 const DashboardView = React.lazy(
@@ -161,6 +164,9 @@ const SupplierReturnView = React.lazy(
 const ReportsView = React.lazy(() => import("./views/reports/ReportsView"));
 const ProfileView = React.lazy(() => import("./views/account/ProfileView"));
 const SettingsView = React.lazy(() => import("./views/settings/SettingsView"));
+const BusinessProfileView = React.lazy(
+  () => import("./views/settings/BusinessProfileView"),
+);
 const AdminView = React.lazy(() => import("./views/admin/AdminView"));
 const OrganizationUnitManagementView = React.lazy(
   () => import("./views/admin/OrganizationUnitManagementView"),
@@ -201,35 +207,7 @@ const LoadingScreen: React.FC = () => (
   </div>
 );
 
-const ThemeToggleButton: React.FC = () => {
-  const { themeMode, cycleThemeMode, effectiveTheme } = useTheme();
-  const { l } = useLocalization();
-
-  const getLabel = () => {
-    if (themeMode === 'auto') return `${l('ThemeAuto', 'Otomatik (Güneş Batımı)')} [${effectiveTheme === 'dark' ? 'Koyu' : 'Açık'}]`;
-    if (themeMode === 'dark') return l('ThemeDark', 'Koyu Mod');
-    return l('ThemeLight', 'Açık Mod');
-  };
-
-  return (
-    <button
-      type="button"
-      className="btn btn-outline btn-icon"
-      onClick={cycleThemeMode}
-      style={{ borderRadius: '8px', width: '36px', height: '36px', padding: 0 }}
-      title={getLabel()}
-      aria-label="Toggle Theme"
-    >
-      {themeMode === 'auto' ? (
-        <Monitor size={16} color={effectiveTheme === 'dark' ? '#60A5FA' : '#64748B'} />
-      ) : themeMode === 'dark' ? (
-        <Moon size={16} color="#60A5FA" />
-      ) : (
-        <Sun size={16} color="#F59E0B" />
-      )}
-    </button>
-  );
-};
+import ThemeToggle from "./components/common/ThemeToggle";
 
 // Hareketsizlik durumunda otomatik kilit kapısı
 const SessionLockGate: React.FC = () => {
@@ -359,7 +337,7 @@ const ProtectedLayoutContent: React.FC = () => {
               >
                 <Bell size={16} color="#64748B" />
               </button>
-              <ThemeToggleButton />
+              <ThemeToggle />
             </div>
           </header>
 
@@ -508,6 +486,15 @@ const resetPinRoute = createRoute({
   beforeLoad: resetPinGuard,
   pendingComponent: LoadingScreen,
   component: ResetPinView,
+});
+
+// Kurulum sihirbazı rotası (korumalı layout dışında bağımsız tam ekran)
+const onboardingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/onboarding",
+  beforeLoad: requireAuthGuard,
+  pendingComponent: LoadingScreen,
+  component: OnboardingWizardView,
 });
 
 const lockRoute = createRoute({
@@ -896,6 +883,13 @@ const settingsRoute = createRoute({
   component: SettingsView,
 });
 
+// Ayarlar › İşletme Profili rotası
+const businessProfileRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/settings/business-profile",
+  component: BusinessProfileView,
+});
+
 const adminRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: "/admin",
@@ -921,6 +915,7 @@ const rolesAdminRoute = createRoute({
 });
 
 const routeTree = rootRoute.addChildren([
+  onboardingRoute,
   setPinRoute,
   resetPinRoute,
   lockRoute,
@@ -980,6 +975,7 @@ const routeTree = rootRoute.addChildren([
     hostFeaturesRoute,
     profileRoute,
     settingsRoute,
+    businessProfileRoute,
     adminRoute,
     organizationUnitsAdminRoute,
     usersAdminRoute,

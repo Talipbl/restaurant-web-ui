@@ -65,6 +65,14 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    // İlk kurulumu tamamlanmamış kiracılar kurulum sihirbazına yönlendirilir.
+    if (error.response?.status === 428 && (error.response.data as any)?.error === 'ONBOARDING_REQUIRED') {
+      if (!window.location.pathname.startsWith(`${APP_BASE_PATH}/onboarding`)) {
+        window.location.assign(`${APP_BASE_PATH}/onboarding`);
+      }
+      return Promise.reject(error);
+    }
+
     if (error.response?.status === 428 && (error.response.data as any)?.error === 'PIN_REQUIRED') {
       await queryClient.invalidateQueries({ queryKey: USER_PIN_STATUS_QUERY_KEY });
       if (window.location.pathname !== `${APP_BASE_PATH}/set-pin`) {

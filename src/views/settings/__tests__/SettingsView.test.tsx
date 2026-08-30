@@ -15,37 +15,21 @@ const inventorySettings = {
   expirationWarningDays: 7,
 };
 
-const { settingsService, branchSecuritySettingsService, userPinService } = vi.hoisted(() => ({
+const { settingsService } = vi.hoisted(() => ({
   settingsService: {
     getProductSettings: vi.fn(),
     updateProductSettings: vi.fn(),
     getInventorySettings: vi.fn(),
     updateInventorySettings: vi.fn(),
   },
-  branchSecuritySettingsService: {
-    getSettings: vi.fn(),
-    updateSettings: vi.fn(),
-  },
-  userPinService: {
-    changePin: vi.fn(),
-  },
 }));
 
 vi.mock('../../../api/services', () => ({
   settingsService,
-  branchSecuritySettingsService,
-  userPinService,
 }));
 vi.mock('../../../context/AbpContext', () => ({
   useLocalization: () => ({ l: (_key: string, fallback?: string) => fallback ?? _key }),
   usePermission: () => ({ can: () => true }),
-}));
-vi.mock('../../../context/RestaurantContext', () => ({
-  useRestaurant: () => ({
-    isBranchSelected: true,
-    currentOuId: 'ou-123',
-    currentOu: { id: 'ou-123', displayName: 'Merkez Şube' },
-  }),
 }));
 
 describe('SettingsView', () => {
@@ -55,14 +39,6 @@ describe('SettingsView', () => {
     settingsService.getInventorySettings.mockResolvedValue(inventorySettings);
     settingsService.updateProductSettings.mockResolvedValue(undefined);
     settingsService.updateInventorySettings.mockResolvedValue(undefined);
-    branchSecuritySettingsService.getSettings.mockResolvedValue({
-      organizationUnitId: 'ou-123',
-      inactivityLockTimeoutMinutes: 5,
-    });
-    branchSecuritySettingsService.updateSettings.mockResolvedValue({
-      organizationUnitId: 'ou-123',
-      inactivityLockTimeoutMinutes: 15,
-    });
   });
 
   it('sends the backend product DTO and refreshes after a 204 update', async () => {
@@ -96,22 +72,5 @@ describe('SettingsView', () => {
       ...inventorySettings, allowNegativeStock: true, consumptionLookbackDays: 45,
     }));
     await waitFor(() => expect(settingsService.getInventorySettings).toHaveBeenCalledTimes(2));
-  });
-
-  it('renders and saves branch inactivity lock timeout in Security tab', async () => {
-    render(<SettingsView />);
-    await screen.findByRole('combobox', { name: 'Varsayılan para birimi' });
-    fireEvent.click(screen.getByRole('button', { name: 'Güvenlik & PIN' }));
-
-    const input = await screen.findByLabelText('Süre (1–120 dakika)');
-    expect(input).toHaveValue(5);
-
-    fireEvent.change(input, { target: { value: '15' } });
-    const saveButtons = screen.getAllByRole('button', { name: 'Kaydet' });
-    fireEvent.click(saveButtons[0]);
-
-    await waitFor(() => expect(branchSecuritySettingsService.updateSettings).toHaveBeenCalledWith({
-      inactivityLockTimeoutMinutes: 15,
-    }));
   });
 });
