@@ -5,6 +5,10 @@ export const organizationUnitContextService = {
   async getCurrentOu(): Promise<OrganizationUnitDto | null> {
     try {
       const { data } = await apiClient.get<OrganizationUnitDto>('/organization-units/current-ou');
+      if (data?.id) {
+        localStorage.removeItem('__ou_id');
+        localStorage.setItem('__ou_id', data.id);
+      }
       return data;
     } catch {
       return null;

@@ -9,6 +9,7 @@ export function login(): void {
 
 export function logout(): void {
   window.location.assign('/Account/Logout');
+  localStorage.removeItem('__ou_id');
 }
 
 export function useAuthSnapshot(): { user: CurrentUser | null; isAuthenticated: boolean } {
