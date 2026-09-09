@@ -23,7 +23,9 @@ import {
   AlertOctagon,
   Tag,
   ChevronRight,
+  Barcode,
 } from 'lucide-react';
+import useBarcodeScanner from '../../hooks/useBarcodeScanner';
 import TouchNumpad from '../../components/common/TouchNumpad';
 import PaymentDrawer from '../../components/pos/PaymentDrawer';
 import { Select } from '../../components/common/Select';
@@ -34,6 +36,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import {
   categoryService,
   productService,
+  productBarcodeService,
   tableService,
   orderService,
   modifierGroupService,
@@ -163,6 +166,10 @@ export const PosTerminalView: React.FC = () => {
   // Debouncing / Row-level loading states
   const [addingProductIds, setAddingProductIds] = useState<Set<string>>(new Set());
   const addingProductIdsRef = useRef<Set<string>>(new Set());
+
+  // Barkod okuyucu telemetri ve istek koruma durumu (FED-178)
+  const [scannerStats, setScannerStats] = useState({ success: 0, notFound: 0 });
+  const isBarcodeScanningRef = useRef(false);
   const [isProcessingAction, setIsProcessingAction] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -713,6 +720,90 @@ export const PosTerminalView: React.FC = () => {
       });
     }
   };
+
+  // ── BARKOD OKUYUCU DİNLEYİCİSİ (USB KLAVYE MODU - FED-178) ──
+  const handleBarcodeScan = useCallback(
+    async (scannedCode: string) => {
+      if (isBarcodeScanningRef.current) return;
+      isBarcodeScanningRef.current = true;
+
+      try {
+        if (!currentOrder) {
+          showNotification(l('CartIsEmpty', 'Lütfen önce bir sipariş seçiniz veya açınız.'), 'info');
+          return;
+        }
+
+        const result = await productBarcodeService.lookup(scannedCode);
+
+        if (!result) {
+          // 204 No Content: eşleşme yok. Bu bir hata değildir.
+          setScannerStats((prev) => ({ ...prev, notFound: prev.notFound + 1 }));
+          showNotification(
+            l('BarcodeNotFound', 'Barkod bulunamadı: {0}').replace('{0}', scannedCode),
+            'info'
+          );
+          return;
+        }
+
+        // Telemetri: yalnızca sonuç sayacı (ham barkod asla loglanmaz)
+        setScannerStats((prev) => ({ ...prev, success: prev.success + 1 }));
+
+        const productLookup: ProductLookupDto = {
+          id: result.productVariantId,
+          productId: result.productId,
+          name: result.name,
+          code: result.code,
+          price: result.price,
+          stockMode: result.stockMode,
+        };
+
+        // Modifier grubu zorunlu olan üründe modifier seçim akışını aç
+        let groups: ModifierGroupDto[] = [];
+        if (currentOuId) {
+          try {
+            groups = await modifierGroupService.getProductGroupsForBranch(result.productId, currentOuId);
+          } catch {
+            // Fallback
+          }
+        }
+
+        const hasRequiredModifiers = groups.some((g) => g.isRequired && g.isActive);
+
+        if (hasRequiredModifiers) {
+          setModifierValidationError(null);
+          setModifierModalData({
+            product: productLookup,
+            groups,
+            selectedOptionIds: [],
+            quantity: result.quantity || 1,
+          });
+        } else {
+          const qty = result.quantity || 1;
+          const didAdd = await handleAddProductToCart(productLookup, [], [], qty);
+          if (didAdd) {
+            showNotification(
+              l('BarcodeAddedToCart', '{0} sepete eklendi (x{1}).')
+                .replace('{0}', result.name)
+                .replace('{1}', String(qty)),
+              'success'
+            );
+          }
+        }
+      } catch (err: any) {
+        const message =
+          err?.response?.data?.error?.message || err?.message || l('OperationFailed', 'Barkod okuma işlemi başarısız.');
+        showNotification(message, 'error');
+      } finally {
+        isBarcodeScanningRef.current = false;
+      }
+    },
+    [currentOrder, currentOuId, handleAddProductToCart, l, showNotification]
+  );
+
+  useBarcodeScanner({
+    onScan: handleBarcodeScan,
+    enabled: Boolean(currentOrder),
+  });
 
   // Quantity Change Handlers
   const handleQuantityChange = async (item: OrderItem, newQty: number) => {
@@ -1700,6 +1791,44 @@ export const PosTerminalView: React.FC = () => {
                   fontSize: '0.82rem',
                 }}
               />
+            </div>
+
+            {/* Barkod Okuyucu Durum Göstergesi (FED-178) */}
+            <div
+              title={l('BarcodeScannerReady', 'Barkod okuyucu aktif')}
+              data-testid="pos-barcode-scanner-indicator"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                padding: '0 0.6rem',
+                minHeight: '38px',
+                borderRadius: '8px',
+                border: '1px solid #e2e8f0',
+                backgroundColor: '#ffffff',
+                color: '#64748b',
+                fontSize: '0.75rem',
+                fontWeight: 600,
+                cursor: 'default',
+              }}
+            >
+              <Barcode size={16} style={{ color: '#059669' }} />
+              <span className="hidden md:inline">{l('BarcodeScannerReady', 'Barkod Okuyucu Aktif')}</span>
+              {scannerStats.success + scannerStats.notFound > 0 && (
+                <span
+                  style={{
+                    marginLeft: '0.2rem',
+                    fontSize: '0.68rem',
+                    padding: '0.1rem 0.35rem',
+                    borderRadius: '9999px',
+                    backgroundColor: '#f1f5f9',
+                    color: '#334155',
+                  }}
+                  title={`Başarılı: ${scannerStats.success}, Bulunamadı: ${scannerStats.notFound}`}
+                >
+                  {scannerStats.success}
+                </span>
+              )}
             </div>
 
             {/* Kategoriler Butonu (Dar ekranda aç/kapat, geniş ekranda durum gösterir) */}

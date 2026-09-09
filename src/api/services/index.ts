@@ -23,6 +23,7 @@ export * from './product/recipeService';
 export * from './product/productAvailabilityService';
 export * from './product/productVariantService';
 export * from './product/productVariantPriceService';
+export * from './product/productBarcodeService';
 export * from './product/modifierGroupService';
 export * from './product/menuService';
 export * from './product/campaignService';

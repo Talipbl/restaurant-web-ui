@@ -39,6 +39,8 @@ const mockProfile = {
   website: 'https://cigerci.com',
   instagramHandle: '@cigercimehmet',
   profileCompletionPercentage: 100,
+  completionPercentage: 100,
+  marketingConsent: false,
   businessAddress: {
     country: 'Türkiye',
     city: 'İstanbul',
@@ -46,7 +48,7 @@ const mockProfile = {
     line: 'Moda Cad. No: 12',
     postalCode: '34710',
   },
-  billingAddress: null,
+  billingAddress: null as any,
 };
 
 describe('BusinessProfileView Component', () => {

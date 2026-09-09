@@ -5,6 +5,7 @@ import PosTerminalView from '../PosTerminalView';
 import {
   categoryService,
   productService,
+  productBarcodeService,
   tableService,
   orderService,
   modifierGroupService,
@@ -55,6 +56,10 @@ vi.mock('../../../api/services', async (importOriginal) => {
     },
     tableService: {
       getList: vi.fn(),
+    },
+    productBarcodeService: {
+      lookup: vi.fn(),
+      getByVariantId: vi.fn(),
     },
     modifierGroupService: {
       getProductGroupsForBranch: vi.fn(),
@@ -543,5 +548,100 @@ describe('PosTerminalView Component', () => {
     expect(screen.queryByTestId('pos-fire-kitchen-btn')).not.toBeInTheDocument();
     expect(screen.getByTestId('deliver-directly-992')).toBeInTheDocument();
     expect(orderService.fireLines).not.toHaveBeenCalled();
+  });
+
+  describe('Barcode Scanner Integration (FED-178)', () => {
+    const simulateScan = (barcode: string) => {
+      for (const char of barcode) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: char, bubbles: true }));
+      }
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    };
+
+    it('scans a barcode and adds product to draft order cart', async () => {
+      vi.mocked(productBarcodeService.lookup).mockResolvedValue({
+        productVariantId: 'variant-1',
+        productId: 'prod-1',
+        name: 'Klasik Burger (Tek)',
+        code: 'BURGER-1',
+        price: 150,
+        unit: 'adet',
+        stockMode: 1 as any,
+        quantity: 1,
+        matchedByBarcode: true,
+      });
+
+      render(<PosTerminalView />);
+
+      await waitFor(() => expect(screen.getByText('#TASLAK-1')).toBeInTheDocument());
+
+      // Simulate rapid barcode scan
+      simulateScan('8690123456789');
+
+      await waitFor(() => {
+        expect(productBarcodeService.lookup).toHaveBeenCalledWith('8690123456789');
+        // Item appears in cart
+        expect(screen.getByText('Klasik Burger (Tek)')).toBeInTheDocument();
+      });
+    });
+
+    it('adds case/pack quantity (koli carpanı) when koli barcode is scanned', async () => {
+      vi.mocked(productBarcodeService.lookup).mockResolvedValue({
+        productVariantId: 'variant-2',
+        productId: 'prod-2',
+        name: 'Kutu Kola 330ml',
+        code: 'KOLA-330',
+        price: 30,
+        unit: 'adet',
+        stockMode: 1 as any,
+        quantity: 24, // 24'lü koli
+        matchedByBarcode: true,
+      });
+
+      render(<PosTerminalView />);
+
+      await waitFor(() => expect(screen.getByText('#TASLAK-1')).toBeInTheDocument());
+
+      simulateScan('8690000000024');
+
+      await waitFor(() => {
+        expect(productBarcodeService.lookup).toHaveBeenCalledWith('8690000000024');
+        expect(screen.getByText('Kutu Kola 330ml')).toBeInTheDocument();
+        // Quantity should be 24
+        expect(screen.getByText('24')).toBeInTheDocument();
+      });
+    });
+
+    it('displays info feedback and does not fail when barcode returns 204 (not found)', async () => {
+      vi.mocked(productBarcodeService.lookup).mockResolvedValue(null);
+
+      render(<PosTerminalView />);
+
+      await waitFor(() => expect(screen.getByText('#TASLAK-1')).toBeInTheDocument());
+
+      simulateScan('9999999999999');
+
+      await waitFor(() => {
+        expect(productBarcodeService.lookup).toHaveBeenCalledWith('9999999999999');
+        expect(screen.getByText('Barkod bulunamadı: 9999999999999')).toBeInTheDocument();
+      });
+    });
+
+    it('ignores barcode scanning when a text input is currently focused', async () => {
+      vi.mocked(productBarcodeService.lookup).mockClear();
+
+      render(<PosTerminalView />);
+
+      await waitFor(() => expect(screen.getByText('#TASLAK-1')).toBeInTheDocument());
+
+      // Focus the product search input
+      const searchInput = screen.getByTestId('pos-product-search-input');
+      searchInput.focus();
+
+      simulateScan('8690123456789');
+
+      // lookup must NOT be called because user is typing in a text field
+      expect(productBarcodeService.lookup).not.toHaveBeenCalled();
+    });
   });
 });

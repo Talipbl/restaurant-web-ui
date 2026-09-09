@@ -97,6 +97,24 @@ vi.mock('../../../../api/services/inventory/productAllergenService', () => ({
   },
 }));
 
+vi.mock('../../../../api/services/product/productBarcodeService', () => ({
+  productBarcodeService: {
+    getByVariantId: vi.fn().mockResolvedValue([]),
+    create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    activate: vi.fn(),
+    deactivate: vi.fn(),
+  },
+  BarcodeType: {
+    Ean8: 1,
+    Ean13: 2,
+    UpcA: 3,
+    Code128: 4,
+    Internal: 5,
+  },
+}));
+
 vi.mock('../../../../api/services', () => ({
   productService: {
     getList: vi.fn().mockResolvedValue({ items: [] }),
@@ -112,6 +130,9 @@ vi.mock('../../../../api/services', () => ({
   ingredientService: {
     getIngredientDefinitionsLookup: vi.fn().mockResolvedValue([]),
     getList: vi.fn().mockResolvedValue({ items: [] }),
+  },
+  departmentService: {
+    getLookup: vi.fn().mockResolvedValue([]),
   },
 }));
 
@@ -850,6 +871,30 @@ describe('ProductVariantManagementDrawer Component', () => {
       fireEvent.click(saveBtn);
 
       await waitFor(() => expect(onSuccess).toHaveBeenCalledWith('"Güncel Burger Varyantı" varyantı başarıyla güncellendi.'));
+    });
+
+    it('switches to Barkodlar tab and displays barcodes section when clicked', async () => {
+      render(
+        <ProductVariantManagementDrawer
+          isOpen={true}
+          product={mockProduct as any}
+          onClose={vi.fn()}
+          onSuccess={vi.fn()}
+          onError={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('PRD-001-S')).toBeInTheDocument();
+      });
+
+      const barcodeTabBtn = screen.getByRole('button', { name: /Barkodlar/i });
+      expect(barcodeTabBtn).toBeInTheDocument();
+      fireEvent.click(barcodeTabBtn);
+
+      await waitFor(() => {
+        expect(screen.getByText(/Bu varyanta ait satış, kasa ve tedarikçi barkodlarını buradan yönetebilirsiniz/i)).toBeInTheDocument();
+      });
     });
   });
 });

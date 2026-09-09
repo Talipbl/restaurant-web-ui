@@ -20,7 +20,9 @@ import {
   SquarePen,
   X,
   Search,
+  Barcode,
 } from 'lucide-react';
+import VariantBarcodeTab from './VariantBarcodeTab';
 import Drawer from '../../../components/common/Drawer';
 import StatusBadge from '../../../components/common/StatusBadge';
 import ConfirmDialog from '../../../components/common/ConfirmDialog';
@@ -62,7 +64,7 @@ interface Props {
   onError: (message: string) => void;
 }
 
-type TabType = 'general' | 'branches_pricing' | 'cost' | 'allergens' | 'components';
+type TabType = 'general' | 'branches_pricing' | 'cost' | 'allergens' | 'components' | 'barcodes';
 
 export interface CellEditState {
   branchId: string;
@@ -979,6 +981,18 @@ export default function ProductVariantManagementDrawer({
                         <span>Bileşenler ({components.length})</span>
                       </button>
                     )}
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('barcodes')}
+                      className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${activeTab === 'barcodes'
+                        ? 'bg-slate-900 text-white shadow-xs'
+                        : 'text-slate-600 hover:bg-slate-100'
+                        }`}
+                    >
+                      <Barcode size={15} />
+                      <span>{l('Barcodes', 'Barkodlar')}</span>
+                    </button>
                   </>
                 )}
               </div>
@@ -1972,6 +1986,19 @@ export default function ProductVariantManagementDrawer({
                       <span>{componentsSaving ? 'Kaydediliyor...' : 'Bileşenleri Kaydet (Full-Replace)'}</span>
                     </button>
                   </div>
+                </div>
+              )}
+
+              {/* TAB 6: Barcodes */}
+              {activeTab === 'barcodes' && selected && !isCreatingNew && (
+                <div className="animate-in fade-in duration-150">
+                  <VariantBarcodeTab
+                    variantId={selected.id}
+                    variantCode={selected.code}
+                    canManage={canUpdateVariants}
+                    onSuccess={onSuccess}
+                    onError={onError}
+                  />
                 </div>
               )}
             </main>
