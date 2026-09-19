@@ -79,10 +79,15 @@ export const organizationUnitService = {
     contextRequest = null;
   },
 
-  async getAll(): Promise<OrganizationUnitLookupDto[]> {
+  async getAll(options?: { tenantId?: string; headers?: Record<string, string> }): Promise<OrganizationUnitLookupDto[]> {
     try {
+      const headers: Record<string, string> = { ...(options?.headers || {}) };
+      if (options?.tenantId) {
+        headers['__tenant'] = options.tenantId;
+      }
       const { data } = await apiClient.get<PagedResultDto<OrganizationUnitLookupDto>>(UNITS_ENDPOINT, {
         params: { maxResultCount: 1000 },
+        headers,
       });
       return getItems(data);
     } catch {

@@ -28,6 +28,9 @@ import {
   FileSpreadsheet,
   Percent,
   UserRound,
+  RefreshCw,
+  HardDrive,
+  Layers,
   type LucideIcon,
 } from "lucide-react";
 import { HOST_PERMISSIONS } from "../auth/hostAuthorization";
@@ -44,6 +47,13 @@ import { HOST_PERMISSIONS } from "../auth/hostAuthorization";
  * - "both"   → ikisi de (kullanıcı/rol yönetimi gibi ortak yönetim ekranları)
  */
 export type NavAudience = "host" | "tenant" | "both";
+
+/**
+ * Çevrimdışı şube kutusu (BranchBox) ortamında rotanın çalışabilme durumu.
+ * - "full"     → Çevrimdışı tam çalışır (Yalnızca satış kapsamı: POS, KDS, Masalar, Siparişler, Kasa Oturumu)
+ * - "disabled" → Çevrimdışı devre dışıdır; internet bağlantısı gerektirir (Raporlar, Ürün/Stok/Reçete yönetimi vb.)
+ */
+export type OfflineCapability = "full" | "disabled";
 
 /** Hedef kitle görünürlük kontrolü. */
 export function isVisibleToAudience(
@@ -64,6 +74,8 @@ export interface NavSubItem {
   requiredAnyPermissions?: string[];
   audience?: NavAudience;
   isComingSoon?: boolean;
+  offlineCapability?: OfflineCapability;
+  offlineDisabledReasonKey?: string;
 }
 
 export interface NavModuleItem {
@@ -76,6 +88,8 @@ export interface NavModuleItem {
   requiredAnyPermissions?: string[];
   audience?: NavAudience;
   isComingSoon?: boolean;
+  offlineCapability?: OfflineCapability;
+  offlineDisabledReasonKey?: string;
   subItems?: NavSubItem[];
 }
 
@@ -90,6 +104,8 @@ export interface RouteMeta {
   requiredPermission?: string;
   audience?: NavAudience;
   isComingSoon?: boolean;
+  offlineCapability?: OfflineCapability;
+  offlineDisabledReasonKey?: string;
 }
 
 export const NAVIGATION_MODULES: NavModuleItem[] = [
@@ -99,6 +115,8 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
     defaultName: "Genel Bakış",
     icon: LayoutDashboard,
     path: "/dashboard",
+    offlineCapability: "disabled",
+    offlineDisabledReasonKey: "OfflineRequiresInternet",
   },
   {
     id: "pos-tables-module",
@@ -112,18 +130,21 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         path: "/pos",
         nameKey: "PosTerminal",
         defaultName: "POS Sipariş Ekranı",
+        offlineCapability: "full",
       },
       {
         id: "tables",
         path: "/tables",
         nameKey: "Tables",
         defaultName: "Masa Düzeni & Salon",
+        offlineCapability: "full",
       },
       {
         id: "orders",
         path: "/orders",
         nameKey: "OrdersList",
         defaultName: "Siparişler & Geçmiş",
+        offlineCapability: "full",
       },
       {
         id: "daily-operations",
@@ -131,6 +152,8 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         nameKey: "DailyOperations",
         defaultName: "Günlük Operasyon",
         requiredPermission: "Shared.BusinessDay.View",
+        offlineCapability: "disabled",
+        offlineDisabledReasonKey: "OfflineRequiresInternet",
       },
       {
         id: "cash-sessions",
@@ -138,6 +161,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         nameKey: "CashSessions",
         defaultName: "Kasa Oturumları",
         requiredPermission: "Shared.CashSessions.View",
+        offlineCapability: "full",
       },
     ],
   },
@@ -147,6 +171,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
     defaultName: "Mutfak Ekranı (KDS)",
     icon: UtensilsCrossed,
     path: "/kds",
+    offlineCapability: "full",
   },
   {
     id: "product-module",
@@ -438,6 +463,24 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
     ],
   },
   {
+    id: "host-branch-boxes",
+    nameKey: "HostBranchBoxesTitle",
+    defaultName: "Şube Kutuları (BranchBox)",
+    icon: HardDrive,
+    path: "/host/branch-boxes",
+    requiredPermission: HOST_PERMISSIONS.branchBoxes.default,
+    audience: "host",
+  },
+  {
+    id: "host-branch-box-rollouts",
+    nameKey: "HostBranchBoxRolloutsTitle",
+    defaultName: "Filo Yazılım Dağıtımı",
+    icon: Layers,
+    path: "/host/branch-box-rollouts",
+    requiredPermission: HOST_PERMISSIONS.branchBoxRollouts.default,
+    audience: "host",
+  },
+  {
     id: "host-features",
     nameKey: "HostFeatures",
     defaultName: "Host Özellikleri",
@@ -486,6 +529,25 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         nameKey: "OrganizationUnits",
         defaultName: "Organizasyon Birimleri",
         requiredPermission: "Shared.OrganizationUnits.View",
+      },
+      {
+        id: "admin-sync-exceptions",
+        path: "/admin/sync-exceptions",
+        nameKey: "SyncExceptions",
+        defaultName: "Senkron İstisnaları",
+        requiredPermission: "Sync.Exceptions.Manage",
+        offlineCapability: "disabled",
+        offlineDisabledReasonKey: "OfflineRequiresInternet",
+      },
+      {
+        id: "admin-branch-boxes",
+        path: "/admin/branch-boxes",
+        nameKey: "BranchBoxesPortal",
+        defaultName: "Şube Kutuları & Geçiş",
+        requiredPermission: "Devices.BranchBoxes",
+        audience: "tenant",
+        offlineCapability: "disabled",
+        offlineDisabledReasonKey: "OfflineRequiresInternet",
       },
     ],
   },
@@ -862,6 +924,57 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     icon: Users,
     requiredPermission: "Shared.OrganizationUnits.View",
   },
+  "/admin/sync-exceptions": {
+    path: "/admin/sync-exceptions",
+    titleKey: "SyncExceptions",
+    defaultTitle: "Senkron İstisnaları",
+    parentPath: "/admin",
+    parentTitleKey: "AdminManagement",
+    parentDefaultTitle: "Yönetim & Yetkiler",
+    icon: RefreshCw,
+    requiredPermission: "Sync.Exceptions.Manage",
+    offlineCapability: "disabled",
+    offlineDisabledReasonKey: "OfflineRequiresInternet",
+  },
+  "/admin/branch-boxes": {
+    path: "/admin/branch-boxes",
+    titleKey: "BranchBoxesPortal",
+    defaultTitle: "Şube Kutuları & Geçiş",
+    parentPath: "/admin",
+    parentTitleKey: "AdminManagement",
+    parentDefaultTitle: "Yönetim & Yetkiler",
+    icon: HardDrive,
+    requiredPermission: "Devices.BranchBoxes",
+    audience: "tenant",
+    offlineCapability: "disabled",
+    offlineDisabledReasonKey: "OfflineRequiresInternet",
+  },
+  "/host/branch-boxes": {
+    path: "/host/branch-boxes",
+    titleKey: "HostBranchBoxesTitle",
+    defaultTitle: "Şube Kutuları & Geçiş",
+    parentPath: "/host",
+    parentTitleKey: "HostDashboard",
+    parentDefaultTitle: "Host Paneli",
+    icon: HardDrive,
+    requiredPermission: HOST_PERMISSIONS.branchBoxes.default,
+    audience: "host",
+    offlineCapability: "disabled",
+    offlineDisabledReasonKey: "OfflineRequiresInternet",
+  },
+  "/host/branch-box-rollouts": {
+    path: "/host/branch-box-rollouts",
+    titleKey: "HostBranchBoxRolloutsTitle",
+    defaultTitle: "Filo Yazılım Dağıtımı",
+    parentPath: "/host",
+    parentTitleKey: "HostDashboard",
+    parentDefaultTitle: "Host Paneli",
+    icon: Layers,
+    requiredPermission: HOST_PERMISSIONS.branchBoxRollouts.default,
+    audience: "host",
+    offlineCapability: "disabled",
+    offlineDisabledReasonKey: "OfflineRequiresInternet",
+  },
   "/admin/tenants": {
     path: "/admin/tenants",
     titleKey: "TenantManagement",
@@ -1024,3 +1137,62 @@ export function getBreadcrumbItems(
 
   return items;
 }
+
+/**
+ * Çevrimdışı tam çalışabilen rotaların listesi.
+ */
+export const OFFLINE_FULL_CAPABILITY_ROUTES: ReadonlySet<string> = new Set([
+  "/pos",
+  "/tables",
+  "/orders",
+  "/orders/$id",
+  "/kds",
+  "/cash-sessions",
+]);
+
+/**
+ * Verilen rota yolunun çevrimdışı desteklenip desteklenmediğini döner.
+ */
+export function isRouteSupportedOffline(pathname: string): boolean {
+  const meta = getRouteMeta(pathname);
+  if (meta?.offlineCapability) {
+    return meta.offlineCapability === "full";
+  }
+  return OFFLINE_FULL_CAPABILITY_ROUTES.has(pathname);
+}
+
+// ── MERKEZÎ ÇEVRİMDİŞI YETENEK MATRİSİ ATAMASI ───────────────
+// Her rotanın ve menü öğesinin çevrimdışı durumunu garanti eder; dağınık kontrolleri engeller.
+for (const [path, meta] of Object.entries(ROUTE_REGISTRY)) {
+  if (!meta.offlineCapability) {
+    if (OFFLINE_FULL_CAPABILITY_ROUTES.has(path)) {
+      meta.offlineCapability = "full";
+    } else {
+      meta.offlineCapability = "disabled";
+      meta.offlineDisabledReasonKey = "OfflineRequiresInternet";
+    }
+  }
+}
+
+for (const mod of NAVIGATION_MODULES) {
+  if (mod.subItems) {
+    for (const sub of mod.subItems) {
+      if (!sub.offlineCapability) {
+        if (OFFLINE_FULL_CAPABILITY_ROUTES.has(sub.path)) {
+          sub.offlineCapability = "full";
+        } else {
+          sub.offlineCapability = "disabled";
+          sub.offlineDisabledReasonKey = "OfflineRequiresInternet";
+        }
+      }
+    }
+  } else if (!mod.offlineCapability && mod.path) {
+    if (OFFLINE_FULL_CAPABILITY_ROUTES.has(mod.path)) {
+      mod.offlineCapability = "full";
+    } else {
+      mod.offlineCapability = "disabled";
+      mod.offlineDisabledReasonKey = "OfflineRequiresInternet";
+    }
+  }
+}
+

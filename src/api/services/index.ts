@@ -66,3 +66,11 @@ export * from './account/profileService';
 
 // Host Tenant Management Services & DTOs
 export * from './tenant';
+
+// Sync Exceptions & Cutover
+export * from './sync/syncExceptionService';
+export * from './sync/cutoverAuthorizationService';
+
+// Devices (BranchBox)
+export * from './devices/branchBoxService';
+export * from './devices/hostBranchBoxService';

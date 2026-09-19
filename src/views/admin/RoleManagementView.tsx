@@ -49,6 +49,11 @@ interface RoleEditorState extends CreateIdentityRoleDto {
 export const RoleManagementView: React.FC = () => {
   const { l } = useLocalization();
   const { isGranted } = usePermission();
+
+  const canCreate = isGranted("AbpIdentity.Roles.Create");
+  const canUpdate = isGranted("AbpIdentity.Roles.Update");
+  const canDelete = isGranted("AbpIdentity.Roles.Delete");
+  const canManagePermissions = isGranted("AbpIdentity.Roles.ManagePermissions");
   const [roles, setRoles] = useState<IdentityRoleDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<{ title: string; message: string } | null>(
@@ -199,7 +204,7 @@ export const RoleManagementView: React.FC = () => {
   };
 
   const handleSavePermissions = async () => {
-    if (!permissionRole) return;
+    if (!permissionRole || !canManagePermissions) return;
     setPermissionsSaving(true);
     try {
       await permissionManagementService.updatePermissions(
@@ -283,9 +288,6 @@ export const RoleManagementView: React.FC = () => {
     },
   ];
 
-  const canCreate = isGranted("AbpIdentity.Roles.Create");
-  const canUpdate = isGranted("AbpIdentity.Roles.Update");
-  const canDelete = isGranted("AbpIdentity.Roles.Delete");
 
   return (
     <div className="space-y-6">
@@ -361,7 +363,7 @@ export const RoleManagementView: React.FC = () => {
         emptyText="Tanımlı rol bulunamadı."
         actions={(role) => (
           <div className="flex items-center gap-1">
-            {canUpdate && (
+            {canManagePermissions && (
               <TableActionButton
                 actionType="details"
                 title={l('ManagePermissionMatrix', 'İzin matrisini yönet')}
@@ -522,7 +524,7 @@ export const RoleManagementView: React.FC = () => {
               <button
                 type="button"
                 className="btn btn-primary"
-                disabled={permissionsSaving || !hasUnsavedPermissionChanges}
+                disabled={permissionsSaving || !hasUnsavedPermissionChanges || !canManagePermissions}
                 onClick={() => setConfirmingPermissions(true)}
               >
                 {permissionsSaving ? "Kaydediliyor…" : "Değişiklikleri Kaydet"}
@@ -566,7 +568,8 @@ export const RoleManagementView: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
-                          className="text-slate-600 hover:text-slate-900"
+                          className="text-slate-600 hover:text-slate-900 disabled:opacity-50 disabled:cursor-not-allowed"
+                          disabled={!canManagePermissions}
                           onClick={() => handleToggleGroup(group.name)}
                           title={l('SelectOrClearWholeGroup', 'Tüm grubu seç / kaldır')}
                         >
@@ -598,12 +601,13 @@ export const RoleManagementView: React.FC = () => {
                             perm.isGranted
                               ? "border-indigo-200 bg-indigo-50/50 font-semibold text-indigo-950"
                               : "border-slate-100 bg-white text-slate-600 hover:border-slate-200"
-                          }`}
+                          } ${!canManagePermissions ? "opacity-75 cursor-not-allowed" : ""}`}
                         >
                           <input
                             type="checkbox"
-                            className="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500"
+                            className="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
                             checked={perm.isGranted}
+                            disabled={!canManagePermissions}
                             onChange={() =>
                               handlePermissionToggle(group.name, perm.name)
                             }

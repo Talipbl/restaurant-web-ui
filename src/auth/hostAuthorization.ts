@@ -21,6 +21,24 @@ export const HOST_PERMISSIONS = {
   tenantQuotas: {
     default: "Web.TenantQuotas",
   },
+  branchBoxes: {
+    default: "Devices.Host.BranchBoxes",
+    create: "Devices.Host.BranchBoxes.Create",
+    update: "Devices.Host.BranchBoxes.Update",
+    manageCredentials: "Devices.Host.BranchBoxes.ManageCredentials",
+    prepare: "Devices.Host.BranchBoxes.Prepare",
+    activate: "Devices.Host.BranchBoxes.Activate",
+    revoke: "Devices.Host.BranchBoxes.Revoke",
+    emergencyRevoke: "Devices.Host.BranchBoxes.EmergencyRevoke",
+    completeRecovery: "Devices.Host.BranchBoxes.CompleteRecovery",
+    abortCutover: "Devices.Host.BranchBoxes.AbortCutover",
+  },
+  branchBoxRollouts: {
+    default: "Devices.Host.BranchBoxRollouts",
+    manageReleases: "Devices.Host.BranchBoxRollouts.ManageReleases",
+    managePlans: "Devices.Host.BranchBoxRollouts.ManagePlans",
+    assignBoxes: "Devices.Host.BranchBoxRollouts.AssignBoxes",
+  },
 } as const;
 
 export type PermissionChecker = (permission: string) => boolean;

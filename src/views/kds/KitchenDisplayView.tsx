@@ -23,6 +23,7 @@ import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { useRestaurant } from '../../context/RestaurantContext';
+import { useBranchConnection } from '../../context/BranchConnectionContext';
 import { cn } from '../../lib/utils';
 import { KdsHeader, type ConnectionStatus } from './KdsHeader';
 import { KdsOrderCard, type KdsColumnType } from './KdsOrderCard';
@@ -89,19 +90,8 @@ export default function KitchenDisplayView() {
 
   const knownKitchenLineIds = useRef<Set<number> | null>(null);
 
-  // Network / Connection status tracking
-  const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
-
-  useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
+  // Şube ortak bağlantı durumu (bkz. FED-180)
+  const { state: branchConnectionState, isBranchUnreachable } = useBranchConnection();
 
   // Tarayıcılar sesi yalnız kullanıcı etkileşiminden sonra başlatır. KDS açıkken ilk
   // dokunma/tuşla ses bağlamını hazırlarız; böylece sonraki polling bildirimi sessiz kalmaz.
@@ -230,12 +220,13 @@ export default function KitchenDisplayView() {
     return <BranchRequiredNotice moduleName={t('KitchenDisplay')} />;
   }
 
-  const connectionStatus: ConnectionStatus = !isOnline
+  const connectionStatus: ConnectionStatus = isBranchUnreachable || ordersQuery.isError
     ? 'offline'
-    : ordersQuery.isError
+    : branchConnectionState === 'offline'
     ? 'degraded'
     : 'online';
 
+  const isNetworkFailing = isBranchUnreachable || ordersQuery.isError;
   const isLoading = ordersQuery.isLoading;
 
   return (
@@ -254,14 +245,14 @@ export default function KitchenDisplayView() {
         onRefresh={() => void ordersQuery.refetch()}
       />
 
-      {/* Offline Banner */}
-      {!isOnline && (
+      {/* Şube Sunucusuna Ulaşılamıyor Banner'ı (bkz. FED-180) */}
+      {isNetworkFailing && (
         <div className="mb-4 flex items-center justify-between rounded-xl border border-rose-500 bg-rose-950/80 p-4 text-white shadow-xl animate-pulse">
           <div className="flex items-center gap-3">
             <WifiOff className="size-7 text-rose-400" />
             <div>
-              <p className="font-extrabold text-base">{t('KdsOfflineBanner')}</p>
-              <p className="text-xs text-rose-200">{t('KdsQueueUnavailableDescription')}</p>
+              <p className="font-extrabold text-base">{t('KdsOfflineBanner', 'Şube Sunucusuna Ulaşılamıyor')}</p>
+              <p className="text-xs text-rose-200">{t('KdsQueueUnavailableDescription', 'Kutu veya yerel ağ bağlantısı kesildi. Mutfak sipariş kuyruğu güncellenemiyor.')}</p>
             </div>
           </div>
           <Button

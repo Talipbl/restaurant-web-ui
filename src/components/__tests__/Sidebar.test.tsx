@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { Sidebar } from '../Sidebar';
+import * as BranchConnectionContextModule from '../../context/BranchConnectionContext';
 
 const { isGrantedMock } = vi.hoisted(() => ({
   isGrantedMock: vi.fn(() => true),
@@ -13,8 +14,8 @@ vi.mock('@tanstack/react-router', () => ({
     const mockState = { location: { pathname: '/dashboard' } };
     return options?.select ? options.select(mockState) : mockState;
   },
-  Link: ({ children, to, className, onClick, title }: any) => (
-    <a href={to} className={className} onClick={onClick} title={title}>
+  Link: ({ children, to, className, onClick, title, style }: any) => (
+    <a href={to} className={className} onClick={onClick} title={title} style={style}>
       {children}
     </a>
   ),
@@ -228,5 +229,37 @@ describe('Sidebar Component', () => {
     fireEvent.click(collapseBtn);
 
     expect(setIsCollapsedMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('çevrimdışı moddayken devre dışı ekranları pasif stilde göstermeli ve tıklamayı engellemelidir', () => {
+    vi.spyOn(BranchConnectionContextModule, 'useBranchConnection').mockReturnValue({
+      state: 'offline',
+      boxStatus: null,
+      isOnline: false,
+      isSyncing: false,
+      isOffline: true,
+      isBranchUnreachable: false,
+      isCatalogStale: false,
+      pendingCount: 0,
+      oldestPendingAgeSeconds: null,
+      catalogVersion: null,
+      catalogAgeSeconds: null,
+      lastSyncSuccessAt: null,
+      lastCheckedAt: new Date(),
+      isChecking: false,
+      refresh: vi.fn(),
+    });
+
+    render(
+      <Sidebar
+        isOpen={false}
+        setIsOpen={vi.fn()}
+        user={TENANT_USER as any}
+        isCollapsed={false}
+      />
+    );
+
+    const dashboardLink = screen.getByRole('link', { name: /Genel Bakış/i });
+    expect(dashboardLink).toHaveStyle({ opacity: '0.5', cursor: 'not-allowed' });
   });
 });

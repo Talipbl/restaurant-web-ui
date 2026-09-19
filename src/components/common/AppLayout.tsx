@@ -13,6 +13,9 @@ import LanguageSelector from './LanguageSelector';
 import QuickAccessMenu from './QuickAccessMenu';
 import ErrorBoundary from './ErrorBoundary';
 import { getRouteMeta } from '../../config/navigation';
+import { BranchConnectionBadge } from './BranchConnectionBadge';
+import { OfflineDisabledNotice } from './OfflineDisabledNotice';
+import { useBranchConnection } from '../../context/BranchConnectionContext';
 import BranchFreezeAlert from './BranchFreezeAlert';
 
 export interface AppLayoutProps {
@@ -49,6 +52,9 @@ export const AppLayoutContent: React.FC<AppLayoutProps> = ({ children }) => {
   const currentTitle = meta ? l(meta.titleKey, meta.defaultTitle) : l('Dashboard', 'Genel Bakış');
 
   const isHost = isHostUser(user);
+  const { isOffline, isBranchUnreachable } = useBranchConnection();
+  const isOfflineMode = isOffline || isBranchUnreachable;
+  const isCurrentRouteOfflineDisabled = isOfflineMode && !isHost && (meta?.offlineCapability === 'disabled');
 
   return (
     <RestaurantProvider>
@@ -88,6 +94,7 @@ export const AppLayoutContent: React.FC<AppLayoutProps> = ({ children }) => {
               <Breadcrumbs />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+              {!isHost && <BranchConnectionBadge />}
               {!isHost && <OrganizationUnitSelector variant="navbar" />}
               {!isHost && <QuickAccessMenu />}
               <LanguageSelector />
@@ -106,7 +113,13 @@ export const AppLayoutContent: React.FC<AppLayoutProps> = ({ children }) => {
           <BranchFreezeAlert />
 
           <main className="main-content">
-            <ErrorBoundary>{children}</ErrorBoundary>
+            <ErrorBoundary>
+              {isCurrentRouteOfflineDisabled ? (
+                <OfflineDisabledNotice routeName={currentTitle} />
+              ) : (
+                children
+              )}
+            </ErrorBoundary>
           </main>
         </div>
       </div>

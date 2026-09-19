@@ -17,6 +17,95 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-09-19 - Host BranchBox Filo Yazılım Dağıtımı ve Kademeli Dağıtım Portalı (FED-185 / REST-331)
+- **Öğrenilen / Karşılaşılan Durum:** REST-331 sözleşmesiyle host operatörlerinin tüm kiracıların şube kutularına imzalı yazılım sürümleri (BranchBox signed release ZIP, max 512 MiB) yüklemesi, kademeli halka dağıtım planları (Canary -> Early -> General) oluşturması, otomatik eşik (failure threshold %) denetimlerini izlemesi ve uyum raporu alması sağlandı.
+- **Kritik Detay / Çözüm:**
+  - **Re-render Döngüsü ve Memory Leak Önleme:** `useLocalization()` hook'unun döndürdüğü `l` fonksiyonu referans olarak `useCallback` dependency array'ine eklendiğinde re-render döngülerine (ve vitest testlerinde heap out-of-memory hatasına) yol açabildiği tespit edildi. Veri yükleme fonksiyonlarında (`loadData`) `l` bağımlılığı kaldırılmalı ve dil dönüşümleri `parseApiError` çağrılarında nötr hata metni fallback'iyle kullanılmalıdır.
+  - **Zorunlu Gerekçe (Audit Reason) Kuralı:** REST-331 kuralı gereğince `resumePlan`, `cancelPlan`, `withdrawRelease`, `setBoxDesiredState` ve `clearBoxDesiredState` işlemlerinde `reason` alanı zorunludur ve backend tarafından denetim günlüğüne (`BranchBoxRolloutAuditLog`) işlenir. Ortak `RolloutReasonModal` bileşeni ile bu akış standartlaştırıldı.
+  - **Halka İlerleme ve Otomatik Durdurma (Halted):** Başarısızlık oranı (`failed / (assigned - cancelled) * 100`) eşiği aştığında backend planı otomatik olarak `Halted` (4) durumuna alır. Bu durum `Paused`'dan (3) farklıdır; `Paused` durumundaki bir plan doğrudan sürdürülebilirken `Halted` planı sürdürmek zorunlu gerekçe gerektirir.
+  - **Elle Kurulmalı (No-Agent) Kutuların Belirlenmesi:** Uyum raporunda (`/api/host/devices/rollouts/compliance`), `canSelfUpdate === false` olan eski veya ajan bulunmayan kutular sarı/amber uyarı rozetiyle vurgulanarak operatörün şubeye gidip elle kurulum yapması gerektiği açıkça belirtilir.
+  - **Doğrudan Sürüm Atama vs. Plan Hedefi:** Şube kutusu detayında veya kutu listesinde kutunun mevcut halkası (`BranchBoxRingBadge`), raporlanan yazılım sürümü (`reportedVersion`) ve hedef durumu (`BranchBoxSoftwareUpdateStateBadge`) gösterilir. Operatör acil durumlarda `assignRelease` veya `clearDesiredState` ile plan dışı müdahalede bulunabilir.
+- **Gelecek İşlemler İçin Not:** REST-331 host yetki grubu `Devices.Host.BranchBoxRollouts` (`ManageReleases`, `ManagePlans`, `AssignBoxes`) ile korunur. Form elemanlarında erişilebilirlik (`htmlFor` ve `id`) eksiksiz tanımlanmalıdır.
+
+### 2026-09-18 - BranchBox Kanal Sağlığı Görünümü (FED-184 / REST-330)
+- **Öğrenilen / Karşılaşılan Durum:** REST-330 ile kutuların 8 senkronizasyon kanalının (Catalog, Identity, Configuration, Definitions, StockCommands, SoftwareRollout, CertificateRotation, BootstrapRecovery) durumunu ve geride kalma farkını (sequence lag) bildiren kanal sağlığı telemetrisi eklendi.
+- **Kritik Detay / Çözüm:**
+  - **`worstState` Rozet Kuralı:** Liste ekranlarında (`BranchBoxPortalView` ve `HostBranchBoxPortalView`) 8 kanalın tümünü tabloya sığdırmak yerine kutu başına backend'in `Min` ile hesapladığı `worstState` rozeti tek bir sütunda sunuldu (`Blocked > Failed > Stale > CatchingUp > Healthy`). `Unknown` durumu genel rozeti bozmaz.
+  - **`isEnabled` Bayrağı Koruması:** Kiracı endpoint'inde `isEnabled === false` ise kanal sağlığı bölümü ve rozet sütunu gizlenmeli ya da nötr bilgilendirme kartı gösterilmelidir; sahte hata veya arıza gösterilmemelidir. Host endpoint'inde ise `isEnabled` her zaman `true`'dur ve `tenantId` filtresi desteklenir.
+  - **`fullResyncRequired` ve `isDisabled` Ayrıştırması:** `fullResyncRequired` bayrağı kanal durumu "Healthy" olsa dahi ayrı bir uyarı rozetiyle vurgulanmalıdır. Rollout ile kapalı kanallar (`isDisabled: true`) ise arıza gibi değil, nötr "Kiracıda Kapalı" etiketiyle sunulmalıdır.
+  - **Kanal Geçmişi Modalı:** Kanalın durum/hata geçişleri (`BranchBoxChannelHealthHistoryDto`) için sayfalı ve kanala göre filtrelenebilen `BranchBoxChannelHistoryModal` bileşeni tasarlanarak hata kodu, özet, dead-letter ve korelasyon kimliği (kopyalanabilir) sunuldu.
+  - **Mock ve Test Güvenliği:** Unit testlerde automock (`vi.mock`) kullanıldığında yeni eklenen servis fonksiyonları (`getChannelHealth`) undefined dönebileceğinden, çağıran bileşenlerde `typeof service.getChannelHealth === 'function'` ve `Promise.resolve(...)` koruması uygulandı.
+- **Gelecek İşlemler İçin Not:** Kanal telemetrisi okuma bazında sunucuda dinamik hesaplanır; arayüzde mock veri veya sahte durum hesaplama yapılmamalı, daima backend'in hesapladığı `state` ve `worstState` alanları tüketilmelidir.
+
+---
+
+### 2026-09-12 - Host Geçiş Ekranında Paket Hazırlama (Prepare) Çok Kiracılı Filtresi
+- **Öğrenilen / Karşılaşılan Durum:** Host kullanıcısı (`CurrentTenant.Id == null`) `/app/host/branch-boxes` ekranında kiracıya ait bir kutu için "Paketi Hazırla" veya "Yeniden Paket Üret" (`POST /api/host/sync/bootstrap/prepare`) butonuna bastığında `EntityNotFoundException: There is no such an entity. Entity type: Restaurant.Devices.Entities.BranchBox, id: ...` 404 hatası alıyordu.
+- **Kritik Detay / Çözüm:** `BranchBootstrapPackageBuilder.BuildAsync` ve `BranchCutoverAbortService.AbortAsync` metodlarında kutu yüklenirken yalnızca `IMultiOrganizationUnit` filtresi kapatılmış, ancak `IMultiTenant` filtresi kapatılmamıştı. Host isteğinde `TenantId` null olduğundan EF Core otomatik olarak `WHERE TenantId IS NULL` filtresi uyguluyor ve kiracıya ait kutuyu bulamıyordu. Çözüm olarak:
+  - `BranchBootstrapPackageBuilder.BuildAsync` ve `BranchCutoverAbortService.AbortAsync` içinde `_boxRepository.GetAsync` çağrısı hem `_dataFilter.Disable<IMultiTenant>()` hem de `_dataFilter.Disable<IMultiOrganizationUnit>()` içine alındı, ardından `_currentTenant.Change(box.TenantId)` ve `_dataFilter.Disable<IMultiOrganizationUnit>()` bağlamına geçildi.
+  - `HostBranchBootstrapAppService.GetCutoverReadinessAsync` içine de `_dataFilter.Disable<IMultiOrganizationUnit>()` eklendi.
+- **Gelecek İşlemler İçin Not:** Host tarafından yürütülen ve kiracıya ait entity'leri id üzerinden okuyan tüm metodlarda, önce hem `IMultiTenant` hem `IMultiOrganizationUnit` devre dışı bırakılarak kayıt bulunmalı, hemen ardından `CurrentTenant.Change(entity.TenantId)` ve `IMultiOrganizationUnit` devre dışı bırakılarak operasyon icra edilmelidir (bkz. `HostBranchBoxAppService.WithBoxAsync`).
+
+### 2026-09-12 - Host Geçiş Ekranında Kiracı Onayını Okuma
+- **Öğrenilen / Karşılaşılan Durum:** Host geçiş paneli kiracıya ait `/api/sync/cutover-authorizations/...` rotasını kullandığında `Devices.BranchBoxes` izni istenir. Bu izin yalnız `MultiTenancySides.Tenant` için tanımlı olduğundan Host'a rol atamasıyla verilemez ve istek 403 olur.
+- **Kritik Detay / Çözüm:** Onay verme ve geri alma kiracı yüzeyinde bırakıldı; Host'a yalnız `Devices.Host.BranchBoxes` ile korunan `/api/host/sync/cutover-authorizations/...` salt-okunur rotası açıldı. Host UI bu rotayı `hostBranchBoxService` üzerinden çağırır.
+- **Gelecek İşlemler İçin Not:** Host ekranları kiracıya özel servis rotalarını ortak okuma amacıyla yeniden kullanmamalı; veri aynı olsa bile host/kiracı API yüzeyleri ve çok kiracılı sorgu bağlamları ayrı tutulmalıdır.
+
+### 2026-09-12 - BranchBox Host Portalı: Kutu Envanteri, Telemetri ve Geçişi Yürütme (FED-183)
+- **Öğrenilen / Karşılaşılan Durum:** "Host yürütür, kiracı izin verir" (ADR 2026-09-12) ilkesinin host tarafı tamamlandı. Host kullanıcısı (`TenantId == null`) doğrudan kiracı uç noktası olan `/api/devices/branch-boxes` (`BranchBoxController`) uç noktalarını çağırdığında ABP framework 403 ("Bu işlem için yetkiniz bulunmamaktadır") hatası fırlatır; çünkü bu uç noktalar `MultiTenancySides.Tenant` filtresine ve `Devices.BranchBoxes.*` iznine tabidir.
+- **Kritik Detay / Çözüm:**
+  - **Host Endpoints & Controller Ayrımı:** Host tarafı işlemler için özel olarak tasarlanan `HostBranchBoxController` (`/api/host/devices/branch-boxes`) ve `HostBranchBootstrapController` (`/api/host/sync/bootstrap`) backend uç noktalarını tüketen [`hostBranchBoxService.ts`](file:///c:/Users/Talip/source/repos/restaurant-web-ui/src/api/services/devices/hostBranchBoxService.ts) servisi oluşturuldu.
+  - **Host Şube Kutusu Portalı Entegrasyonu:** `HostBranchBoxPortalView`, `RegisterBranchBoxModal`, `CutoverExecutionDrawer`, `EmergencyRevokeModal`, `CompleteRecoveryModal` ve `AbortCutoverModal` bileşenleri doğrudan `hostBranchBoxService` servisini kullanacak şekilde refactor edildi.
+  - **Kiracı OU Yükleme:** Şube kutusu kaydında kiracı şubelerini listelerken `organizationUnitService.getAll({ tenantId: selectedTenantId })` üzerinden `__tenant` başlığı gönderildi.
+  - **Kiracı Onayı Kilidi:** Kutunun kiracısından geçerli bir `CutoverAuthorizationDto.isOpen === true` onayı gelmediği sürece `Paketi Hazırla (Prepare)` ve `Aktive Et (Activate)` butonları kesinlikle devre dışı bırakıldı ve gerekçesi operatöre açıklandı.
+  - **Tek Kullanımlık Kimlik Sırrı Güvenliği:** `EnrollmentTokenModal` içinde üretilen enrollment token yalnızca bir kez modalda gösterildi; modal kapatıldığında React state ve bellekten derhal temizlenerek sızıntı riski önlendi.
+  - **Acil İptal (Emergency Revoke) Operatör Uyarısı:** Acil iptalin şubedeki satışı *anında durdurmadığı*, kutunun açık iş günü kapanana kadar satmaya devam edebileceği modalda güçlü bir şekilde vurgulandı. Şube `RecoveryRequired` durumuna geçirildiğinde kurtarma prosedürü tamamlanana kadar yeni kutu aktivasyonuna izin verilmedi.
+- **Gelecek İşlemler İçin Not:** REST-321 ve REST-322 backend sözleşmeleriyle tam uyumlu olan bu portal, `Devices.Host.BranchBoxes.*` host yetki grubuyla korunur.
+
+---
+
+### 2026-09-12 - Ortam Parametresi (VITE_APP_ENV: Box vs Cloud) ve BranchConnectionContext İzolasyonu
+- **Öğrenilen / Karşılaşılan Durum:** `/api/branchbox/status` uç noktası yalnızca yerel şube kutusunda (on-prem edge: `Restaurant.BranchBox`) mevcuttur; bulut sunucusunda (`Restaurant.Web` / `Restaurant.HttpApi.Host`) bulunmaz ve 404 döner. İstemcinin bulut ortamındayken bu uç noktaya istek atmaması gerekir.
+- **Kritik Detay / Çözüm:**
+  - `VITE_APP_ENV` (`'Box' | 'Cloud'`) ortam değişkeni tanımlandı (`src/config/env.ts` ve `src/vite-env.d.ts`).
+  - `.env` ve `.env.example` dosyalarına varsayılan olarak `VITE_APP_ENV=Cloud` eklendi.
+  - `BranchConnectionContext.tsx` içindeki bağlantı sorgulama ve interval polling mantığı yalnızca `isBoxEnvironment()` koşulunda çalışacak şekilde izole edildi. Cloud ortamında sıfır network yükü ve sıfır 404 hatası garanti altına alındı.
+- **Gelecek İşlemler İçin Not:** Şube kutusuna deploy edilecek paket oluşturulurken veya şube kutusu terminal modunda build alınırken `VITE_APP_ENV=Box` olarak ayarlanmalıdır.
+
+---
+
+### 2026-09-12 - BranchBox Kiracı Portalı: Geçiş Onayı, İptal ve Operasyonel Durum (FED-182)
+- **Öğrenilen / Karşılaşılan Durum:** ADR 2026-09-12 kararı doğrultusunda BranchBox geçişlerinde "Host yürütür, kiracı izin verir" ilkesi geçerlidir. Kutuyu dükkâna kuran ve arızayı çözen host'tur; ancak dükkânın satışa ne zaman kapanacağına kiracı (şube müdürü) karar verir. Bu nedenle kiracı ekranında **aktivasyon düğmesi ve paket üretimi kesinlikle yer almaz** (FED-183 kapsamı); kiracı yalnızca geçişe onay verir, gerekirse onayını geri alır veya yarıda kalan geçişi iptal eder (`abort-cutover`).
+- **Kritik Detay / Çözüm:**
+  - **Onay Geri Alma vs. Geçişi İptal Etme:** Paket hazırlanmadan önce (`boundPackageId` null iken) onay serbestçe gerekçeli olarak geri alınabilir (`POST /api/sync/cutover-authorizations/{id}/revoke`). Paket hazırlandıktan veya aktarım başladıktan sonra şube cutover kilidi altındadır; bu aşamada geri alma yerine geçişi iptal etme işlemi (`POST /api/sync/bootstrap/abort-cutover`) sunulur. Bu işlem cutover kilidini kaldırıp şubeyi yeniden normal satışa açar.
+  - **Operasyonel Özet:** Kiracıya teknik donanım telemetrisi (saat kayması, kuyruk derinliği, işletim sistemi vs.) yerine operasyonel özet (`Syncing` ilerleme sayaçları, uygulanan bölümler, açık işlemler kartı) sunulur. Aktarım `Failed` durumunda kiracıya teknik karmaşa yüklenmez; "Host yeni paket hazırlayacaktır" mesajı ve dükkânı yeniden açması için "Geçişi İptal Et" çıkış yolu sunulur.
+  - **Re-render Performansı & Stabilite:** `BranchBoxPortalView` bileşeninde arama yapıldığında `useLocalization`'dan dönen `l` fonksiyonunun referans değişiminin veri yükleme (`loadBoxes`) döngüsünü tetiklememesi için `lRef = React.useRef(l)` deseni uygulanmıştır.
+- **Gelecek İşlemler İçin Not:** Backend REST-322 uyumu kapsamında kiracının geçiş hazırlığını (`openOrderCount`, `openCashSessionCount`, `isBusinessDayOpen`) okuyabilmesi için `/api/sync/bootstrap/readiness/{boxId}` sözleşmesi korunmalıdır.
+
+---
+
+### 2026-09-09 - syncExceptionService Mock Verilerinin Kaldırılması ve API Entegrasyonu
+- **Öğrenilen / Karşılaşılan Durum:** `syncExceptionService.ts` içerisinde backend REST-300 geliştirmesi öncesinden kalan statik `MOCK_SYNC_EXCEPTIONS` ve API istekleri başarısız olduğunda sessizce mock verilere dönen fallback (`try/catch`) blokları bulunuyordu. Bu durum backend hatalarının sessizce yutulmasına ve UI katmanının sahte veriler göstermesine yol açıyordu.
+- **Kritik Detay / Çözüm:**
+  - Servisteki `MOCK_SYNC_EXCEPTIONS`, `localMockData` ve `resetMockData` alanları tamamen kaldırıldı; servis doğrudan `apiClient` üzerinden ilgili uç noktalara (`/sync/exceptions`, `/sync/exceptions/:id`, `/sync/exceptions/:id/resolve`) bağlandı.
+  - Bileşen testlerinin (`SyncExceptionManagementView.test.tsx` ve `SyncExceptionDetailDrawer.test.tsx`) bütünlüğünü korumak adına test verileri `src/views/admin/sync/__tests__/mockSyncExceptions.ts` test fixture dosyasına taşındı.
+  - Servisin kendisi için `src/api/services/sync/__tests__/syncExceptionService.test.ts` altında uç nokta ve parametre doğrulama testleri eklendi.
+- **Gelecek İşlemler İçin Not:** Üretim servisi dosyalarında geçici mock veriler tutulmamalı, mock veriler yalnızca test veya Storybook ortamlarında fixture olarak saklanmalıdır.
+
+---
+
+### 2026-09-09 - Rol İzin Matrisi Yetkilendirmesi ve Backend Uyumu (FED-182)
+- **Öğrenilen / Karşılaşılan Durum:** ABP Identity modülünde bir rolün izin matrisini sorgulamak (`GET /permission-management/permissions?providerName=R&providerKey={roleName}`) ve güncellemek (`PUT`), `AbpIdentity.Roles.Update` değil `AbpIdentity.Roles.ManagePermissions` izniyle korunur. UI `/admin/roles` ekranında buton `canUpdate` kontrolüne bağlı tutulduğu için iki senaryoda tutarsızlık yaşanıyordu:
+  1. `AbpIdentity.Roles.Update` yetkisi olup `AbpIdentity.Roles.ManagePermissions` yetkisi olmayan kullanıcılar butonu görüp tıkladığında backend'den 403 Forbidden ("Rol izinleri yüklenemedi") hatası alıyordu.
+  2. Yalnızca `AbpIdentity.Roles.ManagePermissions` izni olan yetkili kullanıcılar ise butonu hiç göremiyordu.
+- **Kritik Detay / Çözüm:**
+  - `RoleManagementView` bileşeninde `canManagePermissions = isGranted("AbpIdentity.Roles.ManagePermissions")` yetki denetimi eklendi.
+  - Tablo eylemlerindeki "İzin matrisini yönet" (Details) butonu `canManagePermissions` ile koşullandırıldı.
+  - İzin matrisi çekmecesindeki (Drawer) "Değişiklikleri Kaydet", grup toplu seçim/kaldırma ve tekil izin onay kutuları `canManagePermissions` yetkisine göre savunmacı olarak devredışı bırakıldı (`disabled`).
+- **Gelecek İşlemler İçin Not:** ABP Identity kaynaklarındaki yetkilendirmelerde her eylemin (Create, Update, Delete, ManagePermissions) ayrı granüler izni bulunduğu unutulmamalı ve UI eylemleri backend policy'leriyle bire bir eşleştirilmelidir.
+
+---
+
 ### 2026-09-03 - POS USB Barkod Okuyucu ve Hızlı Satış Entegrasyonu (FED-178)
 - **Öğrenilen / Karşılaşılan Durum:** USB klavye (wedge) modundaki donanım barkod okuyucular tarayıcıya çok yüksek hızda (< 50ms) tuş akışı ve `Enter` gönderir. Bu akışı normal kullanıcı klavye yazımından ayırmak için inter-keystroke interval eşiği (< 50ms) ve minimum karakter uzunluğu (min 6) kontrolü uygulanmalıdır.
 - **Kritik Detay / Çözüm:**

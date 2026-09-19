@@ -20,10 +20,6 @@ export interface UpdateProfileDto {
   name?: string;
   surname?: string;
   phoneNumber?: string;
-  /**
-   * ABP'nin iyimser kilidi. GET'ten gelen değer AYNEN geri gönderilmelidir - aksi halde
-   * başka bir sekmede yapılan değişiklik sessizce ezilir.
-   */
   concurrencyStamp?: string;
 }
 

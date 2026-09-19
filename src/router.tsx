@@ -177,6 +177,18 @@ const UserManagementView = React.lazy(
 const RoleManagementView = React.lazy(
   () => import("./views/admin/RoleManagementView"),
 );
+const SyncExceptionManagementView = React.lazy(
+  () => import("./views/admin/sync/SyncExceptionManagementView"),
+);
+const BranchBoxPortalView = React.lazy(
+  () => import("./views/admin/branch-boxes/BranchBoxPortalView"),
+);
+const HostBranchBoxPortalView = React.lazy(
+  () => import("./views/host/branch-boxes/HostBranchBoxPortalView"),
+);
+const HostBranchBoxRolloutPortalView = React.lazy(
+  () => import("./views/host/rollouts/HostBranchBoxRolloutPortalView"),
+);
 
 // ── Yükleniyor Ekranı ───────────────────────────────────────────────────────
 const LoadingScreen: React.FC = () => (
@@ -914,6 +926,30 @@ const rolesAdminRoute = createRoute({
   component: RoleManagementView,
 });
 
+const syncExceptionsAdminRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/admin/sync-exceptions",
+  component: SyncExceptionManagementView,
+});
+
+const branchBoxesAdminRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/admin/branch-boxes",
+  component: BranchBoxPortalView,
+});
+
+const hostBranchBoxesRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/host/branch-boxes",
+  component: HostBranchBoxPortalView,
+});
+
+const hostBranchBoxRolloutsRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/host/branch-box-rollouts",
+  component: HostBranchBoxRolloutPortalView,
+});
+
 const routeTree = rootRoute.addChildren([
   onboardingRoute,
   setPinRoute,
@@ -980,6 +1016,10 @@ const routeTree = rootRoute.addChildren([
     organizationUnitsAdminRoute,
     usersAdminRoute,
     rolesAdminRoute,
+    syncExceptionsAdminRoute,
+    branchBoxesAdminRoute,
+    hostBranchBoxesRoute,
+    hostBranchBoxRolloutsRoute,
   ]),
 ]);
 

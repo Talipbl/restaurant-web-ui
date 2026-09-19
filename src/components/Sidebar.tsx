@@ -14,12 +14,14 @@ import {
   Lock,
   PanelLeftClose,
   PanelLeftOpen,
+  WifiOff,
 } from 'lucide-react';
 import type { CurrentUser } from '../types/abp';
 import { logout } from '../auth/authService';
 import { sessionLockService } from '../api/services';
 import { setSessionLocked } from '../state/sessionLockStore';
 import { useLocalization, usePermission } from '../context/AbpContext';
+import { useBranchConnection } from '../context/BranchConnectionContext';
 import LanguageSelector from './common/LanguageSelector';
 import OrganizationUnitSelector from './common/OrganizationUnitSelector';
 import QuickAccessMenu from './common/QuickAccessMenu';
@@ -49,6 +51,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { l } = useLocalization();
   const { isGranted } = usePermission();
+  const { isOffline, isBranchUnreachable } = useBranchConnection();
+  const isOfflineMode = isOffline || isBranchUnreachable;
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [isHovered, setIsHovered] = useState(false);
 
@@ -345,6 +349,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   );
                 }
 
+                const isModOfflineDisabled = isOfflineMode && !isHost && (
+                  hasSub
+                    ? mod.subItems?.every((sub) => sub.offlineCapability === 'disabled')
+                    : mod.offlineCapability === 'disabled'
+                );
+
                 // When expanded (pinned or hover-expanded), show full menu with sub-items
                 return (
                   <li key={mod.id}>
@@ -352,33 +362,55 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <div>
                         <div
                           className={`sidebar-item ${isParentActive ? 'active' : ''}`}
-                          style={{ cursor: 'pointer', justifyContent: 'space-between' }}
+                          style={{
+                            cursor: 'pointer',
+                            justifyContent: 'space-between',
+                            opacity: isModOfflineDisabled ? 0.6 : 1,
+                          }}
                           onClick={() => toggleModule(mod.id)}
-                          title={displayName}
+                          title={isModOfflineDisabled ? `${displayName} (${l('OfflineRequiresInternet', 'Bu ekran internet bağlantısı gerektirir')})` : displayName}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', overflow: 'hidden', flex: 1, minWidth: 0 }}>
                             <Icon className="sidebar-item-icon" style={{ flexShrink: 0 }} />
                             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayName}</span>
                           </div>
-                          {isItemExpanded ? (
-                            <ChevronDown size={14} color={isParentActive ? '#1D4ED8' : '#64748B'} style={{ flexShrink: 0 }} />
-                          ) : (
-                            <ChevronRight size={14} color={isParentActive ? '#1D4ED8' : '#64748B'} style={{ flexShrink: 0 }} />
-                          )}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
+                            {isModOfflineDisabled && (
+                              <span title={l('OfflineRequiresInternet', 'Bu ekran internet bağlantısı gerektirir')}>
+                                <WifiOff size={13} className="text-amber-500/80" />
+                              </span>
+                            )}
+                            {isItemExpanded ? (
+                              <ChevronDown size={14} color={isParentActive ? '#1D4ED8' : '#64748B'} />
+                            ) : (
+                              <ChevronRight size={14} color={isParentActive ? '#1D4ED8' : '#64748B'} />
+                            )}
+                          </div>
                         </div>
 
                         {isItemExpanded && (
                           <ul className="sidebar-submenu">
                             {mod.subItems?.map((sub) => {
                               const isSubActive = pathname === sub.path;
+                              const isSubOfflineDisabled = isOfflineMode && !isHost && sub.offlineCapability === 'disabled';
                               const subDisplayName = l(sub.nameKey, sub.defaultName);
                               return (
                                 <li key={sub.id}>
                                   <Link
-                                    to={sub.path}
+                                    to={isSubOfflineDisabled ? '#' : sub.path}
                                     className={`sidebar-subitem ${isSubActive ? 'active' : ''}`}
-                                    onClick={() => setIsOpen(false)}
-                                    title={subDisplayName}
+                                    onClick={(e) => {
+                                      if (isSubOfflineDisabled) {
+                                        e.preventDefault();
+                                        return;
+                                      }
+                                      setIsOpen(false);
+                                    }}
+                                    title={isSubOfflineDisabled ? `${subDisplayName} (${l('OfflineRequiresInternet', 'Bu ekran internet bağlantısı gerektirir')})` : subDisplayName}
+                                    style={{
+                                      opacity: isSubOfflineDisabled ? 0.5 : 1,
+                                      cursor: isSubOfflineDisabled ? 'not-allowed' : 'pointer',
+                                    }}
                                   >
                                     <Circle
                                       size={5}
@@ -389,6 +421,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 }}>
                                       {subDisplayName}
                                     </span>
+                                    {isSubOfflineDisabled && (
+                                      <WifiOff size={11} className="text-slate-500 shrink-0" />
+                                    )}
                                   </Link>
                                 </li>
                               );
@@ -398,13 +433,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       </div>
                     ) : (
                       <Link
-                        to={mod.path!}
+                        to={isModOfflineDisabled ? '#' : mod.path!}
                         className={`sidebar-item ${isParentActive ? 'active' : ''}`}
-                        onClick={() => setIsOpen(false)}
-                        title={displayName}
+                        onClick={(e) => {
+                          if (isModOfflineDisabled) {
+                            e.preventDefault();
+                            return;
+                          }
+                          setIsOpen(false);
+                        }}
+                        title={isModOfflineDisabled ? `${displayName} (${l('OfflineRequiresInternet', 'Bu ekran internet bağlantısı gerektirir')})` : displayName}
+                        style={{
+                          opacity: isModOfflineDisabled ? 0.5 : 1,
+                          cursor: isModOfflineDisabled ? 'not-allowed' : 'pointer',
+                        }}
                       >
                         <Icon className="sidebar-item-icon" style={{ flexShrink: 0 }} />
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 }}>{displayName}</span>
+                        {isModOfflineDisabled && (
+                          <WifiOff size={13} className="text-slate-500 shrink-0" />
+                        )}
                       </Link>
                     )}
                   </li>

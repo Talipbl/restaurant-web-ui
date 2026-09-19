@@ -259,6 +259,19 @@ export function DataTable<T extends Record<string, any>>({
               <TableRow>
                 {columns.map((col) => {
                   const isSorted = activeSortColumn === col.key;
+                  const alignClass =
+                    col.align === 'right'
+                      ? 'text-right'
+                      : col.align === 'center'
+                        ? 'text-center'
+                        : 'text-left';
+                  const justifyClass =
+                    col.align === 'right'
+                      ? 'justify-end'
+                      : col.align === 'center'
+                        ? 'justify-center'
+                        : 'justify-start';
+
                   return (
                     <TableHead
                       key={col.key}
@@ -272,12 +285,12 @@ export function DataTable<T extends Record<string, any>>({
                             ? 'none'
                             : undefined
                       }
-                      className={col.className || ''}
+                      className={`${alignClass} ${col.className || ''}`}
                     >
                       {col.sortable ? (
                         <button
                           type="button"
-                          className="flex w-full items-center gap-1.5 text-left transition-colors hover:text-slate-900"
+                          className={`flex w-full items-center gap-1.5 transition-colors hover:text-slate-900 ${justifyClass}`}
                           onClick={() => handleSort(col.key, true)}
                         >
                           <span>{col.title || col.header}</span>
@@ -294,8 +307,8 @@ export function DataTable<T extends Record<string, any>>({
                           </span>
                         </button>
                       ) : (
-                        <div className="flex items-center gap-1.5">
-                        <span>{col.title || col.header}</span>
+                        <div className={`flex items-center gap-1.5 ${justifyClass}`}>
+                          <span>{col.title || col.header}</span>
                         </div>
                       )}
                     </TableHead>
@@ -307,11 +320,20 @@ export function DataTable<T extends Record<string, any>>({
             <TableBody>
               {paginatedData.map((item) => (
                 <TableRow key={keyExtractor(item)}>
-                  {columns.map((col) => (
-                    <TableCell key={col.key}>
-                      {col.render ? col.render(item) : item[col.key]}
-                    </TableCell>
-                  ))}
+                  {columns.map((col) => {
+                    const alignClass =
+                      col.align === 'right'
+                        ? 'text-right'
+                        : col.align === 'center'
+                          ? 'text-center'
+                          : 'text-left';
+
+                    return (
+                      <TableCell key={col.key} className={alignClass}>
+                        {col.render ? col.render(item) : item[col.key]}
+                      </TableCell>
+                    );
+                  })}
                   {actions && (
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">

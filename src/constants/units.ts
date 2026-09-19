@@ -1,8 +1,3 @@
-/**
- * GustoERP Ortak Birim Tanımları ve Tipleri
- * Hammadde, Stok, Reçete ve Satın Alma modüllerinde ortak kullanılır.
- */
-
 export enum UnitType {
   Weight = 1,
   Volume = 2,
