@@ -31,6 +31,7 @@ import {
   RefreshCw,
   HardDrive,
   Layers,
+  SlidersHorizontal,
   type LucideIcon,
 } from "lucide-react";
 import { HOST_PERMISSIONS } from "../auth/hostAuthorization";
@@ -65,6 +66,28 @@ export function isVisibleToAudience(
   return isHost ? effective === "host" : effective === "tenant";
 }
 
+/**
+ * Rotanın ŞUBE KUTUSUNDA (BranchBox) yayınlanıp yayınlanmadığı.
+ *
+ * `offlineCapability` ile KARIŞTIRILMAMALI: o eksen "kutu bulut bağlantısını kaybettiğinde bu
+ * ekran çalışır mı" sorusunu yanıtlar. Buradaki soru daha temel — **bu uç noktanın kutuda bir
+ * karşılığı var mı?** Kutunun HTTP yüzeyi beyaz listeyle sınırlıdır (bkz. `BranchBoxOptions` →
+ * `AllowedApiPrefixes` / `ReadOnlyApiPrefixes`) ve yönetim controller'ları kutunun sürecine hiç
+ * girmez. Listede olmayan bir uç, kutu ÇEVRİMİÇİYKEN bile 404 döner.
+ *
+ * Bayrak konmadığında varsayılan "kutuda görünür": kutunun asıl işi restoran operasyonudur ve
+ * menünün büyük çoğunluğu kutuda çalışır. Bulut otoritesinde kalan bir ekran eklerken
+ * `availableInBox: false` yazmak gerekir — yazılmazsa şube personeli kutuda menüde gördüğü
+ * sayfayı açtığında "Kayıt Bulunamadı / 404" ile karşılaşır.
+ */
+export function isVisibleInCurrentEnvironment(
+  availableInBox: boolean | undefined,
+  isBox: boolean,
+): boolean {
+  if (!isBox) return true;
+  return availableInBox ?? true;
+}
+
 export interface NavSubItem {
   id: string;
   path: string;
@@ -76,6 +99,8 @@ export interface NavSubItem {
   isComingSoon?: boolean;
   offlineCapability?: OfflineCapability;
   offlineDisabledReasonKey?: string;
+  /** false → kutuda bu uç yayınlanmıyor; menüde gizlenir (bkz. isVisibleInCurrentEnvironment). */
+  availableInBox?: boolean;
 }
 
 export interface NavModuleItem {
@@ -90,6 +115,8 @@ export interface NavModuleItem {
   isComingSoon?: boolean;
   offlineCapability?: OfflineCapability;
   offlineDisabledReasonKey?: string;
+  /** false → kutuda bu uç yayınlanmıyor; menüde gizlenir (bkz. isVisibleInCurrentEnvironment). */
+  availableInBox?: boolean;
   subItems?: NavSubItem[];
 }
 
@@ -106,6 +133,8 @@ export interface RouteMeta {
   isComingSoon?: boolean;
   offlineCapability?: OfflineCapability;
   offlineDisabledReasonKey?: string;
+  /** false → kutuda bu uç yayınlanmıyor; menüde gizlenir (bkz. isVisibleInCurrentEnvironment). */
+  availableInBox?: boolean;
 }
 
 export const NAVIGATION_MODULES: NavModuleItem[] = [
@@ -292,12 +321,14 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
       {
         id: "supplier-pricing",
         path: "/supplier-pricing",
+        availableInBox: false,
         nameKey: "SupplierPricing",
         defaultName: "Tedarikçi Fiyat Listesi",
       },
       {
         id: "order-suggestions",
         path: "/order-suggestions",
+        availableInBox: false,
         nameKey: "OrderSuggestions",
         defaultName: "Otomatik Sipariş Önerileri",
       },
@@ -343,17 +374,18 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
       "Order.Orders.ViewCampaignUsageReport",
     ],
     subItems: [
-      { id: "day-end-reports", path: "/reports/day-end", nameKey: "DayEndReports", defaultName: "Gün Sonu Z Raporu", requiredPermission: "Shared.DayEndReports.View" },
-      { id: "sales-report", path: "/reports/sales", nameKey: "SalesReport", defaultName: "Satış Raporu", requiredPermission: "Shared.SalesReport.View" },
+      { id: "day-end-reports", path: "/reports/day-end", availableInBox: false, nameKey: "DayEndReports", defaultName: "Gün Sonu Z Raporu", requiredPermission: "Shared.DayEndReports.View" },
+      { id: "sales-report", path: "/reports/sales", availableInBox: false, nameKey: "SalesReport", defaultName: "Satış Raporu", requiredPermission: "Shared.SalesReport.View" },
       { id: "table-efficiency", path: "/reports/table-efficiency", nameKey: "TableEfficiency", defaultName: "Masa Verimliliği", requiredPermission: "Order.Orders.ViewTableTurnoverReport" },
       { id: "void-comp-waste", path: "/reports/void-comp-waste", nameKey: "VoidCompWaste", defaultName: "İptal, İkram ve Zayi Denetimi", requiredPermission: "Order.Orders.ViewVoidCompWasteReport" },
       { id: "staff-performance", path: "/reports/staff-performance", nameKey: "StaffPerformance", defaultName: "Personel Performansı", requiredPermission: "Order.Orders.ViewStaffPerformanceReport" },
-      { id: "kitchen-performance", path: "/reports/kitchen-performance", nameKey: "KitchenPerformance", defaultName: "Mutfak Performansı", requiredPermission: "Shared.KitchenPerformance.View" },
+      { id: "kitchen-performance", path: "/reports/kitchen-performance", availableInBox: false, nameKey: "KitchenPerformance", defaultName: "Mutfak Performansı", requiredPermission: "Shared.KitchenPerformance.View" },
       { id: "tip-report", path: "/reports/tips", nameKey: "TipReport", defaultName: "Bahşiş Raporu", requiredPermission: "Order.Orders.ViewTipReport" },
       { id: "campaign-usage", path: "/reports/campaign-usage", nameKey: "CampaignUsage", defaultName: "Kampanya ve İndirim Kullanımı", requiredPermission: "Order.Orders.ViewCampaignUsageReport" },
       {
         id: "cash-session-reports",
         path: "/reports/cash-sessions",
+        availableInBox: false,
         nameKey: "CashSessionReports",
         defaultName: "Kasa Mutabakat Raporu",
         requiredPermission: "Shared.CashSessions.View",
@@ -368,6 +400,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
       {
         id: "hourly-sales-density",
         path: "/reports/hourly-sales-density",
+        availableInBox: false,
         nameKey: "HourlySalesDensity",
         defaultName: "Saatlik Satış Yoğunluğu",
         requiredPermission: "Shared.SalesReport.ViewDensity",
@@ -380,6 +413,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
     defaultName: "Ayarlar",
     icon: Settings,
     path: "/settings",
+    availableInBox: false,
     requiredAnyPermissions: [
       "Product.Settings.Manage",
       "Inventory.Settings.Manage",
@@ -389,6 +423,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
       {
         id: "business-profile",
         path: "/settings/business-profile",
+        availableInBox: false,
         nameKey: "BusinessProfile",
         defaultName: "İşletme Profili",
         requiredPermission: "Shared.TenantProfiles",
@@ -396,6 +431,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
       {
         id: "settings",
         path: "/settings",
+        availableInBox: false,
         nameKey: "SystemSettings",
         defaultName: "Sistem Ayarları",
         requiredAnyPermissions: [
@@ -489,6 +525,14 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
     requiredPermission: HOST_PERMISSIONS.features.manageHostFeatures,
     audience: "host",
   },
+  {
+    id: "host-settings",
+    nameKey: "HostSettings",
+    defaultName: "Host Ayarları",
+    icon: SlidersHorizontal,
+    path: "/host/settings",
+    audience: "host",
+  },
   // ── ORTAK YÖNETİM ─────────────────────────────────────────────────────────
   // Kullanıcı ve rol yönetimi HEM host hem kiracı için anlamlıdır (host kendi
   // yönetici hesaplarını buradan yönetir). Organizasyon Birimleri ise bir
@@ -504,12 +548,14 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
       {
         id: "admin-overview",
         path: "/admin",
+        availableInBox: false,
         nameKey: "AdminOverview",
         defaultName: "Yönetim Paneli",
       },
       {
         id: "admin-users",
         path: "/admin/users",
+        availableInBox: false,
         nameKey: "Users",
         defaultName: "Kullanıcı Yönetimi",
         requiredPermission: "AbpIdentity.Users",
@@ -518,6 +564,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
       {
         id: "admin-roles",
         path: "/admin/roles",
+        availableInBox: false,
         nameKey: "Roles",
         defaultName: "Rol ve İzin Yönetimi",
         requiredPermission: "AbpIdentity.Roles",
@@ -526,6 +573,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
       {
         id: "admin-organization-units",
         path: "/admin/organization-units",
+        availableInBox: false,
         nameKey: "OrganizationUnits",
         defaultName: "Organizasyon Birimleri",
         requiredPermission: "Shared.OrganizationUnits.View",
@@ -533,6 +581,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
       {
         id: "admin-sync-exceptions",
         path: "/admin/sync-exceptions",
+        availableInBox: false,
         nameKey: "SyncExceptions",
         defaultName: "Senkron İstisnaları",
         requiredPermission: "Sync.Exceptions.Manage",
@@ -542,6 +591,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
       {
         id: "admin-branch-boxes",
         path: "/admin/branch-boxes",
+        availableInBox: false,
         nameKey: "BranchBoxesPortal",
         defaultName: "Şube Kutuları & Geçiş",
         requiredPermission: "Devices.BranchBoxes",
@@ -624,6 +674,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
   },
   "/reports/cash-sessions": {
     path: "/reports/cash-sessions",
+    availableInBox: false,
     titleKey: "CashSessionReports",
     defaultTitle: "Kasa Mutabakat Raporu",
     parentPath: "/pos",
@@ -634,6 +685,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
   },
   "/reports/day-end": {
     path: "/reports/day-end",
+    availableInBox: false,
     titleKey: "DayEndReports",
     defaultTitle: "Gün Sonu Z Raporu",
     parentPath: "/reports",
@@ -642,11 +694,11 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     icon: FileSpreadsheet,
     requiredPermission: "Shared.DayEndReports.View",
   },
-  "/reports/sales": { path: "/reports/sales", titleKey: "SalesReport", defaultTitle: "Satış Raporu", parentPath: "/reports", parentTitleKey: "Reports", parentDefaultTitle: "Raporlar & Analizler", icon: FileSpreadsheet, requiredPermission: "Shared.SalesReport.View" },
+  "/reports/sales": { path: "/reports/sales", availableInBox: false, titleKey: "SalesReport", defaultTitle: "Satış Raporu", parentPath: "/reports", parentTitleKey: "Reports", parentDefaultTitle: "Raporlar & Analizler", icon: FileSpreadsheet, requiredPermission: "Shared.SalesReport.View" },
   "/reports/table-efficiency": { path: "/reports/table-efficiency", titleKey: "TableEfficiency", defaultTitle: "Masa Verimliliği", parentPath: "/reports", parentTitleKey: "Reports", parentDefaultTitle: "Raporlar & Analizler", icon: FileSpreadsheet, requiredPermission: "Order.Orders.ViewTableTurnoverReport" },
   "/reports/void-comp-waste": { path: "/reports/void-comp-waste", titleKey: "VoidCompWaste", defaultTitle: "İptal, İkram ve Zayi Denetimi", parentPath: "/reports", parentTitleKey: "Reports", parentDefaultTitle: "Raporlar & Analizler", icon: FileSpreadsheet, requiredPermission: "Order.Orders.ViewVoidCompWasteReport" },
   "/reports/staff-performance": { path: "/reports/staff-performance", titleKey: "StaffPerformance", defaultTitle: "Personel Performansı", parentPath: "/reports", parentTitleKey: "Reports", parentDefaultTitle: "Raporlar & Analizler", icon: FileSpreadsheet, requiredPermission: "Order.Orders.ViewStaffPerformanceReport" },
-  "/reports/kitchen-performance": { path: "/reports/kitchen-performance", titleKey: "KitchenPerformance", defaultTitle: "Mutfak Performansı", parentPath: "/reports", parentTitleKey: "Reports", parentDefaultTitle: "Raporlar & Analizler", icon: FileSpreadsheet, requiredPermission: "Shared.KitchenPerformance.View" },
+  "/reports/kitchen-performance": { path: "/reports/kitchen-performance", availableInBox: false, titleKey: "KitchenPerformance", defaultTitle: "Mutfak Performansı", parentPath: "/reports", parentTitleKey: "Reports", parentDefaultTitle: "Raporlar & Analizler", icon: FileSpreadsheet, requiredPermission: "Shared.KitchenPerformance.View" },
   "/reports/tips": { path: "/reports/tips", titleKey: "TipReport", defaultTitle: "Bahşiş Raporu", parentPath: "/reports", parentTitleKey: "Reports", parentDefaultTitle: "Raporlar & Analizler", icon: FileSpreadsheet, requiredPermission: "Order.Orders.ViewTipReport" },
   "/reports/campaign-usage": { path: "/reports/campaign-usage", titleKey: "CampaignUsage", defaultTitle: "Kampanya ve İndirim Kullanımı", parentPath: "/reports", parentTitleKey: "Reports", parentDefaultTitle: "Raporlar & Analizler", icon: FileSpreadsheet, requiredPermission: "Order.Orders.ViewCampaignUsageReport" },
   "/reports/orders": {
@@ -661,6 +713,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
   },
   "/reports/hourly-sales-density": {
     path: "/reports/hourly-sales-density",
+    availableInBox: false,
     titleKey: "HourlySalesDensity",
     defaultTitle: "Saatlik Satış Yoğunluğu",
     parentPath: "/reports",
@@ -825,6 +878,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
   },
   "/supplier-pricing": {
     path: "/supplier-pricing",
+    availableInBox: false,
     titleKey: "SupplierPricing",
     defaultTitle: "Tedarikçi Fiyat Listesi",
     parentPath: "/suppliers",
@@ -834,6 +888,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
   },
   "/order-suggestions": {
     path: "/order-suggestions",
+    availableInBox: false,
     titleKey: "OrderSuggestions",
     defaultTitle: "Otomatik Sipariş Önerileri",
     parentPath: "/suppliers",
@@ -887,6 +942,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
   },
   "/admin": {
     path: "/admin",
+    availableInBox: false,
     titleKey: "AdminManagement",
     defaultTitle: "Yönetim & Yetkiler",
     icon: Users,
@@ -894,6 +950,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
   // Kullanıcı yönetimi
   "/admin/users": {
     path: "/admin/users",
+    availableInBox: false,
     titleKey: "Users",
     defaultTitle: "Kullanıcı Yönetimi",
     parentPath: "/admin",
@@ -905,6 +962,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
   },
   "/admin/roles": {
     path: "/admin/roles",
+    availableInBox: false,
     titleKey: "Roles",
     defaultTitle: "Rol ve İzin Yönetimi",
     parentPath: "/admin",
@@ -916,6 +974,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
   },
   "/admin/organization-units": {
     path: "/admin/organization-units",
+    availableInBox: false,
     titleKey: "OrganizationUnits",
     defaultTitle: "Organizasyon Birimleri",
     parentPath: "/admin",
@@ -926,6 +985,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
   },
   "/admin/sync-exceptions": {
     path: "/admin/sync-exceptions",
+    availableInBox: false,
     titleKey: "SyncExceptions",
     defaultTitle: "Senkron İstisnaları",
     parentPath: "/admin",
@@ -938,6 +998,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
   },
   "/admin/branch-boxes": {
     path: "/admin/branch-boxes",
+    availableInBox: false,
     titleKey: "BranchBoxesPortal",
     defaultTitle: "Şube Kutuları & Geçiş",
     parentPath: "/admin",
@@ -1034,6 +1095,18 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     requiredPermission: HOST_PERMISSIONS.features.manageHostFeatures,
     audience: "host",
   },
+  "/host/settings": {
+    path: "/host/settings",
+    titleKey: "HostSettings",
+    defaultTitle: "Host Ayarları",
+    parentPath: "/host",
+    parentTitleKey: "HostDashboard",
+    parentDefaultTitle: "Host Paneli",
+    icon: SlidersHorizontal,
+    audience: "host",
+    offlineCapability: "disabled",
+    offlineDisabledReasonKey: "OfflineRequiresInternet",
+  },
   "/lock": {
     path: "/lock",
     titleKey: "LockScreen",
@@ -1043,6 +1116,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
   // Kullanıcı profil ve hesap ayarları
   "/profile": {
     path: "/profile",
+    availableInBox: false,
     titleKey: "MyProfile",
     defaultTitle: "Profilim",
     icon: UserRound,
@@ -1050,6 +1124,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
   },
   "/settings": {
     path: "/settings",
+    availableInBox: false,
     titleKey: "SystemSettings",
     defaultTitle: "Sistem Ayarları",
     parentPath: "/settings",
@@ -1059,6 +1134,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
   },
   "/settings/business-profile": {
     path: "/settings/business-profile",
+    availableInBox: false,
     titleKey: "BusinessProfile",
     defaultTitle: "İşletme Profili",
     parentPath: "/settings",

@@ -74,3 +74,6 @@ export * from './sync/cutoverAuthorizationService';
 // Devices (BranchBox)
 export * from './devices/branchBoxService';
 export * from './devices/hostBranchBoxService';
+
+// Host Management & Settings Services & DTOs
+export * from './host';

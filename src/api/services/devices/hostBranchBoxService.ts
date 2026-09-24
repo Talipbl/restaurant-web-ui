@@ -26,6 +26,13 @@ export interface HostBranchBoxSecretDto {
   expiresAt?: string | null;
 }
 
+export interface BranchBoxOrganizationUnitLookupDto {
+  id: string;
+  displayName: string;
+  code?: string | null;
+  parentId?: string | null;
+}
+
 export interface BranchBoxLifecycleAuditLogDto {
   id: string;
   branchBoxId: string;
@@ -76,6 +83,17 @@ export const hostBranchBoxService = {
       `${HOST_CUTOVER_AUTH_ENDPOINT}/by-box/${boxId}/open`
     );
     return data;
+  },
+
+  /**
+   * Kutu kaydında seçilebilecek şubeler. Kiracının kendi OU ucu `__tenant` başlığıyla
+   * çağrılamaz: host kullanıcısının kiracısı başlığı ezer ve host'un (boş) listesi döner.
+   */
+  async getTenantOrganizationUnits(tenantId: string): Promise<BranchBoxOrganizationUnitLookupDto[]> {
+    const { data } = await apiClient.get<BranchBoxOrganizationUnitLookupDto[]>(
+      `${HOST_BRANCH_BOXES_ENDPOINT}/tenants/${tenantId}/organization-units`
+    );
+    return data || [];
   },
 
   async create(input: RegisterBranchBoxDto): Promise<BranchBoxDto> {

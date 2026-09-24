@@ -109,6 +109,19 @@ src/
   - **Sürüm Paketi Bütünlüğü:** Yüklenen sürüm paketleri (BranchBox signed ZIP) maksimum 512 MiB limitine tabidir ve SHA256 / RSA imza doğrulaması ile güvenceye alınır.
 - **Gerekçe:** Yüzlerce şube kutusuna kontrolsüz sürüm gönderilmesinin önüne geçilmesi, hatalı sürümlerin yalnızca pilot şubelerde tespit edilerek genel filoya yayılmadan durdurulması ve güvenlik güncellemelerinin uyum raporu ile şeffaf şekilde takip edilebilmesi.
 
+### 4.9. Host Ayar Yönetimi ve Dinamik Konfigürasyon Portalı (Host Settings Architecture)
+- **Karar:**
+  - Host düzeyindeki sistem ayarları (SMTP yapılandırması, sistem zaman dilimi ve tüm backend modüllerine ait host ayarları) için merkezi bir yönetim arayüzü (`/host/settings` -> `HostSettingsView`) ve servis katmanı (`hostSettingsService.ts`) tesis edilmiştir.
+  - Backend tarafında ABP `SettingDefinitionProvider`'dan miras alan tüm 9 sağlayıcı sınıf (`Product`, `Inventory`, `Recipe`, `Order`, `Shared`, `Onboarding`, `Sync`, `Devices`, `Localization`) ile ABP Framework standart sağlayıcıları (`EmailSettings`, `TimeZoneSettings`, `Identity`) tespit edilmiş; statik ayar sınıfları ve anahtarları `hostSettingsMetadata.ts` içinde bağlam gruplarına (Context Groups) göre haritalanmıştır.
+  - Arayüz GustoERP'nin tasarım diliyle uyumlu hale getirilmiştir:
+    - `<StatsGrid>` ve `<StatCard>` ile operasyonel özet kartları,
+    - Segmented pill tab navigasyonu,
+    - Arama, kategori filtresi ve sayfalama destekli ortak `<DataTable>` bileşeni,
+    - Dinamik veri tiplerine (`boolean`, `select`, `number`, `time`, `string`) göre input sunan `EditHostSettingModal`,
+    - Canlı e-posta sınaması için `/api/setting-management/emailing/send-test-email` modalı ve dijital sunucu saati widget'ı.
+  - Ayar güncelleme istekleri ilgili alt servis uç noktalarına (`/products/settings`, `/inventory/settings`, `/setting-management/timezone`, `/setting-management/emailing`) yönlendirilmiştir.
+- **Gerekçe:** Platform düzeyindeki kritik ayarların doğrudan veritabanına veya konfigürasyon dosyalarına girmeden UI üzerinden güvenle denetlenebilmesi ve güncellenebilmesi, çok kiracılı yapıda host varsayılanlarının şeffafça izlenebilmesi ve SMTP/saat ayarlarının tek merkezden test edilebilmesi.
+
 ---
 
 ## 5. Ödünleşimler (Trade-offs)

@@ -39,6 +39,10 @@ export const HOST_PERMISSIONS = {
     managePlans: "Devices.Host.BranchBoxRollouts.ManagePlans",
     assignBoxes: "Devices.Host.BranchBoxRollouts.AssignBoxes",
   },
+  settings: {
+    emailing: "SettingManagement.Emailing",
+    timeZone: "SettingManagement.TimeZone",
+  },
 } as const;
 
 export type PermissionChecker = (permission: string) => boolean;

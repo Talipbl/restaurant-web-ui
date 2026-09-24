@@ -34,4 +34,16 @@ describe('hostBranchBoxService', () => {
     );
     expect(result).toEqual(authorization);
   });
+
+  it('kiracının şubelerini __tenant başlığı yerine host rotasından okur', async () => {
+    const units = [{ id: 'ou-1', displayName: 'Kadıköy', code: '00001', parentId: null }];
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: units });
+
+    const result = await hostBranchBoxService.getTenantOrganizationUnits('tenant-1');
+
+    expect(apiClient.get).toHaveBeenCalledWith(
+      '/host/devices/branch-boxes/tenants/tenant-1/organization-units'
+    );
+    expect(result).toEqual(units);
+  });
 });

@@ -283,7 +283,7 @@ export const HostBranchBoxRolloutPortalView: React.FC = () => {
   ).length;
 
   const nonCompliantBoxes = compliance?.boxes || [];
-  const manualInstallCount = nonCompliantBoxes.filter((b) => !b.CanSelfUpdate && !b.canSelfUpdate).length;
+  const manualInstallCount = nonCompliantBoxes.filter((b) => !b.canSelfUpdate).length;
 
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto animate-in fade-in duration-150">
@@ -656,7 +656,7 @@ export const HostBranchBoxRolloutPortalView: React.FC = () => {
             </div>
             <p className="text-xs">
               {compliance?.minimumSafeVersion
-                ? l('ComplianceDescActive', 'Aktif asgari güvenli sürüm: v{ver}. Bu sürümün altındaki kutular otomatik olarak hedeflenir.', { ver: compliance.minimumSafeVersion })
+                ? l('ComplianceDescActive', 'Aktif asgari güvenli sürüm: v{ver}. Bu sürümün altındaki kutular otomatik olarak hedeflenir.', undefined, { ver: compliance.minimumSafeVersion })
                 : l('NoSecurityPolicy', 'Güvenlik zorunlu sürüm bulunmuyor (politika kapalı).')}
             </p>
           </div>
@@ -682,7 +682,7 @@ export const HostBranchBoxRolloutPortalView: React.FC = () => {
                   </tr>
                 ) : (
                   nonCompliantBoxes.map((box) => {
-                    const canSelf = Boolean(box.canSelfUpdate ?? box.CanSelfUpdate);
+                    const canSelf = Boolean(box.canSelfUpdate);
                     return (
                       <tr key={box.branchBoxId} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
                         <td className="p-3.5">

@@ -44,6 +44,8 @@ const OnboardingWizardView = React.lazy(
 );
 import ResetPinView from "./views/auth/ResetPinView";
 import LockView from "./views/auth/LockView";
+import BoxLoginView from "./views/auth/BoxLoginView";
+import { isBoxEnvironment } from "./config/env";
 const DashboardView = React.lazy(
   () => import("./views/dashboard/DashboardView"),
 );
@@ -64,6 +66,9 @@ const ModuleAdoptionReportView = React.lazy(
 );
 const HostFeaturesView = React.lazy(
   () => import("./views/host/HostFeaturesView"),
+);
+const HostSettingsView = React.lazy(
+  () => import("./views/host/HostSettingsView"),
 );
 const PosTerminalView = React.lazy(() => import("./views/pos/PosTerminalView"));
 const KitchenDisplayView = React.lazy(
@@ -516,6 +521,25 @@ const lockRoute = createRoute({
   component: LockView,
 });
 
+/**
+ * Kutunun giriş ekranı. Anonim erişilebilir olmak ZORUNDA: buraya gelen kullanıcının henüz
+ * oturumu yoktur ve bir auth guard'ı bu rotayı da korursa login() tekrar buraya yönlendirip
+ * sonsuz döngü kurar (FED-160'ta bulut hattında aynısı yaşandı).
+ *
+ * Bulutta giriş Razor sayfasındadır; oraya ait olan kullanıcının bu rotada işi yoktur.
+ */
+const boxLoginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/login",
+  beforeLoad: () => {
+    if (!isBoxEnvironment()) {
+      throw redirect({ to: "/" });
+    }
+  },
+  pendingComponent: LoadingScreen,
+  component: BoxLoginView,
+});
+
 const protectedLayoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "protected",
@@ -881,6 +905,13 @@ const hostFeaturesRoute = createRoute({
   component: HostFeaturesView,
 });
 
+const hostSettingsRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/host/settings",
+  beforeLoad: createHostGuard(),
+  component: HostSettingsView,
+});
+
 // Profil HER kullanıcı için erişilebilirdir - izin gerektirmez (kendi hesabı) ve host da
 // kendi parolasını buradan değiştirir; bu yüzden ROUTE_REGISTRY'de audience "both".
 const profileRoute = createRoute({
@@ -955,6 +986,7 @@ const routeTree = rootRoute.addChildren([
   setPinRoute,
   resetPinRoute,
   lockRoute,
+  boxLoginRoute,
   protectedLayoutRoute.addChildren([
     indexRoute,
     dashboardRoute,
@@ -1009,6 +1041,7 @@ const routeTree = rootRoute.addChildren([
     hostQuotaUsageReportRoute,
     hostModuleAdoptionReportRoute,
     hostFeaturesRoute,
+    hostSettingsRoute,
     profileRoute,
     settingsRoute,
     businessProfileRoute,

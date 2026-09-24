@@ -1,5 +1,5 @@
 import apiClient from '../../apiClient';
-import type { PagedResultDto } from '../../../types/abp';
+import type { PagedResultDto } from '../shared/pagedResultDto';
 import type {
   BranchBoxReleaseDto,
   UploadBranchBoxReleaseInput,

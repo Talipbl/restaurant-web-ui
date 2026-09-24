@@ -17,6 +17,24 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-09-24 - Host Ayar Yönetimi Portalı, SettingDefinitionProvider Keşfi ve Ayar Güncelleme (FED-181)
+- **Öğrenilen / Karşılaşılan Durum:** Host yöneticileri için merkezi ayar yönetim ekranında tüm ayarların güncellenebilmesi ve backend'de `SettingDefinitionProvider`'dan türeyen tüm sağlayıcı sınıflarının, kullandıkları `Settings` sınıflarının ve ayarların bağlamlarına göre gruplanarak UI'a yansıtılması sağlandı.
+- **Kritik Detay / Çözüm:**
+  - **Tespit Edilen 9 `SettingDefinitionProvider` ve `Settings` Sınıfı:**
+    1. `ProductSettingDefinitionProvider` ➔ `ProductSettings` (`Product.MinimumProfitMarginPercentage`, `Product.DefaultCurrency`, `Product.DefaultTaxRatePercentage`)
+    2. `RecipeSettingDefinitionProvider` ➔ `RecipeSettings` (Gelecek reçete parametreleri için altyapı)
+    3. `InventorySettingDefinitionProvider` ➔ `InventorySettings` (`AllowNegativeStock`, `DefaultWasteRate`, `RejectSaleWithoutRecipe`, `PriceDeviationWarningThreshold`, `ConsumptionLookbackDays`, `SafetyStockDays`, `DefaultLeadTimeDays`, `ExpirationWarningDays`, `CaptureFrozenConsumptionPlans`, `UseFrozenConsumptionPlans`)
+    4. `OrderSettingDefinitionProvider` ➔ `OrderSettings` (`LongOpenOrderThresholdMinutes`, `LongDineInSessionThresholdMinutes`, `OrderNumberFormat`)
+    5. `SharedSettingDefinitionProvider` ➔ `SharedSettings` (`CurrentOrganizationUnitId`, `TipsCountTowardCash`, `KitchenPrepTimeThresholdMinutes`, `MaxPinUnlockAttempts`)
+    6. `OnboardingSettingDefinitionProvider` ➔ `OnboardingSettings` (`Status`, `CurrentStep`, `InviteTokenHash`, `InviteExpiresAt`, `InviteConsumedAt`)
+    7. `SyncSettingDefinitionProvider` ➔ `SyncSettings` (`CutoverAuthorizationLifetimeInHours`, `ConfigurationSyncEnabled`, `DefinitionSyncEnabled`, `CatalogChangeFeedEnabled`, `IdentityChangeFeedEnabled`, `InventoryCommandRoutingEnabled`)
+    8. `DevicesSettingDefinitionProvider` ➔ `DevicesSettings` (`RequireBootstrapBeforeActivation`, `ChannelHealth.Enabled`, `Rollout.Enabled`, `Rollout.MaintenanceWindowStart/End`, `Certificates.Enabled`, `ChannelHealth.*.StaleThresholdMinutes`)
+    9. `LocalizationSettingProvider` ➔ `LocalizationSettingNames` (`Abp.Localization.DefaultLanguage`)
+  - **`isVisibleToClients: false` Ayarlarının Görünür Kılınması:** `/abp/application-configuration` yalnızca `isVisibleToClients: true` olan ayarları döndüğünden, yönetim parametresi niteliğindeki (`Sync.*`, `Devices.*`, vb.) kritik host ayarları [`hostSettingsMetadata.ts`](file:///c:/Users/Talip/source/repos/restaurant-web-ui/src/api/services/host/hostSettingsMetadata.ts) meta veri kayıt kütüğüyle harmanlanarak birleştirildi.
+  - **Dinamik Ayar Güncelleme (`updateHostSetting`):** "Tüm Host Ayarları" sekmesindeki her ayar için `EditHostSettingModal` eklendi. `Product.*` ayarları `PUT /api/products/settings`'e, `Inventory.*` ayarları `PUT /api/inventory/settings`'e, `Abp.Timing.TimeZone` `POST /api/setting-management/timezone`'a, `Abp.Mailing.*` `POST /api/setting-management/emailing`'e yönlendirildi.
+  - **Bağlam & Modül Grupları Sekmesi:** 12 bağlam grubu (Ürün, Envanter, Reçete, Sipariş, Ortak Operasyon, Onboarding, Senkronizasyon, Cihazlar, Lokalizasyon, E-posta, Zaman Dilimi, Güvenlik) için özel kart görünümü ve sağlayıcı/sınıf bilgileri sunuldu.
+- **Gelecek İşlemler İçin Not:** Yeni bir modül veya ayar sınıfı eklendiğinde `hostSettingsMetadata.ts` kütüğüne eklenmesi, UI'da doğrudan tip güvenliği, doğrulama aralığı ve uygun giriş bileşeni (Switch, Number, Select) sağlamaktadır.
+
 ### 2026-09-19 - Host BranchBox Filo Yazılım Dağıtımı ve Kademeli Dağıtım Portalı (FED-185 / REST-331)
 - **Öğrenilen / Karşılaşılan Durum:** REST-331 sözleşmesiyle host operatörlerinin tüm kiracıların şube kutularına imzalı yazılım sürümleri (BranchBox signed release ZIP, max 512 MiB) yüklemesi, kademeli halka dağıtım planları (Canary -> Early -> General) oluşturması, otomatik eşik (failure threshold %) denetimlerini izlemesi ve uyum raporu alması sağlandı.
 - **Kritik Detay / Çözüm:**
@@ -71,6 +89,23 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
   - `.env` ve `.env.example` dosyalarına varsayılan olarak `VITE_APP_ENV=Cloud` eklendi.
   - `BranchConnectionContext.tsx` içindeki bağlantı sorgulama ve interval polling mantığı yalnızca `isBoxEnvironment()` koşulunda çalışacak şekilde izole edildi. Cloud ortamında sıfır network yükü ve sıfır 404 hatası garanti altına alındı.
 - **Gelecek İşlemler İçin Not:** Şube kutusuna deploy edilecek paket oluşturulurken veya şube kutusu terminal modunda build alınırken `VITE_APP_ENV=Box` olarak ayarlanmalıdır.
+
+### 2026-09-24 - Host Ayar Yönetimi (Host Settings): ABP SettingDefinitionProvider Keşfi ve Modern UI Tasarımı (FED-181)
+- **Öğrenilen / Karşılaşılan Durum:**
+  - Host yönetici paneli için sistem geneli ayarların tek merkezden yönetileceği bir ekran bulunmuyordu.
+  - Backend tarafında ABP Framework üzerinde `SettingDefinitionProvider`'dan türeyen 9 sağlayıcı sınıf (`ProductSettingDefinitionProvider`, `InventorySettingDefinitionProvider`, `RecipeSettingDefinitionProvider`, `OrderSettingDefinitionProvider`, `SharedSettingDefinitionProvider`, `OnboardingSettingDefinitionProvider`, `SyncSettingDefinitionProvider`, `DevicesSettingDefinitionProvider`, `LocalizationSettingProvider`) ve ilişkili statik ayar sınıfları mevcuttur.
+  - Ayrıca platform seviyesinde `Volo.Abp.SettingManagement.EmailSettings`, `TimeZoneSettings` ve `IdentitySettingDefinitionProvider` yer almaktadır.
+- **Kritik Detay / Çözüm:**
+  - **Tasarım Dili ve Bileşen Uyumu:** İlk prototip ham HTML elementleri ve standart dışı tablolar içeriyordu. GustoERP tasarım diline uyum sağlamak üzere:
+    - Sayfa geneline `<StatsGrid columns={4}>` ve `<StatCard>` entegre edilerek (Toplam Ayar, SMTP Durumu, Zaman Dilimi, Canlı Sunucu Saati) üst seviye operasyonel metrikler sağlandı.
+    - Ham sekme butonları yerine erişilebilir, rozetli segmented pill tab navigasyonu (`role="tablist"`, `data-testid="tab-*"` ) kullanıldı.
+    - "Tüm Host Ayarları" sekmesinde ham `<table>` yerine GustoERP ortak bileşeni olan `<DataTable<HostSettingItem>>` (`src/components/common/DataTable.tsx`) entegre edildi. Arama ve kategori filtreleri DataTable ile senkronize edildi.
+    - "Bağlam & Modül Grupları" sekmesinde `HostFeaturesView` ve `AdminView` kart şablonuna uygun 2 kolonlu modüler kart mimarisi kuruldu.
+    - "E-posta (SMTP)" ve "Zaman Dilimi" sekmelerinde canlı sunucu saati widget'ı, port rehberi ve interaktif form kartları uygulandı.
+    - Ayar düzenleme akışı dinamik veri tiplerine (`boolean`, `select`, `number`, `time`, `string`) duyarlı `EditHostSettingModal` ile sağlandı.
+  - **Backend Uç Nokta Yönlendirmeleri:** Ayar güncellemeleri ilgili modül API uç noktalarına (`/products/settings`, `/inventory/settings`, `/setting-management/timezone`, `/setting-management/emailing`) delege edildi.
+- **Gelecek İşlemler İçin Not:**
+  - Host ayarlarında yeni bir modül veya provider eklendiğinde `src/api/services/host/hostSettingsMetadata.ts` kaydına yeni bağlam grubu ve anahtar tanımları işlenmelidir.
 
 ---
 

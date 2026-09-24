@@ -9,6 +9,7 @@ import { businessDayService, BusinessDayStatus } from './businessDayService';
 import { ingredientService, type LowStockIngredientDto } from '../inventory/ingredientService';
 import { cashSessionService, type CashSessionDto } from './cashSessionService';
 import { kitchenPerformanceReportService } from './kitchenPerformanceReportService';
+import { isBoxEnvironment } from '../../../config/env';
 
 export interface DashboardBusinessDayDto {
   businessDate: string;
@@ -238,7 +239,10 @@ export const dashboardService = {
     // Mutfak Süreleri
     let avgFiredToReady: number | null = null;
     let avgReadyToDelivered: number | null = null;
-    if (canViewKitchen) {
+    // Mutfak performansı bulut otoritesindedir; kutunun beyaz listesinde olmadığı için orada
+    // istek 404 döner. Hata yutulduğundan ekran bozulmuyordu ama her açılışta boşuna bir 404
+    // üretiliyordu — kutuda kart zaten "—" gösteriyor.
+    if (canViewKitchen && !isBoxEnvironment()) {
       try {
         const kitchenData = await kitchenPerformanceReportService.get({
           organizationUnitId,

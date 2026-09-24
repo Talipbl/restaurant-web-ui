@@ -30,9 +30,11 @@ import {
   NAVIGATION_MODULES,
   getRouteMeta,
   isVisibleToAudience,
+  isVisibleInCurrentEnvironment,
   type NavModuleItem,
 } from '../config/navigation';
 import { isHostUser } from '../auth/hostAuthorization';
+import { isBoxEnvironment } from '../config/env';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -41,6 +43,31 @@ interface SidebarProps {
   isCollapsed?: boolean;
   setIsCollapsed?: (collapsed: boolean | ((prev: boolean) => boolean)) => void;
 }
+
+/**
+ * Kenar çubuğundaki kullanıcı kimliği bloğu. Bulutta profil sayfasına bağlantıdır; kutuda
+ * profil ekranı yayınlanmadığı için yalnız bilgi gösterir (bkz. `availableInBox`).
+ */
+const ProfileIdentity: React.FC<{
+  isBox: boolean;
+  label: string;
+  style: React.CSSProperties;
+  children: React.ReactNode;
+}> = ({ isBox, label, style, children }) => {
+  if (isBox) {
+    return (
+      <div style={style} title={label}>
+        {children}
+      </div>
+    );
+  }
+
+  return (
+    <Link to="/profile" title={label} style={style}>
+      {children}
+    </Link>
+  );
+};
 
 export const Sidebar: React.FC<SidebarProps> = ({
   isOpen,
@@ -62,10 +89,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // Host ve kiracı ayrımı kullanıcı kimliğine göre yapılır.
   const isHost = isHostUser(user);
 
-  // ── FILTER MODULES & SUB-ITEMS BY AUDIENCE + PERMISSIONS ─────────────────
+  // Kutuda bulut otoritesindeki ekranlar menüde HİÇ gösterilmez: o uçlar kutunun beyaz
+  // listesinde olmadığı için kutu çevrimiçiyken bile 404 döner ve personel çalışmayan bir
+  // sayfayla karşılaşır (bkz. isVisibleInCurrentEnvironment).
+  const isBox = isBoxEnvironment();
+
+  // ── FILTER MODULES & SUB-ITEMS BY AUDIENCE + ENVIRONMENT + PERMISSIONS ────
   const modules = useMemo(() => {
     return NAVIGATION_MODULES.filter((mod) => {
       if (!isVisibleToAudience(mod.audience, isHost)) {
+        return false;
+      }
+      if (!isVisibleInCurrentEnvironment(mod.availableInBox, isBox)) {
         return false;
       }
       // Check top level permission
@@ -82,6 +117,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       // Filter sub items by audience + permission
       const filteredSubItems = mod.subItems.filter((sub) => {
         if (!isVisibleToAudience(sub.audience, isHost)) {
+          return false;
+        }
+        if (!isVisibleInCurrentEnvironment(sub.availableInBox, isBox)) {
           return false;
         }
         if (sub.requiredPermission && !isGranted(sub.requiredPermission)) {
@@ -104,7 +142,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       }
       return true;
     });
-  }, [isGranted, isHost]);
+  }, [isGranted, isHost, isBox]);
 
   // Accordion state for expandable sub-menus
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
@@ -488,10 +526,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className={`user-profile-box ${!isExpanded ? 'user-profile-box-collapsed' : ''}`}
             title={!isExpanded ? `${username} (${roleName})` : undefined}
           >
-            {/* Kullanıcı profil sayfasına bağlantı */}
-            <Link
-              to="/profile"
-              title={l('MyProfile', 'Profilim')}
+            {/* Kullanıcı profil sayfasına bağlantı.
+                Kutuda profil bulut otoritesindedir (/api/account/my-profile kutuda yayınlanmaz),
+                bu yüzden kimlik bilgisi gösterilir ama tıklanabilir DEĞİLDİR — link bırakılsaydı
+                personeli "Kayıt Bulunamadı" veren bir sayfaya götürürdü. */}
+            <ProfileIdentity
+              isBox={isBox}
+              label={l('MyProfile', 'Profilim')}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -518,7 +559,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </div>
                 </div>
               )}
-            </Link>
+            </ProfileIdentity>
 
             {isExpanded && (
               <>

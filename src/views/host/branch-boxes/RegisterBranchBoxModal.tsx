@@ -2,8 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { HardDrive, X, Loader2 } from 'lucide-react';
 import { useLocalization } from '../../../context/AbpContext';
 import { tenantManagementService, type TenantDto, getTenantDisplayName } from '../../../api/services/tenant/tenantManagementService';
-import { organizationUnitService, type OrganizationUnitLookupDto } from '../../../api/services/shared/organizationUnitService';
-import { hostBranchBoxService, type BranchBoxDto } from '../../../api/services/devices/hostBranchBoxService';
+import {
+  hostBranchBoxService,
+  type BranchBoxDto,
+  type BranchBoxOrganizationUnitLookupDto,
+} from '../../../api/services/devices/hostBranchBoxService';
 import { parseApiError } from '../../../utils/apiErrorHandler';
 
 interface RegisterBranchBoxModalProps {
@@ -21,7 +24,7 @@ export const RegisterBranchBoxModal: React.FC<RegisterBranchBoxModalProps> = ({
 
   const [tenants, setTenants] = useState<TenantDto[]>([]);
   const [selectedTenantId, setSelectedTenantId] = useState('');
-  const [units, setUnits] = useState<OrganizationUnitLookupDto[]>([]);
+  const [units, setUnits] = useState<BranchBoxOrganizationUnitLookupDto[]>([]);
   const [selectedUnitId, setSelectedUnitId] = useState('');
   const [boxName, setBoxName] = useState('');
 
@@ -76,13 +79,19 @@ export const RegisterBranchBoxModal: React.FC<RegisterBranchBoxModalProps> = ({
     let isMounted = true;
     const fetchUnits = async () => {
       setLoadingUnits(true);
+      setSelectedUnitId('');
       try {
-        const res = await organizationUnitService.getAll({ tenantId: selectedTenantId });
+        // Host bağlamında kiracının OU ucu __tenant başlığıyla çağrılamaz; host rotası kullanılır.
+        const res = await hostBranchBoxService.getTenantOrganizationUnits(selectedTenantId);
         if (isMounted) {
-          setUnits(res || []);
+          setUnits(res);
         }
-      } catch {
-        if (isMounted) setUnits([]);
+      } catch (err) {
+        if (isMounted) {
+          setUnits([]);
+          const parsed = parseApiError(err, l('FailedToLoadBranches', 'Şubeler yüklenemedi.'));
+          setErrorMsg(parsed.message);
+        }
       } finally {
         if (isMounted) setLoadingUnits(false);
       }
@@ -92,7 +101,7 @@ export const RegisterBranchBoxModal: React.FC<RegisterBranchBoxModalProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [selectedTenantId]);
+  }, [selectedTenantId, l]);
 
   if (!isOpen) return null;
 
@@ -192,6 +201,8 @@ export const RegisterBranchBoxModal: React.FC<RegisterBranchBoxModalProps> = ({
                   ? l('SelectTenantFirst', 'Önce kiracı seçiniz')
                   : loadingUnits
                   ? l('Loading', 'Yükleniyor...')
+                  : units.length === 0
+                  ? l('NoBranchesFound', 'Şube bulunamadı.')
                   : l('SelectBranch', 'Şube seçiniz...')}
               </option>
               {units.map((u) => (
