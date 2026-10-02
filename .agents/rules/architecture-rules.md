@@ -16,3 +16,7 @@
 
 ## 4. Kod Keşfi ve Araç Önceliği
 - Kod ve sembol ararken ripgrep/grep yerine öncelikle `codebase-memory-mcp` araçları (`search_graph`, `trace_path`, `get_code_snippet`, `get_architecture`) tercih edilmelidir.
+
+## 5. Mock Veri Kullanım Kuralı (Mock Data Policy)
+- **UI ve Servislerde Mock Veri Yasağı:** `src/views/`, `src/components/`, `src/api/services/` ve genel uygulama kodunda statik mock veri dizileri, sahte objeler veya backend hatası durumunda sahte veri dönen `try/catch` fallback yapıları kesinlikle yasaktır.
+- **Yalnızca Test Kapsamı:** Mock veriler sadece birim ve entegrasyon testlerinde (`__tests__/`, `*.test.ts`, `*.test.tsx`) veya test fixture dosyalarında kullanılabilir.

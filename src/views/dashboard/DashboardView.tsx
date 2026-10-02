@@ -34,6 +34,7 @@ import {
 } from '../../api/services';
 import { parseApiError, type ParsedApiError } from '../../utils/apiErrorHandler';
 import ProfileCompletionCard from '../../components/common/ProfileCompletionCard';
+import { isBoxEnvironment } from '../../config/env';
 
 interface DashboardViewProps {
   onNavigate: (tab: string) => void;
@@ -563,7 +564,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
             </div>
           </div>
 
-          {/* Quick Operations Navigation Blue Card */}
+          {/* Quick Operations Navigation Blue Card.
+              Kart yalnızca Satış Raporu ve Mutfak Süresi ekranlarına kısayoldur; ikisi de bulut
+              otoritesindedir ve kutuda yayınlanmaz. Menüden gizlenip bu kısayol bırakılsaydı,
+              kutuda gizlenen sayfalara giden tek yol olarak kalırdı. */}
+          {!isBoxEnvironment() && (
           <div
             style={{
               background: 'linear-gradient(135deg, #0074C8 0%, #00599E 100%)',
@@ -610,6 +615,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               </button>
             </div>
           </div>
+          )}
         </div>
       </div>
 

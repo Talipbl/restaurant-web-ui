@@ -81,6 +81,47 @@ src/
 - **Karar:** Tüm API hataları `src/utils/apiErrorHandler.ts` içerisindeki `parseApiError` fonksiyonu ile ayrıştırılır.
 - **Gerekçe:** Backend'den dönen ABP validation errors (`validationErrors`), özel hata kodları (`abpError.code`) ve HTTP durum kodlarının tüm formlarda ve toast bildirimlerinde tutarlı Türkçe/yerelleştirilmiş mesajlara dönüşmesi.
 
+### 4.5. Mock Veri Politikası (Mock Data Policy)
+- **Karar:** Arayüz katmanında (`src/views/`, `src/components/`) veya servis katmanında (`src/api/services/`) statik/hardcoded mock veriler ve fallback yakalama (`try/catch` ile sahte veri dönme) kesinlikle kullanılmaz. Mock veriler yalnızca test dosyaları (`__tests__/`) ve test fixture'ları kapsamında kullanılabilir.
+- **Gerekçe:** Üretim kodunda yer alan mock veriler gerçek backend hatalarını gizler, geliştiricileri yanıltır ve sahte başarı hissi oluşturarak veri tutarsızlıklarına sebep olur.
+
+### 4.6. BranchBox Kiracı ve Host Rol Ayrımı ("Host yürütür, kiracı izin verir" - ADR 2026-09-12)
+- **Karar:** BranchBox geçişlerinde yürütme host tarafına (`FED-183`), ticari izin verme ve şube kapatma kararı ise kiracı portalına (`FED-182`) verilmiştir. Kiracı ekranında aktivasyon ve hazırlık butonları yer almaz.
+- **Gerekçe:** Buluttan BranchBox'a geçiş esnasında şubenin tüm geçmişi aktarılır ve şube yazmaya kilitlenir. Dükkânın ne zaman kapanacağına kiracı karar vermelidir.
+- **Detaylar:**
+  - Onay yetkisi: `Devices.BranchBoxes.ApproveCutover` (`POST /api/sync/cutover-authorizations`).
+  - Geri alma yetkisi: Paket hazırlanmadan önce serbest geri alma (`Devices.BranchBoxes.RevokeCutoverApproval`).
+  - Geçiş iptali: Paket hazırlandıktan veya aktarım başladıktan sonra şube kilidini kaldırıp dükkânı yeniden açma (`Devices.BranchBoxes.AbortCutover` -> `POST /api/sync/bootstrap/abort-cutover`).
+  - Operasyonel özet: Kiracı ekranı teknik donanım telemetrisi yerine aktarım ilerlemesi ve anlaşılır durum rozetleri sunar.
+
+### 4.7. BranchBox Kanal Sağlığı ve Senkron Telemetrisi (REST-330 / FED-184)
+- **Karar:** 
+  - Kutu bazında tek bakışta durum tespiti için `worstState` prensibi benimsenmiştir. 8 senkronizasyon kanalı (Catalog, Identity, Configuration, Definitions, StockCommands, SoftwareRollout, CertificateRotation, BootstrapRecovery) içerisinden en kritik durum listede tek bir rozet olarak özetlenir (`Blocked` > `Failed` > `Stale` > `CatchingUp` > `Healthy`). `Unknown` durumu belirleyici olamaz ve diğer durumları maskelemez.
+  - `fullResyncRequired` bayrağı asla "Healthy" veya genel durum arkasına gizlenmez; bağımsız ve belirgin bir uyarı rozeti olarak gösterilir.
+  - `isDisabled` kanallar hata olarak değil, nötr bir gri etiketle ("Kiracıda Kapalı") sunulur.
+  - Kiracı görünümü `isEnabled: false` olduğunda kanal sağlığı bölümünü gizler veya bilgilendirme mesajı gösterir; Host görünümü ise `tenantId` parametresiyle kiracı bazlı telemetri sorgulamayı destekler.
+### 4.8. Filo Yazılım Rollout ve Kademeli Halka Dağıtımı (REST-331 / FED-185)
+- **Karar:**
+  - **Kademeli Halka Modeli (Phased Rings):** Filo genelinde sürüm dağıtımı risk minimizasyonu amacıyla halkalara bölünmüştür: `Canary (1)` -> `Early (2)` -> `General (3)`. Host operatörü halkaları sırayla ilerletir (`advancePlan`).
+  - **Otomatik Eşik Koruması (Halted):** Açık halkadaki başarısız kutu oranı (`failureThresholdPercent`, varsayılan %20) aşıldığında plan backend tarafından otomatik olarak `Halted` (Durduruldu) durumuna çekilir. Durdurulan bir planı yeniden sürdürmek (`resumePlan`) veya iptal etmek (`cancelPlan`) zorunlu gerekçe (`reason`) gerektirir.
+  - **Zorunlu Gerekçeli Denetim Günlüğü:** Kritik müdahaleler (`resume`, `cancel`, `withdraw`, kutu `desiredState` atama/temizleme) gerekçesiz çalıştırılamaz; tüm işlemler `BranchBoxRolloutAuditLog` altında kaydedilir.
+  - **Ajan Olmayan (No-Agent) Kutuların Belirlenmesi:** Uyum raporunda `canSelfUpdate === false` olan kutular "Elle kurulmalı (no-agent)" uyarısıyla listelenir. Böylece operatör otomatik dağıtıma dahil olamayacak kutuları önceden belirler.
+  - **Sürüm Paketi Bütünlüğü:** Yüklenen sürüm paketleri (BranchBox signed ZIP) maksimum 512 MiB limitine tabidir ve SHA256 / RSA imza doğrulaması ile güvenceye alınır.
+- **Gerekçe:** Yüzlerce şube kutusuna kontrolsüz sürüm gönderilmesinin önüne geçilmesi, hatalı sürümlerin yalnızca pilot şubelerde tespit edilerek genel filoya yayılmadan durdurulması ve güvenlik güncellemelerinin uyum raporu ile şeffaf şekilde takip edilebilmesi.
+
+### 4.9. Host Ayar Yönetimi ve Dinamik Konfigürasyon Portalı (Host Settings Architecture)
+- **Karar:**
+  - Host düzeyindeki sistem ayarları (SMTP yapılandırması, sistem zaman dilimi ve tüm backend modüllerine ait host ayarları) için merkezi bir yönetim arayüzü (`/host/settings` -> `HostSettingsView`) ve servis katmanı (`hostSettingsService.ts`) tesis edilmiştir.
+  - Backend tarafında ABP `SettingDefinitionProvider`'dan miras alan tüm 9 sağlayıcı sınıf (`Product`, `Inventory`, `Recipe`, `Order`, `Shared`, `Onboarding`, `Sync`, `Devices`, `Localization`) ile ABP Framework standart sağlayıcıları (`EmailSettings`, `TimeZoneSettings`, `Identity`) tespit edilmiş; statik ayar sınıfları ve anahtarları `hostSettingsMetadata.ts` içinde bağlam gruplarına (Context Groups) göre haritalanmıştır.
+  - Arayüz GustoERP'nin tasarım diliyle uyumlu hale getirilmiştir:
+    - `<StatsGrid>` ve `<StatCard>` ile operasyonel özet kartları,
+    - Segmented pill tab navigasyonu,
+    - Arama, kategori filtresi ve sayfalama destekli ortak `<DataTable>` bileşeni,
+    - Dinamik veri tiplerine (`boolean`, `select`, `number`, `time`, `string`) göre input sunan `EditHostSettingModal`,
+    - Canlı e-posta sınaması için `/api/setting-management/emailing/send-test-email` modalı ve dijital sunucu saati widget'ı.
+  - Ayar güncelleme istekleri ilgili alt servis uç noktalarına (`/products/settings`, `/inventory/settings`, `/setting-management/timezone`, `/setting-management/emailing`) yönlendirilmiştir.
+- **Gerekçe:** Platform düzeyindeki kritik ayarların doğrudan veritabanına veya konfigürasyon dosyalarına girmeden UI üzerinden güvenle denetlenebilmesi ve güncellenebilmesi, çok kiracılı yapıda host varsayılanlarının şeffafça izlenebilmesi ve SMTP/saat ayarlarının tek merkezden test edilebilmesi.
+
 ---
 
 ## 5. Ödünleşimler (Trade-offs)

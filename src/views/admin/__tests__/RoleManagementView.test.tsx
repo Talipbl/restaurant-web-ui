@@ -44,5 +44,55 @@ describe("RoleManagementView", () => {
     expect(screen.getByText("Toplam Rol")).toBeInTheDocument();
     expect(screen.getByText("admin")).toBeInTheDocument();
     expect(screen.getByText("waiter")).toBeInTheDocument();
+    expect(screen.getByText("Yeni Rol")).toBeInTheDocument();
+    expect(screen.getAllByTitle("İzin matrisini yönet")).toHaveLength(2);
+    expect(screen.getAllByTitle("Düzenle")).toHaveLength(2);
+    expect(screen.getAllByTitle("Sil")).toHaveLength(2);
+  });
+
+  it("hides permission matrix action when AbpIdentity.Roles.ManagePermissions is not granted", async () => {
+    mocks.isGranted.mockImplementation(
+      (perm: string) => perm !== "AbpIdentity.Roles.ManagePermissions",
+    );
+
+    render(<RoleManagementView />);
+
+    expect(await screen.findByText("admin")).toBeInTheDocument();
+    expect(screen.queryByTitle("İzin matrisini yönet")).not.toBeInTheDocument();
+    expect(screen.getAllByTitle("Düzenle")).toHaveLength(2);
+  });
+
+  it("hides new role button when AbpIdentity.Roles.Create is not granted", async () => {
+    mocks.isGranted.mockImplementation(
+      (perm: string) => perm !== "AbpIdentity.Roles.Create",
+    );
+
+    render(<RoleManagementView />);
+
+    expect(await screen.findByText("admin")).toBeInTheDocument();
+    expect(screen.queryByText("Yeni Rol")).not.toBeInTheDocument();
+  });
+
+  it("hides edit action when AbpIdentity.Roles.Update is not granted", async () => {
+    mocks.isGranted.mockImplementation(
+      (perm: string) => perm !== "AbpIdentity.Roles.Update",
+    );
+
+    render(<RoleManagementView />);
+
+    expect(await screen.findByText("admin")).toBeInTheDocument();
+    expect(screen.queryByTitle("Düzenle")).not.toBeInTheDocument();
+    expect(screen.getAllByTitle("İzin matrisini yönet")).toHaveLength(2);
+  });
+
+  it("hides delete action when AbpIdentity.Roles.Delete is not granted", async () => {
+    mocks.isGranted.mockImplementation(
+      (perm: string) => perm !== "AbpIdentity.Roles.Delete",
+    );
+
+    render(<RoleManagementView />);
+
+    expect(await screen.findByText("admin")).toBeInTheDocument();
+    expect(screen.queryByTitle("Sil")).not.toBeInTheDocument();
   });
 });

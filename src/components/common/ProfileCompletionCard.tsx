@@ -3,6 +3,7 @@ import { ArrowRight, Building2 } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 import { tenantProfileService, type TenantProfileDto } from '../../api/services';
 import { useLocalization, usePermission } from '../../context/AbpContext';
+import { isBoxEnvironment } from '../../config/env';
 
 /**
  * Ana sayfada işletme profili eksik olan kiracılar için ilerleme ve tamamlama kartı.
@@ -18,7 +19,9 @@ export const ProfileCompletionCard: React.FC = () => {
   const canView = hasPermission('Shared.TenantProfiles');
 
   useEffect(() => {
-    if (!canView) return;
+    // İşletme profili bulut otoritesindedir ve kutuda yayınlanmaz; kutuda bu kartın karşılığı
+    // da yoktur. Kontrol olmadan her açılışta boşuna bir 404 isteği gidiyordu.
+    if (!canView || isBoxEnvironment()) return;
 
     let cancelled = false;
     tenantProfileService

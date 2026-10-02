@@ -32,6 +32,7 @@ import { Select } from '../../components/common/Select';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import { useRestaurant } from '../../context/RestaurantContext';
 import BranchRequiredNotice from '../../components/common/BranchRequiredNotice';
+import { useBranchConnection } from '../../context/BranchConnectionContext';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import {
   categoryService,
@@ -117,6 +118,7 @@ export const PosTerminalView: React.FC = () => {
   const localize = l;
   const { isGranted } = usePermission();
   const { isBranchSelected, currentOuId, currentOu } = useRestaurant();
+  const { isCatalogStale, catalogAgeSeconds } = useBranchConnection();
 
   // Screen Width state for 1280px drawer requirement
   const [isDesktop, setIsDesktop] = useState<boolean>(() => {
@@ -1164,6 +1166,43 @@ export const PosTerminalView: React.FC = () => {
             <Sparkles size={18} />
           )}
           <span>{notification.message}</span>
+        </div>
+      )}
+
+      {/* Katalog Bayatlığı Uyarısı (bkz. FED-180 & REST-296) */}
+      {isCatalogStale && (
+        <div
+          data-testid="pos-catalog-stale-alert"
+          style={{
+            backgroundColor: '#fffbeb',
+            border: '1px solid #fde68a',
+            borderRadius: '12px',
+            padding: '0.6rem 1rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.75rem',
+            color: '#92400e',
+            fontSize: '0.8rem',
+            fontWeight: 600,
+            boxShadow: '0 1px 3px rgba(245, 158, 11, 0.1)',
+            flexShrink: 0,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <AlertTriangle size={18} color="#d97706" style={{ flexShrink: 0 }} />
+            <span>
+              {l(
+                'CatalogStaleWarning',
+                'Katalog güncel değil: Fiyat ve ürün bilgileri son indirilen şube kopyasından uygulanmaktadır. Satış kesintisiz devam eder.'
+              )}
+            </span>
+          </div>
+          {catalogAgeSeconds !== null && catalogAgeSeconds > 0 && (
+            <span style={{ fontSize: '0.72rem', color: '#b45309', whiteSpace: 'nowrap' }}>
+              {l('CatalogAge', 'Katalog Yaşı')}: {Math.floor(catalogAgeSeconds / 3600)} sa
+            </span>
+          )}
         </div>
       )}
 

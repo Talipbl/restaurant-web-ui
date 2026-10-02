@@ -20,6 +20,11 @@ Bu dosya, **GustoERP Web UI** (`restaurant-web-ui`) projesinde görev alan tüm 
   - Türler: `feat`, `fix`, `refactor`, `docs`, `style`, `perf`, `test`, `build`, `ci`, `chore`.
   - Her zaman emir kipinde ve geniş zamanda (ör. `feat(pos): add partial payment drawer`, `fix(auth): handle 423 session lock`) yazılmalıdır.
 
+### 5. UI ve Servis Katmanında Mock Veri Yasağı
+- Arayüzde (`src/views/`), bileşenlerde (`src/components/`) veya API servislerinde (`src/api/services/`) **asla** mock veri, sahte veri listeleri veya API çağrısı başarısız olduğunda sahte veri dönen fallback mekanizmaları kullanılmayacaktır.
+- Tüm veri akışı gerçek backend servisleri ve `apiClient` üzerinden yürütülmeli; olası hatalar `parseApiError` ile ele alınmalıdır.
+- Mock veri kullanımı **yalnızca test dosyaları (`__tests__/`, `*.test.ts`, `*.test.tsx`) ve test fixture'ları** ile sınırlıdır.
+
 ---
 
 ## 🏛️ Mimari Özet

@@ -15,6 +15,8 @@ import {
   UserCheck,
   UserRound,
   Users,
+  RefreshCw,
+  HardDrive,
 } from "lucide-react";
 import PageHeader from "../../components/common/PageHeader";
 import { StatsGrid, StatCard } from "../../components/common/StatsCard";
@@ -82,6 +84,36 @@ const baseAdminModules: AdminModuleCard[] = [
       border: "border-emerald-200 dark:border-emerald-900/40",
       text: "text-emerald-600 dark:text-emerald-400",
       hoverBorder: "hover:border-emerald-400",
+    },
+  },
+  {
+    title: "Senkron İstisnaları",
+    description:
+      "Şubelerden buluta senkronizasyonda takılan işlemleri inceleyin, çakışma ve hataları bilinçli kararlarla çözümleyin.",
+    icon: RefreshCw,
+    to: "/admin/sync-exceptions",
+    permission: "Sync.Exceptions.Manage",
+    badgeText: "Kuyruk & Çözümleme",
+    colorClass: {
+      bg: "bg-amber-50 dark:bg-amber-950/40",
+      border: "border-amber-200 dark:border-amber-900/40",
+      text: "text-amber-600 dark:text-amber-400",
+      hoverBorder: "hover:border-amber-400",
+    },
+  },
+  {
+    title: "Şube Kutuları & Geçiş",
+    description:
+      "BranchBox cihazlarının durumunu izleyin, veri aktarım hazırlığını denetleyin ve geçiş onaylarını yönetin.",
+    icon: HardDrive,
+    to: "/admin/branch-boxes",
+    permission: "Devices.BranchBoxes",
+    badgeText: "BranchBox & Cutover",
+    colorClass: {
+      bg: "bg-teal-50 dark:bg-teal-950/40",
+      border: "border-teal-200 dark:border-teal-900/40",
+      text: "text-teal-600 dark:text-teal-400",
+      hoverBorder: "hover:border-teal-400",
     },
   },
   {

@@ -14,12 +14,14 @@ import {
   Lock,
   PanelLeftClose,
   PanelLeftOpen,
+  WifiOff,
 } from 'lucide-react';
 import type { CurrentUser } from '../types/abp';
 import { logout } from '../auth/authService';
 import { sessionLockService } from '../api/services';
 import { setSessionLocked } from '../state/sessionLockStore';
 import { useLocalization, usePermission } from '../context/AbpContext';
+import { useBranchConnection } from '../context/BranchConnectionContext';
 import LanguageSelector from './common/LanguageSelector';
 import OrganizationUnitSelector from './common/OrganizationUnitSelector';
 import QuickAccessMenu from './common/QuickAccessMenu';
@@ -28,9 +30,11 @@ import {
   NAVIGATION_MODULES,
   getRouteMeta,
   isVisibleToAudience,
+  isVisibleInCurrentEnvironment,
   type NavModuleItem,
 } from '../config/navigation';
 import { isHostUser } from '../auth/hostAuthorization';
+import { isBoxEnvironment } from '../config/env';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -39,6 +43,31 @@ interface SidebarProps {
   isCollapsed?: boolean;
   setIsCollapsed?: (collapsed: boolean | ((prev: boolean) => boolean)) => void;
 }
+
+/**
+ * Kenar çubuğundaki kullanıcı kimliği bloğu. Bulutta profil sayfasına bağlantıdır; kutuda
+ * profil ekranı yayınlanmadığı için yalnız bilgi gösterir (bkz. `availableInBox`).
+ */
+const ProfileIdentity: React.FC<{
+  isBox: boolean;
+  label: string;
+  style: React.CSSProperties;
+  children: React.ReactNode;
+}> = ({ isBox, label, style, children }) => {
+  if (isBox) {
+    return (
+      <div style={style} title={label}>
+        {children}
+      </div>
+    );
+  }
+
+  return (
+    <Link to="/profile" title={label} style={style}>
+      {children}
+    </Link>
+  );
+};
 
 export const Sidebar: React.FC<SidebarProps> = ({
   isOpen,
@@ -49,6 +78,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { l } = useLocalization();
   const { isGranted } = usePermission();
+  const { isOffline, isBranchUnreachable } = useBranchConnection();
+  const isOfflineMode = isOffline || isBranchUnreachable;
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [isHovered, setIsHovered] = useState(false);
 
@@ -58,10 +89,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // Host ve kiracı ayrımı kullanıcı kimliğine göre yapılır.
   const isHost = isHostUser(user);
 
-  // ── FILTER MODULES & SUB-ITEMS BY AUDIENCE + PERMISSIONS ─────────────────
+  // Kutuda bulut otoritesindeki ekranlar menüde HİÇ gösterilmez: o uçlar kutunun beyaz
+  // listesinde olmadığı için kutu çevrimiçiyken bile 404 döner ve personel çalışmayan bir
+  // sayfayla karşılaşır (bkz. isVisibleInCurrentEnvironment).
+  const isBox = isBoxEnvironment();
+
+  // ── FILTER MODULES & SUB-ITEMS BY AUDIENCE + ENVIRONMENT + PERMISSIONS ────
   const modules = useMemo(() => {
     return NAVIGATION_MODULES.filter((mod) => {
       if (!isVisibleToAudience(mod.audience, isHost)) {
+        return false;
+      }
+      if (!isVisibleInCurrentEnvironment(mod.availableInBox, isBox)) {
         return false;
       }
       // Check top level permission
@@ -78,6 +117,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       // Filter sub items by audience + permission
       const filteredSubItems = mod.subItems.filter((sub) => {
         if (!isVisibleToAudience(sub.audience, isHost)) {
+          return false;
+        }
+        if (!isVisibleInCurrentEnvironment(sub.availableInBox, isBox)) {
           return false;
         }
         if (sub.requiredPermission && !isGranted(sub.requiredPermission)) {
@@ -100,7 +142,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       }
       return true;
     });
-  }, [isGranted, isHost]);
+  }, [isGranted, isHost, isBox]);
 
   // Accordion state for expandable sub-menus
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
@@ -345,6 +387,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   );
                 }
 
+                const isModOfflineDisabled = isOfflineMode && !isHost && (
+                  hasSub
+                    ? mod.subItems?.every((sub) => sub.offlineCapability === 'disabled')
+                    : mod.offlineCapability === 'disabled'
+                );
+
                 // When expanded (pinned or hover-expanded), show full menu with sub-items
                 return (
                   <li key={mod.id}>
@@ -352,33 +400,55 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <div>
                         <div
                           className={`sidebar-item ${isParentActive ? 'active' : ''}`}
-                          style={{ cursor: 'pointer', justifyContent: 'space-between' }}
+                          style={{
+                            cursor: 'pointer',
+                            justifyContent: 'space-between',
+                            opacity: isModOfflineDisabled ? 0.6 : 1,
+                          }}
                           onClick={() => toggleModule(mod.id)}
-                          title={displayName}
+                          title={isModOfflineDisabled ? `${displayName} (${l('OfflineRequiresInternet', 'Bu ekran internet bağlantısı gerektirir')})` : displayName}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', overflow: 'hidden', flex: 1, minWidth: 0 }}>
                             <Icon className="sidebar-item-icon" style={{ flexShrink: 0 }} />
                             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayName}</span>
                           </div>
-                          {isItemExpanded ? (
-                            <ChevronDown size={14} color={isParentActive ? '#1D4ED8' : '#64748B'} style={{ flexShrink: 0 }} />
-                          ) : (
-                            <ChevronRight size={14} color={isParentActive ? '#1D4ED8' : '#64748B'} style={{ flexShrink: 0 }} />
-                          )}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
+                            {isModOfflineDisabled && (
+                              <span title={l('OfflineRequiresInternet', 'Bu ekran internet bağlantısı gerektirir')}>
+                                <WifiOff size={13} className="text-amber-500/80" />
+                              </span>
+                            )}
+                            {isItemExpanded ? (
+                              <ChevronDown size={14} color={isParentActive ? '#1D4ED8' : '#64748B'} />
+                            ) : (
+                              <ChevronRight size={14} color={isParentActive ? '#1D4ED8' : '#64748B'} />
+                            )}
+                          </div>
                         </div>
 
                         {isItemExpanded && (
                           <ul className="sidebar-submenu">
                             {mod.subItems?.map((sub) => {
                               const isSubActive = pathname === sub.path;
+                              const isSubOfflineDisabled = isOfflineMode && !isHost && sub.offlineCapability === 'disabled';
                               const subDisplayName = l(sub.nameKey, sub.defaultName);
                               return (
                                 <li key={sub.id}>
                                   <Link
-                                    to={sub.path}
+                                    to={isSubOfflineDisabled ? '#' : sub.path}
                                     className={`sidebar-subitem ${isSubActive ? 'active' : ''}`}
-                                    onClick={() => setIsOpen(false)}
-                                    title={subDisplayName}
+                                    onClick={(e) => {
+                                      if (isSubOfflineDisabled) {
+                                        e.preventDefault();
+                                        return;
+                                      }
+                                      setIsOpen(false);
+                                    }}
+                                    title={isSubOfflineDisabled ? `${subDisplayName} (${l('OfflineRequiresInternet', 'Bu ekran internet bağlantısı gerektirir')})` : subDisplayName}
+                                    style={{
+                                      opacity: isSubOfflineDisabled ? 0.5 : 1,
+                                      cursor: isSubOfflineDisabled ? 'not-allowed' : 'pointer',
+                                    }}
                                   >
                                     <Circle
                                       size={5}
@@ -389,6 +459,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 }}>
                                       {subDisplayName}
                                     </span>
+                                    {isSubOfflineDisabled && (
+                                      <WifiOff size={11} className="text-slate-500 shrink-0" />
+                                    )}
                                   </Link>
                                 </li>
                               );
@@ -398,13 +471,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       </div>
                     ) : (
                       <Link
-                        to={mod.path!}
+                        to={isModOfflineDisabled ? '#' : mod.path!}
                         className={`sidebar-item ${isParentActive ? 'active' : ''}`}
-                        onClick={() => setIsOpen(false)}
-                        title={displayName}
+                        onClick={(e) => {
+                          if (isModOfflineDisabled) {
+                            e.preventDefault();
+                            return;
+                          }
+                          setIsOpen(false);
+                        }}
+                        title={isModOfflineDisabled ? `${displayName} (${l('OfflineRequiresInternet', 'Bu ekran internet bağlantısı gerektirir')})` : displayName}
+                        style={{
+                          opacity: isModOfflineDisabled ? 0.5 : 1,
+                          cursor: isModOfflineDisabled ? 'not-allowed' : 'pointer',
+                        }}
                       >
                         <Icon className="sidebar-item-icon" style={{ flexShrink: 0 }} />
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 }}>{displayName}</span>
+                        {isModOfflineDisabled && (
+                          <WifiOff size={13} className="text-slate-500 shrink-0" />
+                        )}
                       </Link>
                     )}
                   </li>
@@ -440,10 +526,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className={`user-profile-box ${!isExpanded ? 'user-profile-box-collapsed' : ''}`}
             title={!isExpanded ? `${username} (${roleName})` : undefined}
           >
-            {/* Kullanıcı profil sayfasına bağlantı */}
-            <Link
-              to="/profile"
-              title={l('MyProfile', 'Profilim')}
+            {/* Kullanıcı profil sayfasına bağlantı.
+                Kutuda profil bulut otoritesindedir (/api/account/my-profile kutuda yayınlanmaz),
+                bu yüzden kimlik bilgisi gösterilir ama tıklanabilir DEĞİLDİR — link bırakılsaydı
+                personeli "Kayıt Bulunamadı" veren bir sayfaya götürürdü. */}
+            <ProfileIdentity
+              isBox={isBox}
+              label={l('MyProfile', 'Profilim')}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -470,7 +559,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </div>
                 </div>
               )}
-            </Link>
+            </ProfileIdentity>
 
             {isExpanded && (
               <>

@@ -18,6 +18,7 @@ import {
   TrendingUp,
   Users,
   Warehouse,
+  HardDrive,
 } from "lucide-react";
 import {
   tenantQuotaUsageService,
@@ -264,6 +265,13 @@ export const HostDashboardView: React.FC = () => {
             >
               <Settings size={14} />
               <span>{l("HostFeatures", "Host Özellikleri")}</span>
+            </Link>
+            <Link
+              to="/host/branch-boxes"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-500/20 border border-teal-500/30 px-3.5 py-2 text-xs font-bold text-teal-200 hover:bg-teal-500/30 transition-colors"
+            >
+              <HardDrive size={14} />
+              <span>{l("HostBranchBoxesTitle", "Şube Kutuları & Geçiş")}</span>
             </Link>
           </div>
         </div>

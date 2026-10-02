@@ -29,7 +29,7 @@ const httpsOptions = fs.existsSync(devCertPath) && fs.existsSync(devCertKeyPath)
   ), undefined);
 
 // backend'in same-origin proxy hedefi olarak kullanılacak orijin.
-const backendOrigin = process.env.VITE_BACKEND_ORIGIN ?? 'https://localhost:44361';
+const backendOrigin = process.env.VITE_BACKEND_ORIGIN ?? 'https://localhost:44361'; //8443
 
 // https://vite.dev/config/
 export default defineConfig({

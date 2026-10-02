@@ -18,6 +18,7 @@ import { useLocalization } from '../../context/AbpContext';
 import { useRestaurant } from '../../context/RestaurantContext';
 import DataTable, { type Column } from '../../components/common/DataTable';
 import { Button } from '../../components/ui/button';
+import { isBoxEnvironment } from '../../config/env';
 import { TableActionButton } from '../../components/common/TableActionButton';
 import {
   ingredientService,
@@ -305,6 +306,10 @@ export const LowStockRiskView: React.FC = () => {
         description={`${currentOu?.displayName || 'Mevcut Şube'} bağlamında kritik limitin altındaki malzemeler ve satın alma öneri hacmi.`}
         icon={AlertTriangle}
         actions={
+          // Sipariş önerileri bulut otoritesindedir ve kutuda yayınlanmaz. Bu sayfa kutuda
+          // ÇALIŞIYOR, dolayısıyla kısayol bırakılsaydı gizlenen bir sayfaya giden açık kapı
+          // olarak kalırdı.
+          isBoxEnvironment() ? undefined : (
           <button
             type="button"
             className="flex items-center gap-2 px-4.5 py-2.5 rounded-xl font-semibold text-white bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 transition-all shadow-md shadow-emerald-600/20 cursor-pointer"
@@ -314,6 +319,7 @@ export const LowStockRiskView: React.FC = () => {
             <span>{l('GoToPurchaseSuggestions', 'Satın Alma Önerilerine Geç')}</span>
             <ArrowRight size={16} />
           </button>
+          )
         }
       />
 
@@ -410,6 +416,7 @@ export const LowStockRiskView: React.FC = () => {
               onClick={() => handleOpenDetail(i)}
               title={l('MaterialDetail', 'Malzeme Detayı')}
             />
+            {!isBoxEnvironment() && (
             <Button
               variant="soft-emerald"
               size="xs"
@@ -419,6 +426,7 @@ export const LowStockRiskView: React.FC = () => {
             >
               {l('OrderSuggestion', 'Sipariş Önerisi')}
             </Button>
+            )}
           </div>
         )}
       />

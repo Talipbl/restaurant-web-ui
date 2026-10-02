@@ -1,4 +1,5 @@
 import apiClient from '../../apiClient';
+import { isBoxEnvironment } from '../../../config/env';
 import type { PagedResultDto } from './pagedResultDto';
 
 export interface OrganizationUnitLookupDto {
@@ -79,10 +80,22 @@ export const organizationUnitService = {
     contextRequest = null;
   },
 
-  async getAll(): Promise<OrganizationUnitLookupDto[]> {
+  async getAll(options?: { tenantId?: string; headers?: Record<string, string> }): Promise<OrganizationUnitLookupDto[]> {
+    // Kutuda organizasyon birimi YÖNETİMİ yayınlanmaz; yalnız şube bağlamı ucu açıktır. Aşağıdaki
+    // catch bloğu zaten bağlama düşüyordu, ama her çağrıda önce boşuna bir 404 üretiyordu.
+    if (isBoxEnvironment()) {
+      const ctx = await this.getContext();
+      return ctx.accessibleOrganizationUnits || [];
+    }
+
     try {
+      const headers: Record<string, string> = { ...(options?.headers || {}) };
+      if (options?.tenantId) {
+        headers['__tenant'] = options.tenantId;
+      }
       const { data } = await apiClient.get<PagedResultDto<OrganizationUnitLookupDto>>(UNITS_ENDPOINT, {
         params: { maxResultCount: 1000 },
+        headers,
       });
       return getItems(data);
     } catch {
