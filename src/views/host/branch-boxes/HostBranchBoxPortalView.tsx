@@ -20,6 +20,7 @@ import {
   type BranchBoxEnrollmentTokenDto,
 } from '../../../api/services/devices/hostBranchBoxService';
 import { tenantManagementService, type TenantDto, getTenantDisplayName } from '../../../api/services/tenant/tenantManagementService';
+import { CopyableIdBadge } from '../../../components/common/CopyableIdBadge';
 import BranchBoxStatusBadge from '../../admin/branch-boxes/components/BranchBoxStatusBadge';
 import BranchBoxChannelStateBadge from '../../admin/branch-boxes/components/BranchBoxChannelStateBadge';
 import type { BranchBoxHealthSummaryDto } from '../../../api/services/devices/branchBoxChannelHealthTypes';
@@ -184,21 +185,54 @@ export const HostBranchBoxPortalView: React.FC = () => {
     }
   };
 
-  // Filtrelenmiş liste
+  // Kiracı haritası (FED-186: tenantId -> TenantDto hızlı erişim)
+  const tenantMap = useMemo(() => {
+    const map: Record<string, TenantDto> = {};
+    tenants.forEach((t) => {
+      map[t.id] = t;
+    });
+    return map;
+  }, [tenants]);
+
+  // Filtrelenmiş liste (FED-186: boxId, tenantId, organizationUnitId arama desteği dahil)
   const filteredBoxes = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return boxes.filter((box) => {
+      const tenantObj = box.tenantId ? tenantMap[box.tenantId] : undefined;
+      const resolvedTenantName = (
+        box.tenantName ||
+        (tenantObj ? getTenantDisplayName(tenantObj) : '') ||
+        ''
+      ).toLowerCase();
+
       const matchesSearch =
-        searchQuery.trim() === '' ||
-        box.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (box.organizationUnitName && box.organizationUnitName.toLowerCase().includes(searchQuery.toLowerCase())) ||
-        (box.tenantName && box.tenantName.toLowerCase().includes(searchQuery.toLowerCase()));
+        q === '' ||
+        box.name.toLowerCase().includes(q) ||
+        box.id.toLowerCase().includes(q) ||
+        (box.organizationUnitName && box.organizationUnitName.toLowerCase().includes(q)) ||
+        (box.organizationUnitId && box.organizationUnitId.toLowerCase().includes(q)) ||
+        (box.tenantId && box.tenantId.toLowerCase().includes(q)) ||
+        resolvedTenantName.includes(q);
 
       const matchesStatus = statusFilter === 'all' || box.status === statusFilter;
       const matchesTenant = selectedTenantId === 'all' || box.tenantId === selectedTenantId;
 
       return matchesSearch && matchesStatus && matchesTenant;
     });
-  }, [boxes, searchQuery, statusFilter, selectedTenantId]);
+  }, [boxes, searchQuery, statusFilter, selectedTenantId, tenantMap]);
+
+  // Çekmeceye aktarılacak zenginleştirilmiş kutu bilgisi (FED-186: tenantName çözümlenmiş)
+  const enrichedSelectedBox = useMemo(() => {
+    if (!selectedBox) return null;
+    const tenantObj = selectedBox.tenantId ? tenantMap[selectedBox.tenantId] : undefined;
+    const resolvedTenantName =
+      selectedBox.tenantName ||
+      (tenantObj ? getTenantDisplayName(tenantObj) : null);
+    return {
+      ...selectedBox,
+      tenantName: resolvedTenantName || selectedBox.tenantName,
+    };
+  }, [selectedBox, tenantMap]);
 
   // Tablo kolonları
   const columns: Column<BranchBoxDto>[] = [
@@ -210,9 +244,9 @@ export const HostBranchBoxPortalView: React.FC = () => {
           <div className="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-900/40 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
             <Radio size={16} />
           </div>
-          <div>
+          <div className="flex flex-col gap-0.5">
             <div className="font-bold text-slate-900 dark:text-white text-xs">{box.name}</div>
-            <div className="text-[11px] text-slate-400 font-mono">ID: {box.id.substring(0, 8)}...</div>
+            <CopyableIdBadge id={box.id} prefix="ID:" />
           </div>
         </div>
       ),
@@ -220,19 +254,30 @@ export const HostBranchBoxPortalView: React.FC = () => {
     {
       key: 'tenant',
       header: l('Tenant', 'Kiracı'),
-      render: (box) => (
-        <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-          {box.tenantName || l('TenantDefault', 'Kiracı')}
-        </span>
-      ),
+      render: (box) => {
+        const tenantObj = box.tenantId ? tenantMap[box.tenantId] : undefined;
+        const tenantDisplayName =
+          box.tenantName || (tenantObj ? getTenantDisplayName(tenantObj) : null);
+        return (
+          <div className="flex flex-col gap-0.5">
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {tenantDisplayName || (box.tenantId ? l('TenantDefault', 'Kiracı') : '-')}
+            </span>
+            {box.tenantId && <CopyableIdBadge id={box.tenantId} prefix="T-ID:" />}
+          </div>
+        );
+      },
     },
     {
       key: 'organizationUnitName',
       header: l('Branch', 'Şube'),
       render: (box) => (
-        <span className="text-xs text-slate-600 dark:text-slate-300">
-          {box.organizationUnitName || box.organizationUnitId}
-        </span>
+        <div className="flex flex-col gap-0.5">
+          <span className="text-xs text-slate-600 dark:text-slate-300">
+            {box.organizationUnitName || (box.organizationUnitId ? l('Branch', 'Şube') : '-')}
+          </span>
+          {box.organizationUnitId && <CopyableIdBadge id={box.organizationUnitId} prefix="OU-ID:" />}
+        </div>
       ),
     },
     {
@@ -471,7 +516,7 @@ export const HostBranchBoxPortalView: React.FC = () => {
 
       <CutoverExecutionDrawer
         isOpen={isDrawerOpen}
-        box={selectedBox}
+        box={enrichedSelectedBox}
         channelHealthSummary={selectedBox ? channelHealthMap[selectedBox.id] : undefined}
         onClose={() => {
           setIsDrawerOpen(false);

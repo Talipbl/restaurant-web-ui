@@ -50,11 +50,12 @@ interface TenantUpdateDto {
   extraProperties: TenantExtraProperties;
 }
 
-export function getTenantDisplayName(tenant: Pick<TenantDto, "name" | "extraProperties">): string {
+export function getTenantDisplayName(tenant?: Pick<TenantDto, "name" | "extraProperties"> | null): string {
+  if (!tenant) return "";
   const displayName = tenant.extraProperties?.[TENANT_DISPLAY_NAME_PROPERTY];
   return typeof displayName === "string" && displayName.trim()
     ? displayName
-    : tenant.name;
+    : (tenant.name || "");
 }
 
 function toCreateDto(input: CreateTenantInput): TenantCreateDto {

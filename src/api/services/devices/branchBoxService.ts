@@ -75,9 +75,13 @@ export interface BranchBoxDto {
   isRecoveryRequired: boolean;
   recoveryRequiredAt?: string | null;
   recoveryReason?: string | null;
-  // Teknik Telemetri (FED-183)
+  // Teknik Telemetri (FED-183 & FED-179)
   version?: string | null;
   reportedVersion?: string | null;
+  operatingSystem?: string | null;
+  lastTerminalCount?: number;
+  lastQueueDepth?: number;
+  lastErrorSummary?: string | null;
   ring?: number; // BranchBoxRing: 1=Canary, 2=Early, 3=General
   pendingCommandCount?: number;
   boxTime?: string | null;

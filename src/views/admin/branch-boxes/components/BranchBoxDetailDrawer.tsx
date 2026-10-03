@@ -11,9 +11,11 @@ import {
   Radio,
   Activity,
   Info,
+  KeyRound,
 } from 'lucide-react';
 import { useLocalization } from '../../../../context/AbpContext';
 import { Drawer } from '../../../../components/common/Drawer';
+import { CopyableIdBadge } from '../../../../components/common/CopyableIdBadge';
 import {
   branchBoxService,
   type BranchBoxDto,
@@ -159,6 +161,39 @@ export const BranchBoxDetailDrawer: React.FC<BranchBoxDetailDrawerProps> = ({
       widthClass="max-w-3xl"
     >
       <div className="space-y-6">
+        {/* Sistem Kimlik Bilgileri (FED-186) */}
+        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-3" data-testid="detail-system-identifiers">
+          <div className="flex items-center gap-2">
+            <KeyRound size={14} className="text-teal-600 dark:text-teal-400" />
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+              {l('SystemIdentifiers', 'Sistem Kimlik Bilgileri')}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 space-y-1">
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+                {l('BoxId', 'Kutu ID')}
+              </span>
+              <CopyableIdBadge id={box.id} showFull className="w-full justify-between" />
+            </div>
+            <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 space-y-1">
+              <div className="flex items-center justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <span>{l('OrganizationUnitId', 'Şube (OU) ID')}</span>
+                {box.organizationUnitName && (
+                  <span className="font-semibold text-slate-700 dark:text-slate-300 truncate max-w-[140px]" title={box.organizationUnitName}>
+                    {box.organizationUnitName}
+                  </span>
+                )}
+              </div>
+              {box.organizationUnitId ? (
+                <CopyableIdBadge id={box.organizationUnitId} showFull className="w-full justify-between" />
+              ) : (
+                <span className="text-xs text-slate-400">-</span>
+              )}
+            </div>
+          </div>
+        </div>
+
         {/* 1. Operational Overview Card */}
         <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-3">
           <div className="flex items-center justify-between">

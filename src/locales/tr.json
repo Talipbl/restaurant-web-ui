@@ -2613,5 +2613,11 @@
   "AgeJustNow": "Az önce",
   "NoDevicesFound": "Bu şube kutusuna bağlı cihaz bulunamadı.",
   "NoTerminalsFound": "Bu şube kutusuna bağlı terminal bulunamadı.",
-  "SelectBranchPrompt": "Cihazları görüntülemek için lütfen bir şube seçin."
+  "SelectBranchPrompt": "Cihazları görüntülemek için lütfen bir şube seçin.",
+  "BoxId": "Kutu ID",
+  "TenantId": "Kiracı ID",
+  "OrganizationUnitId": "Şube ID",
+  "SystemIdentifiers": "Sistem Kimlik Bilgileri",
+  "CopyId": "Kimliği Kopyala",
+  "Copied": "Kopyalandı!"
 }

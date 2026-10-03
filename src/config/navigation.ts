@@ -606,7 +606,6 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         availableInBox: true,
         nameKey: "DevicesTitle",
         defaultName: "Cihazlar & Terminaller",
-        icon: Printer,
         requiredPermission: "Devices.BranchBoxes",
         audience: "tenant",
         offlineCapability: "full",

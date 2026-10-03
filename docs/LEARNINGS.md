@@ -17,6 +17,18 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-10-03 - Şube Kutusu Listesi ID Bilgisi Eksikliği ve Kiracı Adı Çözümlemesi (FED-186)
+- **Öğrenilen / Karşılaşılan Durum:**
+  - Host şube kutusu listesinde (`/app/host/branch-boxes`), `boxId`, `tenantId` ve `organizationUnitId` GUID'lerinin bulunmaması teknik destek ve cutover operasyonlarında hata ayıklamayı zorlaştırıyordu.
+  - Backend `BranchBoxDtoFactory.cs` (satır 45-65) `dto.OrganizationUnitName`'i doldururken `dto.TenantName` alanını hiç doldurmamaktaydı; bu nedenle `box.tenantName` frontend'e daima `null`/`undefined` gelmekte ve ekranda sadece jenerik `"Kiracı"` metni görünmekteydi.
+- **Kritik Detay / Çözüm:**
+  - **Ortak `CopyableIdBadge` Bileşeni:** GUID'lerin arayüzde yer kaplamadan okunabilir ve tek tıkla kopyalanabilir olması için `CopyableIdBadge` bileşeni geliştirildi (`src/components/common/CopyableIdBadge.tsx`). Bileşen varsayılan olarak kısaltılmış id (`12345678...`) ve prefix gösterirken, tıklandığında `navigator.clipboard.writeText` ile panoya kopyalar, yeşil `Kopyalandı!` geri bildirimi verir ve 2 saniye sonra otomatik olarak eski haline döner. `showFull` veya `badgeStyle` modları detay çekmeceleri için desteklenmektedir.
+  - **İstemci Tarafı Kiracı Adı Çözümlemesi (`tenantMap`):** Host portalında zaten filtreleme amacıyla `tenantManagementService.getTenants({ maxResultCount: 200 })` çağrıldığından, `tenants` listesinden `tenantMap: Record<string, TenantDto>` oluşturuldu. `box.tenantName || (box.tenantId ? getTenantDisplayName(tenantMap[box.tenantId]) : null)` zinciri ile kiracı adı %100 doğrulukla arayüze ve detay çekmecesine yansıtıldı.
+  - **Çoklu GUID Arama Desteği:** `HostBranchBoxPortalView` ve `BranchBoxPortalView` arama filtrelerine `box.id`, `box.tenantId` ve `box.organizationUnitId` alanları dahil edildi. Böylece operatörler doğrudan bir cihaz veya kiracı GUID'sini arama çubuğuna yapıştırarak ilgili kutuya anında erişebilir.
+  - **Sistem Kimlik Bilgileri Kartı (System Identifiers):** Hem Host Geçiş Çekmecesi (`CutoverExecutionDrawer.tsx`) hem de Kiracı Şube Kutusu Çekmecesine (`BranchBoxDetailDrawer.tsx`) kopyalanabilir tam GUID'leri içeren "Sistem Kimlik Bilgileri" kartı eklendi.
+  - **Defensive Programming (`getTenantDisplayName`):** `tenantManagementService.ts` dosyasındaki `getTenantDisplayName(tenant)` fonksiyonuna `tenant` undefined/null kontrolü eklendi; böylece henüz kiracı listesi yüklenmemiş veya eşleşmeyen kiracı id'lerinde `TypeError` patlaması kesin olarak önlendi.
+- **Gelecek İşlemler İçin Not:** Backend tarafında `BranchBoxDtoFactory` güncellenip `dto.TenantName` doğrudan doldurulsa dahi, frontend `tenantMap` fallback mekanizması sayesinde geriye ve ileriye dönük tam uyumluluk sağlanmıştır.
+
 ### 2026-10-02 - Şube Kutusu, Terminal ve Çevre Birimleri Yönetim & Sağlık Ekranı (FED-179 / REST-281)
 - **Öğrenilen / Karşılaşılan Durum:**
   - FED-179 başlangıçta hem kutu geçişini hem cihazları tek bir hikayede toplamıştı; ancak kutu geçiş ve telemetri operasyonları ADR 2026-09-12 ile kiracı (`FED-182`) ve host (`FED-183`, `FED-184`, `FED-185`) portallarına ayrılmıştı.

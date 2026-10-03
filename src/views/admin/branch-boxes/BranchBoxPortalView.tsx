@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useLocalization, usePermission } from '../../../context/AbpContext';
 import { PageHeader } from '../../../components/common/PageHeader';
+import { CopyableIdBadge } from '../../../components/common/CopyableIdBadge';
 import {
   branchBoxService,
   type BranchBoxDto,
@@ -132,13 +133,16 @@ export const BranchBoxPortalView: React.FC = () => {
     loadBoxes();
   };
 
-  // Filtered boxes
+  // Filtered boxes (FED-186: boxId & organizationUnitId arama desteği dahil)
   const filteredBoxes = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return boxes.filter((box) => {
       const matchesSearch =
-        searchQuery.trim() === '' ||
-        box.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (box.organizationUnitName && box.organizationUnitName.toLowerCase().includes(searchQuery.toLowerCase()));
+        q === '' ||
+        box.name.toLowerCase().includes(q) ||
+        box.id.toLowerCase().includes(q) ||
+        (box.organizationUnitName && box.organizationUnitName.toLowerCase().includes(q)) ||
+        (box.organizationUnitId && box.organizationUnitId.toLowerCase().includes(q));
 
       const matchesStatus = statusFilter === 'all' || box.status === statusFilter;
 
@@ -313,14 +317,24 @@ export const BranchBoxPortalView: React.FC = () => {
                     className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
                   >
                     <td className="px-5 py-4">
-                      <div className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <div className="flex items-center gap-2">
                         <HardDrive size={15} className="text-slate-400 shrink-0" />
-                        <span>{box.name}</span>
+                        <div className="flex flex-col gap-0.5">
+                          <span className="font-bold text-slate-900 dark:text-white">{box.name}</span>
+                          <CopyableIdBadge id={box.id} prefix="ID:" />
+                        </div>
                       </div>
                     </td>
 
-                    <td className="px-5 py-4 text-slate-700 dark:text-slate-300 font-medium">
-                      {box.organizationUnitName || '-'}
+                    <td className="px-5 py-4">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-slate-700 dark:text-slate-300 font-medium">
+                          {box.organizationUnitName || (box.organizationUnitId ? l('Branch', 'Şube') : '-')}
+                        </span>
+                        {box.organizationUnitId && (
+                          <CopyableIdBadge id={box.organizationUnitId} prefix="OU-ID:" />
+                        )}
+                      </div>
                     </td>
 
                     <td className="px-5 py-4">

@@ -158,4 +158,20 @@ describe('CutoverExecutionDrawer (FED-183)', () => {
     fireEvent.click(recoveryBtn);
     expect(defaultProps.onOpenCompleteRecoveryModal).toHaveBeenCalled();
   });
+
+  it('(FED-186) Sistem Kimlik Bilgileri kartını ve kopyalanabilir ID rozetlerini render etmelidir', async () => {
+    vi.mocked(hostBranchBoxService.getOpenCutoverAuthorization).mockResolvedValueOnce(null);
+
+    render(<CutoverExecutionDrawer {...defaultProps} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Sistem Kimlik Bilgileri')).toBeInTheDocument();
+      expect(screen.getByText('Kutu ID')).toBeInTheDocument();
+      expect(screen.getByText('Kiracı ID')).toBeInTheDocument();
+      expect(screen.getByText('Şube (OU) ID')).toBeInTheDocument();
+      expect(screen.getByText('box-test-1')).toBeInTheDocument();
+      expect(screen.getByText('tenant-1')).toBeInTheDocument();
+      expect(screen.getByText('ou-1')).toBeInTheDocument();
+    });
+  });
 });

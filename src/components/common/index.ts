@@ -30,3 +30,4 @@ export { ErrorBoundary } from './ErrorBoundary';
 export { QuickAccessMenu } from './QuickAccessMenu';
 export { Switch } from './Switch';
 export type { SwitchProps } from './Switch';
+export { CopyableIdBadge } from './CopyableIdBadge';

@@ -13,9 +13,11 @@ import {
   CheckCircle2,
   Activity,
   Layers,
+  KeyRound,
 } from 'lucide-react';
 import { useLocalization, usePermission } from '../../../context/AbpContext';
 import { HOST_PERMISSIONS } from '../../../auth/hostAuthorization';
+import { CopyableIdBadge } from '../../../components/common/CopyableIdBadge';
 import {
   hostBranchBoxService,
   type BranchBoxDto,
@@ -286,6 +288,54 @@ export const CutoverExecutionDrawer: React.FC<CutoverExecutionDrawerProps> = ({
               <span>{successMsg}</span>
             </div>
           )}
+
+          {/* Sistem Kimlik Bilgileri (FED-186) */}
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 p-4 space-y-3" data-testid="cutover-system-identifiers">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 flex items-center gap-2">
+              <KeyRound size={14} className="text-teal-600 dark:text-teal-400" />
+              <span>{l('SystemIdentifiers', 'Sistem Kimlik Bilgileri')}</span>
+            </h4>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 space-y-1.5 shadow-2xs">
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
+                  {l('BoxId', 'Kutu ID')}
+                </span>
+                <CopyableIdBadge id={box.id} showFull className="w-full justify-between" />
+              </div>
+
+              <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 space-y-1.5 shadow-2xs">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <span>{l('TenantId', 'Kiracı ID')}</span>
+                  {box.tenantName && (
+                    <span className="font-bold text-slate-700 dark:text-slate-300 truncate max-w-[130px]" title={box.tenantName}>
+                      {box.tenantName}
+                    </span>
+                  )}
+                </div>
+                {box.tenantId ? (
+                  <CopyableIdBadge id={box.tenantId} showFull className="w-full justify-between" />
+                ) : (
+                  <span className="text-xs text-slate-400">-</span>
+                )}
+              </div>
+
+              <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 space-y-1.5 shadow-2xs">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <span>{l('OrganizationUnitId', 'Şube (OU) ID')}</span>
+                  {box.organizationUnitName && (
+                    <span className="font-bold text-slate-700 dark:text-slate-300 truncate max-w-[130px]" title={box.organizationUnitName}>
+                      {box.organizationUnitName}
+                    </span>
+                  )}
+                </div>
+                {box.organizationUnitId ? (
+                  <CopyableIdBadge id={box.organizationUnitId} showFull className="w-full justify-between" />
+                ) : (
+                  <span className="text-xs text-slate-400">-</span>
+                )}
+              </div>
+            </div>
+          </div>
 
           {/* 1. Kiracı Geçiş Onayı Kartı (EN KRİTİK BLOK) */}
           <div

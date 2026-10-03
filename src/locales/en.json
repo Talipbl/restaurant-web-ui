@@ -2613,5 +2613,11 @@
   "AgeJustNow": "Just now",
   "NoDevicesFound": "No devices found connected to this branch box.",
   "NoTerminalsFound": "No terminals found connected to this branch box.",
-  "SelectBranchPrompt": "Please select a branch to view devices."
+  "SelectBranchPrompt": "Please select a branch to view devices.",
+  "BoxId": "Box ID",
+  "TenantId": "Tenant ID",
+  "OrganizationUnitId": "Branch ID",
+  "SystemIdentifiers": "System Identifiers",
+  "CopyId": "Copy ID",
+  "Copied": "Copied!"
 }
