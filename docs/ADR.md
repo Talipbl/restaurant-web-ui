@@ -122,6 +122,17 @@ src/
   - Ayar güncelleme istekleri ilgili alt servis uç noktalarına (`/products/settings`, `/inventory/settings`, `/setting-management/timezone`, `/setting-management/emailing`) yönlendirilmiştir.
 - **Gerekçe:** Platform düzeyindeki kritik ayarların doğrudan veritabanına veya konfigürasyon dosyalarına girmeden UI üzerinden güvenle denetlenebilmesi ve güncellenebilmesi, çok kiracılı yapıda host varsayılanlarının şeffafça izlenebilmesi ve SMTP/saat ayarlarının tek merkezden test edilebilmesi.
 
+### 4.10. Şube Kutusu, Terminal ve Çevre Birimleri Yönetimi (FED-179 / REST-281)
+- **Karar:**
+  - REST-281 domain modeli ile uyumlu olarak; şube yöneticisinin şube kutusunu, LAN terminallerini (`HardwareTerminal`: kasa, tablet) ve çevre birimlerini (`Device`: yazıcı, para çekmecesi, ödeme terminali, barkod okuyucu) tek ekrandan yönetebileceği `/admin/devices` görünümü (`BranchDevicesView`) tesis edilmiştir.
+  - **3 Kritik UX Kuralının Uygulanması:**
+    1. *Sır Yalnızca Bir Kez Gösterilir:* Sağlayıcı sırları (ÖKC/mali anahtarlar) kesinlikle UI üzerinde tutulmaz veya gösterilmez; bağlantı bilgisi yalnızca ağ/donanım adresini taşır.
+    2. *Çevrimdışı Olmak Bozuk Olmak Değildir:* `isOnline === false` durumu arıza/kırmızı gibi değil, "Çevrimdışı (Yerel Satış Aktif)" şeklinde bilgi/mavi rozeti olarak sunulur.
+    3. *Bayat Veri Yaşıyla Gösterilir:* `lastSeenAt` ve `lastHealthAt` alanları üzerinden göreli yaş hesaplanır; 10 dakikayı aşan telemetriler operasyonel olarak sarı "Bayat" rozeti ile vurgulanır.
+  - **Pasif Cihaz Koruması:** `isEnabled === false` olan cihazlara test komutu gönderimi UI düzeyinde kilitlenir.
+  - **Test Komutu Yaşam Döngüsü:** Test fişi, çekmece açma ve ödeme simülatörü test komutları `deviceService.sendTestCommand` ile tetiklenir; dönen komut durumu `Pending` ➔ `Claimed` ➔ `Succeeded` / `Failed` akışında asenkron polling ile kullanıcıya görselleştirilir.
+- **Gerekçe:** Şube operasyonlarının kesintisiz sürmesi için donanım sağlığının, saat sapmalarının ve çevre birimi bağlantılarının şube müdürü tarafından tek merkezden izlenip test edilebilmesi.
+
 ---
 
 ## 5. Ödünleşimler (Trade-offs)

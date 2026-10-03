@@ -17,6 +17,18 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-10-02 - Şube Kutusu, Terminal ve Çevre Birimleri Yönetim & Sağlık Ekranı (FED-179 / REST-281)
+- **Öğrenilen / Karşılaşılan Durum:**
+  - FED-179 başlangıçta hem kutu geçişini hem cihazları tek bir hikayede toplamıştı; ancak kutu geçiş ve telemetri operasyonları ADR 2026-09-12 ile kiracı (`FED-182`) ve host (`FED-183`, `FED-184`, `FED-185`) portallarına ayrılmıştı.
+  - FED-179'un çekirdeğinde kalan `HardwareTerminal`, `Device` ve `DeviceCommand` modelleri için şube yöneticisine yönelik cihaz yönetim ve test ekranı (`/admin/devices` -> `BranchDevicesView`) geliştirildi.
+- **Kritik Detay / Çözüm:**
+  - **Çevrimdışı Olmak Bozuk Olmak Değildir:** Şube kutusunun buluta ulaşamaması (`isOnline: false`), şubedeki yerel satışın durduğu veya donanımın bozulduğu anlamına gelmez. Bu durum hata rozeti (kırmızı) yerine operasyonel bilgilendirme rozeti (mavi/nötr: "Çevrimdışı - Yerel Satış Aktif") olarak sunuldu.
+  - **Bayat Veri Yaşı:** Buluttan okunan cihaz ve heartbeat telemetrilerinin son görülme anları (`lastSeenAt`, `lastHealthAt`) göreli yaş formatlayıcısıyla ("5 dakika önce") sunuldu; 10 dakikayı aşan telemetriler sarı "Bayat" rozeti ile işaretlendi.
+  - **Pasif Cihaz Güvenliği:** `isEnabled: false` durumundaki cihazların kuyrukta yeni komut alması arayüzde engellendi; test komutu butonu devre dışı bırakıldı.
+  - **Test Komutu Yaşam Döngüsü & Polling:** Cihaza gönderilen test fişi / çekmece testi / ödeme simülatörü istekleri `DeviceCommand` kuyruğuna yazılır; `deviceService.sendTestCommand` ve ardından `getCommand` polling ile `Pending` -> `Claimed` -> `Succeeded` / `Failed` aşamaları modal üzerinde canlı olarak görselleştirildi.
+  - **PageHeader Icon Zorunluluğu:** Ortak `PageHeader` bileşeni `icon` prop'u zorunlu bir Lucide bileşeni beklediğinden (eksikliğinde render çökmesine yol açar), `Printer` ikonu verilerek tip güvenliği sağlandı.
+- **Gelecek İşlemler İçin Not:** REST-281 backend tarafında `DeviceController` ve `HardwareTerminalController` uç noktaları `apiClient` ile birebir eşlenmiştir; eklenen servis ve DTO'lar backend ile %100 tip uyumludur.
+
 ### 2026-09-24 - Host Ayar Yönetimi Portalı, SettingDefinitionProvider Keşfi ve Ayar Güncelleme (FED-181)
 - **Öğrenilen / Karşılaşılan Durum:** Host yöneticileri için merkezi ayar yönetim ekranında tüm ayarların güncellenebilmesi ve backend'de `SettingDefinitionProvider`'dan türeyen tüm sağlayıcı sınıflarının, kullandıkları `Settings` sınıflarının ve ayarların bağlamlarına göre gruplanarak UI'a yansıtılması sağlandı.
 - **Kritik Detay / Çözüm:**

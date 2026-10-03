@@ -188,6 +188,9 @@ const SyncExceptionManagementView = React.lazy(
 const BranchBoxPortalView = React.lazy(
   () => import("./views/admin/branch-boxes/BranchBoxPortalView"),
 );
+const BranchDevicesView = React.lazy(
+  () => import("./views/admin/devices/BranchDevicesView"),
+);
 const HostBranchBoxPortalView = React.lazy(
   () => import("./views/host/branch-boxes/HostBranchBoxPortalView"),
 );
@@ -969,6 +972,12 @@ const branchBoxesAdminRoute = createRoute({
   component: BranchBoxPortalView,
 });
 
+const devicesAdminRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/admin/devices",
+  component: BranchDevicesView,
+});
+
 const hostBranchBoxesRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: "/host/branch-boxes",
@@ -1051,6 +1060,7 @@ const routeTree = rootRoute.addChildren([
     rolesAdminRoute,
     syncExceptionsAdminRoute,
     branchBoxesAdminRoute,
+    devicesAdminRoute,
     hostBranchBoxesRoute,
     hostBranchBoxRolloutsRoute,
   ]),

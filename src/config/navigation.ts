@@ -32,6 +32,7 @@ import {
   HardDrive,
   Layers,
   SlidersHorizontal,
+  Printer,
   type LucideIcon,
 } from "lucide-react";
 import { HOST_PERMISSIONS } from "../auth/hostAuthorization";
@@ -599,6 +600,17 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         offlineCapability: "disabled",
         offlineDisabledReasonKey: "OfflineRequiresInternet",
       },
+      {
+        id: "admin-devices",
+        path: "/admin/devices",
+        availableInBox: true,
+        nameKey: "DevicesTitle",
+        defaultName: "Cihazlar & Terminaller",
+        icon: Printer,
+        requiredPermission: "Devices.BranchBoxes",
+        audience: "tenant",
+        offlineCapability: "full",
+      },
     ],
   },
 ];
@@ -1009,6 +1021,19 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     audience: "tenant",
     offlineCapability: "disabled",
     offlineDisabledReasonKey: "OfflineRequiresInternet",
+  },
+  "/admin/devices": {
+    path: "/admin/devices",
+    availableInBox: true,
+    titleKey: "DevicesTitle",
+    defaultTitle: "Cihazlar & Terminaller",
+    parentPath: "/admin",
+    parentTitleKey: "AdminManagement",
+    parentDefaultTitle: "Yönetim & Yetkiler",
+    icon: Printer,
+    requiredPermission: "Devices.BranchBoxes",
+    audience: "tenant",
+    offlineCapability: "full",
   },
   "/host/branch-boxes": {
     path: "/host/branch-boxes",

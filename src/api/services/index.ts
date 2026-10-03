@@ -71,7 +71,9 @@ export * from './tenant';
 export * from './sync/syncExceptionService';
 export * from './sync/cutoverAuthorizationService';
 
-// Devices (BranchBox)
+// Devices & Hardware Terminals (FED-179)
+export * from './devices/deviceTypes';
+export * from './devices/deviceService';
 export * from './devices/branchBoxService';
 export * from './devices/hostBranchBoxService';
 
