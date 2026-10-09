@@ -89,6 +89,17 @@ export function isVisibleInCurrentEnvironment(
   return availableInBox ?? true;
 }
 
+/**
+ * Ekranların kullanım amacına ve donanım tipine göre gruplandırılması (Workspace Context).
+ * - "operational" : Dokunmatik ve operasyonel ekranlar (POS, Masa Düzeni, KDS, Siparişler, Kasa Oturumu).
+ *                   Full-screen / kiosk modunda, sol sidebar olmadan, operasyonel üst bar ile çalışır.
+ * - "logistics"   : Depo, mal kabul ve satın alma ekranları (Mal Kabul, Satın Alma, Sayım, Transfer vb.).
+ *                   Barkod okuyucu ve hızlı belge/sayım işlemine odaklı lojistik düzeni ile çalışır.
+ * - "management"  : Klasik arka ofis, ERP ve sistem yönetimi (Dashboard, Ürünler, Reçeteler, Raporlar, Admin, Host).
+ *                   Sol kenar çubuğu (Sidebar) ve standart masaüstü düzeni ile çalışır.
+ */
+export type WorkspaceGroup = "operational" | "logistics" | "management";
+
 export interface NavSubItem {
   id: string;
   path: string;
@@ -102,6 +113,7 @@ export interface NavSubItem {
   offlineDisabledReasonKey?: string;
   /** false → kutuda bu uç yayınlanmıyor; menüde gizlenir (bkz. isVisibleInCurrentEnvironment). */
   availableInBox?: boolean;
+  workspaceGroup?: WorkspaceGroup;
 }
 
 export interface NavModuleItem {
@@ -118,6 +130,7 @@ export interface NavModuleItem {
   offlineDisabledReasonKey?: string;
   /** false → kutuda bu uç yayınlanmıyor; menüde gizlenir (bkz. isVisibleInCurrentEnvironment). */
   availableInBox?: boolean;
+  workspaceGroup?: WorkspaceGroup;
   subItems?: NavSubItem[];
 }
 
@@ -136,6 +149,7 @@ export interface RouteMeta {
   offlineDisabledReasonKey?: string;
   /** false → kutuda bu uç yayınlanmıyor; menüde gizlenir (bkz. isVisibleInCurrentEnvironment). */
   availableInBox?: boolean;
+  workspaceGroup?: WorkspaceGroup;
 }
 
 export const NAVIGATION_MODULES: NavModuleItem[] = [
@@ -1296,3 +1310,102 @@ for (const mod of NAVIGATION_MODULES) {
   }
 }
 
+// ── MERKEZÎ WORKSPACE / EKRAN GRUBU TANIMLARI ───────────────────
+export const OPERATIONAL_ROUTES: ReadonlySet<string> = new Set([
+  "/pos",
+  "/tables",
+  "/orders",
+  "/orders/$id",
+  "/kds",
+  "/cash-sessions",
+  "/daily-operations",
+]);
+
+export const LOGISTICS_ROUTES: ReadonlySet<string> = new Set([
+  "/suppliers",
+  "/supplier-pricing",
+  "/order-suggestions",
+  "/purchase-orders",
+  "/goods-receipts",
+  "/supplier-returns",
+  "/stock-counts",
+  "/stock-transfers",
+  "/production-orders",
+]);
+
+/**
+ * Verilen rota yolunun hangi Workspace grubuna (operational, logistics, management) ait olduğunu döner.
+ */
+export function getRouteWorkspaceGroup(pathname: string): WorkspaceGroup {
+  const meta = getRouteMeta(pathname);
+  if (meta?.workspaceGroup) {
+    return meta.workspaceGroup;
+  }
+
+  // Exact set check
+  if (OPERATIONAL_ROUTES.has(pathname)) {
+    return "operational";
+  }
+
+  if (LOGISTICS_ROUTES.has(pathname)) {
+    return "logistics";
+  }
+
+  // URL prefix check
+  if (
+    [
+      "/pos",
+      "/tables",
+      "/kds",
+      "/orders",
+      "/cash-sessions",
+      "/daily-operations",
+    ].some((prefix) => pathname === prefix || pathname.startsWith(prefix + "/"))
+  ) {
+    return "operational";
+  }
+
+  if (
+    [
+      "/suppliers",
+      "/supplier-pricing",
+      "/order-suggestions",
+      "/purchase-orders",
+      "/goods-receipts",
+      "/supplier-returns",
+      "/stock-counts",
+      "/stock-transfers",
+      "/production-orders",
+    ].some((prefix) => pathname === prefix || pathname.startsWith(prefix + "/"))
+  ) {
+    return "logistics";
+  }
+
+  return "management";
+}
+
+// ── MERKEZÎ WORKSPACE GRUBU MATRİSİ ATAMASI ─────────────────────
+for (const [path, meta] of Object.entries(ROUTE_REGISTRY)) {
+  if (!meta.workspaceGroup) {
+    meta.workspaceGroup = getRouteWorkspaceGroup(path);
+  }
+}
+
+for (const mod of NAVIGATION_MODULES) {
+  if (mod.subItems) {
+    for (const sub of mod.subItems) {
+      if (!sub.workspaceGroup) {
+        sub.workspaceGroup = getRouteWorkspaceGroup(sub.path);
+      }
+    }
+  }
+  if (!mod.workspaceGroup) {
+    if (mod.path) {
+      mod.workspaceGroup = getRouteWorkspaceGroup(mod.path);
+    } else if (mod.subItems && mod.subItems.length > 0) {
+      mod.workspaceGroup = mod.subItems[0].workspaceGroup || 'management';
+    } else {
+      mod.workspaceGroup = 'management';
+    }
+  }
+}

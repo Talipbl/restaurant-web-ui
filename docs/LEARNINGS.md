@@ -17,6 +17,19 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-10-09 - Ekran Grupları (Workspace Contexts) ve Dinamik Dokunmatik Shell
+- **Öğrenilen / Karşılaşılan Durum:**
+  - Tek bir sabit `ProtectedLayout` kullanıldığında, POS (`/pos`) ve mutfak KDS (`/kds`) gibi dokunmatik ekranlar sol taraftaki 260px'lik masaüstü `Sidebar` ve üstteki standart ERP header'ı yüzünden alan kaybediyor, parmakla kullanım ergonomisi zayıflıyordu.
+  - Aynı projeyi hem yerel Şube Kutusu (BranchBox - dokunmatik terminaller), hem Bulut (ofis/genel merkez), hem de Host yönetimi kullandığından sabit layout modeli operasyonel verimsizlik yaratıyordu.
+- **Kritik Detay / Çözüm:**
+  - **3 Çalışma Alanı Grubu (`WorkspaceGroup`):** `operational` (POS, KDS, Masalar, Siparişler, Kasa), `logistics` (Mal Kabul, Satın Alma, Sayım, Transfer), `management` (Dashboard, Ürünler, Raporlar, Admin, Host).
+  - **Dinamik Kabuk (`WorkspaceShell`):** `ProtectedLayoutContent` içinde rotayı kırıp baştan kurmak yerine tek bir dinamik orkestrasyon kabuğu (`WorkspaceShell`) kuruldu. TanStack Router'ın tüm mevcut route ve guard tanımları %100 korundu.
+  - **Operasyonel Dokunmatik Üst Bar (`OperationalHeader`):** Sol sidebar olmadan tam ekran (%100vw, %100vh), Kiosk tam ekran geçiş butonu (`requestFullscreen`), büyük dokunmatik sekmeler (min 42-48px), kilit ve isteğe bağlı sol yönetim çekmecesi (Flyout Drawer) sunuldu.
+  - **Kutu Açılış Yönlendirmesi:** Şube kutusunda (`isBoxEnvironment() === true`), giriş sonrası varsayılan açılış doğrudan `/pos` (operasyonel tam ekran dokunmatik mod) olarak ayarlandı.
+  - **Modlar Arası Çift Yönlü Geçiş:** Yönetim modunda üst header'da parlak "POS Satış Moduna Geç" düğmesi (`management-launch-pos-btn`), operasyonel modda ise "Yönetim Paneli" düğmesi ile iki dünya arasında tek tıkla geçiş sağlandı.
+  - **Test İzolasyonu:** `WorkspaceShell` testlerinde `Sidebar` ve `ThemeContext` mocklanarak JSDOM'daki karmaşık context bağımlılıkları izole edildi; test yürütme süresi 90ms seviyesine düşürüldü.
+- **Gelecek İşlemler İçin Not:** Yeni bir operasyonel veya lojistik rota eklendiğinde `src/config/navigation.ts` içindeki `OPERATIONAL_ROUTES` veya `LOGISTICS_ROUTES` kümelerine eklenmesi yeterlidir; `getRouteWorkspaceGroup` ve `WorkspaceShell` otomatik olarak doğru kabuğu seçecektir.
+
 ### 2026-10-03 - Şube Kutusu Listesi ID Bilgisi Eksikliği ve Kiracı Adı Çözümlemesi (FED-186)
 - **Öğrenilen / Karşılaşılan Durum:**
   - Host şube kutusu listesinde (`/app/host/branch-boxes`), `boxId`, `tenantId` ve `organizationUnitId` GUID'lerinin bulunmaması teknik destek ve cutover operasyonlarında hata ayıklamayı zorlaştırıyordu.

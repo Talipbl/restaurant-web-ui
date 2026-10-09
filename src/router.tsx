@@ -17,10 +17,7 @@ import queryClient from "./api/queryClient";
 import userPinService from "./api/services/shared/userPinService";
 import { USER_PIN_STATUS_QUERY_KEY } from "./api/pinStatusQueryKey";
 import { isPinResetPending } from "./state/pinResetFlag";
-import Sidebar from "./components/Sidebar";
-import ErrorBoundary from "./components/common/ErrorBoundary";
 import { RestaurantProvider } from "./context/RestaurantContext";
-import Breadcrumbs from "./components/common/Breadcrumbs";
 import ForbiddenView from "./views/common/ForbiddenView";
 import { getRouteMeta, isVisibleToAudience } from "./config/navigation";
 import {
@@ -28,14 +25,10 @@ import {
   isHostUser,
   HOST_PERMISSIONS,
 } from "./auth/hostAuthorization";
-import { Bell, PanelLeft, Sun, Moon, Monitor } from "lucide-react";
-import LanguageSelector from "./components/common/LanguageSelector";
-import OrganizationUnitSelector from "./components/common/OrganizationUnitSelector";
-import QuickAccessMenu from "./components/common/QuickAccessMenu";
-import BranchFreezeAlert from "./components/common/BranchFreezeAlert";
 import SessionLockOverlay from "./components/common/SessionLockOverlay";
 import { useInactivityAutoLock } from "./hooks/useInactivityAutoLock";
 import { ThemeProvider, useTheme } from "./context/ThemeContext";
+import WorkspaceShell from "./components/layout/WorkspaceShell";
 
 // Views
 import SetPinView from "./views/auth/SetPinView";
@@ -227,8 +220,6 @@ const LoadingScreen: React.FC = () => (
   </div>
 );
 
-import ThemeToggle from "./components/common/ThemeToggle";
-
 // Hareketsizlik durumunda otomatik kilit kapısı
 const SessionLockGate: React.FC = () => {
   const { warningSecondsLeft, extendSession } = useInactivityAutoLock();
@@ -238,26 +229,8 @@ const SessionLockGate: React.FC = () => {
 // ── Korumalı Alan Layout Bileşeni ──────────────────────────────────────────
 const ProtectedLayoutContent: React.FC = () => {
   const { user } = useAuthSnapshot();
-  const { l, currentLanguage } = useLocalization();
+  const { l } = useLocalization();
   const { can } = usePermission();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem("gusto_sidebar_collapsed") === "true";
-    } catch {
-      return false;
-    }
-  });
-
-  const handleToggleSidebarCollapse = () => {
-    setIsSidebarCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem("gusto_sidebar_collapsed", String(next));
-      } catch { }
-      return next;
-    });
-  };
 
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
@@ -275,105 +248,16 @@ const ProtectedLayoutContent: React.FC = () => {
     document.title = `GustoERP | ${currentTitle}`;
   }, [currentTitle]);
 
-  const localeCode =
-    currentLanguage === "en"
-      ? "en-US"
-      : currentLanguage === "ru"
-        ? "ru-RU"
-        : "tr-TR";
-  const currentDateStr = new Date().toLocaleDateString(localeCode, {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    weekday: "long",
-  });
-
   return (
     <RestaurantProvider>
       <SessionLockGate />
-      <div
-        className={`app-container ${isSidebarCollapsed ? "sidebar-collapsed" : ""}`}
-      >
-        <Sidebar
-          isOpen={isSidebarOpen}
-          setIsOpen={setIsSidebarOpen}
-          user={user}
-          isCollapsed={isSidebarCollapsed}
-          setIsCollapsed={setIsSidebarCollapsed}
-        />
-        <div className="app-main-wrapper">
-          {/* Top Header Bar matching mockup */}
-          <header
-            className="top-header"
-            style={{
-              height: "auto",
-              minHeight: "64px",
-              padding: "0.75rem 1.25rem",
-            }}
-          >
-            <div
-              style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}
-            >
-              <button
-                type="button"
-                className="btn btn-outline btn-icon desktop-header-sidebar-toggle"
-                onClick={handleToggleSidebarCollapse}
-                title={
-                  isSidebarCollapsed
-                    ? l("ExpandSidebar", "Menüyü Genişlet")
-                    : l("CollapseSidebar", "Menüyü Daralt")
-                }
-                aria-label="Toggle Sidebar"
-                style={{
-                  borderRadius: "8px",
-                  width: "36px",
-                  height: "36px",
-                  padding: 0,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <PanelLeft size={18} color="#64748B" />
-              </button>
-              <Breadcrumbs />
-            </div>
-            <div
-              style={{ display: "flex", alignItems: "center", gap: "0.85rem" }}
-            >
-              {!isHostUser(user) && <OrganizationUnitSelector variant="navbar" />}
-              {!isHostUser(user) && <QuickAccessMenu />}
-              <LanguageSelector />
-              <button
-                type="button"
-                className="btn btn-outline btn-icon"
-                style={{
-                  borderRadius: "8px",
-                  width: "36px",
-                  height: "36px",
-                  padding: 0,
-                }}
-                title={l("Notifications", "Bildirimler")}
-              >
-                <Bell size={16} color="#64748B" />
-              </button>
-              <ThemeToggle />
-            </div>
-          </header>
-
-          {!isHostUser(user) && <BranchFreezeAlert />}
-
-          <main className="main-content">
-            <ErrorBoundary>
-              {isUnauthorized ? (
-                <ForbiddenView requiredPermission={meta?.requiredPermission} />
-              ) : (
-                <Outlet />
-              )}
-            </ErrorBoundary>
-          </main>
-        </div>
-      </div>
+      <WorkspaceShell>
+        {isUnauthorized ? (
+          <ForbiddenView requiredPermission={meta?.requiredPermission} />
+        ) : (
+          <Outlet />
+        )}
+      </WorkspaceShell>
     </RestaurantProvider>
   );
 };
@@ -557,7 +441,14 @@ const indexRoute = createRoute({
   beforeLoad: async () => {
     // Giriş sonrası varsayılan yönlendirme
     const user = await fetchCurrentUserCached();
-    throw redirect({ to: isHostUser(user) ? "/host" : "/dashboard" });
+    if (isHostUser(user)) {
+      throw redirect({ to: "/host" });
+    }
+    // Şube kutusu ortamında varsayılan operasyonel POS satış ekranıdır
+    if (isBoxEnvironment()) {
+      throw redirect({ to: "/pos" });
+    }
+    throw redirect({ to: "/dashboard" });
   },
 });
 

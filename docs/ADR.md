@@ -133,6 +133,24 @@ src/
   - **Test Komutu Yaşam Döngüsü:** Test fişi, çekmece açma ve ödeme simülatörü test komutları `deviceService.sendTestCommand` ile tetiklenir; dönen komut durumu `Pending` ➔ `Claimed` ➔ `Succeeded` / `Failed` akışında asenkron polling ile kullanıcıya görselleştirilir.
 - **Gerekçe:** Şube operasyonlarının kesintisiz sürmesi için donanım sağlığının, saat sapmalarının ve çevre birimi bağlantılarının şube müdürü tarafından tek merkezden izlenip test edilebilmesi.
 
+### 4.11. Çoklu Çalışma Alanı ve Dinamik Kabuk Mimarisi (Workspace Contexts & Dynamic Shell - 2026-10-09)
+- **Karar:**
+  - Tüm ekranların sabit tek bir sol kenar çubuğu (Sidebar) altında çalıştırılması kısıtı kaldırılmış; donanım tipi ve kullanım amacına göre 3 çalışma alanı grubu (`WorkspaceGroup: 'operational' | 'logistics' | 'management'`) tanımlanmıştır.
+  - **1. Operasyonel Ekran Grubu (`operational`):**
+    - Rotalar: POS Sipariş (`/pos`), Masa Düzeni (`/tables`), Mutfak KDS (`/kds`), Siparişler (`/orders`), Kasa Oturumu (`/cash-sessions`), Günlük Operasyon (`/daily-operations`).
+    - Sol sidebar tamamen gizlenir (`margin-left: 0`, `padding: 0`), ekran %100 genişlik ve yükseklikte Kiosk/Tam ekran modunda çalışır.
+    - Üstte büyük dokunmatik sekmeler (min 42-48px parmak hedefli), Kiosk tam ekran geçişi (`requestFullscreen`), oturum kilidi (`/lock`), ve gerektiğinde sol kenardan açılan hızlı yönetim çekmecesi (Flyout Drawer) barındıran `OperationalHeader` sunulur.
+  - **2. Depo & Mal Kabul Ekran Grubu (`logistics`):**
+    - Rotalar: Mal Kabul (`/goods-receipts`), Satın Alma (`/purchase-orders`), Tedarikçi İade (`/supplier-returns`), Stok Sayımı (`/stock-counts`), Transferler (`/stock-transfers`), Tedarikçiler (`/suppliers`), Öneriler (`/order-suggestions`).
+    - El terminali ve barkod okuyucuyla hızlı irsaliye/sayım girişine odaklı kompakt `LogisticsHeader` düzeni sunulur.
+  - **3. Yönetim & Arka Ofis Grubu (`management`):**
+    - Rotalar: Dashboard, Ürünler, Reçeteler, Raporlar, Sistem Ayarları, Kullanıcı/Rol Yetkileri, Host Portalları.
+    - Zengin ERP kenar çubuğu (`Sidebar`), breadcrumbs ve veri tablolarını barındırır. Header'da tek tıkla dokunmatik satışa geçiş fırlatıcısı (`management-launch-pos-btn`) bulunur.
+  - **Modlar Arası Geçiş ve Kutu Açılışı:**
+    - Şube Kutusu (`isBoxEnvironment()`) ortamında giriş sonrası varsayılan açılış doğrudan `/pos` (tam ekran dokunmatik mod) olarak ayarlanmıştır.
+    - Operasyonel moddan yönetim moduna ve yönetim modundan operasyona tek tıkla kesintisiz geçiş desteklenir.
+- **Gerekçe:** Restoran içi dokunmatik POS ve mutfak ekranlarında sol menünün ekran alanını israf etmesini önlemek, dokunmatik kullanım hızını artırmak ve ofis ERP'si ile şube sahasını aynı kod tabanında optimize biçimde buluşturmak.
+
 ---
 
 ## 5. Ödünleşimler (Trade-offs)
