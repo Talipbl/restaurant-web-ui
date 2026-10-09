@@ -17,6 +17,23 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-10-10 - Dokunmatik Bileşen Seti (FED-189)
+- **Öğrenilen / Karşılaşılan Durum:**
+  - Ana ekran (FED-190) ve POS terminali (FED-191) gibi operasyonel ekranların mockup'taki dokunmatik ergonomiyi karşılaması için ortak, veri çekmeyen (dumb/pure), prop tabanlı bir bileşen setine ihtiyaç vardı.
+  - Kategorilerin dikey (terminal 58px) ve yatay chip (telefon/tablet 48px) görünümleri arasında geçiş yapması gerekiyordu.
+  - Mobilde adisyon veya filtreler için ekranın %90'ını kaplayan, Escape ve overlay tıklamasıyla kapanan, transform animasyonlu bir BottomSheet gerekliydi.
+- **Kritik Detay / Çözüm:**
+  - **`src/components/touch/` Dizin Yapısı:**
+    1. **`TouchTile`:** Ana ekran panelleri için %13 arka plan opaklıklı ikon kutusu, sağ üst kırmızı sayaç rozeti (`badgeCount`), minimum yükseklik kırılımları (telefon 140px, tablet 168px, terminal 196px) ve `:active` ölçekleme.
+    2. **`TouchButton`:** 48px (`md`) ve 64px (`lg`) boyutlarında; `primary` (yeşil), `secondary`, `danger`, `ghost` varyantları; `badgeCount` desteği ("Mutfağa Gönder (3)"); disabled durumunda %45 opaklık ve `pointer-events: none`.
+    3. **`BottomSheet`:** Mobilde alttan açılan slide-up panel, tutma çubuğu (drag handle), `Escape` tuşu ve arka plan overlay dinleyicisi, focus trap ve `max-h-[90vh]` taşma koruması.
+    4. **`CategoryRail`:** Dikey listede 58px, yatay chip şeridinde 48px; `orientation="auto"` ile CSS tabanlı duyarlı geçiş; `--cat-1` ... `--cat-6` kategori renk token'larıyla nokta gösterimi.
+    5. **`QuantityStepper`:** Satır içi 44px dokunmatik `−` ve `+` butonları, kalın ve sabit genişlikli monospace rakam (`tabular-nums`), min/max sınır korumaları.
+  - **CSS Token'ları:** `--cat-1`'den `--cat-6`'ya tema renkleri `:root`, `.operational-shell` ve `.dark` içinde tanımlandı.
+  - **Test Kapsamı:** Tüm 5 bileşen için Vitest + Testing Library testleri (`26 test`) yazıldı; mock veri olmadan prop doğrulamaları, disabled kontrolleri, klavye ve tıklama senaryoları doğrulandı.
+- **Gelecek İşlemler İçin Not:**
+  - POS satış ekranı ve ana operasyon görünümü geliştirilirken doğrudan `@/components/touch` altındaki bu bileşenler kullanılmalı; inline buton veya özel card CSS'i yazılmamalıdır.
+
 ### 2026-10-10 - Dokunmatik Tasarım Temeli: Token'lar ve Operasyon Kabuğu CSS'i (FED-188)
 - **Öğrenilen / Karşılaşılan Durum:**
   - Operasyon kabuğundaki (`.operational-shell`) butonların 38px–42px bandında kalması, dokunmatik kiosk/tablet ekranlarında parmak hedeflerinin ıskalanmasına ve kullanım zorluğuna neden oluyordu.

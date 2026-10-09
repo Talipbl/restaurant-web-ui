@@ -33,6 +33,14 @@
     --ring: 200 98% 39%;
 
     --radius: 0.75rem;
+
+    /* Kategori Renk Token'ları (FED-189) */
+    --cat-1: #0284C7;
+    --cat-2: #059669;
+    --cat-3: #D97706;
+    --cat-4: #E11D48;
+    --cat-5: #7C3AED;
+    --cat-6: #4F46E5;
   }
 }
 
@@ -115,6 +123,14 @@ body {
   --touch-surface-active: rgba(0, 0, 0, 0.05);
   --touch-surface-highlight: rgba(2, 132, 199, 0.08);
 
+  /* Kategori Token'ları (FED-189) */
+  --cat-1: #0284C7;
+  --cat-2: #059669;
+  --cat-3: #D97706;
+  --cat-4: #E11D48;
+  --cat-5: #7C3AED;
+  --cat-6: #4F46E5;
+
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -137,6 +153,14 @@ body {
   background-color: #0F172A;
   --touch-surface-active: rgba(255, 255, 255, 0.08);
   --touch-surface-highlight: rgba(56, 189, 248, 0.12);
+
+  /* Koyu Tema Kategori Token'ları */
+  --cat-1: #38BDF8;
+  --cat-2: #34D399;
+  --cat-3: #FBBF24;
+  --cat-4: #FB7185;
+  --cat-5: #A78BFA;
+  --cat-6: #818CF8;
 }
 
 /* Dokunmatik Buton ve Tıklanabilir Eleman Temeli */
@@ -435,6 +459,320 @@ body {
   .operational-tabs-nav {
     gap: 0.45rem;
   }
+}
+
+/* ── TOUCH COMPONENT SET (FED-189) ─────────────────────────────────────── */
+
+/* 1. TouchTile: Ana Ekran Kartı */
+.touch-tile {
+  min-height: 140px;
+  border-radius: var(--touch-radius, 12px);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition: transform 0.1s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.dark .touch-tile {
+  background-color: #1E293B;
+  border-color: #334155;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.touch-tile:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .touch-tile:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    border-color: #CBD5E1;
+  }
+  .dark .touch-tile:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    border-color: #475569;
+  }
+}
+
+/* TouchTile Kırılımları: Telefon min 140px, Tablet min 168px, Terminal min 196px */
+@container operational-shell (min-width: 600px) and (max-width: 1023px) {
+  .touch-tile {
+    min-height: 168px;
+    padding: 1.5rem;
+  }
+}
+
+@container operational-shell (min-width: 1024px) {
+  .touch-tile {
+    min-height: 196px;
+    padding: 1.75rem;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 1023px) {
+  .touch-tile {
+    min-height: 168px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .touch-tile {
+    min-height: 196px;
+  }
+}
+
+/* 2. TouchButton */
+.touch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: var(--touch-radius, 12px);
+  font-weight: 700;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  text-decoration: none;
+  border: 1px solid transparent;
+}
+
+.touch-btn-md {
+  min-height: var(--touch-min, 48px);
+  height: var(--touch-min, 48px);
+  padding: 0 1.25rem;
+  font-size: 0.95rem;
+}
+
+.touch-btn-lg {
+  min-height: var(--touch-primary, 64px);
+  height: var(--touch-primary, 64px);
+  padding: 0 1.75rem;
+  font-size: 1.1rem;
+}
+
+.touch-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.touch-btn:disabled,
+.touch-btn.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* 3. BottomSheet */
+.bottom-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  animation: fadeInBottomSheet 0.18s ease-out;
+}
+
+.bottom-sheet-panel {
+  width: 100%;
+  max-height: 90vh;
+  background: #FFFFFF;
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: slideUpBottomSheet 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  touch-action: manipulation;
+}
+
+.dark .bottom-sheet-panel {
+  background: #1E293B;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.45);
+}
+
+@keyframes slideUpBottomSheet {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeInBottomSheet {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 4. CategoryRail */
+.category-rail-vertical {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.category-rail-item-vertical {
+  min-height: 58px;
+  height: 58px;
+  padding: 0 1rem;
+  border-radius: var(--touch-radius, 12px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  background: #F8FAFC;
+  color: #334155;
+  border: 1px solid transparent;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition: all 0.15s ease;
+}
+
+.dark .category-rail-item-vertical {
+  background: #0F172A;
+  color: #CBD5E1;
+}
+
+.category-rail-item-vertical.active {
+  background: #0F172A;
+  color: #FFFFFF;
+  border-color: #0F172A;
+}
+
+.dark .category-rail-item-vertical.active {
+  background: #334155;
+  color: #F8FAFC;
+  border-color: #475569;
+}
+
+.category-rail-horizontal {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.25rem 0;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.category-rail-horizontal::-webkit-scrollbar {
+  display: none;
+}
+
+.category-rail-item-horizontal {
+  min-height: var(--touch-min, 48px);
+  height: var(--touch-min, 48px);
+  padding: 0 1.25rem;
+  border-radius: var(--touch-radius, 12px);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: #F1F5F9;
+  color: #334155;
+  border: 1px solid transparent;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.dark .category-rail-item-horizontal {
+  background: #1E293B;
+  color: #CBD5E1;
+}
+
+.category-rail-item-horizontal.active {
+  background: #0F172A;
+  color: #FFFFFF;
+}
+
+.dark .category-rail-item-horizontal.active {
+  background: #38BDF8;
+  color: #0F172A;
+}
+
+/* 5. QuantityStepper */
+.quantity-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.quantity-stepper-btn {
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #F1F5F9;
+  color: #334155;
+  border: 1px solid #CBD5E1;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  transition: all 0.12s ease;
+}
+
+.dark .quantity-stepper-btn {
+  background: #1E293B;
+  color: #E2E8F0;
+  border-color: #475569;
+}
+
+.quantity-stepper-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.quantity-stepper-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.quantity-stepper-value {
+  min-width: 36px;
+  text-align: center;
+  font-family: monospace;
+  font-weight: 700;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  color: #0F172A;
+}
+
+.dark .quantity-stepper-value {
+  color: #F8FAFC;
 }
 
 /* Dokunmatik Hızlı Çekmece Menü */
