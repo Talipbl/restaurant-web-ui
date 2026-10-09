@@ -107,6 +107,14 @@ body {
 
 /* ── OPERATIONAL & TOUCH-FIRST LAYOUT ──────────────────────────────────── */
 .operational-shell {
+  /* Dokunmatik Token'lar (FED-188) */
+  --touch-min: 48px;
+  --touch-primary: 64px;
+  --touch-gap: 12px;
+  --touch-radius: 12px;
+  --touch-surface-active: rgba(0, 0, 0, 0.05);
+  --touch-surface-highlight: rgba(2, 132, 199, 0.08);
+
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -114,21 +122,65 @@ body {
   width: 100%;
   position: relative;
   overflow-x: hidden;
+
+  /* Dokunmatik kabuk geneli davranış kuralları */
+  touch-action: manipulation;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+
+  /* Responsive ekran kökü: Container Query (telefon <600px, tablet 600-1023px, terminal >=1024px) */
+  container-type: inline-size;
+  container-name: operational-shell;
 }
 
 .dark .operational-shell {
   background-color: #0F172A;
+  --touch-surface-active: rgba(255, 255, 255, 0.08);
+  --touch-surface-highlight: rgba(56, 189, 248, 0.12);
+}
+
+/* Dokunmatik Buton ve Tıklanabilir Eleman Temeli */
+.operational-shell button,
+.operational-shell a,
+.operational-shell [role="button"],
+.operational-tab-btn,
+.operational-icon-btn,
+.operational-menu-toggle-btn,
+.operational-switch-mode-btn {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Basılma geri bildirimi (:active) */
+.operational-shell button:active,
+.operational-shell a:active,
+.operational-shell [role="button"]:active {
+  transform: scale(0.97);
+  transition: transform 0.08s ease, background-color 0.08s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .operational-shell,
+  .operational-shell *,
+  .operational-shell button:active,
+  .operational-shell a:active,
+  .operational-shell [role="button"]:active {
+    transform: none !important;
+    transition: none !important;
+  }
 }
 
 .operational-top-header {
-  min-height: 56px;
+  min-height: 60px;
   background: #FFFFFF;
   border-bottom: 1px solid #E2E8F0;
   padding: 0.5rem 1rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: var(--touch-gap, 12px);
   position: sticky;
   top: 0;
   z-index: 40;
@@ -143,14 +195,16 @@ body {
 .operational-header-left {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.75rem;
   flex-shrink: 0;
 }
 
 .operational-menu-toggle-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
+  width: var(--touch-min, 48px);
+  height: var(--touch-min, 48px);
+  min-width: var(--touch-min, 48px);
+  min-height: var(--touch-min, 48px);
+  border-radius: var(--touch-radius, 12px);
   border: 1px solid #E2E8F0;
   background: #F1F5F9;
   color: #334155;
@@ -158,8 +212,8 @@ body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s ease;
-  touch-action: manipulation;
+  transition: all 0.18s ease;
+  flex-shrink: 0;
 }
 
 .dark .operational-menu-toggle-btn {
@@ -168,14 +222,16 @@ body {
   color: #CBD5E1;
 }
 
-.operational-menu-toggle-btn:hover {
-  background: #E2E8F0;
-  color: #0F172A;
-}
+@media (hover: hover) {
+  .operational-menu-toggle-btn:hover {
+    background: #E2E8F0;
+    color: #0F172A;
+  }
 
-.dark .operational-menu-toggle-btn:hover {
-  background: #1E293B;
-  color: #FFFFFF;
+  .dark .operational-menu-toggle-btn:hover {
+    background: #1E293B;
+    color: #FFFFFF;
+  }
 }
 
 .operational-brand-badge {
@@ -212,20 +268,20 @@ body {
 .operational-tabs-nav {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.5rem;
   overflow-x: auto;
   padding: 0.2rem 0;
   -webkit-overflow-scrolling: touch;
 }
 
 .operational-tab-btn {
-  min-height: 42px;
-  padding: 0 1rem;
-  border-radius: 10px;
+  min-height: var(--touch-min, 48px);
+  padding: 0 1.15rem;
+  border-radius: var(--touch-radius, 12px);
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   font-weight: 700;
   background: #F1F5F9;
   color: #475569;
@@ -233,7 +289,6 @@ body {
   text-decoration: none;
   white-space: nowrap;
   transition: all 0.18s ease;
-  touch-action: manipulation;
 }
 
 .dark .operational-tab-btn {
@@ -241,14 +296,16 @@ body {
   color: #94A3B8;
 }
 
-.operational-tab-btn:hover {
-  background: #E2E8F0;
-  color: #0F172A;
-}
+@media (hover: hover) {
+  .operational-tab-btn:hover {
+    background: #E2E8F0;
+    color: #0F172A;
+  }
 
-.dark .operational-tab-btn:hover {
-  background: #334155;
-  color: #F8FAFC;
+  .dark .operational-tab-btn:hover {
+    background: #334155;
+    color: #F8FAFC;
+  }
 }
 
 .operational-tab-btn.active {
@@ -272,9 +329,11 @@ body {
 }
 
 .operational-icon-btn {
-  width: 38px;
-  height: 38px;
-  border-radius: 9px;
+  width: var(--touch-min, 48px);
+  height: var(--touch-min, 48px);
+  min-width: var(--touch-min, 48px);
+  min-height: var(--touch-min, 48px);
+  border-radius: var(--touch-radius, 12px);
   border: 1px solid #E2E8F0;
   background: #FFFFFF;
   color: #475569;
@@ -283,7 +342,7 @@ body {
   justify-content: center;
   cursor: pointer;
   transition: all 0.15s ease;
-  touch-action: manipulation;
+  flex-shrink: 0;
 }
 
 .dark .operational-icon-btn {
@@ -292,41 +351,54 @@ body {
   color: #94A3B8;
 }
 
-.operational-icon-btn:hover {
-  background: #F1F5F9;
-  color: #0F172A;
-}
+@media (hover: hover) {
+  .operational-icon-btn:hover {
+    background: #F1F5F9;
+    color: #0F172A;
+  }
 
-.dark .operational-icon-btn:hover {
-  background: #334155;
-  color: #FFFFFF;
-}
+  .dark .operational-icon-btn:hover {
+    background: #334155;
+    color: #FFFFFF;
+  }
 
-.operational-lock-btn:hover {
-  color: #DC2626 !important;
-  border-color: #FCA5A5 !important;
+  .operational-lock-btn:hover {
+    color: #DC2626 !important;
+    border-color: #FCA5A5 !important;
+  }
 }
 
 .operational-switch-mode-btn {
-  height: 38px;
-  padding: 0 0.85rem;
-  border-radius: 9px;
+  min-height: var(--touch-min, 48px);
+  height: var(--touch-min, 48px);
+  padding: 0 1rem;
+  border-radius: var(--touch-radius, 12px);
   border: 1px solid #0284C7;
   background: #0284C7;
   color: #FFFFFF;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.5rem;
   cursor: pointer;
   transition: all 0.18s ease;
-  touch-action: manipulation;
+  flex-shrink: 0;
 }
 
-.operational-switch-mode-btn:hover {
-  background: #0369A1;
-  border-color: #0369A1;
+@media (hover: hover) {
+  .operational-switch-mode-btn:hover {
+    background: #0369A1;
+    border-color: #0369A1;
+  }
+}
+
+/* Operasyonel üst bardaki yardımcı butonlar (ThemeToggle, LanguageSelector) min-48px garantisi */
+.operational-header-right > button,
+.operational-header-right > div > button {
+  min-height: var(--touch-min, 48px) !important;
+  min-width: var(--touch-min, 48px) !important;
+  border-radius: var(--touch-radius, 12px) !important;
 }
 
 .operational-main-content {
@@ -336,6 +408,33 @@ body {
   min-width: 0;
   padding: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Container Query Kırılımları: Telefon (< 600px), Tablet (600px–1023px), Terminal (>= 1024px) */
+@container operational-shell (max-width: 599px) {
+  .operational-top-header {
+    padding: 0.4rem 0.6rem;
+  }
+  .operational-tabs-nav {
+    gap: 0.35rem;
+  }
+  .operational-tab-btn {
+    padding: 0 0.75rem;
+    font-size: 0.8rem;
+  }
+  .operational-brand-sub {
+    display: none;
+  }
+  .operational-switch-label {
+    display: none;
+  }
+}
+
+@container operational-shell (min-width: 600px) and (max-width: 1023px) {
+  .operational-tabs-nav {
+    gap: 0.45rem;
+  }
 }
 
 /* Dokunmatik Hızlı Çekmece Menü */

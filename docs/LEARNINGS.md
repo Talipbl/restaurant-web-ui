@@ -17,6 +17,21 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-10-10 - Dokunmatik Tasarım Temeli: Token'lar ve Operasyon Kabuğu CSS'i (FED-188)
+- **Öğrenilen / Karşılaşılan Durum:**
+  - Operasyon kabuğundaki (`.operational-shell`) butonların 38px–42px bandında kalması, dokunmatik kiosk/tablet ekranlarında parmak hedeflerinin ıskalanmasına ve kullanım zorluğuna neden oluyordu.
+  - Cihazlarda fare işaretçisi olmadığından `:hover` stilleri ya "yapışkan" (sticky) kalıyor ya da tooltip (`title=`) içindeki kritik bilgiler kayboluyordu.
+  - Mobil tarayıcılarda hızlı çift dokunuşta 300ms tap delay / zoom gecikmesi oluşuyor ve sayfayı aşağı çekerken sayfa yenileme (pull-to-refresh) tetiklenebiliyordu.
+- **Kritik Detay / Çözüm:**
+  - **Dokunmatik Token Sistemi:** `.operational-shell` kapsamında `--touch-min: 48px`, `--touch-primary: 64px`, `--touch-gap: 12px`, `--touch-radius: 12px` token'ları ve açık/koyu tema türetilmiş yüzey değişkenleri tanımlandı.
+  - **Kabuk Geneli Koruma Kuralları:** `touch-action: manipulation` ile çift dokunma zoom gecikmesi kaldırıldı. `overscroll-behavior: contain` ile aşağı çekme sayfa yenilemesi engellendi.
+  - **Basılma Geri Bildirimi (`:active`):** Tıklanabilir tüm elemanlara `transform: scale(0.97)` ve aktif yüzey rengi geri bildirimi verilerek nativ uygulama dokunma hissi sağlandı. `prefers-reduced-motion` altında ölçekleme nötrlendi.
+  - **Hover İzolasyonu:** Operasyonel buton ve sekmelerin `:hover` stilleri `@media (hover: hover)` sorgusu altına taşınarak dokunmatik ekranlarda yapışkanlık önlendi.
+  - **Container Query Ekran Kökü:** Ekran kökünde `container-type: inline-size; container-name: operational-shell;` tesis edildi. Telefon (<600px), tablet (600-1023px) ve terminal (>=1024px) kırılımları için tab ve buton duyarlılıkları oluşturuldu.
+  - **Üst Bar Dokunmatik Boyutları:** `.operational-tab-btn`, `.operational-icon-btn`, `.operational-menu-toggle-btn` ve `.operational-switch-mode-btn` ile birlikte `OperationalHeader` içindeki tüm etkileşimli öğeler asgari 48px dokunma alanına çıkarıldı; ikonlar görsel denge için 20px/22px seviyesine yükseltildi.
+- **Gelecek İşlemler İçin Not:**
+  - FED-187 epici altındaki sonraki hikayelerde (FED-189 POS Terminali, FED-190 KDS vb.), ekran içi kart ve butonlar doğrudan `var(--touch-min, 48px)` ve `var(--touch-primary, 64px)` değişkenlerini kullanmalı; `@container operational-shell (...)` sorgularıyla esnetilmelidir.
+
 ### 2026-10-09 - Ekran Grupları (Workspace Contexts) ve Dinamik Dokunmatik Shell
 - **Öğrenilen / Karşılaşılan Durum:**
   - Tek bir sabit `ProtectedLayout` kullanıldığında, POS (`/pos`) ve mutfak KDS (`/kds`) gibi dokunmatik ekranlar sol taraftaki 260px'lik masaüstü `Sidebar` ve üstteki standart ERP header'ı yüzünden alan kaybediyor, parmakla kullanım ergonomisi zayıflıyordu.

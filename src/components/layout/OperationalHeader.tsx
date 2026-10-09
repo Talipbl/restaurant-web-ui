@@ -9,16 +9,12 @@ import {
   Maximize2,
   Minimize2,
   Lock,
-  ArrowRightLeft,
   LayoutDashboard,
   Menu,
   X,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import { useAuthSnapshot } from '../../auth/authService';
-import { isHostUser } from '../../auth/hostAuthorization';
 import OrganizationUnitSelector from '../common/OrganizationUnitSelector';
 import { BranchConnectionBadge } from '../common/BranchConnectionBadge';
 import LanguageSelector from '../common/LanguageSelector';
@@ -147,7 +143,7 @@ export const OperationalHeader: React.FC<OperationalHeaderProps> = () => {
             title={l('OpenMenu', 'Yönetim Menüsünü Aç')}
             aria-label="Open Navigation Drawer"
           >
-            <Menu size={20} />
+            <Menu size={22} />
           </button>
 
           <div className="operational-brand-badge">
@@ -171,7 +167,7 @@ export const OperationalHeader: React.FC<OperationalHeaderProps> = () => {
                 className={`operational-tab-btn ${active ? 'active' : ''}`}
                 title={l(tab.nameKey, tab.defaultName)}
               >
-                <Icon size={18} />
+                <Icon size={20} />
                 <span className="operational-tab-label">
                   {l(tab.nameKey, tab.defaultName)}
                 </span>
@@ -190,7 +186,7 @@ export const OperationalHeader: React.FC<OperationalHeaderProps> = () => {
             title={isFullscreen ? l('ExitFullscreen', 'Tam Ekrandan Çık') : l('Fullscreen', 'Tam Ekran (Kiosk)')}
             aria-label="Toggle Fullscreen"
           >
-            {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+            {isFullscreen ? <Minimize2 size={20} /> : <Maximize2 size={20} />}
           </button>
 
           {/* Hızlı Kilit Butonu */}
@@ -201,7 +197,7 @@ export const OperationalHeader: React.FC<OperationalHeaderProps> = () => {
             title={l('LockSession', 'Oturumu Kilitle')}
             aria-label="Lock Session"
           >
-            <Lock size={18} />
+            <Lock size={20} />
           </button>
 
           <LanguageSelector />
@@ -214,7 +210,7 @@ export const OperationalHeader: React.FC<OperationalHeaderProps> = () => {
             onClick={handleSwitchToManagement}
             title={l('SwitchToBackOffice', 'Yönetim Moduna Geç (Sidebar)')}
           >
-            <LayoutDashboard size={16} />
+            <LayoutDashboard size={18} />
             <span className="operational-switch-label">
               {l('ManagementMode', 'Yönetim Paneli')}
             </span>

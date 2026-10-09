@@ -151,6 +151,30 @@ src/
     - Operasyonel moddan yönetim moduna ve yönetim modundan operasyona tek tıkla kesintisiz geçiş desteklenir.
 - **Gerekçe:** Restoran içi dokunmatik POS ve mutfak ekranlarında sol menünün ekran alanını israf etmesini önlemek, dokunmatik kullanım hızını artırmak ve ofis ERP'si ile şube sahasını aynı kod tabanında optimize biçimde buluşturmak.
 
+### 4.12. Dokunmatik Tasarım ve Etkileşim Kuralları (Touch-First Tokens & Interaction Rules - FED-188)
+- **Karar:**
+  - Operasyon kabuğu (`.operational-shell`) altındaki tüm ekranlarda (POS Satış, Masa Düzeni, Mutfak KDS, Siparişler, Kasa Oturumu) dokunmatik ergonomi standartları benimsenmiştir:
+  - **1. Dokunma Hedef Boyutları (48px / 64px):**
+    - Her tıklanabilir buton, link ve etkileşimli kontrol için minimum dokunma alanı alt sınırı **`--touch-min: 48px`** olarak belirlenmiştir.
+    - Ödeme Al, Mutfağa Gönder ve sepet onay çubuğu gibi birincil operasyonel aksiyonlar için hedef boyutu **`--touch-primary: 64px`**'tir.
+    - Dokunmatik elemanlar arası parmak emniyet payı **`--touch-gap: 12px`**, standart köşe yuvarlatması **`--touch-radius: 12px`** olarak uygulanır.
+  - **2. Hover'sız Bilgi İlkesi (Hover-Independent UI):**
+    - Dokunmatik cihazlarda fare işaretçisi ve `:hover` durumu bulunmadığından; hiçbir kritik bilgi, açıklama veya operasyonel aksiyon tooltip (`title=`) arkasına gizlenemez.
+    - Tüm hover stilleri CSS tarafında `@media (hover: hover)` bloğu altına izole edilerek dokunmatik ekranda "yapışkan hover" (sticky hover) bug'ları önlenir.
+  - **3. Sağ Tık (Context Menu) Yokluğu:**
+    - Operasyon ekranlarında sağ tık menüsü bağımlılığı bulunamaz; tüm fonksiyonlar görünür butonlar, çekmeceler (`Drawer`) veya açık eylem kartları üzerinden yürütülür.
+  - **4. Swipe Yalnızca İkincil Kısayoldur (Gesture Secondary):**
+    - Yatay kaydırma (swipe) jestleri hiçbir zaman bir aksiyonun veya ekran geçişinin tek yolu olamaz. Her zaman dokunulabilir görünür bir buton karşılığı bulunmalıdır.
+  - **5. Kabuk Davranış Korumaları:**
+    - `touch-action: manipulation`: Çift dokunmada yakınlaştırma gecikmesi (300ms tap delay) ortadan kaldırılır.
+    - `overscroll-behavior: contain`: Mobilde aşağı çekince tüm sayfanın yenilenmesi (pull-to-refresh) engellenir.
+    - Butonlarda `user-select: none` ve `-webkit-tap-highlight-color: transparent` uygulanır.
+    - Dokunma geri bildirimi `:active` sözde sınıfı ile `transform: scale(0.97)` ölçekleme ve yüzey rengi değişimiyle anında verilir (`prefers-reduced-motion` ile uyumlu).
+  - **6. Container Query ile Bileşen Odaklı Duyarlılık:**
+    - Viewport bazlı medya sorguları yerine ekran kökünde `container-type: inline-size` tanımlanır.
+    - Bileşenler ekran içi panellere göre uyarlanır (Telefon: `< 600px`, Tablet: `600–1023px`, Terminal: `≥ 1024px`).
+- **Gerekçe:** Dokunmatik ekranların parmakla hızlı, hatasız ve gecikmesiz kullanımını garanti altına almak; tablet ve kiosk terminallerinde native mobil uygulama kalitesinde akıcı bir web deneyimi sunmak.
+
 ---
 
 ## 5. Ödünleşimler (Trade-offs)
