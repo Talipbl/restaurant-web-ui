@@ -17,6 +17,25 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-10-10 - PosTerminalView'in Modüler Hook ve Bileşen Mimarisine Refactor Edilmesi (FED-193)
+- **Öğrenilen / Karşılaşılan Durum:**
+  - `PosTerminalView.tsx` dosyası ~2552 satıra ulaşarak aşırı büyümüş (God Component); sepet hesaplamaları, USB barkod okuma, kategori/ürün filtreleri, satır operasyonları (mutfak, ikram, zayi, iptal) ve servis bağlamı onayları tek bir dosyada birbirine dolanmıştı.
+  - Bileşen ve hook'lara ayırırken en kritik gereksinim, mevcut testlerdeki `data-testid` hiyerarşisi ve prop kontratlarının sıfır davranışsal/görsel regresyon ile korunmasıydı.
+- **Kritik Detay / Çözüm:**
+  - **Katmanlı Hook Mimarisi (`src/views/pos/hooks/`):**
+    - `usePosCatalog`: Kategori listesi, arama filtresi, varyant/modifier seçim modalleri, USB barkod okuyucu ve telemetri sayacını yönetir.
+    - `usePosOrder`: Aktif/taslak sipariş listesi (`activeOrders`), salon/gel-al/paket servis türü, masa ataması, satış kanalı ve sepete satır ekleme/miktar güncelleme mantığını yönetir.
+    - `usePosActions`: Siparişi taslaktan açma (`create`), mutfağa iletme (`fireLines`), doğrudan teslim, hazır satırı teslim etme (`markLinesDelivered`), ikram (`compLine`), zayi (`wasteLine`), iptal (`voidLine`) ve ödeme drawer'ı tetikleyicilerini yönetir.
+  - **Modüler UI Bileşenleri (`src/views/pos/components/`):**
+    - `PosOpenOrders.tsx`: Üst yatay şerit açık sipariş kartları ve "+ Yeni Sipariş" butonu.
+    - `PosTicketPanel.tsx`: Sol adisyon paneli, servis türü seçici, satış kanalı, masa seçici, satır listesi ve sipariş aç / mutfağa gönder / ödeme butonları.
+    - `PosProductGrid.tsx`: Orta ürün kartları ızgarası, hızlı arama, USB barkod hazır rozeti ve sağ kategori çekmecesi.
+    - `PosModals.tsx`: Servis bağlamı onay diyaloğu, doğrudan teslim onayı, varyant seçimi, modifier seçimi, ikram, zayi ve iptal modallerini yönetir.
+  - **Orkestratör İndirgemesi:** `PosTerminalView.tsx` 2552 satırdan **~450 satırın** altına ve temiz bir orkestratöre dönüştürüldü; iş mantığı ve görsel yapısı tamamen ayrıştırıldı.
+  - **Test Doğrulaması:** Mevcut 15 Vitest entegrasyon testi sıfır regresyonla yeşil kaldı; yeni hook'lar (`usePosCatalog`, `usePosOrder`, `usePosActions`) için 10 adet birim testi yazılarak toplam **25/25 test** başarıyla geçti.
+- **Gelecek İşlemler İçin Not:**
+  - POS ekranına yeni bir satır aksiyonu veya modal eklendiğinde doğrudan `usePosActions` ve `PosModals` genişletilmeli; orkestratör dosyasına state yığılmamalıdır.
+
 ### 2026-10-10 - Operasyon Ana Ekranı (/home) ve Hub-and-Spoke Status Bar (FED-192)
 - **Öğrenilen / Karşılaşılan Durum:**
   - Operasyon personeli için tek tip sekmeli header yerine; giriş yapıldığında karşılaşılan, saat/tarih, canlı şube metrikleri ve modül kartlarını barındıran kiosk ana ekranı (`/home`) ve geri dönüşü sağlayan (`←`) hub-and-spoke status bar mimarisine ihtiyaç vardı.
