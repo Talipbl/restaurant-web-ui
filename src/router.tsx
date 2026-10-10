@@ -68,6 +68,9 @@ const HostFeaturesView = React.lazy(
 const HostSettingsView = React.lazy(
   () => import("./views/host/HostSettingsView"),
 );
+const OperationalHomeView = React.lazy(
+  () => import("./views/home/OperationalHomeView"),
+);
 const PosTerminalView = React.lazy(() => import("./views/pos/PosTerminalView"));
 const KitchenDisplayView = React.lazy(
   () => import("./views/kds/KitchenDisplayView"),
@@ -495,7 +498,7 @@ const dashboardRoute = createRoute({
 const homeRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: "/home",
-  component: PosTerminalView,
+  component: OperationalHomeView,
 });
 
 const posRoute = createRoute({

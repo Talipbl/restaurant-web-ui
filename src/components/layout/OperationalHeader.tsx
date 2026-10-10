@@ -1,77 +1,25 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link, useRouterState, useNavigate } from '@tanstack/react-router';
-import {
-  Monitor,
-  UtensilsCrossed,
-  Grid,
-  ShoppingBag,
-  Banknote,
-  Maximize2,
-  Minimize2,
-  Lock,
-} from 'lucide-react';
-import { useLocalization, usePermission } from '../../context/AbpContext';
+import { useRouterState, useNavigate } from '@tanstack/react-router';
+import { ArrowLeft, Lock, Maximize2, Minimize2 } from 'lucide-react';
+import { useLocalization } from '../../context/AbpContext';
+import { useAuthSnapshot } from '../../auth/authService';
 import OrganizationUnitSelector from '../common/OrganizationUnitSelector';
-import { BranchConnectionBadge } from '../common/BranchConnectionBadge';
-import LanguageSelector from '../common/LanguageSelector';
-import ThemeToggle from '../common/ThemeToggle';
+import OperationalConnectionBadge from './OperationalConnectionBadge';
+import { getRouteMeta } from '../../config/navigation';
 
-interface OperationalHeaderProps {
+export interface OperationalHeaderProps {
+  title?: string;
+  subtitle?: string;
   onToggleSidebar?: () => void;
   isSidebarOpen?: boolean;
 }
 
-interface OperationalTab {
-  id: string;
-  path: string;
-  nameKey: string;
-  defaultName: string;
-  icon: React.ComponentType<{ className?: string; size?: number }>;
-  requiredPermission?: string;
-}
-
-const OPERATIONAL_TABS: OperationalTab[] = [
-  {
-    id: 'pos',
-    path: '/pos',
-    nameKey: 'PosTerminal',
-    defaultName: 'POS Satış',
-    icon: Monitor,
-  },
-  {
-    id: 'tables',
-    path: '/tables',
-    nameKey: 'Tables',
-    defaultName: 'Masa Düzeni',
-    icon: Grid,
-  },
-  {
-    id: 'kds',
-    path: '/kds',
-    nameKey: 'KitchenDisplay',
-    defaultName: 'Mutfak (KDS)',
-    icon: UtensilsCrossed,
-  },
-  {
-    id: 'orders',
-    path: '/orders',
-    nameKey: 'OrdersList',
-    defaultName: 'Siparişler',
-    icon: ShoppingBag,
-  },
-  {
-    id: 'cash-sessions',
-    path: '/cash-sessions',
-    nameKey: 'CashSessions',
-    defaultName: 'Kasa',
-    icon: Banknote,
-    requiredPermission: 'Shared.CashSessions.View',
-  },
-];
-
-export const OperationalHeader: React.FC<OperationalHeaderProps> = () => {
+export const OperationalHeader: React.FC<OperationalHeaderProps> = ({
+  title: customTitle,
+  subtitle: customSubtitle,
+}) => {
   const { l } = useLocalization();
-  const { isGranted } = usePermission();
+  const { user } = useAuthSnapshot();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
@@ -100,86 +48,135 @@ export const OperationalHeader: React.FC<OperationalHeaderProps> = () => {
     }
   }, []);
 
-  const visibleTabs = OPERATIONAL_TABS.filter((tab) => {
-    if (tab.requiredPermission && !isGranted(tab.requiredPermission)) {
-      return false;
-    }
-    return true;
-  });
+  const isHome = pathname === '/home';
 
-  const isTabActive = (tabPath: string) => {
-    if (tabPath === '/pos' && pathname === '/pos') return true;
-    if (tabPath === '/tables' && pathname === '/tables') return true;
-    if (tabPath === '/kds' && pathname === '/kds') return true;
-    if (tabPath === '/orders' && (pathname === '/orders' || pathname.startsWith('/orders/'))) return true;
-    if (tabPath === '/cash-sessions' && pathname === '/cash-sessions') return true;
-    return pathname === tabPath;
+  // Dinamik Başlık ve Alt Başlık (Hub & Spoke modül ekranları)
+  const routeMeta = getRouteMeta(pathname);
+  const title = customTitle || (routeMeta?.titleKey ? l(routeMeta.titleKey, routeMeta.defaultTitle) : '');
+  const subtitle = customSubtitle || (routeMeta?.parentTitleKey ? l(routeMeta.parentTitleKey, routeMeta.parentDefaultTitle) : '');
+
+  // Kullanıcı avatar baş harfleri ve adı
+  const userName = user?.name || user?.userName || l('Staff', 'Personel');
+  const getInitials = (name?: string, surname?: string, username?: string) => {
+    if (name && surname) return `${name.charAt(0)}${surname.charAt(0)}`.toUpperCase();
+    if (name) return name.slice(0, 2).toUpperCase();
+    if (username) return username.slice(0, 2).toUpperCase();
+    return 'G';
+  };
+  const userInitials = getInitials(user?.name, user?.surName, user?.userName);
+
+  const handleNavigateHome = () => {
+    navigate({ to: '/home' });
   };
 
-  const handleLockSession = () => {
+  const handleSwitchUserOrLock = () => {
     navigate({ to: '/lock' });
   };
 
   return (
-    <header className="operational-top-header">
-      {/* Sol Bölüm: Logo & Şube Bilgisi */}
+    <header className="operational-top-header" role="banner">
+      {/* ── SOL BÖLÜM ── */}
       <div className="operational-header-left">
-        <div className="operational-brand-badge">
-          <span className="operational-brand-title">GustoERP</span>
-          <span className="operational-brand-sub">OPERASYON</span>
-        </div>
+        {isHome ? (
+          // ANA EKRAN MODU: Logo + Marka Adı + Şube Seçici Chip
+          <div className="flex items-center gap-3">
+            <div className="operational-logo-box" aria-label="GustoERP">
+              <span className="operational-logo-letter">G</span>
+            </div>
 
-        <OrganizationUnitSelector variant="navbar" />
-        <BranchConnectionBadge />
+            <div className="operational-brand-text hidden sm:flex flex-col">
+              <span className="operational-brand-title font-black tracking-tight text-slate-900 dark:text-white leading-none">
+                GustoERP
+              </span>
+              <span className="operational-brand-sub text-[10px] font-bold tracking-widest text-orange-600 uppercase mt-0.5">
+                OPERASYON
+              </span>
+            </div>
+
+            <div className="operational-ou-chip">
+              <OrganizationUnitSelector variant="navbar" />
+            </div>
+          </div>
+        ) : (
+          // MODÜL EKRANLARI MODU: ← (Geri Dön) + Logo + Ekran Başlığı & Alt Başlık
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={handleNavigateHome}
+              className="operational-back-btn"
+              title={l('BackToHome', 'Ana Ekrana Dön')}
+              aria-label={l('BackToHome', 'Ana Ekrana Dön')}
+              data-testid="operational-back-btn"
+            >
+              <ArrowLeft size={22} />
+            </button>
+
+            <div className="operational-logo-box hidden sm:flex" aria-hidden="true">
+              <span className="operational-logo-letter">G</span>
+            </div>
+
+            <div className="flex flex-col min-w-0">
+              <h1 className="operational-module-title truncate font-bold text-slate-900 dark:text-white text-base sm:text-lg leading-tight">
+                {title}
+              </h1>
+              {subtitle && (
+                <span className="operational-module-subtitle truncate text-xs text-slate-500 dark:text-slate-400 font-medium">
+                  {subtitle}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Orta Bölüm: Dokunmatik Büyük Sekmeler */}
-      <nav className="operational-tabs-nav" aria-label="Operasyonel Ekranlar">
-        {visibleTabs.map((tab) => {
-          const active = isTabActive(tab.path);
-          const Icon = tab.icon;
-          return (
-            <Link
-              key={tab.id}
-              to={tab.path}
-              className={`operational-tab-btn ${active ? 'active' : ''}`}
-              title={l(tab.nameKey, tab.defaultName)}
-            >
-              <Icon size={20} />
-              <span className="operational-tab-label">
-                {l(tab.nameKey, tab.defaultName)}
-              </span>
-            </Link>
-          );
-        })}
-      </nav>
-
-      {/* Sağ Bölüm: Tam Ekran, Kilit, Dil, Tema */}
+      {/* ── SAĞ BÖLÜM: Bağlantı Noktaları + Kullanıcı Chip'i + Kilit ── */}
       <div className="operational-header-right">
-        {/* Tam Ekran Kiosk Butonu */}
+        {/* Bağlantı Noktaları (İnternet ve Şube Kutusu) */}
+        <OperationalConnectionBadge />
+
+        {/* Kullanıcı Chip'i: Avatar + İsim + Değiştir */}
         <button
           type="button"
-          className="operational-icon-btn"
-          onClick={toggleFullscreen}
-          title={isFullscreen ? l('ExitFullscreen', 'Tam Ekrandan Çık') : l('Fullscreen', 'Tam Ekran (Kiosk)')}
-          aria-label="Toggle Fullscreen"
+          onClick={handleSwitchUserOrLock}
+          className="operational-user-chip"
+          title={l('SwitchUserWithPin', 'Kullanıcı Değiştir (PIN)')}
+          aria-label={l('SwitchUserWithPin', 'Kullanıcı Değiştir (PIN)')}
+          data-testid="operational-user-chip"
         >
-          {isFullscreen ? <Minimize2 size={20} /> : <Maximize2 size={20} />}
+          <span className="operational-user-avatar">
+            {userInitials}
+          </span>
+          <span className="operational-user-name hidden sm:inline">
+            {userName}
+          </span>
+          <span className="operational-user-switch-badge hidden md:inline">
+            {l('Switch', 'Değiştir')}
+          </span>
         </button>
 
         {/* Hızlı Kilit Butonu */}
         <button
           type="button"
           className="operational-icon-btn operational-lock-btn"
-          onClick={handleLockSession}
+          onClick={handleSwitchUserOrLock}
           title={l('LockSession', 'Oturumu Kilitle')}
-          aria-label="Lock Session"
+          aria-label={l('LockSession', 'Oturumu Kilitle')}
+          data-testid="operational-lock-btn"
         >
           <Lock size={20} />
         </button>
 
-        <LanguageSelector />
-        <ThemeToggle />
+        {/* Tam Ekran Kiosk Butonu */}
+        <button
+          type="button"
+          className="operational-icon-btn operational-fullscreen-btn hidden sm:flex"
+          onClick={toggleFullscreen}
+          title={isFullscreen ? l('ExitFullscreen', 'Tam Ekrandan Çık') : l('Fullscreen', 'Tam Ekran (Kiosk)')}
+          aria-label="Toggle Fullscreen"
+          data-testid="operational-fullscreen-btn"
+        >
+          {isFullscreen ? <Minimize2 size={20} /> : <Maximize2 size={20} />}
+        </button>
       </div>
     </header>
   );

@@ -22,19 +22,24 @@ vi.mock('../../Sidebar', () => ({
   Sidebar: () => <div data-testid="mock-sidebar">Sidebar</div>,
 }));
 
-vi.mock('../common/OrganizationUnitSelector', () => ({
+vi.mock('../../common/OrganizationUnitSelector', () => ({
   default: () => <div data-testid="mock-ou">OU Selector</div>,
 }));
 
-vi.mock('../common/LanguageSelector', () => ({
+vi.mock('../OperationalConnectionBadge', () => ({
+  default: () => <div data-testid="mock-conn-badge">Online</div>,
+  OperationalConnectionBadge: () => <div data-testid="mock-conn-badge">Online</div>,
+}));
+
+vi.mock('../../common/LanguageSelector', () => ({
   default: () => <div data-testid="mock-lang"><button type="button">TR</button></div>,
 }));
 
-vi.mock('../common/ThemeToggle', () => ({
+vi.mock('../../common/ThemeToggle', () => ({
   default: () => <div data-testid="mock-theme"><button type="button">Theme</button></div>,
 }));
 
-vi.mock('../common/BranchConnectionBadge', () => ({
+vi.mock('../../common/BranchConnectionBadge', () => ({
   BranchConnectionBadge: () => <div data-testid="mock-badge">Online</div>,
 }));
 
@@ -78,11 +83,15 @@ vi.mock('../../../auth/authService', () => ({
   }),
 }));
 
-vi.mock('../../../auth/hostAuthorization', () => ({
-  isHostUser: () => false,
-}));
+vi.mock('../../../auth/hostAuthorization', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../auth/hostAuthorization')>();
+  return {
+    ...actual,
+    isHostUser: () => false,
+  };
+});
 
-vi.mock('../common/BranchFreezeAlert', () => ({
+vi.mock('../../common/BranchFreezeAlert', () => ({
   default: () => <div data-testid="mock-freeze-alert">Alert</div>,
 }));
 
@@ -125,17 +134,19 @@ describe('FED-188 Touch Design Tokens & Operational Shell CSS', () => {
     expect(screen.getByTestId('test-child')).toBeInTheDocument();
   });
 
-  it('renders OperationalHeader with all touch-first buttons and tabs', () => {
+  it('renders OperationalHeader with status bar touch elements and no deprecated tabs', () => {
     const { container } = render(<OperationalHeader />);
 
     const header = container.querySelector('.operational-top-header');
     expect(header).toBeInTheDocument();
 
+    // FED-192: Eski sekmeler kaldırıldı, yerine hub-and-spoke status bar geldi
     const tabs = container.querySelectorAll('.operational-tab-btn');
-    expect(tabs.length).toBeGreaterThan(0);
+    expect(tabs.length).toBe(0);
 
-    const iconBtns = container.querySelectorAll('.operational-icon-btn');
-    expect(iconBtns.length).toBeGreaterThanOrEqual(2); // fullscreen + lock
+    // Dokunmatik butonlar: kilit, kullanıcı chip'i veya geri dönüş butonu
+    expect(screen.getByTestId('operational-user-chip')).toBeInTheDocument();
+    expect(screen.getByTestId('operational-lock-btn')).toBeInTheDocument();
 
     // FED-190: ERP flyout toggle ve 'Yönetim Paneli' switch butonu OperationalHeader'dan kaldırıldı
     expect(container.querySelector('.operational-menu-toggle-btn')).not.toBeInTheDocument();

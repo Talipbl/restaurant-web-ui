@@ -17,6 +17,20 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-10-10 - Operasyon Ana Ekranı (/home) ve Hub-and-Spoke Status Bar (FED-192)
+- **Öğrenilen / Karşılaşılan Durum:**
+  - Operasyon personeli için tek tip sekmeli header yerine; giriş yapıldığında karşılaşılan, saat/tarih, canlı şube metrikleri ve modül kartlarını barındıran kiosk ana ekranı (`/home`) ve geri dönüşü sağlayan (`←`) hub-and-spoke status bar mimarisine ihtiyaç vardı.
+  - POS terminaline doğrudan "Hızlı Satış" (`TakeAway`) ve "Paket Sipariş" (`Delivery`) butonlarından tıklandığında servis türünün (`serviceType`) seçili gelmesi gerekiyordu.
+  - Servis hatalarında veya yükleme gecikmelerinde arayüzde sahte/mock veri kullanımını engellemek ve "—" güvenli durumunu korumak gerekiyordu.
+- **Kritik Detay / Çözüm:**
+  - **Status Bar (`OperationalHeader`):** Eski sekmeler (`OPERATIONAL_TABS`) kaldırıldı. Rota `/home` iken Logo ("G" kutusu), "GustoERP" ve Şube seçici (`OrganizationUnitSelector`); spoke rotalarında (`/pos`, `/tables` vb.) ise `←` geri butonu + Modül başlığı ve alt başlığı gösterildi. Sağ tarafa iki noktalı bağlantı göstergesi (`OperationalConnectionBadge`), kullanıcı chip'i (avatar harfleri, isim, "Değiştir") ve kilit butonu (`/lock`) yerleştirildi.
+  - **Fırlatıcı Kartları (`OPERATIONAL_LAUNCHER_TILES`):** `src/config/navigation.ts` içinde 6 ana operasyonel kart tanımlandı (`Masalar`, `Hızlı Satış`, `Paket Sipariş`, `Mutfak`, `Siparişler`, `Kasa`). İzin ve ortam filtreleri uygulandı.
+  - **POS Query Param Desteği:** `PosTerminalView.tsx` bileşeninde `parseInitialServiceType` ile URL query parametresindeki `serviceType=TakeAway` ve `serviceType=Delivery` değerleri karşılandı; taslak sipariş ve servis filtre state'i bu parametreyle başlatıldı.
+  - **Metrik Yönetimi (`useOperationalLauncherMetrics`):** `businessDayService`, `cashSessionService`, `orderService` ve `tableService` üzerinden periyodik (20sn) veri çekildi. `parseApiError` ile hata loglandı, sahte veri fallback'i yapılmadı.
+  - **3 Kırılımlı Kiosk Düzeni:** Terminal (≥1024px) sol 330px durum paneli + sağ 3 sütun; Tablet (600-1023px) üst şerit + 3 sütun kartlar; Telefon (<600px) kompakt 44px saat + 2x2 durum + 2 sütun kartlar.
+- **Gelecek İşlemler İçin Not:**
+  - Getir, Yemeksepeti ve Trendyol entegrasyon bildirim paneli altyapısı geldiğinde ana ekrana entegre edilecektir.
+
 ### 2026-10-10 - Yönetim Çalışma Alanına Yetkiyle Giriş (FED-190)
 - **Öğrenilen / Karşılaşılan Durum:**
   - Operasyon personelinin (garson, kasiyer) yönetim ve arka ofis ekranlarına (`/dashboard`, `/products`, `/reports/*`, `/admin/*`) doğrudan URL girerek veya arayüz kısayollarıyla erişimini sınırlamak gerekiyordu.

@@ -113,6 +113,16 @@ function canBeDeliveredWithoutKitchen(stockMode?: ProductStockMode): boolean {
   return stockMode === ProductStockMode.DirectStockLink || stockMode === ProductStockMode.None;
 }
 
+function parseInitialServiceType(): ServiceType {
+  if (typeof window === 'undefined') return ServiceType.Table;
+  const params = new URLSearchParams(window.location.search);
+  const st = params.get('serviceType')?.toLowerCase();
+  if (st === 'takeaway' || st === 'takeout') return ServiceType.Takeout;
+  if (st === 'delivery') return ServiceType.Delivery;
+  if (st === 'table') return ServiceType.Table;
+  return ServiceType.Table;
+}
+
 export const PosTerminalView: React.FC = () => {
   const { l } = useLocalization();
   const localize = l;
@@ -132,26 +142,29 @@ export const PosTerminalView: React.FC = () => {
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [products, setProducts] = useState<ProductLookupDto[]>([]);
   const [tables, setTables] = useState<TableDto[]>([]);
-  const [activeOrders, setActiveOrders] = useState<ActiveOrder[]>([
-    {
-      id: DEFAULT_DRAFT_ID,
-      isDraft: true,
-      orderNumber: '#TASLAK-1',
-      serviceType: ServiceType.Table,
-      tableId: undefined,
-      totalAmount: 0,
-      paidAmount: 0,
-      remainingAmount: 0,
-      payments: [],
-      items: [],
-      status: OrderStatus.Open,
-      creationTime: new Date().toISOString(),
-    },
-  ]);
+  const [activeOrders, setActiveOrders] = useState<ActiveOrder[]>(() => {
+    const initialType = parseInitialServiceType();
+    return [
+      {
+        id: DEFAULT_DRAFT_ID,
+        isDraft: true,
+        orderNumber: '#TASLAK-1',
+        serviceType: initialType,
+        tableId: undefined,
+        totalAmount: 0,
+        paidAmount: 0,
+        remainingAmount: 0,
+        payments: [],
+        items: [],
+        status: OrderStatus.Open,
+        creationTime: new Date().toISOString(),
+      },
+    ];
+  });
   const [selectedOrderId, setSelectedOrderId] = useState<string>(DEFAULT_DRAFT_ID);
 
   // Filter & Navigation States
-  const [selectedServiceType, setSelectedServiceType] = useState<ServiceType>(ServiceType.Table);
+  const [selectedServiceType, setSelectedServiceType] = useState<ServiceType>(() => parseInitialServiceType());
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTableId, setSelectedTableId] = useState<string>('');
@@ -349,7 +362,7 @@ export const PosTerminalView: React.FC = () => {
               id: DEFAULT_DRAFT_ID,
               isDraft: true,
               orderNumber: '#TASLAK-1',
-              serviceType: ServiceType.Table,
+              serviceType: parseInitialServiceType(),
               tableId: undefined,
               totalAmount: 0,
               paidAmount: 0,

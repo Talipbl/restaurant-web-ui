@@ -192,8 +192,28 @@ src/
     - `ROUTE_REGISTRY["/orders/$id"].parentPath`: `/pos` yerine `/orders` (`OrdersList`).
     - `ROUTE_REGISTRY["/reports/cash-sessions"].parentPath`: Yanlış `/pos` hiyerarşisi yerine `/reports` (`Reports`).
     - `ROUTE_REGISTRY["/daily-operations"].parentPath`: `/pos` yerine `/reports` (`Reports`) ve `workspaceGroup: 'management'`.
-  - Çevrimdışı yetenek matrisi (`OFFLINE_FULL_CAPABILITY_ROUTES`) bozulmamıştır.
-- **Gerekçe:** Dokunmatik terminallerde çalışan garson ve kasiyerlerin ekranını tablo ve yönetim ağırlıklı rapor ekranlarıyla kalabalıklaştırmamak; yönetim/denetim gerektiren iş günü kapatma ve rapor ekranlarını masaüstü/yönetim arayüzünde doğru breadcrumb bağlamıyla toplamak.
+
+### 4.13. Hub-and-Spoke Status Bar ve Operasyon Ana Ekranı (FED-192 - 2026-10-10)
+- **Karar:**
+  - Operasyonel kabukta (`operational` grubu) yer alan eski sabit üst sekmeler (`OPERATIONAL_TABS`) tamamen kaldırılmış, **Hub-and-Spoke** navigasyon modeli tesis edilmiştir:
+    - **Hub (Merkez):** Kiosk Operasyon Ana Ekranı (`/home`).
+    - **Spoke (Kollar):** Modül ekranları (`/pos`, `/tables`, `/kds`, `/orders`, `/cash-sessions`).
+  - **1. Ortak Status Bar (`OperationalHeader`):**
+    - Yükseklik: 68px (telefonda 60px), yüzey rengi, alt sınır çizgisi.
+    - Ana ekranda (`/home`): Gusto logo amblemi ("G" kutusu) + "GustoERP" + Şube Seçici (`OrganizationUnitSelector`).
+    - Modül ekranlarında: Dokunmatik `←` (Ana Ekrana Dön) butonu + Modül adı ve dinamik alt başlık.
+    - Sağ taraf: İnternet ve Şube Kutusu bağlantı noktaları (`OperationalConnectionBadge`), Kullanıcı chip'i (avatar, isim, "Değiştir" butonu), Hızlı kilit butonu (`/lock`) ve Kiosk tam ekran butonu.
+    - Dil ve tema seçiciler operasyon status bar'ından kaldırılmıştır.
+  - **2. Operasyon Ana Ekranı (`/home`):**
+    - **Terminal (≥ 1024px):** Sol 330px durum paneli (Büyük saat 84px monospace/tabular-nums, canlı tarih, 4 durum hücresi: İş günü, Kasa oturumu, Açık adisyon, Mutfakta bekleyen, Alt bar: Destek, Cihaz ayarları ve yetkiliye görünen Yönetim Paneli butonu) + Sağda 3 sütunlu fırlatıcı kart ızgarası.
+    - **Tablet (600–1023px):** Üstte canlı saat ve tarih, 4 hücreli yatay sayaç şeridi, 3 sütunlu kartlar ve alt bar.
+    - **Telefon (< 600px):** Kompakt 44px saat, 2×2 sayaç ızgarası, 2 sütunlu kartlar ve sarmalanan alt bar.
+  - **3. Fırlatıcı Kartları (`OPERATIONAL_LAUNCHER_TILES`):**
+    - `Masalar` (`/tables`), `Hızlı Satış` (`/pos?serviceType=TakeAway`), `Paket Sipariş` (`/pos?serviceType=Delivery`), `Mutfak` (`/kds`), `Siparişler` (`/orders`), `Kasa` (`/cash-sessions`).
+    - Kartlar izin (`isGranted`), kutu ortamı (`isVisibleInCurrentEnvironment`) ve çevrimdışı yeteneğe (`offlineCapability`) göre filtrelenir/soluklaştırılır.
+  - **4. Kesin Mock Veri Yasağı:**
+    - Sayaçlar gerçek API servislerinden (`businessDayService`, `cashSessionService`, `orderService`, `tableService`) periyodik arka plan polling'i ile beslenir. Hata durumunda sahte veri üretilmez, hücre "—" gösterir ve hata `parseApiError` ile konsola loglanır.
+- **Gerekçe:** Restoran operasyon personelinin tek dokunuşla tüm modüllere erişebileceği ergonomik bir fırlatıcı arayüzü sunmak, modüller arasında kaybolmadan tek tuşla (`←`) merkeze dönebilmesini sağlamak ve terminal/tablet/telefon donanımlarında duyarlı kiosk deneyimini garanti altına almak.
 
 ---
 

@@ -1348,6 +1348,101 @@ export const LOGISTICS_ROUTES: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * Operasyon Ana Ekranı (/home) Fırlatıcı Kartları (FED-192).
+ * Hub-and-spoke modelinde modüllere geçiş sağlayan dokunmatik kartlar.
+ */
+export interface OperationalLauncherTile {
+  id: string;
+  path: string;
+  titleKey: string;
+  defaultTitle: string;
+  subtitleKey: string;
+  defaultSubtitle: string;
+  icon: LucideIcon;
+  variant: "primary" | "success" | "warning" | "danger" | "purple" | "neutral";
+  requiredPermission?: string;
+  requiredAnyPermissions?: string[];
+  audience?: NavAudience;
+  availableInBox?: boolean;
+  offlineCapability?: OfflineCapability;
+  offlineDisabledReasonKey?: string;
+}
+
+export const OPERATIONAL_LAUNCHER_TILES: OperationalLauncherTile[] = [
+  {
+    id: "tables",
+    path: "/tables",
+    titleKey: "Tables",
+    defaultTitle: "Masalar",
+    subtitleKey: "TablesTileSubtitle",
+    defaultSubtitle: "Dolu / toplam masa",
+    icon: Grid,
+    variant: "primary",
+    requiredPermission: "Order.Tables.View",
+    offlineCapability: "full",
+  },
+  {
+    id: "pos-takeaway",
+    path: "/pos?serviceType=TakeAway",
+    titleKey: "QuickSale",
+    defaultTitle: "Hızlı Satış",
+    subtitleKey: "QuickSaleTileSubtitle",
+    defaultSubtitle: "Gel-al ve tezgâh",
+    icon: Monitor,
+    variant: "success",
+    requiredPermission: "Order.Orders.Create",
+    offlineCapability: "full",
+  },
+  {
+    id: "pos-delivery",
+    path: "/pos?serviceType=Delivery",
+    titleKey: "DeliveryOrder",
+    defaultTitle: "Paket Sipariş",
+    subtitleKey: "DeliveryTileSubtitle",
+    defaultSubtitle: "Bekleyen paket siparişler",
+    icon: ShoppingBag,
+    variant: "warning",
+    requiredPermission: "Order.Orders.Create",
+    offlineCapability: "full",
+  },
+  {
+    id: "kds",
+    path: "/kds",
+    titleKey: "KitchenDisplay",
+    defaultTitle: "Mutfak",
+    subtitleKey: "KdsTileSubtitle",
+    defaultSubtitle: "Hazırlanan ürün sayısı",
+    icon: UtensilsCrossed,
+    variant: "purple",
+    offlineCapability: "full",
+  },
+  {
+    id: "orders",
+    path: "/orders",
+    titleKey: "OrdersList",
+    defaultTitle: "Siparişler",
+    subtitleKey: "OrdersTileSubtitle",
+    defaultSubtitle: "Açık adisyon sayısı",
+    icon: FileText,
+    variant: "primary",
+    requiredPermission: "Order.Orders.View",
+    offlineCapability: "full",
+  },
+  {
+    id: "cash-sessions",
+    path: "/cash-sessions",
+    titleKey: "CashSessions",
+    defaultTitle: "Kasa",
+    subtitleKey: "CashSessionsTileSubtitle",
+    defaultSubtitle: "Aktif kasa ve durumu",
+    icon: Banknote,
+    variant: "danger",
+    requiredPermission: "Shared.CashSessions.View",
+    offlineCapability: "full",
+  },
+];
+
+/**
  * Verilen rota yolunun hangi Workspace grubuna (operational, logistics, management) ait olduğunu döner.
  */
 export function getRouteWorkspaceGroup(pathname: string): WorkspaceGroup {
