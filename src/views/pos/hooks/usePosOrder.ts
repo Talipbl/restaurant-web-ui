@@ -149,8 +149,9 @@ export function usePosOrder({
         const drafts = prev.filter((o) => o.isDraft && (o.items.length > 0 || o.id !== DEFAULT_DRAFT_ID));
 
         if (drafts.length === 0 && openOrdersMapped.length === 0) {
+          const defaultDraft = prev.find((o) => o.id === DEFAULT_DRAFT_ID);
           return [
-            {
+            defaultDraft || {
               id: DEFAULT_DRAFT_ID,
               isDraft: true,
               orderNumber: '#TASLAK-1',

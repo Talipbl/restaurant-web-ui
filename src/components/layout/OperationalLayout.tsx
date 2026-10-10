@@ -4,6 +4,7 @@ import ErrorBoundary from '../common/ErrorBoundary';
 import BranchFreezeAlert from '../common/BranchFreezeAlert';
 import { useAuthSnapshot } from '../../auth/authService';
 import { isHostUser } from '../../auth/hostAuthorization';
+import { OperationalHeaderProvider } from './OperationalHeaderContext';
 
 export interface OperationalLayoutProps {
   children?: React.ReactNode;
@@ -14,13 +15,15 @@ export const OperationalLayout: React.FC<OperationalLayoutProps> = ({ children }
   const isHost = isHostUser(user);
 
   return (
-    <div className="operational-shell">
-      <OperationalHeader />
-      {!isHost && <BranchFreezeAlert />}
-      <main className="operational-main-content">
-        <ErrorBoundary>{children}</ErrorBoundary>
-      </main>
-    </div>
+    <OperationalHeaderProvider>
+      <div className="operational-shell">
+        <OperationalHeader />
+        {!isHost && <BranchFreezeAlert />}
+        <main className="operational-main-content">
+          <ErrorBoundary>{children}</ErrorBoundary>
+        </main>
+      </div>
+    </OperationalHeaderProvider>
   );
 };
 

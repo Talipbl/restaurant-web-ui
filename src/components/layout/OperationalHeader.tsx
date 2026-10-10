@@ -7,6 +7,8 @@ import OrganizationUnitSelector from '../common/OrganizationUnitSelector';
 import OperationalConnectionBadge from './OperationalConnectionBadge';
 import { getRouteMeta } from '../../config/navigation';
 
+import { useOperationalHeader } from './OperationalHeaderContext';
+
 export interface OperationalHeaderProps {
   title?: string;
   subtitle?: string;
@@ -22,6 +24,7 @@ export const OperationalHeader: React.FC<OperationalHeaderProps> = ({
   const { user } = useAuthSnapshot();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { headerInfo } = useOperationalHeader();
 
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -52,8 +55,8 @@ export const OperationalHeader: React.FC<OperationalHeaderProps> = ({
 
   // Dinamik Başlık ve Alt Başlık (Hub & Spoke modül ekranları)
   const routeMeta = getRouteMeta(pathname);
-  const title = customTitle || (routeMeta?.titleKey ? l(routeMeta.titleKey, routeMeta.defaultTitle) : '');
-  const subtitle = customSubtitle || (routeMeta?.parentTitleKey ? l(routeMeta.parentTitleKey, routeMeta.parentDefaultTitle) : '');
+  const title = customTitle || headerInfo?.title || (routeMeta?.titleKey ? l(routeMeta.titleKey, routeMeta.defaultTitle) : '');
+  const subtitle = customSubtitle || headerInfo?.subtitle || (routeMeta?.parentTitleKey ? l(routeMeta.parentTitleKey, routeMeta.parentDefaultTitle) : '');
 
   // Kullanıcı avatar baş harfleri ve adı
   const userName = user?.name || user?.userName || l('Staff', 'Personel');

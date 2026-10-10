@@ -144,7 +144,7 @@ describe('usePosCatalog Hook', () => {
 
     act(() => {
       result.current.setModifierModalData({
-        product: { id: 'var-1', productId: 'p-1', name: 'Burger', price: 100 },
+        product: { id: 'var-1', productId: 'p-1', name: 'Burger', code: 'BGR', price: 100, stockMode: 0 as any },
         groups: [mockGroup as any],
         selectedOptionIds: [],
         quantity: 1,

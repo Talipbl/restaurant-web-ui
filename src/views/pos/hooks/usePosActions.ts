@@ -231,6 +231,21 @@ export function usePosActions({
     showNotification(l('PaymentReceivedSuccess', 'Ödeme başarıyla tamamlandı.'), 'success');
   };
 
+  // 8. Adisyon İptali
+  const handleCancelOrder = async () => {
+    if (!currentOrder || currentOrder.isDraft) return;
+    setIsProcessingAction(true);
+    try {
+      await orderService.cancel(currentOrder.id);
+      await fetchPosData();
+      showNotification(l('OrderCancelledSuccess', 'Sipariş iptal edildi.'), 'info');
+    } catch (err: any) {
+      showNotification(err?.message || l('OperationFailed', 'İptal işlemi başarısız.'), 'error');
+    } finally {
+      setIsProcessingAction(false);
+    }
+  };
+
   return {
     isProcessingAction,
     setIsProcessingAction,
@@ -260,6 +275,7 @@ export function usePosActions({
     handleConfirmWasteLine,
     handleConfirmVoidLine,
     handlePaymentSuccess,
+    handleCancelOrder,
   };
 }
 

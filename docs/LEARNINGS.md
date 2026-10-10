@@ -17,6 +17,21 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-10-10 - POS Sipariş Ekranı: Terminal, Tablet ve Telefon Düzenleri (FED-194)
+- **Öğrenilen / Karşılaşılan Durum:**
+  - Farklı ekran boyutlarında (Terminal: ≥1024px, Tablet: 600–1023px, Telefon: <600px) POS sipariş akışı radikal olarak farklı ergonomik düzenlere ihtiyaç duyuyordu.
+  - Terminalde 4 kolonlu geniş yerleşim (92px sol aksiyon rayı, 360px adisyon, 4 sütunlu ürün ızgarası, 184px sağ dikey menü rayı) idealken; tablette dikey raylar yatay chip şeridine ve adisyon üzeri 4 sütunlu 56px aksiyon ızgarasına dönüşmeli; mobilde ise sabit 64px alt sepet çubuğu (`PosMobileCartBar`) ve tam sayfa `BottomSheet` gerekiyordu.
+  - Rol ve yetki kuralı: İptal, ikram, zayi, indirme, devir gibi hassas aksiyonlar yetkisi olmayan kullanıcılar için DOM'da kesinlikle yer almamalı (asla disabled render edilmemeli). Gönderilmiş satırı azaltmak eksi (`−`) butonunda iptal izni (`Order.Orders.Void`) yoksa engellenmeli ve hata bildirimi fırlatılmalıdır.
+- **Kritik Detay / Çözüm:**
+  - **`useTouchBreakpoint` Hook'u (`src/hooks/useTouchBreakpoint.ts`):** `phone` (<600px), `tablet` (600–1023px) ve `terminal` (≥1024px) kırılımlarını reaktif `window.innerWidth` ve `resize` dinleyicisi ile sağladı.
+  - **Dinamik Status Bar (`OperationalHeaderContext`):** Operasyonel header başlığı ve alt başlığı mevcut aktif siparişe göre dinamik senkronize edildi (Örn. *"Masa 12"* / *"Salon · 4 kişi"*, *"Paket #P-0418"*, *"Gel-Al #G-0231"*).
+  - **Modüler Aksiyon Bileşenleri:**
+    - `PosActionRail.tsx`: Hem dikey ray (`variant="rail"`, 92px) hem de tablet adisyon üstü ızgara (`variant="grid"`, 4-col 56px) varyantlarını yönetti. `isGranted` kontrolü ile yetkisiz butonlar DOM'dan tamamen gizlendi.
+    - `PosMobileCartBar.tsx`: Mobilde tek parmakla erişilebilir 64px sabit alt sepet çubuğu, rozet sayısı ve toplam tutarı gösterir; tıklandığında `BottomSheet` açar.
+  - **Test Doğrulaması:** 15 mevcut POS entegrasyon testi korundu; 7 yeni duyarlı düzen ve yetki testi (`PosResponsiveLayouts.test.tsx`) eklenerek toplam 22 test sıfır regresyonla başarıyla geçti.
+- **Gelecek İşlemler İçin Not:**
+  - Telefon düzeninde klavye açıldığında sepet barının klavye üzerinde kalması için `visualViewport` API entegrasyonu düşünülebilir.
+
 ### 2026-10-10 - PosTerminalView'in Modüler Hook ve Bileşen Mimarisine Refactor Edilmesi (FED-193)
 - **Öğrenilen / Karşılaşılan Durum:**
   - `PosTerminalView.tsx` dosyası ~2552 satıra ulaşarak aşırı büyümüş (God Component); sepet hesaplamaları, USB barkod okuma, kategori/ürün filtreleri, satır operasyonları (mutfak, ikram, zayi, iptal) ve servis bağlamı onayları tek bir dosyada birbirine dolanmıştı.

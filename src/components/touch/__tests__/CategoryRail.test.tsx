@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import CategoryRail, { CategoryRailItem } from '../CategoryRail';
+import CategoryRail, { type CategoryRailItem } from '../CategoryRail';
 
 const mockCategories: CategoryRailItem[] = [
   { id: 'cat-1', name: 'İçecekler', count: 12, colorIndex: 1 },

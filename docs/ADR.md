@@ -213,7 +213,21 @@ src/
     - Kartlar izin (`isGranted`), kutu ortamı (`isVisibleInCurrentEnvironment`) ve çevrimdışı yeteneğe (`offlineCapability`) göre filtrelenir/soluklaştırılır.
   - **4. Kesin Mock Veri Yasağı:**
     - Sayaçlar gerçek API servislerinden (`businessDayService`, `cashSessionService`, `orderService`, `tableService`) periyodik arka plan polling'i ile beslenir. Hata durumunda sahte veri üretilmez, hücre "—" gösterir ve hata `parseApiError` ile konsola loglanır.
-- **Gerekçe:** Restoran operasyon personelinin tek dokunuşla tüm modüllere erişebileceği ergonomik bir fırlatıcı arayüzü sunmak, modüller arasında kaybolmadan tek tuşla (`←`) merkeze dönebilmesini sağlamak ve terminal/tablet/telefon donanımlarında duyarlı kiosk deneyimini garanti altına almak.
+### 4.14. POS Sipariş Ekranı: Terminal, Tablet ve Telefon Düzenleri ve İzin Kuralı (FED-194 - 2026-10-10)
+- **Karar:**
+  - `PosTerminalView`, farklı ekran çözünürlükleri için 3 ayrı duyarlı düzene kavuşturulmuştur (`useTouchBreakpoint`):
+    - **1. Terminal (≥ 1024px):** 4 sütunlu yatay düzen (92px sol dikey `PosActionRail`, 360px `PosTicketPanel`, 4 sütunlu ürün ızgarası, 184px sağ dikey `"MENÜLER"` `CategoryRail`).
+    - **2. Tablet (600–1023px):** Üst yatay chip kategori şeridi, 3 sütunlu ürün ızgarası, 330px sağ adisyon paneli ve adisyon toplamının hemen üzerinde 4 sütunlu 56px aksiyon ızgarası (`variant="grid"`).
+    - **3. Telefon (< 600px):** Üst yatay kategori chip şeridi, 2 sütunlu ürün ızgarası, altta sabit 64px `PosMobileCartBar` (adet rozeti + toplam tutar) ve dokunulduğunda açılan %90 maksimum yükseklikli `BottomSheet` tam adisyon görünümü.
+  - **Dinamik Status Bar Entegrasyonu (`OperationalHeaderContext`):**
+    - POS ekranında çalışılırken operasyonel başlık çubuğu mevcut adisyon bağlamına göre dinamik olarak güncellenir:
+      - Masa Servisi: *"Masa 12"* · *"Salon · 4 kişi"*
+      - Paket Sipariş: *"Paket #P-0418"* · *"Paket Servis · Hazırlanıyor"*
+      - Gel-Al: *"Gel-Al #G-0231"* · *"Tezgah Satış"*
+  - **Kesin Yetkilendirme Kuralı (Role-Based Action Enforcement):**
+    - Hassas adisyon işlemleri (İptal/Void, İkram/Comp, Zayi/Waste, Sipariş İptali, İskonto, Masayı Taşı, Adisyonu Böl, Personel Devri, İade) kullanıcının ABP yetkisi (`isGranted`) yoksa **kesinlikle DOM'da render edilmez** (asla disabled olarak gösterilmez).
+    - Gönderilmiş (mutfakta/hazır/teslim) satırlarda adet azaltma eksi (`−`) butonuna basıldığında iptal izni (`Order.Orders.Void`) yoksa işlem engellenir ve kullanıcıya yetki uyarısı fırlatılır.
+- **Gerekçe:** Garson, kasiyer ve şeflerin kullandığı farklı form faktörlerdeki dokunmatik cihazlarda (kiosk terminal, tablet, el terminali/telefon) optimum ergonomi sağlamak ve operasyonel güvenliği yetki bazlı olarak kesin çizgilerle korumak.
 
 ---
 

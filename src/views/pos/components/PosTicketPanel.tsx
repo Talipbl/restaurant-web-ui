@@ -14,7 +14,8 @@ import {
   AlertOctagon,
 } from 'lucide-react';
 import { Select } from '../../../components/common/Select';
-import { useLocalization } from '../../../context/AbpContext';
+import { useLocalization, usePermission } from '../../../context/AbpContext';
+import { TouchButton } from '../../../components/touch';
 import {
   OrderLineStatus,
   ServiceType,
@@ -26,6 +27,7 @@ import {
   type OrderItem,
   canBeDeliveredWithoutKitchen,
 } from '../types';
+import PosActionRail from './PosActionRail';
 
 export interface PosTicketPanelProps {
   currentOrder?: ActiveOrder;
@@ -35,6 +37,9 @@ export interface PosTicketPanelProps {
   tables: TableDto[];
   hasNewLinesToFire: boolean;
   isProcessingAction: boolean;
+  staffName?: string;
+  showActionGrid?: boolean;
+  showNotification?: (message: string, type?: 'success' | 'error' | 'info') => void;
   onRequestServiceTypeChange: (type: ServiceType) => void;
   onRequestTableChange: (tableId: string) => void;
   onSalesChannelChange: (channel: SalesChannel) => void;
@@ -47,6 +52,14 @@ export interface PosTicketPanelProps {
   onCreateOrderFromDraft: () => void;
   onFireToKitchen: () => void;
   onOpenPaymentDrawer: () => void;
+  onNewDraftOrder?: () => void;
+  onCancelOrderClick?: () => void;
+  onDiscountClick?: () => void;
+  onTransferOwnershipClick?: () => void;
+  onSplitOrderClick?: () => void;
+  onMoveTableClick?: () => void;
+  onRefundClick?: () => void;
+  onPrintClick?: () => void;
 }
 
 export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
@@ -57,6 +70,9 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
   tables,
   hasNewLinesToFire,
   isProcessingAction,
+  staffName: customStaffName,
+  showActionGrid = false,
+  showNotification,
   onRequestServiceTypeChange,
   onRequestTableChange,
   onSalesChannelChange,
@@ -69,8 +85,23 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
   onCreateOrderFromDraft,
   onFireToKitchen,
   onOpenPaymentDrawer,
+  onNewDraftOrder,
+  onCancelOrderClick,
+  onDiscountClick,
+  onTransferOwnershipClick,
+  onSplitOrderClick,
+  onMoveTableClick,
+  onRefundClick,
+  onPrintClick,
 }) => {
   const { l } = useLocalization();
+  const { isGranted } = usePermission();
+
+  const canFireToKitchen = isGranted('Order.Orders.FireToKitchen');
+  const canTakePayment = isGranted('Order.Orders.TakePayment');
+  const canVoid = isGranted('Order.Orders.Void');
+  const canAddLine = isGranted('Order.Orders.AddLine');
+  const canRemoveLine = isGranted('Order.Orders.RemoveLine');
 
   const getLineStatusBadge = (status: OrderLineStatus) => {
     switch (status) {
@@ -93,22 +124,60 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
     }
   };
 
+  const handleMinusClick = (item: OrderItem) => {
+    if (item.status === OrderLineStatus.New) {
+      if (!canRemoveLine) return;
+      if (item.quantity > 1) {
+        onQuantityChange(item, item.quantity - 1);
+      } else {
+        onRemoveOrVoidLine(item);
+      }
+    } else {
+      // Gönderilmiş satırda - dokunuşu: Void izni kontrolü
+      if (canVoid) {
+        onRemoveOrVoidLine(item);
+      } else {
+        showNotification?.(
+          l('VoidPermissionRequiredToDecreaseFiredLine', 'Gönderilmiş satırı azaltmak için iptal yetkisi gerekir'),
+          'error'
+        );
+      }
+    }
+  };
+
+  const handlePlusClick = (item: OrderItem) => {
+    if (!canAddLine) return;
+    onQuantityChange(item, item.quantity + 1);
+  };
+
+  // Garson / personel adı
+  const staffName = customStaffName || l('Staff', 'Personel');
+
+  // Masa adı / başlığı
+  const selectedTableObj = tables.find((t) => t.id === selectedTableId || t.id === currentOrder?.tableId);
+  const tableNameDisplay = selectedTableObj
+    ? `${l('Table', 'Masa')} ${selectedTableObj.number || selectedTableObj.tableNumber}`
+    : currentOrder?.tableNumber
+      ? `${l('Table', 'Masa')} ${currentOrder.tableNumber}`
+      : selectedServiceType === ServiceType.Table
+        ? l('TableNotSelected', 'Masa Seçilmedi')
+        : selectedServiceType === ServiceType.Delivery
+          ? (currentOrder?.orderNumber || l('Delivery', 'Paket'))
+          : (currentOrder?.orderNumber || l('Takeout', 'Gel-Al'));
+
+  const newLinesCount = (currentOrder?.items || [])
+    .filter((i) => i.status === OrderLineStatus.New)
+    .reduce((sum, item) => sum + item.quantity, 0);
+
   return (
     <div
       data-testid="expanded-cart-panel"
-      style={{
-        backgroundColor: '#ffffff',
-        borderRadius: '16px',
-        border: '1px solid #e2e8f0',
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-      }}
+      className="pos-ticket-panel flex flex-col h-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs"
     >
-      {/* Servis Türü Seçicisi */}
-      <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.35rem', marginBottom: '0.5rem' }}>
+      {/* 1. ADİSYON BAŞLIĞI: 42px Segment Kontrolü + Masa & Garson Adı */}
+      <div className="p-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 shrink-0">
+        {/* 42px Segment Kontrolü */}
+        <div className="grid grid-cols-3 gap-1.5 mb-2.5">
           {[
             { type: ServiceType.Table, label: l('DiningRoom', 'Salon'), icon: UtensilsCrossed },
             { type: ServiceType.Takeout, label: l('Takeout', 'Gel-Al'), icon: ShoppingBag },
@@ -122,32 +191,34 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
                 type="button"
                 onClick={() => onRequestServiceTypeChange(item.type)}
                 data-testid={`service-type-btn-${item.type}`}
-                style={{
-                  minHeight: '38px',
-                  borderRadius: '8px',
-                  border: isSelected ? '2px solid #059669' : '1px solid #cbd5e1',
-                  backgroundColor: isSelected ? '#ecfdf5' : '#ffffff',
-                  color: isSelected ? '#047857' : '#475569',
-                  fontWeight: isSelected ? 800 : 600,
-                  fontSize: '0.78rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.3rem',
-                  cursor: 'pointer',
-                }}
+                style={{ height: '42px', minHeight: '42px' }}
+                className={`rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                  isSelected
+                    ? 'border-2 border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 font-extrabold shadow-2xs'
+                    : 'border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60'
+                }`}
               >
-                <Icon size={14} />
+                <Icon size={16} />
                 <span>{item.label}</span>
               </button>
             );
           })}
         </div>
 
-        <div style={{ marginBottom: '0.5rem' }}>
-          <label style={{ display: 'block', marginBottom: '0.25rem', color: '#475569', fontSize: '0.72rem', fontWeight: 800 }}>
-            {l('SalesChannel', 'Satış Kanalı')}
-          </label>
+        {/* Masa Adı (Kalın) ve Garson Adı */}
+        <div className="flex items-center justify-between px-1 mb-2">
+          <div className="flex flex-col min-w-0">
+            <span className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white truncate">
+              {tableNameDisplay}
+            </span>
+            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
+              {l('Waitstaff', 'Garson')}: <strong className="text-slate-700 dark:text-slate-200">{staffName}</strong>
+            </span>
+          </div>
+        </div>
+
+        {/* Satış Kanalı Seçicisi */}
+        <div className="mb-1">
           <Select
             data-testid="pos-sales-channel-select"
             value={String(selectedSalesChannel)}
@@ -162,7 +233,7 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
             ]}
           />
           {!currentOrder?.isDraft && (
-            <span style={{ display: 'block', marginTop: '0.2rem', color: '#64748b', fontSize: '0.68rem' }}>
+            <span className="block mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
               {l('SalesChannelImmutable', 'Satış kanalı sipariş açıldıktan sonra değiştirilemez.')}
             </span>
           )}
@@ -170,7 +241,7 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
 
         {/* Masa Seçimi (Yalnız Salon servisinde) */}
         {selectedServiceType === ServiceType.Table && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%' }}>
+          <div className="mt-2">
             <Select
               data-testid="pos-table-select"
               value={selectedTableId}
@@ -186,32 +257,15 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
         )}
       </div>
 
-      {/* Genişletilmiş Satır Listesi */}
-      <div
-        style={{
-          flex: 1,
-          overflowY: 'auto',
-          padding: '0.75rem 1rem',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.5rem',
-        }}
-      >
-        {(!currentOrder || currentOrder.items.length === 0) ? (
+      {/* 2. ADİSYON SATIRLARI (Ürün Adı + Rozet + 44px Stepper + Tutar) */}
+      <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-2 min-h-0">
+        {!currentOrder || currentOrder.items.length === 0 ? (
           <div
-            style={{
-              height: '100%',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#94a3b8',
-              fontSize: '0.85rem',
-              gap: '0.5rem',
-            }}
+            data-testid="pos-ticket-empty-notice"
+            className="h-full flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 text-sm gap-2 p-6 text-center"
           >
-            <ShoppingBag size={32} strokeWidth={1.5} />
-            <span>{l('CartEmptyNotice', 'Siparişe henüz ürün eklenmedi.')}</span>
+            <ShoppingBag size={36} strokeWidth={1.5} />
+            <span>{l('EmptyCartTouchNotice', l('CartEmptyNotice', 'Adisyon boş · Ürüne dokunarak ekleyin'))}</span>
           </div>
         ) : (
           currentOrder.items.map((item, idx) => {
@@ -228,196 +282,146 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
               <div
                 key={item.id || idx}
                 data-testid={`cart-line-${item.id || idx}`}
-                style={{
-                  borderRadius: '10px',
-                  backgroundColor: '#f8fafc',
-                  border: '1px solid #e2e8f0',
-                  padding: '0.65rem 0.8rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.4rem',
-                }}
+                className="rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-2.5 flex flex-col gap-1.5 shadow-2xs"
               >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                {/* Ürün Adı, Rozet ve Satır Tutarı */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     <span
-                      style={{
-                        fontSize: '0.68rem',
-                        fontWeight: 800,
-                        padding: '0.15rem 0.45rem',
-                        borderRadius: '4px',
-                        backgroundColor: badge.bg,
-                        color: badge.color,
-                      }}
+                      className="text-[11px] font-extrabold px-1.5 py-0.5 rounded-md shrink-0"
+                      style={{ backgroundColor: badge.bg, color: badge.color }}
                     >
                       {badge.label}
                     </span>
-                    <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a' }}>{item.name}</span>
+                    <span className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">
+                      {item.name}
+                    </span>
                   </div>
 
-                  <span style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.88rem' }}>
+                  <span className="font-extrabold text-sm text-slate-900 dark:text-white shrink-0 font-mono">
                     {(item.lineTotal || item.unitPrice * item.quantity).toFixed(2)} ₺
                   </span>
                 </div>
 
+                {/* Modifiers / Ek Seçimler */}
                 {(item.selectedModifiers?.length || item.modifierChargeAmount || item.campaignId || item.discountAmount || item.taxAmount != null) && (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', color: '#64748b', fontSize: '0.72rem' }}>
+                  <div className="flex flex-wrap gap-1 text-[11px] text-slate-500 dark:text-slate-400">
                     <span>{l('GrossAmount', 'Brüt')}: {(item.unitPrice * item.quantity).toFixed(2)} ₺</span>
-                    {!!item.modifierChargeAmount && <span>{l('ModifierCharge', 'Modifier farkı')}: +{(item.modifierChargeAmount * item.quantity).toFixed(2)} ₺</span>}
+                    {!!item.modifierChargeAmount && (
+                      <span>+{l('ModifierCharge', 'Modifier')}: {(item.modifierChargeAmount * item.quantity).toFixed(2)} ₺</span>
+                    )}
                     {item.selectedModifiers?.map((modifier) => (
-                      <span key={modifier.modifierOptionId} style={{ backgroundColor: '#f1f5f9', borderRadius: '4px', padding: '0.1rem 0.35rem' }}>
+                      <span key={modifier.modifierOptionId} className="bg-slate-200/70 dark:bg-slate-700 px-1 py-0.5 rounded-sm">
                         {modifier.name}{modifier.extraCharge ? ` +${modifier.extraCharge.toFixed(2)} ₺` : ''}
                       </span>
                     ))}
-                    {!!item.campaignId && <span style={{ backgroundColor: '#ecfdf5', color: '#047857', borderRadius: '4px', padding: '0.1rem 0.35rem' }}>{l('CampaignApplied', 'Kampanya uygulandı')}</span>}
-                    {!!item.discountAmount && <span>{l('Discount', 'İndirim')}: -{item.discountAmount.toFixed(2)} ₺</span>}
-                    {item.taxAmount != null && <span>{l('Tax', 'KDV')} %{item.taxRate ?? 0}: {item.taxAmount.toFixed(2)} ₺</span>}
+                    {!!item.campaignId && (
+                      <span className="bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 px-1 py-0.5 rounded-sm">
+                        {l('CampaignApplied', 'Kampanya uygulandı')}
+                      </span>
+                    )}
+                    {!!item.discountAmount && <span>-{l('Discount', 'İndirim')}: {item.discountAmount.toFixed(2)} ₺</span>}
                   </div>
                 )}
 
-                {/* Miktar Kontrolleri ve Satır Aksiyonları */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    {isNew && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => onQuantityChange(item, item.quantity - 1)}
-                          style={{
-                            width: '28px',
-                            height: '28px',
-                            borderRadius: '6px',
-                            border: '1px solid #cbd5e1',
-                            backgroundColor: '#ffffff',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          <Minus size={13} />
-                        </button>
-                        <span style={{ fontWeight: 800, minWidth: '20px', textAlign: 'center', fontSize: '0.85rem' }}>
-                          {item.quantity}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => onQuantityChange(item, item.quantity + 1)}
-                          style={{
-                            width: '28px',
-                            height: '28px',
-                            borderRadius: '6px',
-                            border: '1px solid #cbd5e1',
-                            backgroundColor: '#ffffff',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          <Plus size={13} />
-                        </button>
-                      </>
-                    )}
+                {/* 44px Dokunmatik Stepper Kontrolleri ve Satır Butonları */}
+                <div className="flex items-center justify-between mt-1">
+                  <div className="flex items-center gap-1.5">
+                    {/* 44px - Azalt / Sil Butonu */}
+                    <button
+                      type="button"
+                      onClick={() => handleMinusClick(item)}
+                      aria-label="Azalt"
+                      data-testid={`cart-line-minus-${item.id || idx}`}
+                      style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px' }}
+                      className="rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 transition-transform"
+                    >
+                      <Minus size={18} />
+                    </button>
+
+                    {/* Adet (Kalın Monospace) */}
+                    <span
+                      data-testid={`cart-line-qty-${item.id || idx}`}
+                      className="font-extrabold text-base min-w-[28px] text-center font-mono text-slate-900 dark:text-white"
+                    >
+                      {item.quantity}
+                    </span>
+
+                    {/* 44px - Artır Butonu */}
+                    <button
+                      type="button"
+                      onClick={() => handlePlusClick(item)}
+                      aria-label="Artır"
+                      data-testid={`cart-line-plus-${item.id || idx}`}
+                      style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px' }}
+                      className="rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 transition-transform"
+                    >
+                      <Plus size={18} />
+                    </button>
 
                     {!isNew && (
-                      <span style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700 }}>
-                        {item.quantity} adet × {item.unitPrice.toFixed(2)} ₺
+                      <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold ml-1 hidden sm:inline">
+                        × {item.unitPrice.toFixed(2)} ₺
                       </span>
                     )}
                   </div>
 
-                  {/* Satır Aksiyon Butonları (Teslim Et, İkram, Zayi, İptal) */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                  {/* Sağ Satır Aksiyonları (Teslim, İkram, Zayi, İptal Çöpü) */}
+                  <div className="flex items-center gap-1">
                     {isReady && (
                       <button
                         type="button"
                         onClick={() => onMarkLineDelivered(item)}
                         title={l('MarkDelivered', 'Teslim Et')}
                         data-testid={`mark-delivered-${item.id}`}
-                        style={{
-                          padding: '0.25rem 0.5rem',
-                          borderRadius: '6px',
-                          border: '1px solid #bbf7d0',
-                          backgroundColor: '#f0fdf4',
-                          color: '#15803d',
-                          fontSize: '0.72rem',
-                          fontWeight: 700,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.2rem',
-                          cursor: 'pointer',
-                        }}
+                        style={{ height: '36px', minHeight: '36px' }}
+                        className="px-2.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <Check size={12} />
+                        <Check size={14} />
                         <span>{l('Deliver', 'Teslim')}</span>
                       </button>
                     )}
 
                     {!currentOrder.isDraft && item.id && canCompOrWaste && (
                       <>
-                        <button
-                          type="button"
-                          onClick={() => onCompClick(item)}
-                          title={l('CompLine', 'İkram')}
-                          data-testid={`comp-line-btn-${item.id}`}
-                          style={{
-                            width: '28px',
-                            height: '28px',
-                            borderRadius: '6px',
-                            border: '1px solid #cbd5e1',
-                            backgroundColor: '#ffffff',
-                            color: '#6d28d9',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          <Gift size={13} />
-                        </button>
+                        {isGranted('Order.Orders.Comp') && (
+                          <button
+                            type="button"
+                            onClick={() => onCompClick(item)}
+                            title={l('CompLine', 'İkram')}
+                            data-testid={`comp-line-btn-${item.id}`}
+                            style={{ width: '36px', height: '36px' }}
+                            className="rounded-lg border border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 flex items-center justify-center cursor-pointer"
+                          >
+                            <Gift size={15} />
+                          </button>
+                        )}
 
-                        <button
-                          type="button"
-                          onClick={() => onWasteClick(item)}
-                          title={l('WasteLine', 'Zayi')}
-                          data-testid={`waste-line-btn-${item.id}`}
-                          style={{
-                            width: '28px',
-                            height: '28px',
-                            borderRadius: '6px',
-                            border: '1px solid #cbd5e1',
-                            backgroundColor: '#ffffff',
-                            color: '#dc2626',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          <AlertOctagon size={13} />
-                        </button>
+                        {isGranted('Order.Orders.Waste') && (
+                          <button
+                            type="button"
+                            onClick={() => onWasteClick(item)}
+                            title={l('WasteLine', 'Zayi')}
+                            data-testid={`waste-line-btn-${item.id}`}
+                            style={{ width: '36px', height: '36px' }}
+                            className="rounded-lg border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 flex items-center justify-center cursor-pointer"
+                          >
+                            <AlertOctagon size={15} />
+                          </button>
+                        )}
                       </>
                     )}
 
-                    {(currentOrder.isDraft || isNew) && (
+                    {(currentOrder.isDraft || isNew) && canRemoveLine && (
                       <button
                         type="button"
                         onClick={() => onRemoveOrVoidLine(item)}
-                        title={l('VoidLine', 'İptal')}
-                        className="btn-pos-trash"
+                        title={l('VoidLine', 'Sil / İptal')}
                         data-testid={`remove-line-btn-${item.id || idx}`}
-                        style={{
-                          width: '28px',
-                          height: '28px',
-                          borderRadius: '6px',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
+                        style={{ width: '36px', height: '36px' }}
+                        className="btn-pos-trash rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center cursor-pointer transition-colors"
                       >
-                        <Trash2 size={13} />
+                        <Trash2 size={16} />
                       </button>
                     )}
 
@@ -426,20 +430,11 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
                         type="button"
                         onClick={() => onDirectDeliveryClick(item)}
                         title={l('DeliverDirectly', 'Doğrudan Teslim Et')}
-                        className="btn-pos-deliver"
                         data-testid={`deliver-directly-${item.id}`}
-                        style={{
-                          padding: '0.25rem 0.5rem',
-                          borderRadius: '6px',
-                          fontSize: '0.72rem',
-                          fontWeight: 700,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.2rem',
-                          cursor: 'pointer',
-                        }}
+                        style={{ height: '36px', minHeight: '36px' }}
+                        className="btn-pos-deliver px-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <Check size={12} />
+                        <Check size={14} />
                         <span>{l('DeliverDirectly', 'Doğrudan Teslim')}</span>
                       </button>
                     )}
@@ -451,107 +446,95 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
         )}
       </div>
 
-      {/* Alt Finansal Özet & Aksiyon Barı */}
-      <div style={{ padding: '0.85rem 1rem', borderTop: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem', color: '#64748b', marginBottom: '0.25rem' }}>
+      {/* 3. AKSİYON IZGARASI (Tablet ve Telefon modunda toplamın üstünde 4 sütunlu 56px butonlar) */}
+      {showActionGrid && (
+        <div className="px-3 pt-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 shrink-0">
+          <PosActionRail
+            variant="grid"
+            onNewDraftOrder={onNewDraftOrder}
+            onCompClick={() => currentOrder?.items[0] && onCompClick(currentOrder.items[0])}
+            onWasteClick={() => currentOrder?.items[0] && onWasteClick(currentOrder.items[0])}
+            onCancelOrderClick={onCancelOrderClick}
+            onDiscountClick={onDiscountClick}
+            onTransferOwnershipClick={onTransferOwnershipClick}
+            onSplitOrderClick={onSplitOrderClick}
+            onMoveTableClick={onMoveTableClick}
+            onRefundClick={onRefundClick}
+            onPrintClick={onPrintClick}
+          />
+        </div>
+      )}
+
+      {/* 4. ALT FİNANSAL ÖZET & 64px SABİT AKSİYON BUTONLARI */}
+      <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 shrink-0">
+        {/* Ara Toplam */}
+        <div className="flex justify-between items-center text-xs text-slate-500 dark:text-slate-400 mb-1">
           <span>{l('Subtotal', 'Ara Toplam')}</span>
-          <span>{(currentOrder?.totalAmount ? currentOrder.totalAmount * 0.909 : 0).toFixed(2)} ₺</span>
+          <span className="font-mono">{(currentOrder?.totalAmount ? currentOrder.totalAmount * 0.909 : 0).toFixed(2)} ₺</span>
         </div>
 
+        {/* 26px Sabit Genişlikli Rakamlarla Genel Toplam */}
         <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            fontSize: '1.15rem',
-            fontWeight: 800,
-            lineHeight: '1.2',
-            borderTop: '1px dashed #cbd5e1',
-            paddingTop: '0.4rem',
-            marginBottom: '0.75rem',
-          }}
+          data-testid="pos-ticket-total"
+          className="flex justify-between items-center border-t border-dashed border-slate-300 dark:border-slate-700 pt-1.5 mb-3"
         >
-          <span>{l('Total', 'Genel Toplam')}</span>
-          <span>{(currentOrder?.totalAmount || 0).toFixed(2)} ₺</span>
+          <span className="font-extrabold text-sm uppercase tracking-wide text-slate-700 dark:text-slate-300">
+            {l('Total', 'Genel Toplam')}
+          </span>
+          <span
+            style={{ fontSize: '26px', fontVariantNumeric: 'tabular-nums' }}
+            className="font-black font-mono text-slate-900 dark:text-white leading-none"
+          >
+            {(currentOrder?.totalAmount || 0).toFixed(2)} ₺
+          </span>
         </div>
 
-        {/* Aksiyon Butonları */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+        {/* 64px Dokunmatik Aksiyon Butonları (Mutfağa Gönder & Ödeme Al) */}
+        <div className="flex flex-col gap-2">
           {currentOrder?.isDraft ? (
-            <button
-              type="button"
+            <TouchButton
+              variant="primary"
+              size="lg"
+              fullWidth
               onClick={onCreateOrderFromDraft}
               disabled={isProcessingAction || currentOrder.items.length === 0}
               data-testid="create-order-from-draft-btn"
-              style={{
-                minHeight: '44px',
-                borderRadius: '10px',
-                border: 'none',
-                backgroundColor: currentOrder.items.length > 0 ? '#059669' : '#cbd5e1',
-                color: '#ffffff',
-                fontWeight: 800,
-                fontSize: '0.9rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.4rem',
-                cursor: currentOrder.items.length > 0 ? 'pointer' : 'not-allowed',
-              }}
+              icon={isProcessingAction ? <Loader2 size={24} className="animate-spin" /> : <Check size={24} />}
             >
-              {isProcessingAction ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
-              <span>{l('CreateOrder', 'Siparişi Aç')}</span>
-            </button>
+              {l('CreateOrder', 'Siparişi Aç')}
+            </TouchButton>
           ) : (
             <>
-              {hasNewLinesToFire && (
-                <button
-                  type="button"
+              {/* Mutfağa Gönder: İkincil, yeni satır yoksa görünmez, yetkisi yoksa GÖRÜNMEZ */}
+              {hasNewLinesToFire && canFireToKitchen && (
+                <TouchButton
+                  variant="secondary"
+                  size="lg"
+                  fullWidth
                   onClick={onFireToKitchen}
                   disabled={isProcessingAction}
                   data-testid="pos-fire-kitchen-btn"
-                  style={{
-                    minHeight: '40px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    backgroundColor: '#ea580c',
-                    color: '#ffffff',
-                    fontWeight: 700,
-                    fontSize: '0.85rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem',
-                    cursor: 'pointer',
-                  }}
+                  badgeCount={newLinesCount > 0 ? newLinesCount : undefined}
+                  icon={isProcessingAction ? <Loader2 size={24} className="animate-spin" /> : <Flame size={24} className="text-orange-600" />}
                 >
-                  {isProcessingAction ? <Loader2 size={16} className="animate-spin" /> : <Flame size={16} />}
-                  <span>{l('FireOnlyNewLines', 'Yeni Satırları Mutfağa Gönder')}</span>
-                </button>
+                  {l('FireOnlyNewLines', 'Yeni Satırları Mutfağa Gönder')}
+                </TouchButton>
               )}
 
-              <button
-                type="button"
-                onClick={onOpenPaymentDrawer}
-                disabled={isProcessingAction}
-                data-testid="pos-open-payment-btn"
-                style={{
-                  minHeight: '44px',
-                  borderRadius: '10px',
-                  border: 'none',
-                  backgroundColor: '#0284c7',
-                  color: '#ffffff',
-                  fontWeight: 800,
-                  fontSize: '0.9rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.4rem',
-                  cursor: 'pointer',
-                }}
-              >
-                <CreditCard size={16} />
-                <span>{l('TakePayment', 'Ödeme Al / Kapat')}</span>
-              </button>
+              {/* Ödeme Al: Yeşil (primary), toplam 0 ise pasif, yetkisi yoksa GÖRÜNMEZ */}
+              {canTakePayment && (
+                <TouchButton
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  onClick={onOpenPaymentDrawer}
+                  disabled={isProcessingAction || (currentOrder?.totalAmount || 0) <= 0}
+                  data-testid="pos-open-payment-btn"
+                  icon={<CreditCard size={24} />}
+                >
+                  {l('TakePayment', 'Ödeme Al')}
+                </TouchButton>
+              )}
             </>
           )}
         </div>

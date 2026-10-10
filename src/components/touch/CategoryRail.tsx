@@ -19,6 +19,7 @@ export interface CategoryRailProps {
   className?: string;
   showAllOption?: boolean;
   allOptionLabel?: string;
+  itemTestIdPrefix?: string;
 }
 
 const getCategoryColor = (item: CategoryRailItem, index: number): string => {
@@ -35,10 +36,18 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
   className = '',
   showAllOption = false,
   allOptionLabel = 'Tümü',
+  itemTestIdPrefix,
 }) => {
   const allItems: CategoryRailItem[] = showAllOption
     ? [{ id: 'ALL', name: allOptionLabel, color: '#64748B' }, ...categories]
     : categories;
+
+  const getItemTestId = (id: string) => {
+    if (itemTestIdPrefix) {
+      return id === 'ALL' ? `${itemTestIdPrefix}all` : `${itemTestIdPrefix}${id}`;
+    }
+    return `category-rail-item-${id}`;
+  };
 
   const renderVerticalList = () => (
     <nav className="category-rail-vertical" aria-label="Kategoriler (Dikey)">
@@ -52,7 +61,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
             type="button"
             className={`category-rail-item-vertical ${isSelected ? 'active' : ''}`}
             onClick={() => onSelect(cat.id)}
-            data-testid={`category-rail-item-${cat.id}`}
+            data-testid={getItemTestId(cat.id)}
             aria-current={isSelected ? 'true' : undefined}
           >
             <div className="flex items-center gap-3 truncate">
@@ -121,11 +130,19 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
   );
 
   if (orientation === 'vertical') {
-    return <div className={`category-rail-container ${className}`}>{renderVerticalList()}</div>;
+    return (
+      <div className={`category-rail-container ${className}`} data-testid="category-rail-vertical">
+        {renderVerticalList()}
+      </div>
+    );
   }
 
   if (orientation === 'horizontal') {
-    return <div className={`category-rail-container ${className}`}>{renderHorizontalStrip()}</div>;
+    return (
+      <div className={`category-rail-container ${className}`} data-testid="category-rail-horizontal">
+        {renderHorizontalStrip()}
+      </div>
+    );
   }
 
   // Auto Orientation: Mobil/tablette yatay, terminal/geniş ekranda dikey

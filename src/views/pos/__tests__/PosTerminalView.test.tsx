@@ -173,7 +173,7 @@ describe('PosTerminalView Component', () => {
   });
 
   it('controls right category drawer: starts closed on narrow screens (<1280px), opens via toggle, and closes on category click', async () => {
-    window.innerWidth = 1024; // Narrow screen < 1280px
+    window.innerWidth = 900; // Narrow screen < 1024px (Tablet)
 
     render(<PosTerminalView />);
 
@@ -607,8 +607,8 @@ describe('PosTerminalView Component', () => {
       await waitFor(() => {
         expect(productBarcodeService.lookup).toHaveBeenCalledWith('8690000000024');
         expect(screen.getByText('Kutu Kola 330ml')).toBeInTheDocument();
-        // Quantity should be 24
-        expect(screen.getByText('24')).toBeInTheDocument();
+        // Quantity should be 24 in cart line
+        expect(screen.getByTestId('cart-line-qty-0')).toHaveTextContent('24');
       });
     });
 

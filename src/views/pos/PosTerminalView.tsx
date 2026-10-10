@@ -11,6 +11,7 @@ import {
   orderService,
   OrderStatus,
   OrderLineStatus,
+  ServiceType,
   SalesChannel,
   getOrderPaidAmount,
   getOrderRemainingAmount,
@@ -30,9 +31,14 @@ import {
 import { usePosCatalog } from './hooks/usePosCatalog';
 import { usePosOrder } from './hooks/usePosOrder';
 import { usePosActions } from './hooks/usePosActions';
+import { useTouchBreakpoint } from '../../hooks/useTouchBreakpoint';
+import { useSetOperationalHeader } from '../../components/layout/OperationalHeaderContext';
+import { BottomSheet } from '../../components/touch';
 import PosOpenOrders from './components/PosOpenOrders';
-import PosTicketPanel from './components/PosTicketPanel';
+import PosTicketPanel, { type PosTicketPanelProps } from './components/PosTicketPanel';
 import PosProductGrid from './components/PosProductGrid';
+import PosActionRail from './components/PosActionRail';
+import PosMobileCartBar from './components/PosMobileCartBar';
 import PosModals from './components/PosModals';
 
 export { type OrderItem, type ActiveOrder };
@@ -40,6 +46,7 @@ export { type OrderItem, type ActiveOrder };
 export const PosTerminalView: React.FC = () => {
   const { l } = useLocalization();
   const { isBranchSelected, currentOuId } = useRestaurant();
+  const { breakpoint, isTerminal, isTablet, isPhone } = useTouchBreakpoint();
 
   const [notification, setNotification] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
   const showNotification = useCallback((message: string, type: 'success' | 'error' | 'info' = 'info') => {
@@ -52,9 +59,10 @@ export const PosTerminalView: React.FC = () => {
   const [tables, setTables] = useState<TableDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isMobileTicketOpen, setIsMobileTicketOpen] = useState(false);
 
   const orderHook = usePosOrder({
-    currentOuId,
+    currentOuId: currentOuId || undefined,
     products,
     tables,
     showNotification,
@@ -133,8 +141,9 @@ export const PosTerminalView: React.FC = () => {
       orderHook.setActiveOrders((prev) => {
         const drafts = prev.filter((o) => o.isDraft && (o.items.length > 0 || o.id !== DEFAULT_DRAFT_ID));
         if (drafts.length === 0 && openOrdersMapped.length === 0) {
+          const defaultDraft = prev.find((o) => o.id === DEFAULT_DRAFT_ID);
           return [
-            {
+            defaultDraft || {
               id: DEFAULT_DRAFT_ID,
               isDraft: true,
               orderNumber: '#TASLAK-1',
@@ -177,7 +186,7 @@ export const PosTerminalView: React.FC = () => {
 
   // 3. Catalog Hook (search, category drawer, barcode scanner, modifier popups)
   const catalogHook = usePosCatalog({
-    currentOuId,
+    currentOuId: currentOuId || undefined,
     isBranchSelected,
     selectedSalesChannel: orderHook.selectedSalesChannel,
     showNotification,
@@ -238,6 +247,81 @@ export const PosTerminalView: React.FC = () => {
     if (!ord || ord.isDraft) return false;
     return ord.items.some((i) => i.status === OrderLineStatus.New && requiresKitchenPreparation(i.stockMode));
   }, [orderHook.currentOrder]);
+
+  // Dynamic Operational Header integration
+  const operationalHeaderInfo = useMemo(() => {
+    const ord = orderHook.currentOrder;
+    if (!ord) return null;
+
+    let title = '';
+    let subtitle = '';
+
+    if (ord.serviceType === ServiceType.Table) {
+      title = ord.tableNumber ? `${l('Table', 'Masa')} ${ord.tableNumber}` : l('TableService', 'Masa Servisi');
+      const tableObj = tables.find((t) => t.id === ord.tableId);
+      const section = tableObj?.zone || l('MainDiningRoom', 'Salon');
+      const capacity = tableObj?.capacity ? ` · ${tableObj.capacity} ${l('Guests', 'kişi')}` : '';
+      subtitle = `${section}${capacity}`;
+    } else if (ord.serviceType === ServiceType.Takeout) {
+      title = ord.orderNumber ? `${l('Takeaway', 'Paket')} ${ord.orderNumber}` : l('TakeawayOrder', 'Paket Sipariş');
+      subtitle = l('TakeawaySubtitle', 'Paket Servis · Hazırlanıyor');
+    } else if (ord.serviceType === ServiceType.Delivery) {
+      title = ord.orderNumber ? `${l('Delivery', 'Kurye')} ${ord.orderNumber}` : l('DeliveryOrder', 'Kurye Teslimat');
+      subtitle = l('DeliverySubtitle', 'Dış Teslimat · Kurye Bekleniyor');
+    } else {
+      title = ord.orderNumber ? `${l('Pickup', 'Gel-Al')} ${ord.orderNumber}` : l('QuickSale', 'Hızlı Satış');
+      subtitle = l('CounterPickup', 'Tezgah Satış');
+    }
+
+    return { title, subtitle };
+  }, [orderHook.currentOrder, tables, l]);
+
+  useSetOperationalHeader(operationalHeaderInfo);
+
+  const ticketPanelProps: PosTicketPanelProps = {
+    currentOrder: orderHook.currentOrder,
+    selectedServiceType: orderHook.selectedServiceType,
+    selectedTableId: orderHook.selectedTableId,
+    selectedSalesChannel: orderHook.selectedSalesChannel,
+    tables,
+    hasNewLinesToFire,
+    isProcessingAction: actionsHook.isProcessingAction,
+    showNotification,
+    onRequestServiceTypeChange: orderHook.handleRequestServiceTypeChange,
+    onRequestTableChange: orderHook.handleRequestTableChange,
+    onSalesChannelChange: (channel) => {
+      orderHook.setSelectedSalesChannel(channel);
+      orderHook.setActiveOrders((prev) =>
+        prev.map((o) => (o.id === orderHook.currentOrder?.id ? { ...o, salesChannel: channel } : o))
+      );
+    },
+    onQuantityChange: orderHook.handleQuantityChange,
+    onRemoveOrVoidLine: orderHook.handleRemoveOrVoidLine,
+    onMarkLineDelivered: actionsHook.handleMarkLineDelivered,
+    onDirectDeliveryClick: (item) => actionsHook.setDirectDeliveryModalItem(item),
+    onCompClick: (item) => actionsHook.setCompModalItem(item),
+    onWasteClick: (item) => actionsHook.setWasteModalItem(item),
+    onCreateOrderFromDraft: actionsHook.handleCreateOrderFromDraft,
+    onFireToKitchen: actionsHook.handleFireToKitchen,
+    onOpenPaymentDrawer: () => {
+      setIsMobileTicketOpen(false);
+      actionsHook.setIsPaymentDrawerOpen(true);
+    },
+    onNewDraftOrder: orderHook.handleAddNewDraftOrder,
+    onCancelOrderClick: actionsHook.handleCancelOrder,
+    onDiscountClick: () => showNotification(l('DiscountPrompt', 'İskonto tutarı giriniz.'), 'info'),
+    onTransferOwnershipClick: () => showNotification(l('TransferStaffPrompt', 'Garson seçiniz.'), 'info'),
+    onSplitOrderClick: () => showNotification(l('SplitOrderPrompt', 'Ayrılacak satırları seçiniz.'), 'info'),
+    onMoveTableClick: () => showNotification(l('MoveTablePrompt', 'Hedef masayı seçiniz.'), 'info'),
+    onRefundClick: () => showNotification(l('RefundPrompt', 'İade tutarı giriniz.'), 'info'),
+    onPrintClick: () => showNotification(l('PrintSuccess', 'Adisyon yazıcıya gönderildi.'), 'success'),
+  };
+
+  const totalMobileCount = useMemo(() => {
+    return orderHook.currentOrder?.items.reduce((acc, i) => acc + i.quantity, 0) || 0;
+  }, [orderHook.currentOrder]);
+
+  const totalMobileAmount = orderHook.currentOrder?.totalAmount || 0;
 
   if (!isBranchSelected) {
     return <BranchRequiredNotice moduleName={l('PosTerminal', 'Hızlı Satış POS')} />;
@@ -315,72 +399,155 @@ export const PosTerminalView: React.FC = () => {
       )}
 
       {/* 1. ÜST YATAY ŞERİT (OPEN ORDERS RIBBON) */}
-      <PosOpenOrders
-        activeOrders={orderHook.activeOrders}
-        selectedOrderId={orderHook.selectedOrderId}
-        onSelectOrder={orderHook.handleSelectOpenOrder}
-        onNewDraftOrder={orderHook.handleAddNewDraftOrder}
-      />
-
-      {/* 2. ÜÇ PANELLİ ÇALIŞMA ALANI */}
-      <div
-        style={{
-          flex: 1,
-          display: 'grid',
-          gridTemplateColumns: catalogHook.isCategoryDrawerOpen ? '440px minmax(0, 1fr) 220px' : '440px minmax(0, 1fr)',
-          gap: '0.85rem',
-          minHeight: 0,
-        }}
-      >
-        {/* SOL: ADİSYON / SEPET PANELİ */}
-        <PosTicketPanel
-          currentOrder={orderHook.currentOrder}
-          selectedServiceType={orderHook.selectedServiceType}
-          selectedTableId={orderHook.selectedTableId}
-          selectedSalesChannel={orderHook.selectedSalesChannel}
-          tables={tables}
-          hasNewLinesToFire={hasNewLinesToFire}
-          isProcessingAction={actionsHook.isProcessingAction}
-          onRequestServiceTypeChange={orderHook.handleRequestServiceTypeChange}
-          onRequestTableChange={orderHook.handleRequestTableChange}
-          onSalesChannelChange={(channel) => {
-            orderHook.setSelectedSalesChannel(channel);
-            orderHook.setActiveOrders((prev) =>
-              prev.map((o) => (o.id === orderHook.currentOrder?.id ? { ...o, salesChannel: channel } : o))
-            );
-          }}
-          onQuantityChange={orderHook.handleQuantityChange}
-          onRemoveOrVoidLine={orderHook.handleRemoveOrVoidLine}
-          onMarkLineDelivered={actionsHook.handleMarkLineDelivered}
-          onDirectDeliveryClick={(item) => actionsHook.setDirectDeliveryModalItem(item)}
-          onCompClick={(item) => actionsHook.setCompModalItem(item)}
-          onWasteClick={(item) => actionsHook.setWasteModalItem(item)}
-          onCreateOrderFromDraft={actionsHook.handleCreateOrderFromDraft}
-          onFireToKitchen={actionsHook.handleFireToKitchen}
-          onOpenPaymentDrawer={() => actionsHook.setIsPaymentDrawerOpen(true)}
+      {!isPhone && (
+        <PosOpenOrders
+          activeOrders={orderHook.activeOrders}
+          selectedOrderId={orderHook.selectedOrderId}
+          onSelectOrder={orderHook.handleSelectOpenOrder}
+          onNewDraftOrder={orderHook.handleAddNewDraftOrder}
         />
+      )}
 
-        {/* ORTA & SAĞ: ÜRÜN GRİDİ VE KATEGORİ ÇEKMECESİ */}
-        <PosProductGrid
-          products={products}
-          categories={categories}
-          selectedCategoryId={catalogHook.selectedCategoryId}
-          searchTerm={catalogHook.searchTerm}
-          isCategoryDrawerOpen={catalogHook.isCategoryDrawerOpen}
-          isDesktop={catalogHook.isDesktop}
-          isLoading={isLoading}
-          scannerStats={catalogHook.scannerStats}
-          addingProductIds={orderHook.addingProductIds}
-          onSearchChange={catalogHook.setSearchTerm}
-          onSelectCategory={(catId) => {
-            catalogHook.setSelectedCategoryId(catId);
-            if (!catalogHook.isDesktop) catalogHook.setIsCategoryDrawerOpen(false);
-          }}
-          onToggleCategoryDrawer={() => catalogHook.setIsCategoryDrawerOpen((prev) => !prev)}
-          onRefresh={fetchPosData}
-          onProductCardClick={catalogHook.handleProductCardClick}
-        />
-      </div>
+      {/* 2. RESPONSIVE ÇALIŞMA ALANLARI */}
+      {/* 2.A: TERMINAL (>= 1024px): 4 Kolon (92px Rail | 360px Ticket | 4-col Grid | 184px Menüler) */}
+      {isTerminal && (
+        <div
+          className="pos-terminal-layout flex flex-1 gap-3 overflow-hidden min-h-0"
+          data-testid="pos-terminal-layout"
+        >
+          {/* Sol Kolon: 92px Dikey Aksiyon Rayı */}
+          <PosActionRail
+            variant="rail"
+            onNewDraftOrder={orderHook.handleAddNewDraftOrder}
+            onCompClick={() => orderHook.currentOrder?.items[0] && actionsHook.setCompModalItem(orderHook.currentOrder.items[0])}
+            onWasteClick={() => orderHook.currentOrder?.items[0] && actionsHook.setWasteModalItem(orderHook.currentOrder.items[0])}
+            onCancelOrderClick={actionsHook.handleCancelOrder}
+            onDiscountClick={() => showNotification(l('DiscountPrompt', 'İskonto tutarı giriniz.'), 'info')}
+            onTransferOwnershipClick={() => showNotification(l('TransferStaffPrompt', 'Garson seçiniz.'), 'info')}
+            onSplitOrderClick={() => showNotification(l('SplitOrderPrompt', 'Ayrılacak satırları seçiniz.'), 'info')}
+            onMoveTableClick={() => showNotification(l('MoveTablePrompt', 'Hedef masayı seçiniz.'), 'info')}
+            onRefundClick={() => showNotification(l('RefundPrompt', 'İade tutarı giriniz.'), 'info')}
+            onPrintClick={() => showNotification(l('PrintSuccess', 'Adisyon yazıcıya gönderildi.'), 'success')}
+          />
+
+          {/* İkinci Kolon: 360px Adisyon / Sepet Paneli */}
+          <div style={{ width: '360px', minWidth: '360px' }} className="h-full">
+            <PosTicketPanel {...ticketPanelProps} showActionGrid={false} />
+          </div>
+
+          {/* Üçüncü & Dördüncü Kolon: Ürün Gridi + 184px Dikey Kategori Rayı */}
+          <PosProductGrid
+            products={products}
+            categories={categories}
+            selectedCategoryId={catalogHook.selectedCategoryId}
+            searchTerm={catalogHook.searchTerm}
+            isCategoryDrawerOpen={catalogHook.isCategoryDrawerOpen}
+            isDesktop={catalogHook.isDesktop}
+            isLoading={isLoading}
+            scannerStats={catalogHook.scannerStats}
+            addingProductIds={orderHook.addingProductIds}
+            cartItems={orderHook.currentOrder?.items}
+            layoutBreakpoint="terminal"
+            onSearchChange={catalogHook.setSearchTerm}
+            onSelectCategory={(catId) => {
+              catalogHook.setSelectedCategoryId(catId);
+              if (!catalogHook.isDesktop) catalogHook.setIsCategoryDrawerOpen(false);
+            }}
+            onToggleCategoryDrawer={() => catalogHook.setIsCategoryDrawerOpen((prev) => !prev)}
+            onRefresh={fetchPosData}
+            onProductCardClick={catalogHook.handleProductCardClick}
+          />
+        </div>
+      )}
+
+      {/* 2.B: TABLET (600px - 1023px): Üst Yatay Kategori Çubuğu | 3-col Ürün Gridi | 330px Ticket Panel (56px 4-col Action Grid ile) */}
+      {isTablet && (
+        <div
+          className="pos-tablet-layout flex flex-1 gap-3 overflow-hidden min-h-0"
+          data-testid="pos-tablet-layout"
+        >
+          {/* Sol/Orta Alan: Üst Yatay Kategori Şeritli 3-col Ürün Gridi */}
+          <div className="flex-1 h-full min-w-0">
+            <PosProductGrid
+              products={products}
+              categories={categories}
+              selectedCategoryId={catalogHook.selectedCategoryId}
+              searchTerm={catalogHook.searchTerm}
+              isCategoryDrawerOpen={catalogHook.isCategoryDrawerOpen}
+              isDesktop={false}
+              isLoading={isLoading}
+              scannerStats={catalogHook.scannerStats}
+              addingProductIds={orderHook.addingProductIds}
+              cartItems={orderHook.currentOrder?.items}
+              layoutBreakpoint="tablet"
+              onSearchChange={catalogHook.setSearchTerm}
+              onSelectCategory={(catId) => {
+                catalogHook.setSelectedCategoryId(catId);
+                catalogHook.setIsCategoryDrawerOpen(false);
+              }}
+              onToggleCategoryDrawer={() => catalogHook.setIsCategoryDrawerOpen((prev) => !prev)}
+              onRefresh={fetchPosData}
+              onProductCardClick={catalogHook.handleProductCardClick}
+            />
+          </div>
+
+          {/* Sağ Kolon: 330px Adisyon / Sepet Paneli (56px 4-col Action Grid Entegreli) */}
+          <div style={{ width: '330px', minWidth: '330px' }} className="h-full shrink-0">
+            <PosTicketPanel {...ticketPanelProps} showActionGrid={true} />
+          </div>
+        </div>
+      )}
+
+      {/* 2.C: TELEFON (< 600px): Üst Yatay Kategori Şeridi | 2-col Ürün Gridi | 64px Sabit Alt Sepet Barı | BottomSheet Adisyon */}
+      {isPhone && (
+        <div
+          className="pos-phone-layout flex flex-col flex-1 pb-16 overflow-hidden min-h-0 relative"
+          data-testid="pos-phone-layout"
+        >
+          {/* Ürün Gridi (2 Kolon) */}
+          <div className="flex-1 h-full overflow-hidden">
+            <PosProductGrid
+              products={products}
+              categories={categories}
+              selectedCategoryId={catalogHook.selectedCategoryId}
+              searchTerm={catalogHook.searchTerm}
+              isCategoryDrawerOpen={false}
+              isDesktop={false}
+              isLoading={isLoading}
+              scannerStats={catalogHook.scannerStats}
+              addingProductIds={orderHook.addingProductIds}
+              cartItems={orderHook.currentOrder?.items}
+              layoutBreakpoint="phone"
+              onSearchChange={catalogHook.setSearchTerm}
+              onSelectCategory={(catId) => catalogHook.setSelectedCategoryId(catId)}
+              onToggleCategoryDrawer={() => {}}
+              onRefresh={fetchPosData}
+              onProductCardClick={catalogHook.handleProductCardClick}
+            />
+          </div>
+
+          {/* 64px Sabit Alt Sepet Barı */}
+          <PosMobileCartBar
+            totalCount={totalMobileCount}
+            totalAmount={totalMobileAmount}
+            onOpenTicket={() => setIsMobileTicketOpen(true)}
+          />
+
+          {/* Tam Adisyon BottomSheet'i */}
+          <BottomSheet
+            isOpen={isMobileTicketOpen}
+            onClose={() => setIsMobileTicketOpen(false)}
+            title={l('TicketDetails', 'Adisyon Detayı')}
+            showCloseButton
+            showHandle
+            className="h-[85vh] max-h-[90vh]"
+          >
+            <div className="h-full flex flex-col -m-5">
+              <PosTicketPanel {...ticketPanelProps} showActionGrid={true} />
+            </div>
+          </BottomSheet>
+        </div>
+      )}
 
       {/* 3. MODALLER VE DİYALOGLAR */}
       <PosModals
