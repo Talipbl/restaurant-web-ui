@@ -198,15 +198,6 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         offlineCapability: "full",
       },
       {
-        id: "daily-operations",
-        path: "/daily-operations",
-        nameKey: "DailyOperations",
-        defaultName: "Günlük Operasyon",
-        requiredPermission: "Shared.BusinessDay.View",
-        offlineCapability: "disabled",
-        offlineDisabledReasonKey: "OfflineRequiresInternet",
-      },
-      {
         id: "cash-sessions",
         path: "/cash-sessions",
         nameKey: "CashSessions",
@@ -418,6 +409,13 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         nameKey: "OrderReports",
         defaultName: "Adisyon Denetim Raporu",
         requiredPermission: "Order.Orders.ViewOrderReport",
+      },
+      {
+        id: "daily-operations",
+        path: "/daily-operations",
+        nameKey: "DailyOperations",
+        defaultName: "Günlük Operasyon",
+        requiredPermission: "Shared.BusinessDay.View",
       },
       {
         id: "hourly-sales-density",
@@ -654,9 +652,9 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     path: "/pos",
     titleKey: "PosTerminal",
     defaultTitle: "POS Sipariş Ekranı",
-    parentPath: "/reports",
-    parentTitleKey: "Reports",
-    parentDefaultTitle: "Raporlar & Analizler",
+    parentPath: "/home",
+    parentTitleKey: "OperationalHome",
+    parentDefaultTitle: "Operasyon Ana Ekranı",
     icon: Monitor,
   },
   "/tables": {
@@ -670,8 +668,8 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
   },
   "/orders": {
     path: "/orders",
-    titleKey: "OrderDetail",
-    defaultTitle: "Sipariş Detayı",
+    titleKey: "OrdersList",
+    defaultTitle: "Siparişler & Geçmiş",
     parentPath: "/pos",
     parentTitleKey: "PosTerminal",
     parentDefaultTitle: "Hızlı Satış & Masa Düzeni",
@@ -681,9 +679,9 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     path: "/orders/$id",
     titleKey: "OrderDetail",
     defaultTitle: "Sipariş Detayı",
-    parentPath: "/pos",
-    parentTitleKey: "PosTerminal",
-    parentDefaultTitle: "Hızlı Satış & Masa Düzeni",
+    parentPath: "/orders",
+    parentTitleKey: "OrdersList",
+    parentDefaultTitle: "Siparişler & Geçmiş",
     icon: UtensilsCrossed,
   },
   "/kds": {
@@ -696,11 +694,12 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     path: "/daily-operations",
     titleKey: "DailyOperations",
     defaultTitle: "Günlük Operasyon",
-    parentPath: "/pos",
-    parentTitleKey: "PosTerminal",
-    parentDefaultTitle: "Hızlı Satış & Masa Düzeni",
+    parentPath: "/reports",
+    parentTitleKey: "Reports",
+    parentDefaultTitle: "Raporlar & Analizler",
     icon: CalendarDays,
     requiredPermission: "Shared.BusinessDay.View",
+    workspaceGroup: "management",
   },
   "/cash-sessions": {
     path: "/cash-sessions",
@@ -717,9 +716,9 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     availableInBox: false,
     titleKey: "CashSessionReports",
     defaultTitle: "Kasa Mutabakat Raporu",
-    parentPath: "/pos",
-    parentTitleKey: "PosTerminal",
-    parentDefaultTitle: "Hızlı Satış & Masa Düzeni",
+    parentPath: "/reports",
+    parentTitleKey: "Reports",
+    parentDefaultTitle: "Raporlar & Analizler",
     icon: FileSpreadsheet,
     requiredPermission: "Shared.CashSessions.View",
   },
@@ -1334,7 +1333,6 @@ export const OPERATIONAL_ROUTES: ReadonlySet<string> = new Set([
   "/orders/$id",
   "/kds",
   "/cash-sessions",
-  "/daily-operations",
 ]);
 
 export const LOGISTICS_ROUTES: ReadonlySet<string> = new Set([
@@ -1376,7 +1374,6 @@ export function getRouteWorkspaceGroup(pathname: string): WorkspaceGroup {
       "/kds",
       "/orders",
       "/cash-sessions",
-      "/daily-operations",
     ].some((prefix) => pathname === prefix || pathname.startsWith(prefix + "/"))
   ) {
     return "operational";

@@ -16,7 +16,6 @@ describe('Navigation Workspace Groups', () => {
     expect(getRouteWorkspaceGroup('/orders')).toBe('operational');
     expect(getRouteWorkspaceGroup('/orders/123')).toBe('operational');
     expect(getRouteWorkspaceGroup('/cash-sessions')).toBe('operational');
-    expect(getRouteWorkspaceGroup('/daily-operations')).toBe('operational');
   });
 
   it('correctly maps logistics and warehouse routes to logistics group', () => {
@@ -33,11 +32,13 @@ describe('Navigation Workspace Groups', () => {
 
   it('correctly maps management and ERP back-office routes to management group', () => {
     expect(getRouteWorkspaceGroup('/dashboard')).toBe('management');
+    expect(getRouteWorkspaceGroup('/daily-operations')).toBe('management');
     expect(getRouteWorkspaceGroup('/products')).toBe('management');
     expect(getRouteWorkspaceGroup('/categories')).toBe('management');
     expect(getRouteWorkspaceGroup('/recipes')).toBe('management');
     expect(getRouteWorkspaceGroup('/recipes/new')).toBe('management');
     expect(getRouteWorkspaceGroup('/reports/sales')).toBe('management');
+    expect(getRouteWorkspaceGroup('/reports/cash-sessions')).toBe('management');
     expect(getRouteWorkspaceGroup('/settings')).toBe('management');
     expect(getRouteWorkspaceGroup('/admin/users')).toBe('management');
     expect(getRouteWorkspaceGroup('/host')).toBe('management');
@@ -61,5 +62,20 @@ describe('Navigation Workspace Groups', () => {
       expect(mod.workspaceGroup, `Module ${mod.id} should have workspaceGroup`).toBeDefined();
       expect(['operational', 'logistics', 'management']).toContain(mod.workspaceGroup);
     }
+  });
+
+  it('validates corrected route hierarchies and titles (FED-191)', () => {
+    // /pos parentPath is /home
+    expect(ROUTE_REGISTRY['/pos'].parentPath).toBe('/home');
+
+    // /orders titleKey is OrdersList
+    expect(ROUTE_REGISTRY['/orders'].titleKey).toBe('OrdersList');
+
+    // /reports/cash-sessions parentPath is /reports
+    expect(ROUTE_REGISTRY['/reports/cash-sessions'].parentPath).toBe('/reports');
+
+    // /daily-operations belongs to management and points to /reports
+    expect(ROUTE_REGISTRY['/daily-operations'].workspaceGroup).toBe('management');
+    expect(ROUTE_REGISTRY['/daily-operations'].parentPath).toBe('/reports');
   });
 });

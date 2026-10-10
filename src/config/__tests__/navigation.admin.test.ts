@@ -82,7 +82,10 @@ describe("host/tenant audience separation", () => {
       "host-dashboard",
       "host-management",
       "host-reports",
+      "host-branch-boxes",
+      "host-branch-box-rollouts",
       "host-features",
+      "host-settings",
       "admin",
     ]);
 

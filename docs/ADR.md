@@ -181,6 +181,20 @@ src/
     - Bileşenler ekran içi panellere göre uyarlanır (Telefon: `< 600px`, Tablet: `600–1023px`, Terminal: `≥ 1024px`).
 - **Gerekçe:** Dokunmatik ekranların parmakla hızlı, hatasız ve gecikmesiz kullanımını garanti altına almak; tablet ve kiosk terminallerinde native mobil uygulama kalitesinde akıcı bir web deneyimi sunmak.
 
+### 4.13. Rapor ve Günlük Operasyon Rotalarının Yönetim Grubuna Taşınması ve Rota Hiyerarşisi (FED-191)
+- **Karar:**
+  - Tablo ve denetim ağırlıklı ekranlar (özellikle `/daily-operations` ve `/reports/*`) dokunmatik operasyon kabuğundan (`operational`) çıkarılarak yönetim grubuna (`management`) taşınmıştır.
+  - `getRouteWorkspaceGroup('/daily-operations')` artık `'management'` döner.
+  - Menü yapısında (`NAVIGATION_MODULES`) "Günlük Operasyon" modülü `pos-tables-module` altından alınıp `reports` modülünün subItems listesine dahil edilmiştir. Şube kutusunda da görünürlüğü (`availableInBox`) korunmuştur.
+  - Rota kayıt defterindeki (`ROUTE_REGISTRY`) ve breadcrumb zincirindeki hiyerarşi tutarsızlıkları giderilmiştir:
+    - `ROUTE_REGISTRY["/pos"].parentPath`: `/reports` yerine `/home` (üst başlık: `OperationalHome`).
+    - `ROUTE_REGISTRY["/orders"].titleKey`: Liste görünümü için `OrderDetail` yerine `OrdersList` (`"Siparişler & Geçmiş"`).
+    - `ROUTE_REGISTRY["/orders/$id"].parentPath`: `/pos` yerine `/orders` (`OrdersList`).
+    - `ROUTE_REGISTRY["/reports/cash-sessions"].parentPath`: Yanlış `/pos` hiyerarşisi yerine `/reports` (`Reports`).
+    - `ROUTE_REGISTRY["/daily-operations"].parentPath`: `/pos` yerine `/reports` (`Reports`) ve `workspaceGroup: 'management'`.
+  - Çevrimdışı yetenek matrisi (`OFFLINE_FULL_CAPABILITY_ROUTES`) bozulmamıştır.
+- **Gerekçe:** Dokunmatik terminallerde çalışan garson ve kasiyerlerin ekranını tablo ve yönetim ağırlıklı rapor ekranlarıyla kalabalıklaştırmamak; yönetim/denetim gerektiren iş günü kapatma ve rapor ekranlarını masaüstü/yönetim arayüzünde doğru breadcrumb bağlamıyla toplamak.
+
 ---
 
 ## 5. Ödünleşimler (Trade-offs)

@@ -271,3 +271,23 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 - **Öğrenilen / Karşılaşılan Durum:** React uygulaması production'da backend (`/app`) üzerinden sunulduğu için API istekleri göreli yollarla (`/api`) yapılır. Dev ortamında ise Vite proxy'si HTTPS sertifikası ile `https://localhost:44361`'e yönlendirir.
 - **Kritik Detay / Çözüm:** `changeOrigin: false` yapılandırması sayesinde istemcinin `Host` başlığı korunur ve çok kiracılı (subdomain) çözümleme bozulmaz.
 - **Gelecek İşlemler İçin Not:** Yeni servis eklenirken URL'lerin başına hardcoded backend host ekleme, `/api/...` şeklinde göreli servis path'leri kullan.
+
+---
+
+### 2026-10-10 - Rapor ve Günlük Operasyon Rotalarının Yönetim Grubuna Taşınması ve Rota Hiyerarşisi (FED-191)
+- **Öğrenilen / Karşılaşılan Durum:**
+  - `/daily-operations` sayfası dokunmatik operasyon kabuğu (`operational`) içerisinde yer alıyordu. Ancak iş günü başlatma/bitirme, gün sonu ve operasyonel mutabakatlar tablo/yönetim ağırlıklı işlemler olduğundan operasyonel hız odaklı dokunmatik kabukta kalabalık yaratıyordu.
+  - Ayrıca `ROUTE_REGISTRY` içinde `/pos`'un `parentPath`'i `/reports` olarak kalmıştı; `/orders` başlığı liste yerine detay anahtarı (`OrderDetail`) kullanıyordu; `/orders/$id` üst yolu olarak `/orders` yerine `/pos`'u gösteriyordu; `/reports/cash-sessions` ise üst yol olarak `/reports` yerine `/pos`'a işaret ediyordu.
+- **Kritik Detay / Çözüm:**
+  - `getRouteWorkspaceGroup` ve `OPERATIONAL_ROUTES` içinden `/daily-operations` kaldırılarak varsayılan `management` grubuna geçirildi.
+  - `NAVIGATION_MODULES` içindeki `pos-tables-module` altından `daily-operations` çıkarılıp `reports` modülü subItem'ları arasına taşındı.
+  - `navigation.box.test.ts` içindeki `BOX_CRITICAL_PATHS` kuralı gözetilerek `/daily-operations`'ın şube kutusundaki görünürlüğü korundu (`availableInBox: false` eklenmedi).
+  - `ROUTE_REGISTRY` üzerindeki tüm ebeveyn (`parentPath`), ebeveyn başlık ve başlık anahtarı (`titleKey`) tutarsızlıkları düzeltildi:
+    - `/pos` -> `/home` (`OperationalHome`)
+    - `/orders` -> `OrdersList` ("Siparişler & Geçmiş")
+    - `/orders/$id` -> `/orders` (`OrdersList`)
+    - `/daily-operations` -> `/reports` (`Reports`, `workspaceGroup: "management"`)
+    - `/reports/cash-sessions` -> `/reports` (`Reports`)
+  - `navigation.workspace.test.ts` güncellendi ve doğrulandı.
+- **Gelecek İşlemler İçin Not:** Menü öğeleri taşınırken `navigation.box.test.ts` (`BOX_CRITICAL_PATHS` vs `CLOUD_ONLY_PATHS`) ve `navigation.admin.test.ts` testlerinin menü listesiyle sıkı bağlı olduğu unutulmamalıdır.
+
