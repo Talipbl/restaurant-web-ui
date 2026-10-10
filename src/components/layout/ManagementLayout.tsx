@@ -101,7 +101,7 @@ export const ManagementLayout: React.FC<ManagementLayoutProps> = ({ children }) 
               <button
                 type="button"
                 className="management-launch-pos-btn"
-                onClick={() => navigate({ to: '/pos' })}
+                onClick={() => navigate({ to: '/home' })}
                 title={l('LaunchPosTerminal', 'POS Satış Moduna Geç (Tam Ekran)')}
               >
                 <Zap size={15} className="text-amber-300" />

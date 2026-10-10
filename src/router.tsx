@@ -19,7 +19,12 @@ import { USER_PIN_STATUS_QUERY_KEY } from "./api/pinStatusQueryKey";
 import { isPinResetPending } from "./state/pinResetFlag";
 import { RestaurantProvider } from "./context/RestaurantContext";
 import ForbiddenView from "./views/common/ForbiddenView";
-import { getRouteMeta, isVisibleToAudience } from "./config/navigation";
+import {
+  getRouteMeta,
+  isVisibleToAudience,
+  getRouteWorkspaceGroup,
+  PERMISSION_WORKSPACE_MANAGEMENT,
+} from "./config/navigation";
 import {
   canAccessHostTenantManagement,
   isHostUser,
@@ -233,12 +238,24 @@ const ProtectedLayoutContent: React.FC = () => {
   const { can } = usePermission();
 
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
+
+  const isHost = isHostUser(user);
+  const isManagementWorkspace = getRouteWorkspaceGroup(pathname) === "management";
+  const hasManagementPermission = can(PERMISSION_WORKSPACE_MANAGEMENT);
+
+  // Yönetim ekranlarına erişim kontrolü: Host muaf, izinsiz kiracı kullanıcısı /home'a yönlendirilir
+  useEffect(() => {
+    if (isManagementWorkspace && !isHost && !hasManagementPermission) {
+      navigate({ to: "/home", replace: true });
+    }
+  }, [isManagementWorkspace, isHost, hasManagementPermission, navigate]);
 
   const meta = getRouteMeta(pathname);
   // Hedef sayfa izin ve kitle kontrolü
   const isUnauthorized = Boolean(
     (meta?.requiredPermission && !can(meta.requiredPermission)) ||
-    (meta && !isVisibleToAudience(meta.audience, isHostUser(user))),
+    (meta && !isVisibleToAudience(meta.audience, isHost)),
   );
   const currentTitle = meta
     ? l(meta.titleKey, meta.defaultTitle)
@@ -247,6 +264,10 @@ const ProtectedLayoutContent: React.FC = () => {
   useEffect(() => {
     document.title = `GustoERP | ${currentTitle}`;
   }, [currentTitle]);
+
+  if (isManagementWorkspace && !isHost && !hasManagementPermission) {
+    return null;
+  }
 
   return (
     <RestaurantProvider>
@@ -440,15 +461,22 @@ const indexRoute = createRoute({
   path: "/",
   beforeLoad: async () => {
     // Giriş sonrası varsayılan yönlendirme
-    const user = await fetchCurrentUserCached();
-    if (isHostUser(user)) {
+    const config = await fetchApplicationConfigurationCached();
+    if (isHostUser(config.currentUser)) {
       throw redirect({ to: "/host" });
     }
-    // Şube kutusu ortamında varsayılan operasyonel POS satış ekranıdır
+    // Şube kutusu ortamında varsayılan açılış operasyonel ana ekrandır
     if (isBoxEnvironment()) {
-      throw redirect({ to: "/pos" });
+      throw redirect({ to: "/home" });
     }
-    throw redirect({ to: "/dashboard" });
+    // Yönetim yetkisi varsa /dashboard, yoksa /home
+    const hasManagementPermission = Boolean(
+      config.auth?.grantedPolicies?.[PERMISSION_WORKSPACE_MANAGEMENT],
+    );
+    if (hasManagementPermission) {
+      throw redirect({ to: "/dashboard" });
+    }
+    throw redirect({ to: "/home" });
   },
 });
 
@@ -462,6 +490,12 @@ const dashboardRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: "/dashboard",
   component: DashboardRouteComponent,
+});
+
+const homeRoute = createRoute({
+  getParentRoute: () => protectedLayoutRoute,
+  path: "/home",
+  component: PosTerminalView,
 });
 
 const posRoute = createRoute({
@@ -889,6 +923,7 @@ const routeTree = rootRoute.addChildren([
   boxLoginRoute,
   protectedLayoutRoute.addChildren([
     indexRoute,
+    homeRoute,
     dashboardRoute,
     posRoute,
     kdsRoute,

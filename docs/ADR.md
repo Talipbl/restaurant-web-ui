@@ -146,10 +146,16 @@ src/
   - **3. Yönetim & Arka Ofis Grubu (`management`):**
     - Rotalar: Dashboard, Ürünler, Reçeteler, Raporlar, Sistem Ayarları, Kullanıcı/Rol Yetkileri, Host Portalları.
     - Zengin ERP kenar çubuğu (`Sidebar`), breadcrumbs ve veri tablolarını barındırır. Header'da tek tıkla dokunmatik satışa geçiş fırlatıcısı (`management-launch-pos-btn`) bulunur.
-  - **Modlar Arası Geçiş ve Kutu Açılışı:**
-    - Şube Kutusu (`isBoxEnvironment()`) ortamında giriş sonrası varsayılan açılış doğrudan `/pos` (tam ekran dokunmatik mod) olarak ayarlanmıştır.
-    - Operasyonel moddan yönetim moduna ve yönetim modundan operasyona tek tıkla kesintisiz geçiş desteklenir.
-- **Gerekçe:** Restoran içi dokunmatik POS ve mutfak ekranlarında sol menünün ekran alanını israf etmesini önlemek, dokunmatik kullanım hızını artırmak ve ofis ERP'si ile şube sahasını aynı kod tabanında optimize biçimde buluşturmak.
+  - **Modlar Arası Geçiş, Kutu Açılışı ve Yönetim Çalışma Alanı İzni (FED-190):**
+    - Yönetim ve ERP arka ofis ekranlarına (`management` grubu) giriş `Shared.Workspaces.Management` yetkisine bağlanmıştır.
+    - Host kullanıcıları (`isHostUser`) kiracı yönetim kısıtından muaftır.
+    - Yönetim izni bulunmayan operasyon personeli (kasiyer, garson) URL veya doğrudan navigasyon ile bir yönetim sayfasına (`/dashboard`, `/products`, `/reports/*`, `/admin/*`) erişmeye çalıştığında otomatik olarak operasyonel ana ekrana (`/home`) yönlendirilir.
+    - Açılış yönlendirmesi (`/`):
+      - Host kullanıcısı → `/host`
+      - Şube Kutusu (`isBoxEnvironment()`) → `/home`
+      - Kiracı kullanıcısı yönetim iznine sahipse → `/dashboard`, yetkisi yoksa → `/home`.
+    - Operasyonel kabuk (`OperationalHeader`) içindeki ERP Sidebar flyout çekmecesi ve "Yönetim Paneli" butonu kaldırılmış, yönetim kabuğundaki fırlatıcı buton (`management-launch-pos-btn`) `/home` rotasına yönlendirilmiştir.
+- **Gerekçe:** Restoran içi dokunmatik POS ve mutfak ekranlarında sol menünün ekran alanını israf etmesini önlemek, operasyon personelinin yetkisiz yönetim alanlarına erişimini arayüz düzeyinde temiz ve tutarlı bir UX ile sınırlamak, dokunmatik kullanım hızını artırmak ve ofis ERP'si ile şube sahasını aynı kod tabanında optimize biçimde buluşturmak.
 
 ### 4.12. Dokunmatik Tasarım ve Etkileşim Kuralları (Touch-First Tokens & Interaction Rules - FED-188)
 - **Karar:**

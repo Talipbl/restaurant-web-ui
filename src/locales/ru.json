@@ -2619,5 +2619,7 @@
   "OrganizationUnitId": "ID филиала",
   "SystemIdentifiers": "Системные идентификаторы",
   "CopyId": "Скопировать ID",
-  "Copied": "Скопировано!"
+  "Copied": "Скопировано!",
+  "Permission:Workspaces": "Рабочие области",
+  "Permission:Workspaces.Management": "Доступ к экранам управления"
 }

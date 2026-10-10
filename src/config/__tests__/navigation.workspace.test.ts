@@ -9,6 +9,7 @@ import {
 
 describe('Navigation Workspace Groups', () => {
   it('correctly maps operational touch routes to operational group', () => {
+    expect(getRouteWorkspaceGroup('/home')).toBe('operational');
     expect(getRouteWorkspaceGroup('/pos')).toBe('operational');
     expect(getRouteWorkspaceGroup('/tables')).toBe('operational');
     expect(getRouteWorkspaceGroup('/kds')).toBe('operational');

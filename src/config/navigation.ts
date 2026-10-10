@@ -38,6 +38,13 @@ import {
 import { HOST_PERMISSIONS } from "../auth/hostAuthorization";
 
 /**
+ * Yönetim çalışma alanı grubu erişim izni.
+ * Operasyon personelinin (garson, kasiyer) yönetim ve arka ofis ekranlarına
+ * girmesini sınırlandırmak için kullanılır.
+ */
+export const PERMISSION_WORKSPACE_MANAGEMENT = "Shared.Workspaces.Management";
+
+/**
  * Bir menü öğesinin / rotanın KİME görünür olduğu.
  *
  * Varsayılan bilinçli olarak "tenant": host, yalnızca AÇIKÇA kendisine işaretlenmiş öğeleri görür
@@ -629,6 +636,14 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
 ];
 
 export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
+  "/home": {
+    path: "/home",
+    titleKey: "OperationalHome",
+    defaultTitle: "Operasyon Ana Ekranı",
+    icon: LayoutDashboard,
+    workspaceGroup: "operational",
+    offlineCapability: "full",
+  },
   "/dashboard": {
     path: "/dashboard",
     titleKey: "Dashboard",
@@ -1312,6 +1327,7 @@ for (const mod of NAVIGATION_MODULES) {
 
 // ── MERKEZÎ WORKSPACE / EKRAN GRUBU TANIMLARI ───────────────────
 export const OPERATIONAL_ROUTES: ReadonlySet<string> = new Set([
+  "/home",
   "/pos",
   "/tables",
   "/orders",
@@ -1354,6 +1370,7 @@ export function getRouteWorkspaceGroup(pathname: string): WorkspaceGroup {
   // URL prefix check
   if (
     [
+      "/home",
       "/pos",
       "/tables",
       "/kds",

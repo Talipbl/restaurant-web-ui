@@ -2619,5 +2619,7 @@
   "OrganizationUnitId": "Şube ID",
   "SystemIdentifiers": "Sistem Kimlik Bilgileri",
   "CopyId": "Kimliği Kopyala",
-  "Copied": "Kopyalandı!"
+  "Copied": "Kopyalandı!",
+  "Permission:Workspaces": "Çalışma Alanları",
+  "Permission:Workspaces.Management": "Yönetim Ekranlarına Giriş"
 }

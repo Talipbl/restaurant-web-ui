@@ -9,17 +9,12 @@ import {
   Maximize2,
   Minimize2,
   Lock,
-  LayoutDashboard,
-  Menu,
-  X,
 } from 'lucide-react';
 import { useLocalization, usePermission } from '../../context/AbpContext';
-import { useAuthSnapshot } from '../../auth/authService';
 import OrganizationUnitSelector from '../common/OrganizationUnitSelector';
 import { BranchConnectionBadge } from '../common/BranchConnectionBadge';
 import LanguageSelector from '../common/LanguageSelector';
 import ThemeToggle from '../common/ThemeToggle';
-import Sidebar from '../Sidebar';
 
 interface OperationalHeaderProps {
   onToggleSidebar?: () => void;
@@ -77,12 +72,10 @@ const OPERATIONAL_TABS: OperationalTab[] = [
 export const OperationalHeader: React.FC<OperationalHeaderProps> = () => {
   const { l } = useLocalization();
   const { isGranted } = usePermission();
-  const { user } = useAuthSnapshot();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isFlyoutOpen, setIsFlyoutOpen] = useState(false);
 
   // Fullscreen state takibi
   useEffect(() => {
@@ -123,136 +116,72 @@ export const OperationalHeader: React.FC<OperationalHeaderProps> = () => {
     return pathname === tabPath;
   };
 
-  const handleSwitchToManagement = () => {
-    navigate({ to: '/dashboard' });
-  };
-
   const handleLockSession = () => {
     navigate({ to: '/lock' });
   };
 
   return (
-    <>
-      <header className="operational-top-header">
-        {/* Sol Bölüm: Menü Çekmecesi, Logo & Şube Bilgisi */}
-        <div className="operational-header-left">
-          <button
-            type="button"
-            className="operational-menu-toggle-btn"
-            onClick={() => setIsFlyoutOpen(true)}
-            title={l('OpenMenu', 'Yönetim Menüsünü Aç')}
-            aria-label="Open Navigation Drawer"
-          >
-            <Menu size={22} />
-          </button>
-
-          <div className="operational-brand-badge">
-            <span className="operational-brand-title">GustoERP</span>
-            <span className="operational-brand-sub">OPERASYON</span>
-          </div>
-
-          <OrganizationUnitSelector variant="navbar" />
-          <BranchConnectionBadge />
+    <header className="operational-top-header">
+      {/* Sol Bölüm: Logo & Şube Bilgisi */}
+      <div className="operational-header-left">
+        <div className="operational-brand-badge">
+          <span className="operational-brand-title">GustoERP</span>
+          <span className="operational-brand-sub">OPERASYON</span>
         </div>
 
-        {/* Orta Bölüm: Dokunmatik Büyük Sekmeler */}
-        <nav className="operational-tabs-nav" aria-label="Operasyonel Ekranlar">
-          {visibleTabs.map((tab) => {
-            const active = isTabActive(tab.path);
-            const Icon = tab.icon;
-            return (
-              <Link
-                key={tab.id}
-                to={tab.path}
-                className={`operational-tab-btn ${active ? 'active' : ''}`}
-                title={l(tab.nameKey, tab.defaultName)}
-              >
-                <Icon size={20} />
-                <span className="operational-tab-label">
-                  {l(tab.nameKey, tab.defaultName)}
-                </span>
-              </Link>
-            );
-          })}
-        </nav>
+        <OrganizationUnitSelector variant="navbar" />
+        <BranchConnectionBadge />
+      </div>
 
-        {/* Sağ Bölüm: Tam Ekran, Kilit, Dil, Tema ve Yönetim Moduna Geçiş */}
-        <div className="operational-header-right">
-          {/* Tam Ekran Kiosk Butonu */}
-          <button
-            type="button"
-            className="operational-icon-btn"
-            onClick={toggleFullscreen}
-            title={isFullscreen ? l('ExitFullscreen', 'Tam Ekrandan Çık') : l('Fullscreen', 'Tam Ekran (Kiosk)')}
-            aria-label="Toggle Fullscreen"
-          >
-            {isFullscreen ? <Minimize2 size={20} /> : <Maximize2 size={20} />}
-          </button>
-
-          {/* Hızlı Kilit Butonu */}
-          <button
-            type="button"
-            className="operational-icon-btn operational-lock-btn"
-            onClick={handleLockSession}
-            title={l('LockSession', 'Oturumu Kilitle')}
-            aria-label="Lock Session"
-          >
-            <Lock size={20} />
-          </button>
-
-          <LanguageSelector />
-          <ThemeToggle />
-
-          {/* Yönetim / Arka Ofis Moduna Geçiş Butonu */}
-          <button
-            type="button"
-            className="operational-switch-mode-btn"
-            onClick={handleSwitchToManagement}
-            title={l('SwitchToBackOffice', 'Yönetim Moduna Geç (Sidebar)')}
-          >
-            <LayoutDashboard size={18} />
-            <span className="operational-switch-label">
-              {l('ManagementMode', 'Yönetim Paneli')}
-            </span>
-          </button>
-        </div>
-      </header>
-
-      {/* Dokunmatik Hızlı Yönetim Çekmecesi (Flyout Drawer) */}
-      {isFlyoutOpen && (
-        <div
-          className="operational-flyout-overlay"
-          onClick={() => setIsFlyoutOpen(false)}
-        >
-          <div
-            className="operational-flyout-panel"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="operational-flyout-header">
-              <span className="font-bold text-slate-900 dark:text-white">
-                {l('QuickManagementMenu', 'Hızlı Menü')}
+      {/* Orta Bölüm: Dokunmatik Büyük Sekmeler */}
+      <nav className="operational-tabs-nav" aria-label="Operasyonel Ekranlar">
+        {visibleTabs.map((tab) => {
+          const active = isTabActive(tab.path);
+          const Icon = tab.icon;
+          return (
+            <Link
+              key={tab.id}
+              to={tab.path}
+              className={`operational-tab-btn ${active ? 'active' : ''}`}
+              title={l(tab.nameKey, tab.defaultName)}
+            >
+              <Icon size={20} />
+              <span className="operational-tab-label">
+                {l(tab.nameKey, tab.defaultName)}
               </span>
-              <button
-                type="button"
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
-                onClick={() => setIsFlyoutOpen(false)}
-                aria-label="Close Menu"
-              >
-                <X size={20} />
-              </button>
-            </div>
-            <div className="operational-flyout-content">
-              <Sidebar
-                isOpen={true}
-                setIsOpen={setIsFlyoutOpen}
-                user={user}
-                isCollapsed={false}
-              />
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Sağ Bölüm: Tam Ekran, Kilit, Dil, Tema */}
+      <div className="operational-header-right">
+        {/* Tam Ekran Kiosk Butonu */}
+        <button
+          type="button"
+          className="operational-icon-btn"
+          onClick={toggleFullscreen}
+          title={isFullscreen ? l('ExitFullscreen', 'Tam Ekrandan Çık') : l('Fullscreen', 'Tam Ekran (Kiosk)')}
+          aria-label="Toggle Fullscreen"
+        >
+          {isFullscreen ? <Minimize2 size={20} /> : <Maximize2 size={20} />}
+        </button>
+
+        {/* Hızlı Kilit Butonu */}
+        <button
+          type="button"
+          className="operational-icon-btn operational-lock-btn"
+          onClick={handleLockSession}
+          title={l('LockSession', 'Oturumu Kilitle')}
+          aria-label="Lock Session"
+        >
+          <Lock size={20} />
+        </button>
+
+        <LanguageSelector />
+        <ThemeToggle />
+      </div>
+    </header>
   );
 };
 

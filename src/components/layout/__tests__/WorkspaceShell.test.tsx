@@ -102,6 +102,20 @@ describe('WorkspaceShell Component', () => {
     expect(container.querySelector('.operational-shell')).not.toBeInTheDocument();
   });
 
+  it('renders OperationalLayout for /home operational home screen', () => {
+    mockPathname = '/home';
+    const { container } = render(
+      <WorkspaceShell>
+        <div data-testid="home-content">Home Content</div>
+      </WorkspaceShell>,
+    );
+
+    expect(screen.getByTestId('home-content')).toBeInTheDocument();
+    expect(container.querySelector('.operational-shell')).toBeInTheDocument();
+    expect(container.querySelector('.operational-top-header')).toBeInTheDocument();
+    expect(container.querySelector('.app-container')).not.toBeInTheDocument();
+  });
+
   it('renders OperationalLayout for /pos and touch operational screens', () => {
     mockPathname = '/pos';
     const { container } = render(

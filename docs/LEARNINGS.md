@@ -17,6 +17,23 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-10-10 - Yönetim Çalışma Alanına Yetkiyle Giriş (FED-190)
+- **Öğrenilen / Karşılaşılan Durum:**
+  - Operasyon personelinin (garson, kasiyer) yönetim ve arka ofis ekranlarına (`/dashboard`, `/products`, `/reports/*`, `/admin/*`) doğrudan URL girerek veya arayüz kısayollarıyla erişimini sınırlamak gerekiyordu.
+  - Açılış (`/`) yönlendirmesinde şube kutusu ortamı (`isBoxEnvironment()`) ve kiracı rol durumuna göre hedef rotanın dinamik belirlenmesi gerekiyordu.
+  - Operasyon kabuğundaki (`OperationalHeader`) ERP Sidebar flyout çekmecesi kaldırılmalı, operasyon ve yönetim kabukları arasındaki geçiş hub-and-spoke (`/home`) rotasına bağlanmalıydı.
+- **Kritik Detay / Çözüm:**
+  - **`PERMISSION_WORKSPACE_MANAGEMENT` Sabiti:** `src/config/navigation.ts` içinde `"Shared.Workspaces.Management"` olarak tanımlandı ve dışa aktarıldı.
+  - **Lokalizasyon:** `src/locales/` (`tr`, `en`, `ru`) dosyalarına `Permission:Workspaces` ve `Permission:Workspaces.Management` karşılıkları eklendi.
+  - **Korumalı Rota ve Açılış Kuralı (`src/router.tsx`):**
+    - `ProtectedLayoutContent` içinde `getRouteWorkspaceGroup(pathname) === 'management'` olan ve Host olmayan kiracı kullanıcılarında `!can(PERMISSION_WORKSPACE_MANAGEMENT)` tespit edildiğinde kullanıcı otomatik `/home` rotasına yönlendirildi.
+    - Açılış (`indexRoute` - `/`): Host → `/host`, Şube Kutusu → `/home`, Yönetim yetkisi olan kiracı → `/dashboard`, diğer kullanıcılar → `/home`.
+    - TanStack Router ağacına geçici `/home` rotası eklendi (FED-192'ye zemin hazırladı).
+  - **Kabuk Temizliği:** `OperationalHeader` içindeki Sidebar flyout menüsü ve "Yönetim Paneli" butonu kaldırıldı. `ManagementLayout` içindeki "Satışa Geç" butonu `/home` hedefine güncellendi.
+  - **Test Doğrulaması:** `src/__tests__/router.workspace.test.tsx` ve `src/components/layout/__tests__/WorkspaceShell.test.tsx` testleri izinli, izinsiz ve host kullanıcı senaryolarını doğruladı.
+- **Gelecek İşlemler İçin Not:**
+  - FED-191'de `/daily-operations` ve kalan rapor rotaları yönetim grubuna taşınacak, ardından FED-192'de operasyon ana ekranı (`/home`) tam hub-and-spoke düzeni ve alt bar yönetim butonu ile donatılacaktır.
+
 ### 2026-10-10 - Dokunmatik Bileşen Seti (FED-189)
 - **Öğrenilen / Karşılaşılan Durum:**
   - Ana ekran (FED-190) ve POS terminali (FED-191) gibi operasyonel ekranların mockup'taki dokunmatik ergonomiyi karşılaması için ortak, veri çekmeyen (dumb/pure), prop tabanlı bir bileşen setine ihtiyaç vardı.

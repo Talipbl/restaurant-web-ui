@@ -2619,5 +2619,7 @@
   "OrganizationUnitId": "Branch ID",
   "SystemIdentifiers": "System Identifiers",
   "CopyId": "Copy ID",
-  "Copied": "Copied!"
+  "Copied": "Copied!",
+  "Permission:Workspaces": "Workspaces",
+  "Permission:Workspaces.Management": "Access Management Screens"
 }

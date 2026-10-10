@@ -131,16 +131,14 @@ describe('FED-188 Touch Design Tokens & Operational Shell CSS', () => {
     const header = container.querySelector('.operational-top-header');
     expect(header).toBeInTheDocument();
 
-    const menuToggle = container.querySelector('.operational-menu-toggle-btn');
-    expect(menuToggle).toBeInTheDocument();
-
     const tabs = container.querySelectorAll('.operational-tab-btn');
     expect(tabs.length).toBeGreaterThan(0);
 
     const iconBtns = container.querySelectorAll('.operational-icon-btn');
     expect(iconBtns.length).toBeGreaterThanOrEqual(2); // fullscreen + lock
 
-    const switchBtn = container.querySelector('.operational-switch-mode-btn');
-    expect(switchBtn).toBeInTheDocument();
+    // FED-190: ERP flyout toggle ve 'Yönetim Paneli' switch butonu OperationalHeader'dan kaldırıldı
+    expect(container.querySelector('.operational-menu-toggle-btn')).not.toBeInTheDocument();
+    expect(container.querySelector('.operational-switch-mode-btn')).not.toBeInTheDocument();
   });
 });
