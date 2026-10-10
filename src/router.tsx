@@ -235,7 +235,7 @@ const SessionLockGate: React.FC = () => {
 };
 
 // ── Korumalı Alan Layout Bileşeni ──────────────────────────────────────────
-const ProtectedLayoutContent: React.FC = () => {
+export const ProtectedLayoutContent: React.FC = () => {
   const { user } = useAuthSnapshot();
   const { l } = useLocalization();
   const { can } = usePermission();

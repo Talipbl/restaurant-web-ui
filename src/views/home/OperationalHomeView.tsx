@@ -11,6 +11,7 @@ import {
   type OperationalLauncherTile,
 } from '../../config/navigation';
 import { TouchTile } from '../../components/touch/TouchTile';
+import { useTouchBreakpoint } from '../../hooks/useTouchBreakpoint';
 import { useOperationalLauncherMetrics } from './useOperationalLauncherMetrics';
 import { HomeStatusPanel } from './components/HomeStatusPanel';
 
@@ -18,6 +19,7 @@ export const OperationalHomeView: React.FC = () => {
   const { l } = useLocalization();
   const { isGranted } = usePermission();
   const { state: branchConnState } = useBranchConnection();
+  const { isTerminal, isTablet, isPhone } = useTouchBreakpoint();
   const navigate = useNavigate();
 
   const metrics = useOperationalLauncherMetrics();
@@ -102,13 +104,43 @@ export const OperationalHomeView: React.FC = () => {
   return (
     <div className="operational-home-container min-h-[calc(100vh-68px)] flex flex-col bg-slate-100/60 dark:bg-slate-900">
       {/* ── 1. TERMINAL DÜZENİ (≥ 1024px) ── */}
-      <div className="hidden lg:flex flex-1 w-full">
-        {/* Sol 330px Durum Paneli */}
-        <HomeStatusPanel metrics={metrics} variant="terminal" />
+      {isTerminal && (
+        <div className="flex flex-1 w-full" data-testid="home-terminal-layout">
+          {/* Sol 330px Durum Paneli */}
+          <HomeStatusPanel metrics={metrics} variant="terminal" />
 
-        {/* Sağ Kolon: 3 Sütunlu Kart Izgarası */}
-        <main className="flex-1 p-8 flex items-center justify-center">
-          <div className="grid grid-cols-3 gap-6 w-full max-w-5xl">
+          {/* Sağ Kolon: 3 Sütunlu Kart Izgarası */}
+          <main className="flex-1 p-8 flex items-center justify-center">
+            <div className="grid grid-cols-3 gap-6 w-full max-w-5xl">
+              {visibleTiles.map((tile) => {
+                const { subtitle, badgeCount, isDisabled } = getTileDynamicProps(tile);
+                return (
+                  <TouchTile
+                    key={tile.id}
+                    title={l(tile.titleKey, tile.defaultTitle)}
+                    subtitle={subtitle}
+                    icon={tile.icon}
+                    badgeCount={badgeCount}
+                    variant={tile.variant}
+                    disabled={isDisabled}
+                    onClick={() => handleTileClick(tile.path)}
+                    className="shadow-sm hover:shadow-md transition-shadow"
+                  />
+                );
+              })}
+            </div>
+          </main>
+        </div>
+      )}
+
+      {/* ── 2. TABLET DÜZENİ (600px - 1023px) ── */}
+      {isTablet && (
+        <div className="flex flex-col flex-1 p-6 gap-6" data-testid="home-tablet-layout">
+          {/* Üst Durum Şeridi */}
+          <HomeStatusPanel metrics={metrics} variant="tablet" />
+
+          {/* 3 Sütunlu Kart Izgarası */}
+          <main className="grid grid-cols-3 gap-4 flex-1 items-center">
             {visibleTiles.map((tile) => {
               const { subtitle, badgeCount, isDisabled } = getTileDynamicProps(tile);
               return (
@@ -121,131 +153,107 @@ export const OperationalHomeView: React.FC = () => {
                   variant={tile.variant}
                   disabled={isDisabled}
                   onClick={() => handleTileClick(tile.path)}
-                  className="shadow-sm hover:shadow-md transition-shadow"
+                  className="shadow-sm"
                 />
               );
             })}
-          </div>
-        </main>
-      </div>
+          </main>
 
-      {/* ── 2. TABLET DÜZENİ (600px - 1023px) ── */}
-      <div className="hidden sm:flex lg:hidden flex-col flex-1 p-6 gap-6">
-        {/* Üst Durum Şeridi */}
-        <HomeStatusPanel metrics={metrics} variant="tablet" />
+          {/* Tablet Alt Bar */}
+          <footer className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 min-h-[48px] min-w-[48px]"
+                onClick={() => alert(l('SupportInfo', 'Teknik Destek: 0850 123 45 67'))}
+              >
+                <LifeBuoy size={16} />
+                <span>{l('Support', 'Destek')}</span>
+              </button>
+              <button
+                type="button"
+                className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 min-h-[48px] min-w-[48px]"
+                onClick={() => navigate({ to: '/settings' })}
+              >
+                <SettingsIcon size={16} />
+                <span>{l('DeviceSettings', 'Cihaz ayarları')}</span>
+              </button>
+            </div>
 
-        {/* 3 Sütunlu Kart Izgarası */}
-        <main className="grid grid-cols-3 gap-4 flex-1 items-center">
-          {visibleTiles.map((tile) => {
-            const { subtitle, badgeCount, isDisabled } = getTileDynamicProps(tile);
-            return (
-              <TouchTile
-                key={tile.id}
-                title={l(tile.titleKey, tile.defaultTitle)}
-                subtitle={subtitle}
-                icon={tile.icon}
-                badgeCount={badgeCount}
-                variant={tile.variant}
-                disabled={isDisabled}
-                onClick={() => handleTileClick(tile.path)}
-                className="shadow-sm"
-              />
-            );
-          })}
-        </main>
-
-        {/* Tablet Alt Bar */}
-        <footer className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-800">
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-              onClick={() => alert(l('SupportInfo', 'Teknik Destek: 0850 123 45 67'))}
-            >
-              <LifeBuoy size={16} />
-              <span>{l('Support', 'Destek')}</span>
-            </button>
-            <button
-              type="button"
-              className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-              onClick={() => navigate({ to: '/settings' })}
-            >
-              <SettingsIcon size={16} />
-              <span>{l('DeviceSettings', 'Cihaz ayarları')}</span>
-            </button>
-          </div>
-
-          {canAccessManagement && (
-            <button
-              type="button"
-              onClick={() => navigate({ to: '/dashboard' })}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs shadow-sm"
-            >
-              <LayoutDashboard size={16} />
-              <span>{l('ManagementPanel', 'Yönetim paneli')}</span>
-            </button>
-          )}
-        </footer>
-      </div>
+            {canAccessManagement && (
+              <button
+                type="button"
+                onClick={() => navigate({ to: '/dashboard' })}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs shadow-sm min-h-[48px]"
+              >
+                <LayoutDashboard size={16} />
+                <span>{l('ManagementPanel', 'Yönetim paneli')}</span>
+              </button>
+            )}
+          </footer>
+        </div>
+      )}
 
       {/* ── 3. TELEFON DÜZENİ (< 600px) ── */}
-      <div className="flex sm:hidden flex-col flex-1 p-3.5 gap-4">
-        {/* Kompakt Durum Paneli */}
-        <HomeStatusPanel metrics={metrics} variant="phone" />
+      {isPhone && (
+        <div className="flex flex-col flex-1 p-3.5 gap-4" data-testid="home-phone-layout">
+          {/* Kompakt Durum Paneli */}
+          <HomeStatusPanel metrics={metrics} variant="phone" />
 
-        {/* 2 Sütunlu Kart Izgarası */}
-        <main className="grid grid-cols-2 gap-3 flex-1">
-          {visibleTiles.map((tile) => {
-            const { subtitle, badgeCount, isDisabled } = getTileDynamicProps(tile);
-            return (
-              <TouchTile
-                key={tile.id}
-                title={l(tile.titleKey, tile.defaultTitle)}
-                subtitle={subtitle}
-                icon={tile.icon}
-                badgeCount={badgeCount}
-                variant={tile.variant}
-                disabled={isDisabled}
-                onClick={() => handleTileClick(tile.path)}
-                className="shadow-sm"
-              />
-            );
-          })}
-        </main>
+          {/* 2 Sütunlu Kart Izgarası */}
+          <main className="grid grid-cols-2 gap-3 flex-1">
+            {visibleTiles.map((tile) => {
+              const { subtitle, badgeCount, isDisabled } = getTileDynamicProps(tile);
+              return (
+                <TouchTile
+                  key={tile.id}
+                  title={l(tile.titleKey, tile.defaultTitle)}
+                  subtitle={subtitle}
+                  icon={tile.icon}
+                  badgeCount={badgeCount}
+                  variant={tile.variant}
+                  disabled={isDisabled}
+                  onClick={() => handleTileClick(tile.path)}
+                  className="shadow-sm"
+                />
+              );
+            })}
+          </main>
 
-        {/* Telefon Sarmalanan Alt Bar */}
-        <footer className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
-          <div className="flex items-center gap-2 flex-1">
-            <button
-              type="button"
-              className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 py-2 px-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-              onClick={() => alert(l('SupportInfo', 'Teknik Destek: 0850 123 45 67'))}
-            >
-              <LifeBuoy size={15} />
-              <span>{l('Support', 'Destek')}</span>
-            </button>
-            <button
-              type="button"
-              className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 py-2 px-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-              onClick={() => navigate({ to: '/settings' })}
-            >
-              <SettingsIcon size={15} />
-              <span>{l('DeviceSettings', 'Ayarlar')}</span>
-            </button>
-          </div>
+          {/* Telefon Sarmalanan Alt Bar */}
+          <footer className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex items-center gap-2 flex-1">
+              <button
+                type="button"
+                className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 py-2 px-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 min-h-[48px]"
+                onClick={() => alert(l('SupportInfo', 'Teknik Destek: 0850 123 45 67'))}
+              >
+                <LifeBuoy size={15} />
+                <span>{l('Support', 'Destek')}</span>
+              </button>
+              <button
+                type="button"
+                className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 py-2 px-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 min-h-[48px]"
+                onClick={() => navigate({ to: '/settings' })}
+              >
+                <SettingsIcon size={15} />
+                <span>{l('DeviceSettings', 'Ayarlar')}</span>
+              </button>
+            </div>
 
-          {canAccessManagement && (
-            <button
-              type="button"
-              onClick={() => navigate({ to: '/dashboard' })}
-              className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs shadow-sm"
-            >
-              <LayoutDashboard size={15} />
-              <span>{l('ManagementPanel', 'Yönetim paneli')}</span>
-            </button>
-          )}
-        </footer>
-      </div>
+            {canAccessManagement && (
+              <button
+                type="button"
+                onClick={() => navigate({ to: '/dashboard' })}
+                className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs shadow-sm min-h-[48px]"
+              >
+                <LayoutDashboard size={15} />
+                <span>{l('ManagementPanel', 'Yönetim paneli')}</span>
+              </button>
+            )}
+          </footer>
+        </div>
+      )}
     </div>
   );
 };

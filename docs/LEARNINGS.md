@@ -17,6 +17,24 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-10-11 - Dokunmatik ve Kırılım Test Paketi (FED-195)
+- **Öğrenilen / Karşılaşılan Durum:**
+  - JSDOM ortamında CSS Container Query'ler (`@container`) ve Tailwind `@media` sınıfları hesaplanmadığından, operasyonel ekranların (`OperationalHomeView`, `PosTerminalView`) duyarlı düzenlerinin (`terminal`, `tablet`, `phone`) doğru render edilmesi için JavaScript seviyesinde `useTouchBreakpoint()` ile koşullu render şarttı.
+  - Dokunmatik operasyon ekranlarında (`/home`, `/pos`) interaktif tüm buton ve linklerin en az 48px dokunma alanına (`min-h-[48px]`, `h-12` vb.) sahip olduğunu otomatik denetleyen ve kuralı ihlal eden elemanları listeleyen bir test yardımcısına (`assertTouchTargetSizes`) ihtiyaç vardı.
+  - Rol matrisinde kritik güvenlik kuralı: Kasiyer veya Garson gibi yetkisiz kullanıcılar için İkram, Zayi, İptal, İade veya İskonto gibi butonlar **kesinlikle disabled render edilmemeli**, DOM'da hiç bulunmamalıdır (`null` / şartlı render).
+  - İade (`refund`) aksiyonunda yanlışlıkla `fallbackPermission: 'Order.Orders.View'` tanımlandığı tespit edildi; sipariş görüntüleme yetkisine sahip bir garsonun veya kasiyerin finansal iade yapması bu test sayesinde engellenerek yetki güvenliği sağlandı.
+  - Yönetim çalışma alanına (`/dashboard`, `/products`) doğrudan erişim teşebbüsünde: `PERMISSION_WORKSPACE_MANAGEMENT` izni olmayan kiracı kullanıcıları otomatik `/home` rotasına yönlendirilmeli ve içerik render edilmemeli; yetkili kiracı ve host kullanıcıları ise muaf tutulmalıdır.
+- **Kritik Detay / Çözüm:**
+  - **`touchTestUtils.ts`:** `assertTouchTargetSizes` yardımcısı oluşturuldu; `getBoundingClientRect`, inline stiller ve Tailwind dokunmatik boyut sınıfları taranarak <48px olan butonlar detaylı hata ile yakalandı. `setViewportWidth` ile 390px, 800px, 1280px simülasyonları sağlandı.
+  - **`OperationalHomeView.tsx`:** `useTouchBreakpoint()` entegre edilerek `home-terminal-layout`, `home-tablet-layout` ve `home-phone-layout` blokları şartlı render'a bağlandı.
+  - **Dört Kapsamlı Test Paketi (`src/__tests__/touch/`):**
+    1. `TouchTargetSize.test.tsx` (9 test): Negatif ihlal yakalama (32px/40px butonlar), pozitif 48px doğrulamaları, `PosActionRail`, `PosMobileCartBar` ve `OperationalHomeView` dokunmatik hedefleri.
+    2. `OperationalBreakpoints.test.tsx` (6 test): 390px, 800px ve 1280px genişliklerinde ana ekran ve POS düzen bloklarının (`pos-terminal-layout`, `pos-tablet-layout`, `pos-phone-layout`, `pos-mobile-cart-bar`) doğrulanması.
+    3. `RolePermissionMatrix.test.tsx` (6 test): Müdür, Kasiyer ve Garson rolleri için ana ekran kartları ve POS aksiyonlarının görünürlük ve unmounted kontrolü.
+    4. `ManagementAccessGuard.test.tsx` (5 test): İzinsiz kiracı (`/home`'a yönlendirme), yetkili kiracı ve host (muafiyet) rota erişim korumaları.
+- **Gelecek İşlemler İçin Not:**
+  - Yeni bir operasyonel buton veya dokunmatik ekran geliştirildiğinde mutlaka `min-h-[48px]` kuralı uygulanmalı ve `src/__tests__/touch/TouchTargetSize.test.tsx` ile regresyon kontrolü yapılmalıdır.
+
 ### 2026-10-10 - POS Sipariş Ekranı: Terminal, Tablet ve Telefon Düzenleri (FED-194)
 - **Öğrenilen / Karşılaşılan Durum:**
   - Farklı ekran boyutlarında (Terminal: ≥1024px, Tablet: 600–1023px, Telefon: <600px) POS sipariş akışı radikal olarak farklı ergonomik düzenlere ihtiyaç duyuyordu.

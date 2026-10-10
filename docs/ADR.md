@@ -227,7 +227,19 @@ src/
   - **Kesin Yetkilendirme Kuralı (Role-Based Action Enforcement):**
     - Hassas adisyon işlemleri (İptal/Void, İkram/Comp, Zayi/Waste, Sipariş İptali, İskonto, Masayı Taşı, Adisyonu Böl, Personel Devri, İade) kullanıcının ABP yetkisi (`isGranted`) yoksa **kesinlikle DOM'da render edilmez** (asla disabled olarak gösterilmez).
     - Gönderilmiş (mutfakta/hazır/teslim) satırlarda adet azaltma eksi (`−`) butonuna basıldığında iptal izni (`Order.Orders.Void`) yoksa işlem engellenir ve kullanıcıya yetki uyarısı fırlatılır.
-- **Gerekçe:** Garson, kasiyer ve şeflerin kullandığı farklı form faktörlerdeki dokunmatik cihazlarda (kiosk terminal, tablet, el terminali/telefon) optimum ergonomi sağlamak ve operasyonel güvenliği yetki bazlı olarak kesin çizgilerle korumak.
+### 4.15. Operasyon Ekranları Dokunmatik, Kırılım ve Yetki Matrisi Test Mimarisi (FED-195 - 2026-10-11)
+- **Karar:**
+  - Operasyonel ekranların dokunmatik ergonomisi ve erişim güvenliğini garanti altına almak için 4 katmanlı test mimarisi (`src/__tests__/touch/`) devreye alınmıştır:
+    1. **Asgari 48px Dokunma Hedefi Doğrulaması (`assertTouchTargetSizes`):**
+       - Operasyon ekranlarındaki (`/home`, `/pos`) tüm interaktif elemanların (`button`, `a`, `[role="button"]`) en az 48px dokunma hedefine (`min-h-[48px]`, `h-12` vb.) sahip olduğunu otomatik denetler. İhlal eden butonlar hata fırlatarak yakalanır. Negatif test kontrolleriyle kuralı bozan küçük butonların yakalandığı kanıtlanmıştır.
+    2. **JavaScript Seviyesinde Duyarlı Kırılım Testleri (390px, 800px, 1280px):**
+       - JSDOM ortamının CSS container query ve media sorgularını hesaplayamaması problemi, bileşenlerin (`OperationalHomeView`, `PosTerminalView`) `useTouchBreakpoint()` ile reaktif DOM yönetimine bağlanmasıyla çözülmüştür. Testlerde yalnızca ilgili kırılıma ait düzen bloklarının (`home-terminal-layout`, `home-tablet-layout`, `home-phone-layout`, `pos-terminal-layout`, `pos-tablet-layout`, `pos-phone-layout`, `pos-mobile-cart-bar`) render edildiği doğrulanır.
+    3. **Rol ve Yetki Matrisi Testleri (Müdür, Kasiyer, Garson):**
+       - Yetkisi olmayan aksiyon ve kartlar (İkram, Zayi, İptal, İade, İskonto, Kasa, Yönetim) kesinlikle `disabled` olarak değil, DOM'da **hiç bulunmayacak şekilde** (`null` / şartlı render) test edilir.
+       - İade (`refund`) gibi finansal aksiyonların genel sipariş görüntüleme (`Order.Orders.View`) yetkisiyle fallback açılması engellenmiş, doğrudan `Order.Orders.Refund` yetkisine bağlanmıştır.
+    4. **Yönetim Alanı Erişim Koruması (`ManagementAccessGuard`):**
+       - `PERMISSION_WORKSPACE_MANAGEMENT` izni olmayan kiracı kullanıcılarının yönetim rotalarına (`/dashboard`, `/products`) erişiminde `/home` rotasına yönlendirildiği ve yönetim kabuğunun render edilmediği; yetkili kiracı ve host kullanıcılarının ise muaf tutulduğu test edilmiştir.
+- **Gerekçe:** Dokunmatik kiosk ve terminallerde parmak kullanım ergonomisini korumak, JSDOM testlerinde kırılım determinizmini sağlamak ve operasyonel arayüzlerde yetki sızıntısını sıfıra indirmek.
 
 ---
 

@@ -125,7 +125,6 @@ export const PosActionRail: React.FC<PosActionRailProps> = ({
       defaultLabel: 'İade',
       icon: RotateCcw,
       permission: 'Order.Orders.Refund',
-      fallbackPermission: 'Order.Orders.View',
       onClick: onRefundClick,
     },
     {

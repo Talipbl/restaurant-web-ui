@@ -217,7 +217,7 @@ export const HomeStatusPanel: React.FC<HomeStatusPanelProps> = ({ metrics, varia
         <div className="flex items-center justify-between">
           <button
             type="button"
-            className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors p-1.5 px-3 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 min-h-[48px]"
             onClick={() => alert(l('SupportInfo', 'Teknik Destek: 0850 123 45 67\nVersiyon: GustoERP Touch 2026'))}
           >
             <LifeBuoy size={16} />
@@ -226,7 +226,7 @@ export const HomeStatusPanel: React.FC<HomeStatusPanelProps> = ({ metrics, varia
 
           <button
             type="button"
-            className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors p-1.5 px-3 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 min-h-[48px]"
             onClick={() => navigate({ to: '/settings' })}
           >
             <SettingsIcon size={16} />
@@ -239,7 +239,7 @@ export const HomeStatusPanel: React.FC<HomeStatusPanelProps> = ({ metrics, varia
           <button
             type="button"
             onClick={() => navigate({ to: '/dashboard' })}
-            className="w-full flex items-center justify-center gap-2 mt-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs shadow-md hover:bg-slate-800 dark:hover:bg-slate-200 transition-colors"
+            className="w-full flex items-center justify-center gap-2 mt-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs shadow-md hover:bg-slate-800 dark:hover:bg-slate-200 transition-colors min-h-[48px]"
             data-testid="management-panel-btn"
           >
             <LayoutDashboard size={16} />
