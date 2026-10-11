@@ -45,6 +45,23 @@ import { HOST_PERMISSIONS } from "../auth/hostAuthorization";
 export const PERMISSION_WORKSPACE_MANAGEMENT = "Shared.Workspaces.Management";
 
 /**
+ * Lojistik ve Depo ekranları erişim izinleri listesi.
+ * Bu izinlerden herhangi birine sahip olan depo personeline ana ekranda
+ * "Depo & Mal Kabul" fırlatıcı kartı görünür.
+ */
+export const PERMISSION_LOGISTICS_ANY = [
+  "Warehouse.GoodsReceipts.View",
+  "Procurement.PurchaseOrders.View",
+  "Inventory.StockCounts.View",
+  "Inventory.StockTransfers.View",
+  "Procurement.SupplierReturns.View",
+  "Procurement.OrderSuggestions.View",
+  "Production.ProductionOrders.View",
+  "Procurement.Suppliers.View",
+  "Shared.Workspaces.Logistics",
+];
+
+/**
  * Bir menü öğesinin / rotanın KİME görünür olduğu.
  *
  * Varsayılan bilinçli olarak "tenant": host, yalnızca AÇIKÇA kendisine işaretlenmiş öğeleri görür
@@ -303,18 +320,21 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         path: "/stock-transfers",
         nameKey: "StockTransfers",
         defaultName: "Stok Transferleri",
+        requiredPermission: "Inventory.StockTransfers.View",
       },
       {
         id: "stock-counts",
         path: "/stock-counts",
         nameKey: "StockCounts",
         defaultName: "Stok Sayımı",
+        requiredPermission: "Inventory.StockCounts.View",
       },
       {
         id: "production-orders",
         path: "/production-orders",
         nameKey: "ProductionOrders",
         defaultName: "Üretim Emirleri",
+        requiredPermission: "Production.ProductionOrders.View",
       },
     ],
   },
@@ -330,6 +350,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         path: "/suppliers",
         nameKey: "Suppliers",
         defaultName: "Mal Kabul & Tedarikçiler",
+        requiredPermission: "Procurement.Suppliers.View",
       },
       {
         id: "supplier-pricing",
@@ -344,18 +365,21 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         availableInBox: false,
         nameKey: "OrderSuggestions",
         defaultName: "Otomatik Sipariş Önerileri",
+        requiredPermission: "Procurement.OrderSuggestions.View",
       },
       {
         id: "purchase-orders",
         path: "/purchase-orders",
         nameKey: "PurchaseOrders",
         defaultName: "Satın Alma Siparişleri",
+        requiredPermission: "Procurement.PurchaseOrders.View",
       },
       {
         id: "goods-receipts",
         path: "/goods-receipts",
         nameKey: "GoodsReceipts",
         defaultName: "Mal Kabul Belgeleri",
+        requiredPermission: "Warehouse.GoodsReceipts.View",
       },
       {
         id: "supplier-returns",
@@ -1438,6 +1462,19 @@ export const OPERATIONAL_LAUNCHER_TILES: OperationalLauncherTile[] = [
     icon: Banknote,
     variant: "primary",
     requiredPermission: "Shared.CashSessions.View",
+    offlineCapability: "full",
+  },
+  {
+    id: "logistics",
+    path: "/goods-receipts",
+    titleKey: "LogisticsTileTitle",
+    defaultTitle: "Depo & Mal Kabul",
+    subtitleKey: "LogisticsTileSubtitle",
+    defaultSubtitle: "Mal kabul ve stok hareketleri",
+    icon: PackageCheck,
+    variant: "primary",
+    requiredAnyPermissions: PERMISSION_LOGISTICS_ANY,
+    availableInBox: true,
     offlineCapability: "full",
   },
 ];

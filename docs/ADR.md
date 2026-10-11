@@ -286,6 +286,25 @@ src/
     - `package.json` script'leri (`"typecheck": "tsc -b"`, `"test": "tsc -b && vitest run"`) ve `.github/workflows/ci.yml` CI pipeline'ı güncellenmiştir. Vitest çalıştırmadan önce `tsc -b` test dosyaları dahil tüm projedeki prop ve DTO tip hatalarını denetler.
 - **Gerekçe:** Gerçek cihazlarda (özellikle mobil 375px) üst bar ve grid taşmalarını tarayıcı düzeyinde yakalamak, mock verilerin backend sözleşmesinden sapmasını engellemek ve tip hatalarını CI aşamasında sıfırlamak.
 
+### 4.19. Lojistik ve Depo Ekranları: İzin Tabanlı Üst Bar, Kutu Filtresi ve Kiosk Entegrasyonu (FED-207 - 2026-10-11)
+- **Karar:**
+  - Depo personeli ve lojistik sorumlularının lojistik ekranlarına (`/goods-receipts`, `/purchase-orders`, `/supplier-returns`, `/stock-counts`, `/stock-transfers`, `/production-orders`, `/suppliers`) kesintisiz ve güvenli erişimi için navigasyon ve kabuk hiyerarşisi yeniden yapılandırılmıştır:
+  - **1. Ana Ekran (/home) Lojistik Başlatıcı Kartı:**
+    - Kiosk Ana Ekranındaki (`OPERATIONAL_LAUNCHER_TILES`) modül kartlarına "Depo & Mal Kabul" (`/goods-receipts`) kartı eklenmiştir.
+    - Kart görünürlüğü `PERMISSION_LOGISTICS_ANY` (`Warehouse.GoodsReceipts.View`, `Procurement.PurchaseOrders.View`, `Inventory.StockCounts.View`, `Inventory.StockTransfers.View`, `Procurement.SupplierReturns.View`, `Procurement.OrderSuggestions.View`, `Production.ProductionOrders.View`, `Procurement.Suppliers.View`, `Shared.Workspaces.Logistics`) bileşik izin kümesine bağlanmıştır. Kullanıcı bu izinlerden herhangi birine sahipse kart görünür, hiçbiri yoksa gizlenir.
+  - **2. Lojistik Üst Barı Sekme ve Kutu Filtresi (`LogisticsHeader`):**
+    - `LOGISTICS_TABS` sekmeleri statik listeden bağımsızlaştırılarak `NAVIGATION_MODULES` içerisindeki yetki ve ortam meta verileriyle (`availableInBox`, `requiredPermission`, `requiredAnyPermissions`) dinamik senkronize edilmiştir.
+    - Şube kutusu ortamında (`isBoxEnvironment() === true`) kutu mimarisinde desteklenmeyen bulut ekranları (`OrderSuggestions`, `availableInBox: false`) sekmelerden filtrelenerek gizlenmiştir.
+    - Kullanıcının ABP yetkisine (`isGranted`) sahip olmadığı sekmeler DOM'da render edilmez.
+  - **3. Rol Güvenliği ve Hub-and-Spoke Düğme Rotasyonu:**
+    - "Yönetim" düğmesi yalnızca `Shared.Workspaces.Management` yetkisine sahip kullanıcılar için render edilir; yetkisiz personelin tıklayıp guard tarafından `/home`'a fırlatılması engellenmiştir.
+    - Hızlı çıkış düğmesi ("POS / Ana Ekran"), Hub-and-Spoke modeline uygun olarak doğrudan `/pos` yerine Kiosk Ana Ekranı (`/home`) rotasına yönlendirir.
+  - **4. Duyarlı Düzen ve Erişilebilirlik (1024px Tek Satır & Mobilde ≤64px):**
+    - `.logistics-top-header` için `flex-wrap: nowrap` uygulanmış, sekmeler konteyneri `.logistics-tabs-nav` `flex: 1`, `min-width: 0` ve gizli scrollbar ile yatay kaydırılabilir hale getirilmiştir. 1024px ve dar ekranlarda bar asla ikinci satıra katlanmaz.
+    - Mobilde (`@media (max-width: 640px)`) bar yüksekliği kesin olarak `max-height: 64px; height: 56px;` ile sınırlandırılmıştır.
+    - Dokunmatik butonlar ve sekmelerin tamamına erişilebilir isim (`aria-label`) kazandırılmıştır (`BranchConnectionBadge`, `ThemeToggle`, `LogisticsHeader`).
+- **Gerekçe:** Depo personeline yetkileri dahilinde pürüzsüz çalışma alanı sağlamak, kutu ortamında desteklenmeyen menülerin tıklanmasını önlemek ve mobil/terminal ekranlarında taşmaları sıfırlamak.
+
 ---
 
 ## 5. Ödünleşimler (Trade-offs)

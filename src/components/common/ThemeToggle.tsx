@@ -26,7 +26,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '' }) => {
       onClick={cycleThemeMode}
       style={{ borderRadius: '8px', width: '36px', height: '36px', padding: 0 }}
       title={getLabel()}
-      aria-label="Toggle Theme"
+      aria-label={getLabel()}
     >
       {themeMode === 'auto' ? (
         <Monitor size={16} className={effectiveTheme === 'dark' ? 'text-blue-400' : 'text-slate-500'} />

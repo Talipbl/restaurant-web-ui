@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Link, useRouterState, useNavigate } from '@tanstack/react-router';
 import {
   PackageCheck,
@@ -11,30 +11,38 @@ import {
   Truck,
   Monitor,
   LayoutDashboard,
-  Barcode,
 } from 'lucide-react';
 import { useLocalization, usePermission } from '../../context/AbpContext';
+import { isBoxEnvironment } from '../../config/env';
+import {
+  PERMISSION_WORKSPACE_MANAGEMENT,
+  isVisibleInCurrentEnvironment,
+  NAVIGATION_MODULES,
+} from '../../config/navigation';
 import OrganizationUnitSelector from '../common/OrganizationUnitSelector';
 import { BranchConnectionBadge } from '../common/BranchConnectionBadge';
 import LanguageSelector from '../common/LanguageSelector';
 import ThemeToggle from '../common/ThemeToggle';
 
-interface LogisticsTab {
+export interface LogisticsTab {
   id: string;
   path: string;
   nameKey: string;
   defaultName: string;
   icon: React.ComponentType<{ className?: string; size?: number }>;
   requiredPermission?: string;
+  availableInBox?: boolean;
 }
 
-const LOGISTICS_TABS: LogisticsTab[] = [
+export const LOGISTICS_TABS: LogisticsTab[] = [
   {
     id: 'goods-receipts',
     path: '/goods-receipts',
     nameKey: 'GoodsReceipts',
     defaultName: 'Mal Kabul',
     icon: PackageCheck,
+    requiredPermission: 'Warehouse.GoodsReceipts.View',
+    availableInBox: true,
   },
   {
     id: 'purchase-orders',
@@ -42,6 +50,8 @@ const LOGISTICS_TABS: LogisticsTab[] = [
     nameKey: 'PurchaseOrders',
     defaultName: 'Satın Alma',
     icon: ShoppingBag,
+    requiredPermission: 'Procurement.PurchaseOrders.View',
+    availableInBox: true,
   },
   {
     id: 'supplier-returns',
@@ -50,6 +60,7 @@ const LOGISTICS_TABS: LogisticsTab[] = [
     defaultName: 'Tedarikçi İade',
     icon: Undo2,
     requiredPermission: 'Procurement.SupplierReturns.View',
+    availableInBox: true,
   },
   {
     id: 'stock-counts',
@@ -57,6 +68,8 @@ const LOGISTICS_TABS: LogisticsTab[] = [
     nameKey: 'StockCounts',
     defaultName: 'Stok Sayımı',
     icon: Boxes,
+    requiredPermission: 'Inventory.StockCounts.View',
+    availableInBox: true,
   },
   {
     id: 'stock-transfers',
@@ -64,6 +77,8 @@ const LOGISTICS_TABS: LogisticsTab[] = [
     nameKey: 'StockTransfers',
     defaultName: 'Transferler',
     icon: ArrowLeftRight,
+    requiredPermission: 'Inventory.StockTransfers.View',
+    availableInBox: true,
   },
   {
     id: 'order-suggestions',
@@ -71,6 +86,8 @@ const LOGISTICS_TABS: LogisticsTab[] = [
     nameKey: 'OrderSuggestions',
     defaultName: 'Sipariş Önerileri',
     icon: Lightbulb,
+    requiredPermission: 'Procurement.OrderSuggestions.View',
+    availableInBox: false,
   },
   {
     id: 'production-orders',
@@ -78,6 +95,8 @@ const LOGISTICS_TABS: LogisticsTab[] = [
     nameKey: 'ProductionOrders',
     defaultName: 'Üretim',
     icon: Factory,
+    requiredPermission: 'Production.ProductionOrders.View',
+    availableInBox: true,
   },
   {
     id: 'suppliers',
@@ -85,6 +104,8 @@ const LOGISTICS_TABS: LogisticsTab[] = [
     nameKey: 'Suppliers',
     defaultName: 'Tedarikçiler',
     icon: Truck,
+    requiredPermission: 'Procurement.Suppliers.View',
+    availableInBox: true,
   },
 ];
 
@@ -94,19 +115,60 @@ export const LogisticsHeader: React.FC = () => {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
-  const visibleTabs = LOGISTICS_TABS.filter((tab) => {
-    if (tab.requiredPermission && !isGranted(tab.requiredPermission)) {
-      return false;
+  const isBox = isBoxEnvironment();
+  const canAccessManagement = isGranted(PERMISSION_WORKSPACE_MANAGEMENT);
+
+  // NAVIGATION_MODULES'tan subItem meta verilerini toplayan lookup (FED-207)
+  const navSubItemMetaMap = useMemo(() => {
+    const map = new Map<
+      string,
+      { requiredPermission?: string; requiredAnyPermissions?: string[]; availableInBox?: boolean }
+    >();
+    for (const mod of NAVIGATION_MODULES) {
+      if (mod.subItems) {
+        for (const sub of mod.subItems) {
+          map.set(sub.path, {
+            requiredPermission: sub.requiredPermission,
+            requiredAnyPermissions: sub.requiredAnyPermissions,
+            availableInBox: sub.availableInBox,
+          });
+        }
+      }
     }
-    return true;
-  });
+    return map;
+  }, []);
+
+  // Sekmeler NAVIGATION_MODULES'taki izin ve availableInBox bilgisiyle filtrelenir
+  const visibleTabs = useMemo(() => {
+    return LOGISTICS_TABS.filter((tab) => {
+      const navMeta = navSubItemMetaMap.get(tab.path);
+      const effectiveAvailableInBox = navMeta?.availableInBox ?? tab.availableInBox;
+      const effectiveReqPermission = navMeta?.requiredPermission ?? tab.requiredPermission;
+      const effectiveReqAny = navMeta?.requiredAnyPermissions;
+
+      // 1. Kutu ortamı filtresi (Şube kutusunda yayınlanmayan ekranlar gizlenir)
+      if (!isVisibleInCurrentEnvironment(effectiveAvailableInBox, isBox)) {
+        return false;
+      }
+
+      // 2. İzin filtresi
+      if (effectiveReqPermission && !isGranted(effectiveReqPermission)) {
+        return false;
+      }
+      if (effectiveReqAny && !effectiveReqAny.some((p) => isGranted(p))) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [isBox, isGranted, navSubItemMetaMap]);
 
   const isTabActive = (tabPath: string) => {
     return pathname === tabPath || pathname.startsWith(tabPath + '/');
   };
 
   return (
-    <header className="logistics-top-header">
+    <header className="logistics-top-header" data-testid="logistics-top-header">
       {/* Sol Bölüm: Logo & Şube Bilgisi */}
       <div className="logistics-header-left">
         <div className="logistics-brand-badge">
@@ -129,6 +191,8 @@ export const LogisticsHeader: React.FC = () => {
               to={tab.path}
               className={`logistics-tab-btn ${active ? 'active' : ''}`}
               title={l(tab.nameKey, tab.defaultName)}
+              aria-label={l(tab.nameKey, tab.defaultName)}
+              data-testid={`logistics-tab-${tab.id}`}
             >
               <Icon size={16} />
               <span className="logistics-tab-label">
@@ -141,27 +205,33 @@ export const LogisticsHeader: React.FC = () => {
 
       {/* Sağ Bölüm: Mod Geçişleri, Dil ve Tema */}
       <div className="logistics-header-right">
-        {/* Hızlı POS Satış Moduna Geçiş */}
+        {/* Hızlı POS / Ana Ekran Moduna Geçiş (Kabul kriteri: POS düğmesi /home'a gider) */}
         <button
           type="button"
           className="logistics-pos-btn"
-          onClick={() => navigate({ to: '/pos' })}
-          title={l('SwitchToPos', 'POS Satış Moduna Geç')}
+          onClick={() => navigate({ to: '/home' })}
+          title={l('BackToHome', 'Ana Ekrana Dön')}
+          aria-label={l('BackToHome', 'Ana Ekrana Dön')}
+          data-testid="logistics-home-btn"
         >
           <Monitor size={15} />
-          <span className="hidden md:inline">{l('PosTerminal', 'POS Satış')}</span>
+          <span className="hidden md:inline">{l('OperationalHome', 'POS / Ana Ekran')}</span>
         </button>
 
-        {/* Yönetim Paneline Dönüş */}
-        <button
-          type="button"
-          className="logistics-management-btn"
-          onClick={() => navigate({ to: '/dashboard' })}
-          title={l('SwitchToManagement', 'Yönetim Moduna Geç')}
-        >
-          <LayoutDashboard size={15} />
-          <span className="hidden md:inline">{l('Management', 'Yönetim')}</span>
-        </button>
+        {/* Yönetim Paneline Dönüş (Kabul kriteri: Yalnız Shared.Workspaces.Management ile görünür) */}
+        {canAccessManagement && (
+          <button
+            type="button"
+            className="logistics-management-btn"
+            onClick={() => navigate({ to: '/dashboard' })}
+            title={l('SwitchToManagement', 'Yönetim Moduna Geç')}
+            aria-label={l('SwitchToManagement', 'Yönetim Moduna Geç')}
+            data-testid="logistics-management-btn"
+          >
+            <LayoutDashboard size={15} />
+            <span className="hidden md:inline">{l('Management', 'Yönetim')}</span>
+          </button>
+        )}
 
         <LanguageSelector />
         <ThemeToggle />

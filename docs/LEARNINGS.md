@@ -17,6 +17,26 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-10-11 - Lojistik Navigasyon, Kutu Filtrelemesi, Kiosk Başlatıcı ve Mobil Üst Bar Sözleşmesi (FED-207)
+- **Öğrenilen / Karşılaşılan Durum:**
+  - Depo personeli ve mal kabul görevlileri ana ekranda (`/home`) lojistik ekranlarına (`/goods-receipts`) ulaşacak bir kısayola sahip değildi; çünkü `OPERATIONAL_LAUNCHER_TILES` yalnızca restoran/POS operasyonlarını (masalar, kds, kasa vb.) kapsıyordu.
+  - `LogisticsHeader.tsx` sekmeleri statik bir liste üzerinden render ediliyordu; yalnızca tedarikçi iade için izin kontrolü vardı, diğer 7 sekmede izin ve kutu filtresi (`availableInBox`) yoktu. Bu nedenle şube kutusunda (`isBoxEnvironment() === true`) desteklenmeyen ekranlar (ör. Sipariş Önerileri) sekmelerde gösteriliyordu.
+  - "Yönetim" butonu izinsiz personele de gösteriliyordu; tıklandığında `ManagementAccessGuard` kullanıcıyı `/home`'a atıyor, kafa karıştırıcı bir deneyim yaratıyordu.
+  - "POS Satış" butonu operasyonel Hub-and-Spoke modelini atlayıp doğrudan `/pos`'a gidiyordu.
+  - `index.css`'te `.logistics-top-header` için `flex-wrap: wrap` kullanıldığı için 1024px ve mobil ekranlarda sekmeler alt satırlara dökülüyor, telefon ekranında bar yüksekliği 150px'in üzerine çıkıyordu.
+  - `BranchConnectionBadge`, `ThemeToggle` gibi interaktif ikon butonlarında ekran okuyucular için `aria-label` eksikti.
+- **Kritik Detay / Çözüm:**
+  - **Ana Ekran Lojistik Başlatıcısı:** `OPERATIONAL_LAUNCHER_TILES` listesine `id: 'logistics'`, `path: '/goods-receipts'`, `titleKey: 'LogisticsTileTitle'`, `defaultTitle: 'Depo & Mal Kabul'` ve `requiredAnyPermissions: PERMISSION_LOGISTICS_ANY` ile 7. kart eklendi. `tr.json` ve `en.json` dosyalarına yerelleştirme anahtarları işlendi.
+  - **Dinamik Sekme ve Kutu Filtresi:** `LogisticsHeader.tsx` bileşeninde sekmeler `NAVIGATION_MODULES` içerisindeki `requiredPermission`, `requiredAnyPermissions` ve `availableInBox` meta verileriyle dinamik filtrelendi. Şube kutusunda yayınlanmayan bulut sekmeleri (`availableInBox: false`) kutuda gizlendi; kullanıcının ABP yetkisi olmayan sekmeler DOM'dan kaldırıldı.
+  - **Rol Güvenliği:** "Yönetim" düğmesi `PERMISSION_WORKSPACE_MANAGEMENT` yetkisine bağlandı; yetkisiz personele render edilmedi.
+  - **Hub-and-Spoke Yönlendirmesi:** POS butonu `/home` rotasına yönlendirildi ve erişilebilir ismi güncellendi.
+  - **Duyarlı Üst Bar Sözleşmesi:** `index.css` dosyasında `.logistics-top-header` `flex-wrap: nowrap`, `.logistics-tabs-nav` `flex: 1`, `min-width: 0` ve gizli kaydırma çubuğu ile düzenlendi. 1024px'te tek satır kalması sağlandı. `@media (max-width: 640px)` sorgusuyla telefonda bar yüksekliği `max-height: 64px; height: 56px;` ile sınırlandırıldı.
+  - **Erişilebilirlik:** `BranchConnectionBadge`, `ThemeToggle` ve `LogisticsHeader` içindeki tüm interaktif elemanlara ve sekme linklerine erişilebilir adlar (`aria-label`) eklendi.
+  - **Test Süiti:** `LogisticsHeaderContract.test.tsx` (12 test) ile ana ekran kartı, yönetim butonu güvenliği, POS home rotasyonu, sekme izin/kutu filtreleri ve CSS sözleşmesi %100 doğrulandı.
+- **Gelecek İşlemler İçin Not:**
+  - Yeni bir kabuk (shell) veya üst bar geliştirilirken asla `flex-wrap: wrap` ile alt satıra dökülme yapılmamalı; sekmeler `flex: 1; min-width: 0; overflow-x: auto;` kalıbıyla yatay kaydırılabilir tasarlanmalıdır.
+  - İkon içeren veya mobilde metni gizlenen (`hidden sm:inline`) tüm butonlara mutlak surette `aria-label` tanımlanmalıdır.
+
 ### 2026-10-11 - Dokunmatik Test Güvenliği: Gerçek Tarayıcı, Şema Uyumlu Mock'lar ve CI Tip Denetimi (FED-206)
 - **Öğrenilen / Karşılaşılan Durum:**
   - `src/__tests__/touch/touchTestUtils.ts` içindeki `cls.includes('touch-')` kuralı nedeniyle, adında sadece `touch-` geçen (örn. `touch-none`, `touch-manipulation`) veya boyutsuz olan elemanların 48px dokunmatik kontrolünden sahte olarak geçtiği görüldü. JSDOM ortamında CSS düzen motoru ve horizontal overflow hesaplanamadığı için telefonda üst barın 70px yatay taşması fark edilmedi.

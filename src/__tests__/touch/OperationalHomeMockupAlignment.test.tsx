@@ -125,9 +125,9 @@ describe('FED-205: Operational Home Mockup Alignment & Design Contract', () => {
       render(<OperationalHomeView />, { wrapper: QueryWrapper });
 
       const iconBoxes = screen.getAllByTestId('touch-tile-icon-box');
-      expect(iconBoxes.length).toBe(6);
+      expect(iconBoxes.length).toBe(OPERATIONAL_LAUNCHER_TILES.length);
 
-      // Tüm 6 ikon kutusunun aynı birincil renkte (#0284C7) olduğunu doğrula
+      // Tüm ikon kutularının aynı birincil renkte (#0284C7) olduğunu doğrula
       for (const box of iconBoxes) {
         expect(box.style.color).toBe('rgb(2, 132, 199)');
         expect(box.style.backgroundColor).toBe('rgba(2, 132, 199, 0.13)');
