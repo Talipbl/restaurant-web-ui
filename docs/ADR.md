@@ -270,6 +270,22 @@ src/
     - Projenin ana fontu olan Inter ile uyumlu olarak `font-sans`, ince ağırlık (`font-extralight` / `font-light`), sıkı harf aralığı (`tracking-tight`) ve sabit rakam genişliği (`tabular-nums`) standartlaştırılmıştır.
 - **Gerekçe:** Restoran kiosk ve tablet ortamlarında ana ekranın mockup'taki sade, şık ve odaklanmış görsel hiyerarşisini korumak, kartların çok satıra bölünerek ızgarayı bozmasını önlemek ve tipografik tutarlılığı sağlamak.
 
+### 4.18. Dokunmatik Boyut ve Taşma Test Mimarisi: Gerçek Tarayıcı (Playwright), Şema Uyumlu Mock'lar ve tsc -b CI Entegrasyonu (FED-206 - 2026-10-11)
+- **Karar:**
+  - JSDOM ortamının CSS düzen motoru ve gerçek piksel yerleşimi hesaplayamaması, gevşek sınıf adı eşleştirmeleri ve backend şemasıyla örtüşmeyen sahte mock verilerinden kaynaklanan test sızıntılarını önlemek için üç aşamalı test güvenliği standardı benimsenmiştir:
+  - **1. Gerçek Tarayıcıda Dokunmatik Hedef ve Yatay Taşma Testleri (Playwright):**
+    - `playwright.config.ts` altında 3 kritik kırılım (`mobile-375`: 375×667, `tablet-800`: 800×1024, `terminal-1280`: 1280×800) tanımlanmıştır.
+    - `e2e/touch-targets-overflow.spec.ts` ile gerçek Chromium motorunda:
+      - Sıfır yatay taşma kuralı (`document.documentElement.scrollWidth <= window.innerWidth` ve hiçbir elemanın `rect.right > window.innerWidth` olmaması),
+      - Gerçek piksel dokunma hedefi (`boundingBox().width >= 48 && height >= 48`) otomatik olarak test edilir.
+  - **2. Sahte Sınıf Bypass'ının Kaldırılması (`touchTestUtils.ts`):**
+    - Adında sadece `touch-` geçen (örn. `touch-none`, `touch-manipulation`) rastgele sınıfların 48px kuralını geçmesini sağlayan gevşek regex bypass'ı kaldırılmıştır. Yalnızca açık Tailwind dokunmatik boyut sınıfları (`min-h-[48px]`, `h-12`, `size-12`, `min-h-12` vb.) ve inline stil `minHeight >= 48px` geçerli kabul edilmektedir.
+  - **3. API Mock'larının Gerçek DTO Şemasıyla Doğrulanması (`apiMockValidator.ts`):**
+    - FED-196'da olduğu gibi backend'in döndürmediği alanların (`isActive`, `isAvailableInMenu` vb.) test mock'larına eklenip gerçek arayüz hatalarının testte gizlenmesini önlemek için şema doğrulayıcı (`validateMockAgainstSchema`) ve katı mock fabrikası (`createProductLookupMock`) devreye alınmıştır. Şemada olmayan sahte bir alan eklendiğinde test `SchemaMismatchError` fırlatarak çalışmayı durdurur.
+  - **4. Test Dosyalarının `tsc -b` Kapsamına Alınması ve CI Tip Denetimi:**
+    - `package.json` script'leri (`"typecheck": "tsc -b"`, `"test": "tsc -b && vitest run"`) ve `.github/workflows/ci.yml` CI pipeline'ı güncellenmiştir. Vitest çalıştırmadan önce `tsc -b` test dosyaları dahil tüm projedeki prop ve DTO tip hatalarını denetler.
+- **Gerekçe:** Gerçek cihazlarda (özellikle mobil 375px) üst bar ve grid taşmalarını tarayıcı düzeyinde yakalamak, mock verilerin backend sözleşmesinden sapmasını engellemek ve tip hatalarını CI aşamasında sıfırlamak.
+
 ---
 
 ## 5. Ödünleşimler (Trade-offs)

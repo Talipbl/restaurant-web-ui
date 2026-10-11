@@ -8,7 +8,7 @@ import { PosOpenOrders } from '../../views/pos/components/PosOpenOrders';
 import { PosActionRail } from '../../views/pos/components/PosActionRail';
 import { HomeStatusPanel } from '../../views/home/components/HomeStatusPanel';
 import { OperationalConnectionBadge } from '../../components/layout/OperationalConnectionBadge';
-import { ServiceType } from '../../api/services';
+import { ServiceType, OrderStatus } from '../../api/services';
 import { QueryClient as TestQueryClient, QueryClientProvider as TestQueryClientProvider } from '@tanstack/react-query';
 
 const createTestQueryClient = () =>
@@ -135,6 +135,8 @@ describe('FED-204 Touch Design Tokens & Dark Mode Contract Tests', () => {
           totalAmount: 185.5,
           isDraft: false,
           items: [],
+          payments: [],
+          status: OrderStatus.Open,
         },
         {
           id: 'ord-2',
@@ -143,6 +145,8 @@ describe('FED-204 Touch Design Tokens & Dark Mode Contract Tests', () => {
           totalAmount: 90.0,
           isDraft: false,
           items: [],
+          payments: [],
+          status: OrderStatus.Open,
         },
       ];
 
@@ -216,10 +220,12 @@ describe('FED-204 Touch Design Tokens & Dark Mode Contract Tests', () => {
   describe('Kriter 4: Ana ekran Yönetim Paneli butonu dolgulu ve yüksek kontrastlıdır', () => {
     it('HomeStatusPanel Yönetim Paneli butonu açık ve koyu temada dolgulu render edilir', () => {
       const mockMetrics = {
-        businessDay: { isOpen: false, hasError: false },
-        cashSession: { isOpen: false, hasError: false },
+        businessDay: { isOpen: false, openedAtTime: null, hasError: false },
+        cashSession: { isOpen: false, sessionName: null, hasError: false },
         openOrders: { count: 0, hasError: false },
         kitchenPending: { count: 0, hasError: false },
+        deliveryPending: { count: 0, hasError: false },
+        tableOccupancy: { occupiedCount: 0, totalCount: 0, hasError: false },
         isLoading: false,
         error: null,
       };
@@ -248,10 +254,12 @@ describe('FED-204 Touch Design Tokens & Dark Mode Contract Tests', () => {
   describe('Kriter 5: Bağlantı noktaları ve durum etiketleri (Kapanmış) görünürdür', () => {
     it('HomeStatusPanel "Kapanmış" durumu açık ve koyu temada belirgin sınır ve kontrast taşır', () => {
       const mockMetrics = {
-        businessDay: { isOpen: false, hasError: false },
-        cashSession: { isOpen: false, hasError: false },
+        businessDay: { isOpen: false, openedAtTime: null, hasError: false },
+        cashSession: { isOpen: false, sessionName: null, hasError: false },
         openOrders: { count: 0, hasError: false },
         kitchenPending: { count: 0, hasError: false },
+        deliveryPending: { count: 0, hasError: false },
+        tableOccupancy: { occupiedCount: 0, totalCount: 0, hasError: false },
         isLoading: false,
         error: null,
       };

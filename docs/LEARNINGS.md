@@ -17,6 +17,21 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-10-11 - Dokunmatik Test Güvenliği: Gerçek Tarayıcı, Şema Uyumlu Mock'lar ve CI Tip Denetimi (FED-206)
+- **Öğrenilen / Karşılaşılan Durum:**
+  - `src/__tests__/touch/touchTestUtils.ts` içindeki `cls.includes('touch-')` kuralı nedeniyle, adında sadece `touch-` geçen (örn. `touch-none`, `touch-manipulation`) veya boyutsuz olan elemanların 48px dokunmatik kontrolünden sahte olarak geçtiği görüldü. JSDOM ortamında CSS düzen motoru ve horizontal overflow hesaplanamadığı için telefonda üst barın 70px yatay taşması fark edilmedi.
+  - FED-196'da olduğu gibi test mock'larına backend'in döndürmediği alanlar (`isActive`, `isAvailableInMenu`) eklendiğinde, vitest testleri yeşil geçiyor fakat gerçek API ile çalışırken arayüz patlıyordu.
+  - Vitest derleme zamanı tip hatalarını denetlemediği için (`TouchTargetSize.test.tsx` veya `OperationalThemeTokens.test.tsx`), eksik prop veya DTO alanları gözden kaçabiliyordu.
+- **Kritik Detay / Çözüm:**
+  - **Sahte Sınıf Bypass'ı Kaldırıldı:** `touchTestUtils.ts` dosyasından `cls.includes('touch-')` kontrolü kaldırıldı; yalnızca kesin dokunmatik boyut sınıfları (`min-h-[48px]`, `h-12`, `size-12`, `min-h-12` vb.) ve inline `minHeight >= 48px` geçerli kılındı.
+  - **Yatay Taşma Doğrulaması:** `assertNoHorizontalOverflow(container, viewportWidth)` yardımcısı eklendi; inline veya Tailwind pikselleriyle viewport dışına taşan alt elemanlar otomatik olarak yakalanır hale getirildi.
+  - **Gerçek Tarayıcı Testleri (Playwright):** `@playwright/test` entegre edilerek `playwright.config.ts` ve `e2e/touch-targets-overflow.spec.ts` oluşturuldu. 375px (mobil), 800px (tablet) ve 1280px (terminal) genişliklerinde Chromium motorunda gerçek piksel boyutu (`boundingBox`) ve sıfır yatay taşma (`scrollWidth <= innerWidth`) doğrulandı.
+  - **API Mock Şema Doğrulayıcısı:** `src/__tests__/utils/apiMockValidator.ts` ve `ApiMockSchemaValidation.test.ts` oluşturuldu. Gerçek DTO'da (`ProductLookupDto`) bulunmayan sahte alanlar eklendiğinde testin `SchemaMismatchError` fırlatması garanti altına alındı.
+  - **`tsc -b` CI Entegrasyonu:** `package.json` script'lerine `"typecheck": "tsc -b"` ve `"test": "tsc -b && vitest run"` eklendi; `.github/workflows/ci.yml` GitHub Actions pipeline'ı devreye alındı.
+- **Gelecek İşlemler İçin Not:**
+  - Dokunmatik boyut ve taşma testleri yalnızca jsdom sınıf denetimine bırakılmamalı; kritik duyarlı ekranlar için Playwright gerçek tarayıcı testleri koşulmalıdır.
+  - Test mock'ları yazılırken interface tipleri gevşetilmemeli (`as any` kullanılmamalı), daima şema uyumlu mock fabrikaları tercih edilmelidir.
+
 ### 2026-10-11 - Operasyonel Ana Ekran Mockup Uyumu, Başlık Yerelleştirmesi ve Saat Tipografisi (FED-205)
 - **Öğrenilen / Karşılaşılan Durum:**
   - Ana Ekran Kiosk fırlatıcı kart başlıkları menü modül adlarından (`Tables`, `KitchenDisplay`, `OrdersList`) beslendiğinde, `tr.json` dosyasında bu anahtarlar "Masa Düzeni & Salon", "Mutfak Ekranı (KDS)", "Siparişler & Geçmiş" gibi uzun ERP başlıklarına karşılık geliyordu. Bu durum kart başlıklarının 2 satıra kırılmasına, kart yüksekliklerinin ve ızgara hizalamasının bozulmasına yol açıyordu.

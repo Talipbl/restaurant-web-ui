@@ -90,13 +90,7 @@ export function checkTouchTargetCompliance(
     return { compliant: true, reason: 'Dokunmatik standart sınıfı sağlandı' };
   }
 
-  // TouchTile veya 48px+ padding/touch konteyner bileşenleri
-  if (cls.includes('touch-') || cls.includes('TouchTile') || cls.includes('min-h-[')) {
-    return { compliant: true, reason: 'Touch bileşeni stili' };
-  }
-
   // Eğer eleman genel bir buton ise ve hiçbir boyut tanımlanmamışsa veya varsayılan küçükse
-  // Örneğin min-h ve h belirtilmemişse:
   const hasHeightClass = /\b(h-\S+|min-h-\S+)\b/.test(cls);
   if (!hasHeightClass && !inlineH && !inlineMinH) {
     return {
@@ -167,3 +161,59 @@ export function setViewportWidth(width: number): void {
   });
   window.dispatchEvent(new Event('resize'));
 }
+
+/**
+ * Yatay taşma (Horizontal Overflow) kontrolü (FED-206)
+ * Özellikle telefonda (375px/390px) üst bar veya grid elemanlarının viewport dışına taşmasını denetler.
+ */
+export function assertNoHorizontalOverflow(container: HTMLElement, viewportWidth?: number): void {
+  const effectiveWidth = viewportWidth ?? window.innerWidth;
+
+  // 1. Doğrudan konteyner scrollWidth denetimi (eğer mocklanmışsa)
+  if (container.scrollWidth > effectiveWidth) {
+    throw new Error(
+      `[HorizontalOverflowViolation] Container scrollWidth (${container.scrollWidth}px) exceeds viewport width (${effectiveWidth}px) by ${container.scrollWidth - effectiveWidth}px`
+    );
+  }
+
+  // 2. Inline genişliği veya açık min-width'i viewport'tan büyük olan alt eleman denetimi
+  const allElements = container.querySelectorAll<HTMLElement>('*');
+  const overflowingElements: Array<{ tag: string; cls: string; width: number }> = [];
+
+  allElements.forEach((el) => {
+    const inlineW = parseFloat(el.style.width || '0');
+    const inlineMinW = parseFloat(el.style.minWidth || '0');
+    const maxSpecifiedWidth = Math.max(inlineW, inlineMinW);
+
+    if (maxSpecifiedWidth > effectiveWidth) {
+      overflowingElements.push({
+        tag: el.tagName.toLowerCase(),
+        cls: el.className,
+        width: maxSpecifiedWidth,
+      });
+    }
+
+    // Açık Tailwind min-w-[...px] veya w-[...px] sınıfları
+    const pixelMatch = el.className.match(/\b(?:min-w|w)-\[(\d+)px\]\b/);
+    if (pixelMatch) {
+      const clsWidth = parseInt(pixelMatch[1], 10);
+      if (clsWidth > effectiveWidth) {
+        overflowingElements.push({
+          tag: el.tagName.toLowerCase(),
+          cls: el.className,
+          width: clsWidth,
+        });
+      }
+    }
+  });
+
+  if (overflowingElements.length > 0) {
+    const details = overflowingElements
+      .map((e) => `- <${e.tag} class="${e.cls}"> explicitly specifies width ${e.width}px > ${effectiveWidth}px`)
+      .join('\n');
+    throw new Error(
+      `[HorizontalOverflowViolation] Found ${overflowingElements.length} elements exceeding viewport width ${effectiveWidth}px:\n${details}`
+    );
+  }
+}
+
