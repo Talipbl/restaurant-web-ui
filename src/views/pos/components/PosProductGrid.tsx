@@ -240,12 +240,9 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
                 const firstVar = card.variants[0];
                 const lowestPrice = Math.min(...card.variants.map((v) => v.price));
                 const hasMultipleVariants = card.variants.length > 1;
+                // Satışa açıklık kontrolü burada yapılmaz: ürün listesi şubede satışa açık
+                // ürünleri döndüren uçtan gelir ve aktiflik alanı taşımaz.
                 const isAdding = card.variants.some((v) => addingProductIds.has(v.id));
-
-                // Satışa kapalı kontrolü
-                const isAvailableForSale = card.variants.some(
-                  (v) => v.isActive && v.isAvailableInMenu !== false
-                );
 
                 // Kategori rengi
                 const catColor =
@@ -262,16 +259,14 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
                   <button
                     key={card.productId}
                     type="button"
-                    disabled={isAdding || !isAvailableForSale}
+                    disabled={isAdding}
                     onClick={() => onProductCardClick(card.productName, card.variants)}
                     data-testid={`product-card-${hasMultipleVariants ? card.productId : card.variants[0].id}`}
                     style={{
                       minHeight: '105px',
                     }}
                     className={`relative rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/90 p-3 flex flex-col justify-between text-left transition-all overflow-hidden shadow-2xs ${
-                      !isAvailableForSale
-                        ? 'opacity-40 cursor-not-allowed pointer-events-none'
-                        : isAdding
+                      isAdding
                           ? 'cursor-not-allowed'
                           : 'cursor-pointer hover:border-slate-400 dark:hover:border-slate-600 hover:shadow-sm active:scale-97'
                     }`}
@@ -306,11 +301,6 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
                       >
                         {card.productName}
                       </span>
-                      {!isAvailableForSale && (
-                        <span className="block mt-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-400">
-                          {l('UnavailableForSale', 'Satışa kapalı')}
-                        </span>
-                      )}
                     </div>
 
                     {/* Alt Bölüm: Kategori Renginde Fiyat ve İkon */}

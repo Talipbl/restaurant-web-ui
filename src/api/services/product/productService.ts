@@ -16,8 +16,6 @@ export interface ProductLookupDto {
   price: number;
   stockMode: ProductStockMode;
   categoryId?: string;
-  isActive?: boolean;
-  isAvailableInMenu?: boolean;
 }
 
 export interface ProductDto {
