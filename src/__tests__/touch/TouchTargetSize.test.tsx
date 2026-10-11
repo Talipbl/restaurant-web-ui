@@ -140,12 +140,9 @@ describe('Dokunmatik Hedef Boyutu Kontrolü (FED-195: Minimum 48px Kuralı)', ()
     it('PosMobileCartBar sepet çubuğu ve butonları en az 48px (h-[64px]) dokunma hedefine sahip olmalıdır', () => {
       const { container } = render(
         <PosMobileCartBar
-          totalQuantity={3}
+          totalCount={3}
           totalAmount={450}
-          currencySymbol="₺"
-          isCartOpen={false}
-          onToggleCart={vi.fn()}
-          onQuickPay={vi.fn()}
+          onOpenTicket={vi.fn()}
         />
       );
 

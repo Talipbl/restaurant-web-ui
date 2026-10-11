@@ -113,10 +113,10 @@ export function useOperationalLauncherMetrics(): OperationalMetrics {
     queryKey: ['operational', 'tables', currentOuId],
     queryFn: async () => {
       try {
-        const res = await tableService.getList({
+        // Servis sayfalı yanıtı zaten masa dizisine çevirir.
+        return await tableService.getList({
           maxResultCount: 1000,
         });
-        return res.items || [];
       } catch (error) {
         const parsed = parseApiError(error);
         console.error('tableService.getList hatası:', parsed);
@@ -132,7 +132,7 @@ export function useOperationalLauncherMetrics(): OperationalMetrics {
   // ── 1. İş Günü Metriği ──
   const currentBusinessDay = businessDayQuery.data;
   const isBusinessDayOpen = Boolean(
-    currentBusinessDay && (currentBusinessDay.status === BusinessDayStatus.Open || currentBusinessDay.status === 1)
+    currentBusinessDay && currentBusinessDay.status === BusinessDayStatus.Open
   );
   let businessDayTime: string | null = null;
   if (isBusinessDayOpen && currentBusinessDay?.openedAt) {
@@ -149,7 +149,7 @@ export function useOperationalLauncherMetrics(): OperationalMetrics {
   // ── 2. Kasa Oturumu Metriği ──
   const currentCashSession = cashSessionQuery.data;
   const isCashSessionOpen = Boolean(
-    currentCashSession && (currentCashSession.status === CashSessionStatus.Open || currentCashSession.status === 1)
+    currentCashSession && currentCashSession.status === CashSessionStatus.Open
   );
   const sessionName = isCashSessionOpen ? (currentCashSession?.cashierUserName || l('CashRegister1', 'Kasa 1')) : null;
 
