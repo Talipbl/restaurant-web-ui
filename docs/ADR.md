@@ -336,7 +336,24 @@ src/
     - TanStack Router'ın `protectedLayoutRoute.beforeLoad` fonksiyonuna `requireWorkspaceManagementGuard(location.pathname)` koruması entegre edilmiştir.
     - Kullanıcı yetkisiz bir kiracı kullanıcısıyken yönetim rotasına (`getRouteWorkspaceGroup === 'management'`) erişmek istediğinde rota bileşeni ve layout DOM'a hiç çizilmeden doğrudan `throw redirect({ to: '/home' })` ile `/home` rotasına yönlendirilir. Yetkisiz kullanıcı yönetim sayfasının içeriğini hiç görmez.
     - Host kullanıcıları (`tenantId === null`) ve `Shared.Workspaces.Management` yetkisine sahip kiracı müdürleri bu korumadan muaftır.
-- **Gerekçe:** Yetkisiz kullanıcıların ortak sayfalara (profil, 403, kilit ekranı) kesintisiz erişebilmesini sağlamak ve yönetim rotalarında rota yüklenmeden önce anında yönlendirme yaparak flash of content veya boş ekran sorunlarını tamamen ortadan kaldırmak.
+### 4.22. POS Ekranı Modüler Refactor: Katalog Tek Kaynağı (Single Source of Truth), Hatasız İstekler ve View Boyut İndirgeme (FED-202 - 2026-10-11)
+- **Karar:**
+  - 620+ satıra ulaşan ve katalog verilerini (kategoriler, ürünler, masalar) hem `usePosCatalog` içinde hem de `PosTerminalView` içinde mükerrer olarak iki kez çeken, hataları `.catch(() => [])` ile sessizce yutan POS mimarisi baştan sona yeniden yapılandırılmıştır:
+  - **1. Katalog Tek Kaynak (Single Source of Truth):**
+    - `PosTerminalView.tsx` içindeki mükerrer `products`, `categories`, `tables` state'leri ve mükerrer `fetchPosData` istekleri kaldırılmış; `usePosCatalog` tek veri kaynağı haline getirilmiştir.
+    - Katalog ve aktif sipariş arasındaki döngüsel bağımlılık (`usePosCatalog`'ın `onAddToCart` beklemesi, `usePosOrder`'ın ise `products` ve `tables` beklemesi) `addToCartRef = useRef(...)` köprüsü ile temiz ve render-güvenli şekilde çözülmüştür.
+    - Seçili satış kanalı (`selectedSalesChannel`) `PosTerminalView` seviyesinde merkezi state olarak tutulup hem `usePosCatalog`'a hem de `ticketPanelProps.onSalesChannelChange` ve aktif sipariş değişimine (`currentOrder.salesChannel`) tam senkronize edilmiştir.
+  - **2. Sıfır Sessiz Hata (Zero Silent Fallback) ve `parseApiError` Standartı:**
+    - `usePosCatalog` içindeki `categoryService.getList()`, `productService.getAvailableProducts()` ve `tableService.getList()` çağrılarında sessizce boş dizi dönen sahte yakalayıcılar (`.catch(() => [])`) kaldırılmıştır.
+    - Tüm API hataları `parseApiError(err)` ile ayrıştırılarak kullanıcıya `showNotification(errorMessage, 'error')` ile görünür kılınmıştır.
+    - `usePosActions` (ikram, zayi, iptal, siparişi aç, mutfağa ilet) ve `usePosOrder` (açık siparişleri çekme) kancalarındaki tüm ham `.catch` ve `err?.message` blokları standart `parseApiError` altyapısına bağlanmıştır.
+  - **3. Modüler Bileşen Ayrıştırması ve Kod İncelemesi (View <300 Satır):**
+    - `PosTerminalView.tsx` 625 satırdan 297 satıra indirilmiştir (<300 satır kuralı karşılandı).
+    - Üst bar operasyonel bilgi senkronizasyonu `usePosOperationalHeader` kancasına taşınmıştır.
+    - Katalog bayatlığı ve toast bildirimleri `PosAlertBanner.tsx` bileşenine ayrıştırılmıştır.
+    - Kırılıma duyarlı 3 düzen (terminal, tablet, phone) `PosLayoutGrid.tsx` bileşenine taşınmıştır.
+    - 35 satırlık tahsilat çekmecesi DTO dönüşümü (`toOrderDtoForDrawer`) `src/views/pos/types.ts` dosyasına taşınmıştır.
+- **Gerekçe:** POS canlı ortamında çifte ağ trafiğini önlemek, ağ ve yetki hatalarını sessizce gizlemek yerine kullanıcıya bildirmek ve bileşen okunabilirliğini/bakımını en üst seviyeye taşımak.
 
 ---
 

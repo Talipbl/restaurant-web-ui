@@ -6,6 +6,7 @@ import {
   SalesChannel,
   type PaymentDto,
   type OrderLineModifierSelectionDto,
+  type OrderDto,
 } from '../../api/services';
 
 export interface OrderItem {
@@ -77,4 +78,39 @@ export function formatTableLabel(tableNumber: string | number | undefined | null
   const value = tableNumber == null ? '' : String(tableNumber).trim();
   if (!value) return tableWord;
   return /^\d+$/.test(value) ? `${tableWord} ${value}` : value;
+}
+
+export function toOrderDtoForDrawer(ord: ActiveOrder | null | undefined, currentOuId?: string): OrderDto | null {
+  if (!ord || ord.isDraft) return null;
+  return {
+    id: ord.id,
+    orderNumber: ord.orderNumber,
+    organizationUnitId: currentOuId || '',
+    tableId: ord.tableId,
+    tableNumber: ord.tableNumber,
+    serviceType: ord.serviceType,
+    status: ord.status,
+    totalAmount: ord.totalAmount,
+    totalTaxAmount: 0,
+    salesChannel: ord.salesChannel ?? SalesChannel.InStore,
+    paidAmount: ord.paidAmount || 0,
+    remainingAmount: ord.remainingAmount || 0,
+    lines: ord.items.map((i) => ({
+      id: i.id || 0,
+      productVariantId: i.productVariantId,
+      quantity: i.quantity,
+      unitPrice: i.unitPrice,
+      lineTotal: i.lineTotal || i.unitPrice * i.quantity,
+      modifierChargeAmount: i.modifierChargeAmount || 0,
+      selectedModifiers: i.selectedModifiers || [],
+      unitCost: null,
+      discountAmount: i.discountAmount || 0,
+      campaignId: i.campaignId || null,
+      taxRate: i.taxRate || 0,
+      taxAmount: i.taxAmount || 0,
+      status: i.status,
+    })),
+    payments: ord.payments,
+    creationTime: ord.creationTime || new Date().toISOString(),
+  };
 }

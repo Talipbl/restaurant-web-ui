@@ -20,6 +20,7 @@ import {
   DEFAULT_DRAFT_ID,
   parseInitialServiceType,
 } from '../types';
+import { parseApiError } from '../../../utils/apiErrorHandler';
 
 export interface UsePosOrderProps {
   currentOuId?: string;
@@ -193,10 +194,11 @@ export function usePosOrder({
         }
         return DEFAULT_DRAFT_ID;
       });
-    } catch {
-      // Ignore background refresh errors
+    } catch (err) {
+      const parsed = parseApiError(err, localize('OrdersLoadFailed', 'Açık siparişler yüklenemedi.'));
+      showNotification(parsed.message, 'error');
     }
-  }, [currentOuId, products, tables, localize]);
+  }, [currentOuId, products, tables, localize, showNotification]);
 
   // Yeni Taslak Adisyon Açma
   const handleAddNewDraftOrder = () => {

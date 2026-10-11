@@ -17,6 +17,21 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-10-11 - POS Ekranı Modüler Refactor: Katalog Tek Kaynağı ve Sessiz Hata Temizliği (FED-202)
+- **Öğrenilen / Karşılaşılan Durum:**
+  - `PosTerminalView.tsx` 620+ satıra ulaşarak aşırı büyümüştü ve katalog verilerini (kategoriler, ürünler, masalar) hem `usePosCatalog` hook'u içinde hem de bileşenin kendi içinde mükerrer olarak iki kez yüklüyordu.
+  - `usePosCatalog`, `usePosActions` ve `usePosOrder` kancalarında ağ veya yetki hatası oluştuğunda `.catch(() => [])` veya `.catch(() => ({ items: [], totalCount: 0 }))` ile sahte boş diziler dönülüyor ve hatalar kullanıcıdan gizleniyordu.
+  - POS'ta katalog kancası ile sipariş kancası arasında döngüsel bir bağımlılık mevcuttu: `usePosCatalog` sepete ekleme aksiyonunu (`onAddToCart`) beklerken, `usePosOrder` da ürün listesini (`products`) ve masaları (`tables`) bekliyordu.
+  - Satış kanalı (`SalesChannel`) değiştiğinde ürün fiyatlarının güncellenmesi için `selectedSalesChannel` parametresi hem katalog kancasına hem de sipariş kancasına tam senkronize aktarılmalıdır.
+- **Kritik Detay / Çözüm:**
+  - **Katalog Tek Kaynak (Single Source of Truth):** `PosTerminalView.tsx` içindeki mükerrer state'ler ve `fetchPosData` kopyası temizlendi. Katalog tek kaynak (`usePosCatalog`) haline getirildi.
+  - **Döngüsel Bağımlılığın Kırılması:** `addToCartRef = useRef(...)` köprüsü kurularak `usePosCatalog`'a referans üzerinden güvenli çağrı sağlandı; render döngüsü veya sırası kilitlenmesi önlendi.
+  - **Satış Kanalı Senkronizasyonu:** `selectedSalesChannel` view seviyesinde yönetilerek hem `usePosCatalog`'a hem `usePosOrder`'a bağlandı. Sipariş seçimi değiştiğinde veya kullanıcı kanalı değiştirdiğinde iki yönlü senkronizasyon (`useEffect` ve `onSalesChannelChange`) sağlandı.
+  - **Sıfır Sessiz Hata:** Tüm `.catch(() => [])` ve `err?.message` blokları kaldırılarak `parseApiError(err)` ve `showNotification(..., 'error')` ile standart hata gösterimine bağlandı.
+  - **Bileşen Ayrıştırması:** View boyutu 625 satırdan 297 satıra indirilerek <300 satır kuralı sağlandı. `usePosOperationalHeader` (üst bar senkronizasyonu), `PosAlertBanner` (toast ve bayatlık uyarıları), `PosLayoutGrid` (kırılıma duyarlı 3 düzen) ve `toOrderDtoForDrawer` ayrıştırıldı.
+- **Gelecek İşlemler İçin Not:**
+  - Kapsamlı hook kullanan ekranlarda birden fazla hook birbirinin state'ine ihtiyaç duyduğunda state'leri iki ayrı yerde kopyalamak yerine tek bir veri akışı ve `useRef` köprüsü tercih edilmelidir.
+
 ### 2026-10-11 - Yönetim Koruması: Ortak Rota Grubu (/profile, /403, /lock) ve beforeLoad Güvenliği (FED-201)
 - **Öğrenilen / Karşılaşılan Durum:**
   - `getRouteWorkspaceGroup` fonksiyonu bilinmeyen her rotayı varsayılan olarak `management` kabul ettiği için `/profile` ve `/403` sayfaları da yönetim alanı sayılıyordu. Bu sebeple yönetim yetkisi olmayan personel kendi kullanıcı profiline giremiyor veya yetkisizlik sayfasını göremeden `/home` rotasına fırlatılıyordu.

@@ -88,7 +88,8 @@ export function usePosActions({
       await fetchPosData();
       setSelectedOrderId(created.id);
     } catch (err: any) {
-      showNotification(err?.message || l('OperationFailed', 'Sipariş açılamadı.'), 'error');
+      const parsed = parseApiError(err, l('OperationFailed', 'Sipariş açılamadı.'));
+      showNotification(parsed.message, 'error');
     } finally {
       setIsProcessingAction(false);
     }
@@ -114,7 +115,8 @@ export function usePosActions({
       await fetchPosData();
       showNotification(l('LinesFiredSuccess', 'Yeni satırlar mutfağa iletildi.'), 'success');
     } catch (err: any) {
-      showNotification(err?.message || l('OperationFailed', 'Mutfağa iletim başarısız.'), 'error');
+      const parsed = parseApiError(err, l('OperationFailed', 'Mutfağa iletim başarısız.'));
+      showNotification(parsed.message, 'error');
     } finally {
       setIsProcessingAction(false);
     }
@@ -130,7 +132,8 @@ export function usePosActions({
       await fetchPosData();
       showNotification(l('LineDeliveredSuccess', `${item.name} teslim edildi.`), 'success');
     } catch (err: any) {
-      showNotification(err?.message || l('OperationFailed', 'Teslim işlemi başarısız.'), 'error');
+      const parsed = parseApiError(err, l('OperationFailed', 'Teslim işlemi başarısız.'));
+      showNotification(parsed.message, 'error');
     } finally {
       setIsProcessingAction(false);
     }
@@ -153,7 +156,8 @@ export function usePosActions({
       setDirectDeliveryModalItem(null);
       showNotification(l('LineDeliveredSuccess', `${item.name} teslim edildi.`), 'success');
     } catch (err: any) {
-      showNotification(err?.message || l('OperationFailed', 'Teslim işlemi başarısız.'), 'error');
+      const parsed = parseApiError(err, l('OperationFailed', 'Teslim işlemi başarısız.'));
+      showNotification(parsed.message, 'error');
     } finally {
       setIsProcessingAction(false);
     }
@@ -172,7 +176,8 @@ export function usePosActions({
       await fetchPosData();
       showNotification(l('LineCompSuccess', `${compModalItem.name} ikram edildi.`), 'success');
     } catch (err: any) {
-      showNotification(err?.message || l('OperationFailed', 'İkram işlemi başarısız.'), 'error');
+      const parsed = parseApiError(err, l('OperationFailed', 'İkram işlemi başarısız.'));
+      showNotification(parsed.message, 'error');
     } finally {
       setIsProcessingAction(false);
       setCompModalItem(null);
@@ -196,7 +201,8 @@ export function usePosActions({
       await fetchPosData();
       showNotification(l('LineWasteSuccess', `${wasteModalItem.name} zayi olarak kaydedildi.`), 'info');
     } catch (err: any) {
-      showNotification(err?.message || l('OperationFailed', 'Zayi işlemi başarısız.'), 'error');
+      const parsed = parseApiError(err, l('OperationFailed', 'Zayi işlemi başarısız.'));
+      showNotification(parsed.message, 'error');
     } finally {
       setIsProcessingAction(false);
       setWasteModalItem(null);
@@ -217,7 +223,8 @@ export function usePosActions({
       await fetchPosData();
       showNotification(l('LineVoidSuccess', `${voidModalItem.name} iptal edildi.`), 'info');
     } catch (err: any) {
-      showNotification(err?.message || l('OperationFailed', 'Satır iptal edilemedi.'), 'error');
+      const parsed = parseApiError(err, l('OperationFailed', 'Satır iptal edilemedi.'));
+      showNotification(parsed.message, 'error');
     } finally {
       setIsProcessingAction(false);
       setVoidModalItem(null);
