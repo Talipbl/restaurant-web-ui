@@ -2655,5 +2655,10 @@
   "InternetConnected": "Интернет подключен",
   "InternetDisconnected": "Интернет отключен",
   "BranchBoxConnected": "Сервер филиала активен",
-  "BranchBoxError": "Сервер филиала недоступен"
+  "BranchBoxError": "Сервер филиала недоступен",
+  "HomeOpenBusinessDay": "Открыть день",
+  "HomeOpenBusinessDayConfirmTitle": "Открыть рабочий день",
+  "HomeOpenBusinessDayConfirmMessage": "Для этого филиала начнётся новый рабочий день. Продажи и кассовые операции записываются в этот день.",
+  "HomeBusinessDayOpened": "Рабочий день открыт.",
+  "HomeBusinessDayOpenFailed": "Не удалось открыть рабочий день."
 }

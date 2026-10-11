@@ -2655,5 +2655,10 @@
   "InternetConnected": "Internet Connected",
   "InternetDisconnected": "Internet Disconnected",
   "BranchBoxConnected": "Branch Box Active",
-  "BranchBoxError": "Branch Box Unreachable"
+  "BranchBoxError": "Branch Box Unreachable",
+  "HomeOpenBusinessDay": "Open the day",
+  "HomeOpenBusinessDayConfirmTitle": "Open business day",
+  "HomeOpenBusinessDayConfirmMessage": "A new business day will start for this branch. Sales and cash operations are recorded to this day.",
+  "HomeBusinessDayOpened": "Business day opened.",
+  "HomeBusinessDayOpenFailed": "Business day could not be opened."
 }

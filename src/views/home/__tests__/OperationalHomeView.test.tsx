@@ -3,6 +3,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import OperationalHomeView from '../OperationalHomeView';
 import type { OperationalMetrics } from '../useOperationalLauncherMetrics';
+import { QueryClient as TestQueryClient, QueryClientProvider as TestQueryClientProvider } from '@tanstack/react-query';
+
+const QueryWrapper = ({ children }: { children: React.ReactNode }) => (
+  <TestQueryClientProvider client={new TestQueryClient()}>{children}</TestQueryClientProvider>
+);
 
 const mockNavigate = vi.fn();
 let mockGrantedPermissions: Record<string, boolean> = {
@@ -76,7 +81,7 @@ describe('OperationalHomeView (FED-192 Kiosk Launcher)', () => {
   });
 
   it('renders all tiles when user has full operational permissions', () => {
-    render(<OperationalHomeView />);
+    render(<OperationalHomeView />, { wrapper: QueryWrapper });
 
     expect(screen.getAllByText('Masalar').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Hızlı Satış').length).toBeGreaterThan(0);
@@ -88,14 +93,14 @@ describe('OperationalHomeView (FED-192 Kiosk Launcher)', () => {
 
   it('hides cash session tile when user lacks CashSessions permission (e.g. Waiter role)', () => {
     mockGrantedPermissions['Shared.CashSessions.View'] = false;
-    render(<OperationalHomeView />);
+    render(<OperationalHomeView />, { wrapper: QueryWrapper });
 
     expect(screen.queryByText('Kasa')).not.toBeInTheDocument();
     expect(screen.getAllByText('Masalar').length).toBeGreaterThan(0);
   });
 
   it('navigates to specific route with serviceType query params when clicking quick sale or delivery', () => {
-    render(<OperationalHomeView />);
+    render(<OperationalHomeView />, { wrapper: QueryWrapper });
 
     const quickSaleBtns = screen.getAllByRole('button', { name: /Hızlı Satış/i });
     fireEvent.click(quickSaleBtns[0]);
@@ -108,7 +113,7 @@ describe('OperationalHomeView (FED-192 Kiosk Launcher)', () => {
 
   it('shows management panel button only when user has PERMISSION_WORKSPACE_MANAGEMENT', () => {
     mockGrantedPermissions['Shared.Workspaces.Management'] = true;
-    const { rerender } = render(<OperationalHomeView />);
+    const { rerender } = render(<OperationalHomeView />, { wrapper: QueryWrapper });
     expect(screen.getAllByTestId('management-panel-btn').length).toBeGreaterThan(0);
 
     mockGrantedPermissions['Shared.Workspaces.Management'] = false;
@@ -127,7 +132,7 @@ describe('OperationalHomeView (FED-192 Kiosk Launcher)', () => {
       isLoading: false,
     };
 
-    render(<OperationalHomeView />);
+    render(<OperationalHomeView />, { wrapper: QueryWrapper });
 
     const dashes = screen.getAllByText('—');
     expect(dashes.length).toBeGreaterThan(0);

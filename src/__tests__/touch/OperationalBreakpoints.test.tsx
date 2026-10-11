@@ -4,6 +4,11 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { setViewportWidth } from './touchTestUtils';
 import OperationalHomeView from '../../views/home/OperationalHomeView';
 import PosTerminalView from '../../views/pos/PosTerminalView';
+import { QueryClient as TestQueryClient, QueryClientProvider as TestQueryClientProvider } from '@tanstack/react-query';
+
+const QueryWrapper = ({ children }: { children: React.ReactNode }) => (
+  <TestQueryClientProvider client={new TestQueryClient()}>{children}</TestQueryClientProvider>
+);
 
 // TanStack Router Mock
 vi.mock('@tanstack/react-router', () => ({
@@ -105,7 +110,7 @@ describe('Operasyon Ekranları Kırılım Testleri (FED-195: 390px, 800px, 1280p
   describe('OperationalHomeView Kırılım Davranışları', () => {
     it('1280px Genişlik (Terminal): Yalnızca terminal düzeni render edilmeli, tablet ve telefon gizlenmelidir', () => {
       setViewportWidth(1280);
-      render(<OperationalHomeView />);
+      render(<OperationalHomeView />, { wrapper: QueryWrapper });
 
       expect(screen.getByTestId('home-terminal-layout')).toBeInTheDocument();
       expect(screen.queryByTestId('home-tablet-layout')).not.toBeInTheDocument();
@@ -114,7 +119,7 @@ describe('Operasyon Ekranları Kırılım Testleri (FED-195: 390px, 800px, 1280p
 
     it('800px Genişlik (Tablet): Yalnızca tablet düzeni render edilmeli, terminal ve telefon gizlenmelidir', () => {
       setViewportWidth(800);
-      render(<OperationalHomeView />);
+      render(<OperationalHomeView />, { wrapper: QueryWrapper });
 
       expect(screen.getByTestId('home-tablet-layout')).toBeInTheDocument();
       expect(screen.queryByTestId('home-terminal-layout')).not.toBeInTheDocument();
@@ -123,7 +128,7 @@ describe('Operasyon Ekranları Kırılım Testleri (FED-195: 390px, 800px, 1280p
 
     it('390px Genişlik (Telefon): Yalnızca telefon düzeni render edilmeli, tablet ve terminal gizlenmelidir', () => {
       setViewportWidth(390);
-      render(<OperationalHomeView />);
+      render(<OperationalHomeView />, { wrapper: QueryWrapper });
 
       expect(screen.getByTestId('home-phone-layout')).toBeInTheDocument();
       expect(screen.queryByTestId('home-terminal-layout')).not.toBeInTheDocument();

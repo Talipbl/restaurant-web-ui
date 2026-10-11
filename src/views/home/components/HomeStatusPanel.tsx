@@ -4,6 +4,7 @@ import { Shield, LifeBuoy, Settings as SettingsIcon, LayoutDashboard } from 'luc
 import { useLocalization, usePermission } from '../../../context/AbpContext';
 import { PERMISSION_WORKSPACE_MANAGEMENT } from '../../../config/navigation';
 import type { OperationalMetrics } from '../useOperationalLauncherMetrics';
+import OpenBusinessDayAction from './OpenBusinessDayAction';
 
 export interface HomeStatusPanelProps {
   metrics: OperationalMetrics;
@@ -127,6 +128,7 @@ export const HomeStatusPanel: React.FC<HomeStatusPanelProps> = ({ metrics, varia
             {renderKitchenPendingValue()}
           </div>
         </div>
+        <OpenBusinessDayAction isOpen={metrics.businessDay.isOpen} hasError={metrics.businessDay.hasError} />
       </div>
     );
   }
@@ -162,6 +164,7 @@ export const HomeStatusPanel: React.FC<HomeStatusPanelProps> = ({ metrics, varia
             {renderKitchenPendingValue()}
           </div>
         </div>
+        <OpenBusinessDayAction isOpen={metrics.businessDay.isOpen} hasError={metrics.businessDay.hasError} />
       </div>
     );
   }
@@ -210,6 +213,11 @@ export const HomeStatusPanel: React.FC<HomeStatusPanelProps> = ({ metrics, varia
             {renderKitchenPendingValue()}
           </div>
         </div>
+        <OpenBusinessDayAction
+          isOpen={metrics.businessDay.isOpen}
+          hasError={metrics.businessDay.hasError}
+          className="mt-6"
+        />
       </div>
 
       {/* Alt Bar: Destek, Cihaz Ayarları & Yönetim Paneli */}
