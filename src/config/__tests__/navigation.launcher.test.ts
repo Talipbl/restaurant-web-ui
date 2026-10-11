@@ -43,4 +43,28 @@ describe('FED-192 OPERATIONAL_LAUNCHER_TILES Configuration', () => {
       expect(OPERATIONAL_ROUTES.has(basePath)).toBe(true);
     }
   });
+
+  it('all launcher tiles use single primary variant tone (FED-205)', () => {
+    for (const tile of OPERATIONAL_LAUNCHER_TILES) {
+      expect(tile.variant).toBe('primary');
+    }
+  });
+
+  it('configures short default titles and dedicated titleKey identifiers (FED-205)', () => {
+    const expectedTitles: Record<string, { titleKey: string; defaultTitle: string }> = {
+      tables: { titleKey: 'TablesTileTitle', defaultTitle: 'Masalar' },
+      'pos-takeaway': { titleKey: 'QuickSaleTileTitle', defaultTitle: 'Hızlı Satış' },
+      'pos-delivery': { titleKey: 'DeliveryTileTitle', defaultTitle: 'Paket Sipariş' },
+      kds: { titleKey: 'KdsTileTitle', defaultTitle: 'Mutfak' },
+      orders: { titleKey: 'OrdersTileTitle', defaultTitle: 'Siparişler' },
+      'cash-sessions': { titleKey: 'CashSessionsTileTitle', defaultTitle: 'Kasa' },
+    };
+
+    for (const tile of OPERATIONAL_LAUNCHER_TILES) {
+      const expected = expectedTitles[tile.id];
+      expect(expected).toBeDefined();
+      expect(tile.titleKey).toBe(expected.titleKey);
+      expect(tile.defaultTitle).toBe(expected.defaultTitle);
+    }
+  });
 });

@@ -104,7 +104,10 @@ export const HomeStatusPanel: React.FC<HomeStatusPanelProps> = ({ metrics, varia
     return (
       <div className="home-status-panel-tablet flex flex-col gap-4 p-4 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 shadow-sm">
         <div className="flex items-baseline justify-between border-b border-slate-100 dark:border-slate-700 pb-3">
-          <span className="text-5xl font-light tracking-tight text-slate-900 dark:text-white tabular-nums">
+          <span
+            className="text-5xl font-light tracking-tight text-slate-900 dark:text-white tabular-nums font-sans"
+            data-testid="status-panel-clock"
+          >
             {timeString}
           </span>
           <span className="text-base font-medium text-slate-500 dark:text-slate-400 capitalize">
@@ -140,7 +143,10 @@ export const HomeStatusPanel: React.FC<HomeStatusPanelProps> = ({ metrics, varia
     return (
       <div className="home-status-panel-phone flex flex-col gap-3 p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-2.5">
-          <span className="text-4xl font-light tracking-tight text-slate-900 dark:text-white tabular-nums">
+          <span
+            className="text-4xl font-light tracking-tight text-slate-900 dark:text-white tabular-nums font-sans"
+            data-testid="status-panel-clock"
+          >
             {timeString}
           </span>
           <span className="text-xs font-medium text-slate-500 dark:text-slate-400 capitalize">
@@ -177,7 +183,10 @@ export const HomeStatusPanel: React.FC<HomeStatusPanelProps> = ({ metrics, varia
       <div>
         {/* Büyük Canlı Saat & Tarih */}
         <div className="mb-8">
-          <div className="text-[84px] font-extralight tracking-tighter text-slate-900 dark:text-white leading-none tabular-nums font-mono">
+          <div
+            className="text-[84px] font-extralight tracking-tight text-slate-900 dark:text-white leading-none tabular-nums font-sans"
+            data-testid="status-panel-clock"
+          >
             {timeString}
           </div>
           <div className="text-base font-medium text-slate-500 dark:text-slate-400 mt-2 capitalize">

@@ -257,6 +257,19 @@ src/
     - `HomeStatusPanel`: "Kapanmış" (`Closed`) etiketine belirgin kontur (`border border-slate-300 dark:border-slate-600`) ve kontrast zemin (`bg-slate-200/90 dark:bg-slate-800`) verilerek koyu temada zeminle kaynaşması önlenmiştir.
 - **Gerekçe:** Koyu temada kaybolan UI elemanlarını kurtarmak, POS dokunmatik kontrollerinde ergonomi ve renk kontrast standartlarını kurumsal düzeyde sağlamak.
 
+### 4.17. Operasyonel Ana Ekran Mockup Uyumu ve Tipografi Standardı (FED-205 - 2026-10-11)
+- **Karar:**
+  - Operasyonel Ana Ekran (`OperationalHomeView`), Kiosk Launcher kartları (`TouchTile`) ve durum paneli (`HomeStatusPanel`) onaylı mockup tasarımına (`FED-192`) %100 uyumlu hale getirilmiştir:
+  - **1. Kısa Kart Başlıkları ve Ayrık Yerelleştirme Sözleşmesi:**
+    - Kart başlıklarının menü adlarından türemesi ("Masa Düzeni & Salon", "Mutfak Ekranı (KDS)", "Siparişler & Geçmiş") yasaklanmış; `OPERATIONAL_LAUNCHER_TILES` için ayrı `*TileTitle` yerelleştirme anahtarları tanımlanmıştır (`TablesTileTitle: "Masalar"`, `KdsTileTitle: "Mutfak"`, `OrdersTileTitle: "Siparişler"` vb.).
+    - Kart başlıkları tek satıra sığacak şekilde düzenlenmiş; `TouchTile` başlık konteynerine `min-w-0` ve `truncate block` eklenerek beklenmeyen uzun metinlerde kart hizalarının bozulması önlenmiştir.
+  - **2. Tek Ana Renk Tonu (Primary Variant Consistency):**
+    - Kart ikonlarının 5 farklı renge (`success`, `warning`, `purple`, `danger`) bölünmesi kaldırılmış; mockup'taki gibi tüm fırlatıcı kartlar tutarlı tek ana renk tonuna (`variant: "primary"`, `#0284C7`) bağlanmıştır.
+  - **3. Saat Tipografisi Sözleşmesi (İnce Inter ve Tabular-Nums):**
+    - Durum panelindeki (`HomeStatusPanel`) saatin monospace (`font-mono`) fontla render edilmesi sonlandırılmıştır.
+    - Projenin ana fontu olan Inter ile uyumlu olarak `font-sans`, ince ağırlık (`font-extralight` / `font-light`), sıkı harf aralığı (`tracking-tight`) ve sabit rakam genişliği (`tabular-nums`) standartlaştırılmıştır.
+- **Gerekçe:** Restoran kiosk ve tablet ortamlarında ana ekranın mockup'taki sade, şık ve odaklanmış görsel hiyerarşisini korumak, kartların çok satıra bölünerek ızgarayı bozmasını önlemek ve tipografik tutarlılığı sağlamak.
+
 ---
 
 ## 5. Ödünleşimler (Trade-offs)

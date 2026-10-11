@@ -17,6 +17,20 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-10-11 - Operasyonel Ana Ekran Mockup Uyumu, Başlık Yerelleştirmesi ve Saat Tipografisi (FED-205)
+- **Öğrenilen / Karşılaşılan Durum:**
+  - Ana Ekran Kiosk fırlatıcı kart başlıkları menü modül adlarından (`Tables`, `KitchenDisplay`, `OrdersList`) beslendiğinde, `tr.json` dosyasında bu anahtarlar "Masa Düzeni & Salon", "Mutfak Ekranı (KDS)", "Siparişler & Geçmiş" gibi uzun ERP başlıklarına karşılık geliyordu. Bu durum kart başlıklarının 2 satıra kırılmasına, kart yüksekliklerinin ve ızgara hizalamasının bozulmasına yol açıyordu.
+  - Mockup tasarımında fırlatıcı kart ikonları tek bir ana renk tonundayken, arayüzde 5 farklı `variant` rengi (`success`, `warning`, `purple`, `danger`) kullanılmış ve görsel karmaşa oluşmuştu.
+  - Canlı saat terminal görünümünde `font-mono` ile render edildiği için mockup'taki zarif, ince Inter font hiyerarşisiyle uyuşmuyordu.
+- **Kritik Detay / Çözüm:**
+  - **Ayrık Yerelleştirme Anahtarları:** `src/config/navigation.ts` içindeki `OPERATIONAL_LAUNCHER_TILES` konfigürasyonuna menü adlarından bağımsız `TablesTileTitle` ("Masalar"), `QuickSaleTileTitle` ("Hızlı Satış"), `DeliveryTileTitle` ("Paket Sipariş"), `KdsTileTitle` ("Mutfak"), `OrdersTileTitle` ("Siparişler"), `CashSessionsTileTitle` ("Kasa") anahtarları eklendi ve `tr.json` / `en.json` dosyalarına işlendi.
+  - **Başlık Taşırma ve Hizalama Koruması:** `TouchTile.tsx` bileşeninde başlık konteynerine `min-w-0` ve başlık span'ına `truncate block` eklenerek metin ne kadar uzun olursa olsun tek satırda kalması ve grid hizasını asla bozmaması sağlandı.
+  - **Tek Ana Renk Tonu:** Tüm 6 fırlatıcı kart konfigürasyonunun `variant` değeri `'primary'` olarak standartlaştırıldı; ikon kutuları tek ana renk tonunda (`#0284C7`) tutarlı kılındı.
+  - **Saat Tipografisi:** `HomeStatusPanel.tsx` terminal görünümündeki saatten `font-mono` kaldırıldı; Inter font ailesiyle uyumlu `font-sans`, `font-extralight`, `tracking-tight` ve sabit basamak hizalı `tabular-nums` uygulandı.
+  - **Test Süiti:** `OperationalHomeMockupAlignment.test.tsx` (7 test) ve `navigation.launcher.test.ts` (6 test) ile kısa adların geldiği, menü adlarının render edilmediği, ikon tonlarının tekliği ve saat font sınıfları otomatik olarak kanıtlandı.
+- **Gelecek İşlemler İçin Not:**
+  - Kiosk/fırlatıcı kartlarında genel menü veya rota başlık anahtarları (`Tables`, `OrdersList`) doğrudan kullanılmamalı; kart ergonomisi için daima kısa ve özel `*TileTitle` anahtarları tercih edilmelidir.
+
 ### 2026-10-11 - Dokunmatik Tema Token'ları ve Koyu Tema Durum Sözleşmesi (FED-204)
 - **Öğrenilen / Karşılaşılan Durum:**
   - Canlı koyu temada POS ve Ana Ekran bileşenlerinde kritik görsel regresyonlar tespit edildi:
