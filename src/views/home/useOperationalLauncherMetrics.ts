@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRestaurant } from '../../context/RestaurantContext';
-import { useLocalization } from '../../context/AbpContext';
 import { businessDayService, BusinessDayStatus } from '../../api/services/shared/businessDayService';
 import { cashSessionService, CashSessionStatus } from '../../api/services/shared/cashSessionService';
 import { orderService, OrderStatus, ServiceType, OrderLineStatus } from '../../api/services/order/orderService';
@@ -48,7 +47,6 @@ const POLLING_INTERVAL_MS = 20_000; // 20 saniye
 
 export function useOperationalLauncherMetrics(): OperationalMetrics {
   const { currentOuId, isBranchSelected } = useRestaurant();
-  const { l } = useLocalization();
 
   // 1. İş Günü Sorgusu
   const businessDayQuery = useQuery({
@@ -151,7 +149,7 @@ export function useOperationalLauncherMetrics(): OperationalMetrics {
   const isCashSessionOpen = Boolean(
     currentCashSession && currentCashSession.status === CashSessionStatus.Open
   );
-  const sessionName = isCashSessionOpen ? (currentCashSession?.cashierUserName || l('CashRegister1', 'Kasa 1')) : null;
+  const sessionName = isCashSessionOpen ? (currentCashSession?.cashierUserName || null) : null;
 
   // ── 3. Açık Adisyon & 4. Mutfak & 5. Paket Sipariş Sayıları ──
   const ordersList = openOrdersQuery.data;
@@ -166,7 +164,8 @@ export function useOperationalLauncherMetrics(): OperationalMetrics {
     for (const order of ordersList) {
       if (order.lines && Array.isArray(order.lines)) {
         for (const line of order.lines) {
-          if (line.status === OrderLineStatus.InKitchen || line.status === OrderLineStatus.New) {
+          // Mutfağa gönderilmemiş (New) satırlar mutfak kuyruğunda değildir.
+          if (line.status === OrderLineStatus.InKitchen) {
             inKitchenCount += line.quantity || 1;
           }
         }

@@ -2666,5 +2666,7 @@
   "DiscountAmount": "İskonto Tutarı (₺)",
   "DiscountAmountRequired": "İskonto tutarı sıfırdan büyük olmalıdır.",
   "OrderCancelFailed": "Sipariş iptal edilemedi.",
-  "PosActions": "POS Aksiyonları"
+  "PosActions": "POS Aksiyonları",
+  "Language": "Dil",
+  "Theme": "Tema"
 }

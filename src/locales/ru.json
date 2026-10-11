@@ -2666,5 +2666,7 @@
   "DiscountAmount": "Сумма скидки (₺)",
   "DiscountAmountRequired": "Сумма скидки должна быть больше нуля.",
   "OrderCancelFailed": "Не удалось отменить заказ.",
-  "PosActions": "Действия POS"
+  "PosActions": "Действия POS",
+  "Language": "Язык",
+  "Theme": "Тема"
 }

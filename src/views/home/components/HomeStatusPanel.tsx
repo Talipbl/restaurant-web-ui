@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { Shield, LifeBuoy, Settings as SettingsIcon, LayoutDashboard } from 'lucide-react';
+import { Settings as SettingsIcon, LayoutDashboard } from 'lucide-react';
 import { useLocalization, usePermission } from '../../../context/AbpContext';
 import { PERMISSION_WORKSPACE_MANAGEMENT } from '../../../config/navigation';
 import type { OperationalMetrics } from '../useOperationalLauncherMetrics';
@@ -9,9 +9,11 @@ import OpenBusinessDayAction from './OpenBusinessDayAction';
 export interface HomeStatusPanelProps {
   metrics: OperationalMetrics;
   variant?: 'terminal' | 'tablet' | 'phone';
+  /** Terminal görünümündeki alt bardan cihaz ayarları çekmecesini açar. */
+  onOpenDeviceSettings?: () => void;
 }
 
-export const HomeStatusPanel: React.FC<HomeStatusPanelProps> = ({ metrics, variant = 'terminal' }) => {
+export const HomeStatusPanel: React.FC<HomeStatusPanelProps> = ({ metrics, variant = 'terminal', onOpenDeviceSettings }) => {
   const { l } = useLocalization();
   const { isGranted } = usePermission();
   const navigate = useNavigate();
@@ -220,22 +222,14 @@ export const HomeStatusPanel: React.FC<HomeStatusPanelProps> = ({ metrics, varia
         />
       </div>
 
-      {/* Alt Bar: Destek, Cihaz Ayarları & Yönetim Paneli */}
+      {/* Alt Bar: Cihaz Ayarları & Yönetim Paneli */}
       <div className="mt-8 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <button
             type="button"
             className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors p-1.5 px-3 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 min-h-[48px]"
-            onClick={() => alert(l('SupportInfo', 'Teknik Destek: 0850 123 45 67\nVersiyon: GustoERP Touch 2026'))}
-          >
-            <LifeBuoy size={16} />
-            <span>{l('Support', 'Destek')}</span>
-          </button>
-
-          <button
-            type="button"
-            className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors p-1.5 px-3 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 min-h-[48px]"
-            onClick={() => navigate({ to: '/settings' })}
+            onClick={() => onOpenDeviceSettings?.()}
+            data-testid="device-settings-btn"
           >
             <SettingsIcon size={16} />
             <span>{l('DeviceSettings', 'Cihaz ayarları')}</span>
