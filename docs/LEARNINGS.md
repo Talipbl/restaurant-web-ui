@@ -490,3 +490,9 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 - Bağlantı rozeti yalnızca ikon gösterir (Wifi/WifiOff + Server); durum `BranchConnectionContext`'ten gelir, `title` ile erişilebilirlik korunur.
 - Operasyon üst barında sekme yoktur (FED-192); lojistik sekmeleri `logistics-tabs-nav` içinde kalır. Lojistik üst barından `LanguageSelector` ve eski `BranchConnectionBadge` kaldırıldı.
 - Testlerde kilit/çıkış butonları menü kapalıyken DOM'da yoktur; önce `operational-user-chip` tıklanmalıdır.
+
+### Grup geçişi ve ortak üst bar öğeleri
+- Operasyon menüsü (`OperationalTabsNav`) `OPERATIONAL_LAUNCHER_TILES`'tan üretilir (Depo kutucuğu hariç; o grup geçiş düğmesidir). `/home` hub'ında gösterilmez, telefonda gizlenir.
+- Gruplar arası geçiş: Operasyon -> ilk görünür lojistik sekmesi (`useVisibleLogisticsTabs`), Lojistik -> ilk görünür operasyon sekmesi. Düğme sınıfı `operational-group-switch-btn` (eski testler `operational-switch-mode-btn`'in Operasyon üst barında olmamasını bekler).
+- Tema (`ThemeToggle`), tam ekran (`FullscreenToggle`), kullanıcı menüsü ve bağlantı rozeti iki üst barda ortaktır; `/home`'a dönüş oku iki grupta da vardır (`operational-back-btn` / `logistics-home-btn`).
+- `OperationalHeader` testleri artık `usePermission` ve `ThemeContext` mock'u gerektirir.

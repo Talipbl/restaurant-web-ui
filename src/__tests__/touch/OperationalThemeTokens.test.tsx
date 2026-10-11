@@ -278,20 +278,17 @@ describe('FED-204 Touch Design Tokens & Dark Mode Contract Tests', () => {
       });
     });
 
-    it('OperationalConnectionBadge butonu 48px dokunma alanına ve parlayan 12px noktalara sahiptir', () => {
+    it('OperationalConnectionBadge yalnızca ikon gösterir ve 48px dokunma alanına sahiptir', () => {
       render(<OperationalConnectionBadge />);
 
-      const btn = screen.getByTitle('Bağlantı Durumu');
+      const btn = screen.getByTestId('operational-connection-badge');
       expect(btn.className).toContain('min-h-[48px]');
 
-      // Noktalar 12px (w-3 h-3) ve parıltı (shadow) içermelidir
-      const dots = btn.querySelectorAll('.rounded-full');
-      expect(dots.length).toBeGreaterThanOrEqual(2);
-      dots.forEach((dot) => {
-        expect(dot.className).toContain('w-3');
-        expect(dot.className).toContain('h-3');
-        expect(dot.className).toContain('shadow-');
-      });
+      // Yalnızca ikon: metin etiketi yok, internet ve şube kutusu ikonları durum taşır
+      expect(btn.textContent?.trim()).toBe('');
+      expect(screen.getByTestId('connection-internet-icon')).toHaveAttribute('data-online', 'true');
+      expect(screen.getByTestId('connection-box-icon')).toBeInTheDocument();
+      expect(btn.querySelectorAll('svg').length).toBe(2);
     });
   });
 });

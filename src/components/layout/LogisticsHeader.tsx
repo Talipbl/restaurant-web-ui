@@ -9,8 +9,9 @@ import {
   Lightbulb,
   Factory,
   Truck,
-  Monitor,
+  UtensilsCrossed,
   LayoutDashboard,
+  ArrowLeft,
 } from 'lucide-react';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import { isBoxEnvironment } from '../../config/env';
@@ -20,9 +21,11 @@ import {
   NAVIGATION_MODULES,
 } from '../../config/navigation';
 import OrganizationUnitSelector from '../common/OrganizationUnitSelector';
-import { BranchConnectionBadge } from '../common/BranchConnectionBadge';
-import LanguageSelector from '../common/LanguageSelector';
 import ThemeToggle from '../common/ThemeToggle';
+import OperationalConnectionBadge from './OperationalConnectionBadge';
+import HeaderUserMenu from './HeaderUserMenu';
+import FullscreenToggle from './FullscreenToggle';
+import { useVisibleOperationalTabs } from './OperationalTabs';
 
 export interface LogisticsTab {
   id: string;
@@ -109,16 +112,12 @@ export const LOGISTICS_TABS: LogisticsTab[] = [
   },
 ];
 
-export const LogisticsHeader: React.FC = () => {
-  const { l } = useLocalization();
+/** Geçerli kullanıcı ve ortam için görünür Depo & Lojistik sekmeleri (FED-207). */
+export function useVisibleLogisticsTabs(): LogisticsTab[] {
   const { isGranted } = usePermission();
-  const navigate = useNavigate();
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-
   const isBox = isBoxEnvironment();
-  const canAccessManagement = isGranted(PERMISSION_WORKSPACE_MANAGEMENT);
 
-  // NAVIGATION_MODULES'tan subItem meta verilerini toplayan lookup (FED-207)
+  // NAVIGATION_MODULES'tan subItem meta verilerini toplayan lookup
   const navSubItemMetaMap = useMemo(() => {
     const map = new Map<
       string,
@@ -139,7 +138,7 @@ export const LogisticsHeader: React.FC = () => {
   }, []);
 
   // Sekmeler NAVIGATION_MODULES'taki izin ve availableInBox bilgisiyle filtrelenir
-  const visibleTabs = useMemo(() => {
+  return useMemo(() => {
     return LOGISTICS_TABS.filter((tab) => {
       const navMeta = navSubItemMetaMap.get(tab.path);
       const effectiveAvailableInBox = navMeta?.availableInBox ?? tab.availableInBox;
@@ -162,6 +161,19 @@ export const LogisticsHeader: React.FC = () => {
       return true;
     });
   }, [isBox, isGranted, navSubItemMetaMap]);
+}
+
+export const LogisticsHeader: React.FC = () => {
+  const { l } = useLocalization();
+  const { isGranted } = usePermission();
+  const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  const canAccessManagement = isGranted(PERMISSION_WORKSPACE_MANAGEMENT);
+  const visibleTabs = useVisibleLogisticsTabs();
+  const operationalTabs = useVisibleOperationalTabs();
+  // Operasyon grubuna geçiş: görünür ilk operasyon ekranına gider
+  const operationsTarget = operationalTabs[0]?.path;
 
   const isTabActive = (tabPath: string) => {
     return pathname === tabPath || pathname.startsWith(tabPath + '/');
@@ -169,15 +181,29 @@ export const LogisticsHeader: React.FC = () => {
 
   return (
     <header className="logistics-top-header" data-testid="logistics-top-header">
-      {/* Sol Bölüm: Logo & Şube Bilgisi */}
+      {/* Sol Bölüm: Ana Ekrana Dön + Logo & Şube Bilgisi */}
       <div className="logistics-header-left">
-        <div className="logistics-brand-badge">
+        <button
+          type="button"
+          onClick={() => navigate({ to: '/home' })}
+          className="operational-back-btn"
+          title={l('BackToHome', 'Ana Ekrana Dön')}
+          aria-label={l('BackToHome', 'Ana Ekrana Dön')}
+          data-testid="logistics-home-btn"
+        >
+          <ArrowLeft size={22} />
+        </button>
+
+        <div className="operational-logo-box hidden sm:flex" aria-label="GustoERP">
+          <span className="operational-logo-letter">G</span>
+        </div>
+
+        <div className="logistics-brand-badge hidden sm:flex">
           <span className="logistics-brand-title">GustoERP</span>
           <span className="logistics-brand-sub">DEPO & LOJİSTİK</span>
         </div>
 
         <OrganizationUnitSelector variant="navbar" />
-        <BranchConnectionBadge />
       </div>
 
       {/* Orta Bölüm: Lojistik Sekmeleri */}
@@ -203,20 +229,24 @@ export const LogisticsHeader: React.FC = () => {
         })}
       </nav>
 
-      {/* Sağ Bölüm: Mod Geçişleri, Dil ve Tema */}
+      {/* Sağ Bölüm: Bağlantı, Grup Geçişleri, Tema, Tam Ekran ve Kullanıcı Menüsü */}
       <div className="logistics-header-right">
-        {/* Hızlı POS / Ana Ekran Moduna Geçiş (Kabul kriteri: POS düğmesi /home'a gider) */}
-        <button
-          type="button"
-          className="logistics-pos-btn"
-          onClick={() => navigate({ to: '/home' })}
-          title={l('BackToHome', 'Ana Ekrana Dön')}
-          aria-label={l('BackToHome', 'Ana Ekrana Dön')}
-          data-testid="logistics-home-btn"
-        >
-          <Monitor size={15} />
-          <span className="hidden md:inline">{l('OperationalHome', 'POS / Ana Ekran')}</span>
-        </button>
+        <OperationalConnectionBadge />
+
+        {/* Operasyon grubuna geçiş */}
+        {operationsTarget && (
+          <button
+            type="button"
+            className="operational-group-switch-btn"
+            onClick={() => navigate({ to: operationsTarget as never })}
+            title={l('SwitchToOperations', 'Operasyon Moduna Geç')}
+            aria-label={l('SwitchToOperations', 'Operasyon Moduna Geç')}
+            data-testid="logistics-operations-btn"
+          >
+            <UtensilsCrossed size={18} />
+            <span className="hidden lg:inline">{l('Operations', 'Operasyon')}</span>
+          </button>
+        )}
 
         {/* Yönetim Paneline Dönüş (Kabul kriteri: Yalnız Shared.Workspaces.Management ile görünür) */}
         {canAccessManagement && (
@@ -233,8 +263,9 @@ export const LogisticsHeader: React.FC = () => {
           </button>
         )}
 
-        <LanguageSelector />
         <ThemeToggle />
+        <FullscreenToggle />
+        <HeaderUserMenu />
       </div>
     </header>
   );

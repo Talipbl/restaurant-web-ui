@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Wifi, WifiOff, Cloud, CloudOff, RefreshCw, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Wifi, WifiOff, Server, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useBranchConnection } from '../../context/BranchConnectionContext';
 import { cn } from '../../lib/utils';
@@ -45,38 +45,43 @@ export const OperationalConnectionBadge: React.FC<OperationalConnectionBadgeProp
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-xs shadow-2xs transition-colors min-h-[48px] cursor-pointer"
+        className="flex items-center gap-3 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 shadow-2xs transition-colors min-h-[48px] cursor-pointer"
         title={t('ConnectionStatus', 'Bağlantı Durumu')}
         aria-label={t('ConnectionStatus', 'Bağlantı Durumu')}
         aria-expanded={isOpen}
+        data-testid="operational-connection-badge"
       >
-        {/* İnternet Noktası */}
-        <div className="flex items-center gap-1.5" title={isInternetOnline ? t('InternetConnected', 'İnternet Bağlı') : t('InternetDisconnected', 'İnternet Kesik')}>
-          <span
-            className={cn(
-              'w-3 h-3 rounded-full shrink-0 ring-2 ring-white/80 dark:ring-slate-900/80 transition-colors',
-              isInternetOnline ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]' : 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.7)]'
-            )}
-          />
-          <span className="operational-conn-label hidden sm:inline text-[11px] font-bold text-slate-700 dark:text-slate-200">
-            {t('Internet', 'İnternet')}
-          </span>
-        </div>
+        {/* İnternet */}
+        <span
+          title={isInternetOnline ? t('InternetConnected', 'İnternet Bağlı') : t('InternetDisconnected', 'İnternet Kesik')}
+          data-testid="connection-internet-icon"
+          data-online={isInternetOnline}
+          className="inline-flex"
+        >
+          {isInternetOnline ? (
+            <Wifi size={20} className="text-emerald-500" />
+          ) : (
+            <WifiOff size={20} className="text-amber-500" />
+          )}
+        </span>
 
-        {/* Şube Kutusu Noktası */}
-        <div className="flex items-center gap-1.5" title={isBoxOnline ? t('BranchBoxConnected', 'Şube Kutusu Aktif') : t('BranchBoxError', 'Şube Sunucusuna Ulaşılamıyor')}>
-          <span
+        {/* Şube Kutusu */}
+        <span
+          title={isBoxOnline ? t('BranchBoxConnected', 'Şube Kutusu Aktif') : t('BranchBoxError', 'Şube Sunucusuna Ulaşılamıyor')}
+          data-testid="connection-box-icon"
+          data-state={state}
+          className="inline-flex"
+        >
+          <Server
+            size={20}
             className={cn(
-              'w-3 h-3 rounded-full shrink-0 ring-2 ring-white/80 dark:ring-slate-900/80 transition-colors',
-              state === 'branch_unreachable' && 'bg-rose-500 animate-pulse shadow-[0_0_8px_rgba(244,63,94,0.7)]',
-              state === 'syncing' && 'bg-sky-500 animate-pulse shadow-[0_0_8px_rgba(14,165,233,0.7)]',
-              state !== 'branch_unreachable' && state !== 'syncing' && 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]'
+              'transition-colors',
+              state === 'branch_unreachable' && 'text-rose-500 animate-pulse',
+              state === 'syncing' && 'text-sky-500 animate-pulse',
+              state !== 'branch_unreachable' && state !== 'syncing' && 'text-emerald-500'
             )}
           />
-          <span className="operational-conn-label hidden sm:inline text-[11px] font-bold text-slate-700 dark:text-slate-200">
-            {t('BranchBox', 'Şube Kutusu')}
-          </span>
-        </div>
+        </span>
       </button>
 
       {/* Popover */}

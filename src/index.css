@@ -221,7 +221,7 @@ body {
   align-items: center;
   gap: 0.75rem;
   /* Dar ekranda başlık kısalır; sağdaki kontroller ekrandan taşmaz. */
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
 }
 
@@ -402,6 +402,18 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 
+/* Üst bardaki operasyon menüsü: kalan alanı doldurur, taşarsa kayar. */
+.operational-top-header .operational-tabs-nav {
+  flex: 1 1 0;
+  min-width: 0;
+  scrollbar-width: none;
+}
+
+.operational-top-header .operational-tabs-nav::-webkit-scrollbar {
+  display: none;
+}
+
+
 .operational-tab-btn {
   min-height: var(--touch-min, 48px);
   padding: 0 1.15rem;
@@ -474,6 +486,11 @@ body {
     display: none;
   }
 
+  /* Telefonda menü gizlenir; geçiş ana ekrandaki kutucuklarla yapılır. */
+  .operational-top-header .operational-tabs-nav {
+    display: none;
+  }
+
   /* Modül ekranlarında logo telefonda gizlenir; yer ekran başlığına kalır. */
   .operational-back-btn ~ .operational-logo-box {
     display: none;
@@ -520,7 +537,8 @@ body {
   }
 }
 
-.operational-switch-mode-btn {
+.operational-switch-mode-btn,
+.operational-group-switch-btn {
   min-height: var(--touch-min, 48px);
   height: var(--touch-min, 48px);
   padding: 0 1rem;
@@ -539,7 +557,8 @@ body {
 }
 
 @media (hover: hover) {
-  .operational-switch-mode-btn:hover {
+  .operational-switch-mode-btn:hover,
+  .operational-group-switch-btn:hover {
     background: #0369A1;
     border-color: #0369A1;
   }
@@ -1124,6 +1143,18 @@ html.dark .category-rail-item-vertical.active {
 
 .dark .logistics-tab-btn.active {
   background: #F59E0B;
+  color: #0F172A;
+}
+
+/* Operasyon grubu aynı sekme yapısını yeşil vurguyla kullanır */
+.operational-top-header .logistics-tab-btn.active {
+  background: #059669;
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);
+}
+
+.dark .operational-top-header .logistics-tab-btn.active {
+  background: #10B981;
   color: #0F172A;
 }
 
