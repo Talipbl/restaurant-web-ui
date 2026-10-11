@@ -17,6 +17,20 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-10-11 - Operasyonel Ekranlar: Tutarlı Sayfa Dış Boşlukları (Margin / Padding) ve Dokunmatik Yerleşim
+- **Öğrenilen / Karşılaşılan Durum:**
+  - `OperationalLayout` içerisinde `.operational-main-content` ana ekran (`/home`) Kiosk sol durum paneli (`HomeStatusPanel`) sol kenara sıfır otursun diye `padding: 0` olarak tasarlanmıştı.
+  - Bu sebeple modül ekranları olan `/tables`, `/pos`, `/kds`, `/orders` ve `/cash-sessions` kendi içinde yeterli dış boşluk tanımlamadığında başlıklar, kartlar, filtreler ve tablolar ekranın sağ ve sol kenarlarına sıfır yapışarak görsel nefes payını ve dokunmatik ergonomiyi yitiriyordu.
+  - `/pos` terminal ekranında sıfır padding sebebiyle aksiyon rayı sol kenara, menü kategorileri sağ kenara ve toplam tutar alanı alt kenara sıfır yapışıyordu.
+  - `/kds` mutfak ekranında `min-h-screen` kullanımı, üstteki 68px `OperationalHeader` ile birleştiğinde sayfada istenmeyen dikey kaydırma çubuğu ve ekran taşması yaratıyordu.
+- **Kritik Detay / Çözüm:**
+  - **Genel Operasyonel Sayfa Kapsayıcısı (`.operational-page-container`):** `TableManagementView`, `OrderListView`, `CashSessionView` ve `OrderDetailView` bileşenlerine duyarlı `padding: 1.25rem 1.5rem 2.5rem 1.5rem` (mobilde `0.75rem 0.75rem 2rem 0.75rem`) tanımlanarak kenara yapışma sorunu çözüldü.
+  - **POS Kapsayıcısı (`.pos-terminal-container`):** `height: calc(100vh - 68px)` (mobilde `60px`) ve `padding: 0.75rem 1rem` (mobilde `0.5rem`) ile aksiyon rayı, açık sipariş şeridi ve menü sütunu kenarlardan dengeli boşluk kazandı; dikey scroll taşması önlendi.
+  - **KDS Kapsayıcısı (`.kds-view-container`):** `height: calc(100vh - 68px)` ve `padding: 1rem 1.25rem` ile mutfak ekranı tam viewport uyumuna kavuşturuldu.
+- **Gelecek İşlemler İçin Not:**
+  - Dokunmatik operasyonel kabuğa yeni bir modül sayfası eklendiğinde `.operational-main-content`'in `padding: 0` olduğu unutulmamalı ve sayfa kökünde mutlaka `.operational-page-container` veya ilgili terminal sınıfı kullanılmalıdır.
+
+
 ### 2026-10-11 - POS Ekranı Modüler Refactor: Katalog Tek Kaynağı ve Sessiz Hata Temizliği (FED-202)
 - **Öğrenilen / Karşılaşılan Durum:**
   - `PosTerminalView.tsx` 620+ satıra ulaşarak aşırı büyümüştü ve katalog verilerini (kategoriler, ürünler, masalar) hem `usePosCatalog` hook'u içinde hem de bileşenin kendi içinde mükerrer olarak iki kez yüklüyordu.
@@ -470,3 +484,9 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
   - `navigation.workspace.test.ts` güncellendi ve doğrulandı.
 - **Gelecek İşlemler İçin Not:** Menü öğeleri taşınırken `navigation.box.test.ts` (`BOX_CRITICAL_PATHS` vs `CLOUD_ONLY_PATHS`) ve `navigation.admin.test.ts` testlerinin menü listesiyle sıkı bağlı olduğu unutulmamalıdır.
 
+
+## Üst bar birleştirme: Operasyon ve Depo/Lojistik (HeaderUserMenu)
+- `OperationalHeader` ve `LogisticsHeader` ortak `HeaderUserMenu` (Kilitle -> `sessionLockService.lock()` + `setSessionLocked(true)`, Kullanıcı Değiştir -> `/lock`, Çıkış -> `LogoutModal` + `logout()`) ve `OperationalConnectionBadge` kullanır.
+- Bağlantı rozeti yalnızca ikon gösterir (Wifi/WifiOff + Server); durum `BranchConnectionContext`'ten gelir, `title` ile erişilebilirlik korunur.
+- Operasyon üst barında sekme yoktur (FED-192); lojistik sekmeleri `logistics-tabs-nav` içinde kalır. Lojistik üst barından `LanguageSelector` ve eski `BranchConnectionBadge` kaldırıldı.
+- Testlerde kilit/çıkış butonları menü kapalıyken DOM'da yoktur; önce `operational-user-chip` tıklanmalıdır.

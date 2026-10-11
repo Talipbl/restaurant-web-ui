@@ -149,7 +149,7 @@ export const PosTerminalView: React.FC = () => {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', height: 'calc(100vh - 85px)' }}>
+    <div className="pos-terminal-container">
       <PosAlertBanner
         notification={notification}
         isCatalogStale={catalogHook.isCatalogStale}

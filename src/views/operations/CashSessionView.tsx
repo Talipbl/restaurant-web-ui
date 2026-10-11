@@ -197,7 +197,7 @@ export const CashSessionView: React.FC = () => {
     .reduce((sum, x) => sum + x.amount, 0);
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="operational-page-container space-y-6">
       {toast && (
         <Toast
           message={toast.message}

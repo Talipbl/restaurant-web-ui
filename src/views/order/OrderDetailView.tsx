@@ -605,7 +605,7 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({ orderId: propO
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', minHeight: 'calc(100vh - 90px)' }}>
+    <div className="operational-page-container flex flex-col gap-4 min-h-[calc(100vh-68px)]">
       {/* Toast Notification */}
       {notification && (
         <div

@@ -353,7 +353,18 @@ src/
     - Katalog bayatlığı ve toast bildirimleri `PosAlertBanner.tsx` bileşenine ayrıştırılmıştır.
     - Kırılıma duyarlı 3 düzen (terminal, tablet, phone) `PosLayoutGrid.tsx` bileşenine taşınmıştır.
     - 35 satırlık tahsilat çekmecesi DTO dönüşümü (`toOrderDtoForDrawer`) `src/views/pos/types.ts` dosyasına taşınmıştır.
-- **Gerekçe:** POS canlı ortamında çifte ağ trafiğini önlemek, ağ ve yetki hatalarını sessizce gizlemek yerine kullanıcıya bildirmek ve bileşen okunabilirliğini/bakımını en üst seviyeye taşımak.
+### 4.23. Operasyonel Ekranlar: Tutarlı Sayfa Dış Boşlukları (Page Margins / Padding) ve Dokunmatik Yerleşim (2026-10-11)
+- **Karar:**
+  - `OperationalLayout` altındaki dokunmatik ve operasyonel modül ekranlarında (`/tables`, `/pos`, `/kds`, `/orders`, `/cash-sessions`), `.operational-main-content`'in ana ekran Kiosk sol durum paneli (`HomeStatusPanel`) için `padding: 0` kullanması nedeniyle içeriklerin ekran kenarlarına sıfır yapışması sorunu çözülmüştür:
+  - **1. Standart Operasyonel Sayfa Kapsayıcısı (`.operational-page-container`):**
+    - `TableManagementView`, `OrderListView`, `CashSessionView` ve `OrderDetailView` bileşenlerine duyarlı dış boşluk sağlayan `.operational-page-container` sınıfı tanımlanmıştır (`padding: 1.25rem 1.5rem 2.5rem 1.5rem;` mobilde `0.75rem 0.75rem 2rem 0.75rem`).
+    - Başlık alanları, arama/filtreleme barları, istatistik kartları ve veri tabloları ekran kenarlarına yapışmaktan kurtarılıp ferah bir nefes payına kavuşturulmuştur.
+  - **2. POS Terminal Kapsayıcısı (`.pos-terminal-container`):**
+    - Satış terminali tam boy yüksekliğini koruyacak (`height: calc(100vh - 68px)`, mobilde `60px`) ve tüm kenarlardan tutarlı dış boşluk (`padding: 0.75rem 1rem`, mobilde `0.5rem`) alacak şekilde `.pos-terminal-container` sınıfına bağlanmıştır.
+    - Aksiyon rayı, açık sipariş şeridi, ürün kataloğu ve özet alanı kenarlara sıfır yapışmadan ve dikey çift kaydırma çubuğu oluşturmadan ekrana tam yerleşir.
+  - **3. Mutfak Ekranı Kapsayıcısı (`.kds-view-container`):**
+    - `min-h-screen` kullanımının üst header ile çakışarak oluşturduğu istenmeyen dikey taşma kaldırılmış, `height: calc(100vh - 68px)` ve `padding: 1rem 1.25rem` ile ekran yüksekliğine tam oturan koyu temalı KDS düzeni sağlanmıştır.
+- **Gerekçe:** Dokunmatik terminallerde ve tabletlerde parmak erişim ergonomisini sağlamak, öğelerin kenarlara yapışmasını engellemek ve operasyonel ekranlar arasında görsel tutarlılığı garanti altına almak.
 
 ---
 

@@ -230,7 +230,7 @@ export default function KitchenDisplayView() {
   const isLoading = ordersQuery.isLoading;
 
   return (
-    <section className="min-h-screen bg-slate-950 p-4 sm:p-6 text-slate-50 flex flex-col font-sans select-none overflow-x-hidden">
+    <section className="kds-view-container bg-slate-950 text-slate-50 font-sans select-none">
       {/* Header */}
       <KdsHeader
         branchName={currentOu?.displayName}
