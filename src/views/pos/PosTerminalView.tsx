@@ -38,6 +38,8 @@ import PosOpenOrders from './components/PosOpenOrders';
 import PosTicketPanel, { type PosTicketPanelProps } from './components/PosTicketPanel';
 import PosProductGrid from './components/PosProductGrid';
 import PosActionRail from './components/PosActionRail';
+import TouchNumpad from '../../components/common/TouchNumpad';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import PosMobileCartBar from './components/PosMobileCartBar';
 import PosModals from './components/PosModals';
 
@@ -60,6 +62,8 @@ export const PosTerminalView: React.FC = () => {
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isMobileTicketOpen, setIsMobileTicketOpen] = useState(false);
+  const [isDiscountPadOpen, setIsDiscountPadOpen] = useState(false);
+  const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
 
   const orderHook = usePosOrder({
     currentOuId: currentOuId || undefined,
@@ -307,14 +311,8 @@ export const PosTerminalView: React.FC = () => {
       setIsMobileTicketOpen(false);
       actionsHook.setIsPaymentDrawerOpen(true);
     },
-    onNewDraftOrder: orderHook.handleAddNewDraftOrder,
-    onCancelOrderClick: actionsHook.handleCancelOrder,
-    onDiscountClick: () => showNotification(l('DiscountPrompt', 'İskonto tutarı giriniz.'), 'info'),
-    onTransferOwnershipClick: () => showNotification(l('TransferStaffPrompt', 'Garson seçiniz.'), 'info'),
-    onSplitOrderClick: () => showNotification(l('SplitOrderPrompt', 'Ayrılacak satırları seçiniz.'), 'info'),
-    onMoveTableClick: () => showNotification(l('MoveTablePrompt', 'Hedef masayı seçiniz.'), 'info'),
-    onRefundClick: () => showNotification(l('RefundPrompt', 'İade tutarı giriniz.'), 'info'),
-    onPrintClick: () => showNotification(l('PrintSuccess', 'Adisyon yazıcıya gönderildi.'), 'success'),
+    onCancelOrderClick: () => setIsCancelConfirmOpen(true),
+    onDiscountClick: () => setIsDiscountPadOpen(true),
   };
 
   const totalMobileCount = useMemo(() => {
@@ -418,16 +416,9 @@ export const PosTerminalView: React.FC = () => {
           {/* Sol Kolon: 92px Dikey Aksiyon Rayı */}
           <PosActionRail
             variant="rail"
-            onNewDraftOrder={orderHook.handleAddNewDraftOrder}
-            onCompClick={() => orderHook.currentOrder?.items[0] && actionsHook.setCompModalItem(orderHook.currentOrder.items[0])}
-            onWasteClick={() => orderHook.currentOrder?.items[0] && actionsHook.setWasteModalItem(orderHook.currentOrder.items[0])}
-            onCancelOrderClick={actionsHook.handleCancelOrder}
-            onDiscountClick={() => showNotification(l('DiscountPrompt', 'İskonto tutarı giriniz.'), 'info')}
-            onTransferOwnershipClick={() => showNotification(l('TransferStaffPrompt', 'Garson seçiniz.'), 'info')}
-            onSplitOrderClick={() => showNotification(l('SplitOrderPrompt', 'Ayrılacak satırları seçiniz.'), 'info')}
-            onMoveTableClick={() => showNotification(l('MoveTablePrompt', 'Hedef masayı seçiniz.'), 'info')}
-            onRefundClick={() => showNotification(l('RefundPrompt', 'İade tutarı giriniz.'), 'info')}
-            onPrintClick={() => showNotification(l('PrintSuccess', 'Adisyon yazıcıya gönderildi.'), 'success')}
+            hasPersistedOrder={Boolean(orderHook.currentOrder && !orderHook.currentOrder.isDraft)}
+            onCancelOrderClick={() => setIsCancelConfirmOpen(true)}
+            onDiscountClick={() => setIsDiscountPadOpen(true)}
           />
 
           {/* İkinci Kolon: 360px Adisyon / Sepet Paneli */}
@@ -550,6 +541,30 @@ export const PosTerminalView: React.FC = () => {
       )}
 
       {/* 3. MODALLER VE DİYALOGLAR */}
+      <TouchNumpad
+        isOpen={isDiscountPadOpen}
+        title={l('DiscountAmount', 'İskonto Tutarı (₺)')}
+        allowDecimal
+        onClose={() => setIsDiscountPadOpen(false)}
+        onConfirm={(amount) => {
+          setIsDiscountPadOpen(false);
+          void actionsHook.handleApplyDiscount(amount);
+        }}
+      />
+
+      <ConfirmDialog
+        isOpen={isCancelConfirmOpen}
+        onClose={() => setIsCancelConfirmOpen(false)}
+        onConfirm={async () => {
+          setIsCancelConfirmOpen(false);
+          await actionsHook.handleCancelOrder();
+        }}
+        title={l('CancelOrderConfirmTitle', 'Siparişi iptal et')}
+        message={l('CancelOrderConfirmMessage', 'Siparişin tamamı iptal edilecek. Bu işlem geri alınamaz.')}
+        confirmText={l('CancelOrder', 'Siparişi İptal Et')}
+        variant="danger"
+      />
+
       <PosModals
         pendingServiceContext={orderHook.pendingServiceContext}
         onConfirmServiceContextChange={orderHook.handleConfirmServiceContextChange}

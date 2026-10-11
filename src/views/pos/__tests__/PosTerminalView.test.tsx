@@ -99,8 +99,6 @@ const mockProducts = [
     currency: 'TRY',
     categoryId: 'cat-1',
     categoryName: 'Ana Yemekler',
-    isActive: true,
-    isAvailableInMenu: true,
   },
   {
     id: 'variant-2',
@@ -112,8 +110,6 @@ const mockProducts = [
     currency: 'TRY',
     categoryId: 'cat-2',
     categoryName: 'İçecekler',
-    isActive: true,
-    isAvailableInMenu: true,
   },
 ];
 

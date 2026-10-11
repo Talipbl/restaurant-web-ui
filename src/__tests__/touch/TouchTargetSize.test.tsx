@@ -5,6 +5,11 @@ import { assertTouchTargetSizes, setViewportWidth } from './touchTestUtils';
 import PosActionRail from '../../views/pos/components/PosActionRail';
 import PosMobileCartBar from '../../views/pos/components/PosMobileCartBar';
 import OperationalHomeView from '../../views/home/OperationalHomeView';
+import { QueryClient as TestQueryClient, QueryClientProvider as TestQueryClientProvider } from '@tanstack/react-query';
+
+const QueryWrapper = ({ children }: { children: React.ReactNode }) => (
+  <TestQueryClientProvider client={new TestQueryClient()}>{children}</TestQueryClientProvider>
+);
 
 // Context & Router Mock'ları
 vi.mock('@tanstack/react-router', () => ({
@@ -97,16 +102,9 @@ describe('Dokunmatik Hedef Boyutu Kontrolü (FED-195: Minimum 48px Kuralı)', ()
       const { container } = render(
         <PosActionRail
           variant="rail"
-          onNewDraftOrder={vi.fn()}
-          onCompClick={vi.fn()}
-          onWasteClick={vi.fn()}
-          onCancelOrderClick={vi.fn()}
+          hasPersistedOrder
           onDiscountClick={vi.fn()}
-          onTransferOwnershipClick={vi.fn()}
-          onSplitOrderClick={vi.fn()}
-          onMoveTableClick={vi.fn()}
-          onRefundClick={vi.fn()}
-          onPrintClick={vi.fn()}
+          onCancelOrderClick={vi.fn()}
         />
       );
 
@@ -119,16 +117,9 @@ describe('Dokunmatik Hedef Boyutu Kontrolü (FED-195: Minimum 48px Kuralı)', ()
       const { container } = render(
         <PosActionRail
           variant="grid"
-          onNewDraftOrder={vi.fn()}
-          onCompClick={vi.fn()}
-          onWasteClick={vi.fn()}
-          onCancelOrderClick={vi.fn()}
+          hasPersistedOrder
           onDiscountClick={vi.fn()}
-          onTransferOwnershipClick={vi.fn()}
-          onSplitOrderClick={vi.fn()}
-          onMoveTableClick={vi.fn()}
-          onRefundClick={vi.fn()}
-          onPrintClick={vi.fn()}
+          onCancelOrderClick={vi.fn()}
         />
       );
 
@@ -140,12 +131,9 @@ describe('Dokunmatik Hedef Boyutu Kontrolü (FED-195: Minimum 48px Kuralı)', ()
     it('PosMobileCartBar sepet çubuğu ve butonları en az 48px (h-[64px]) dokunma hedefine sahip olmalıdır', () => {
       const { container } = render(
         <PosMobileCartBar
-          totalQuantity={3}
+          totalCount={3}
           totalAmount={450}
-          currencySymbol="₺"
-          isCartOpen={false}
-          onToggleCart={vi.fn()}
-          onQuickPay={vi.fn()}
+          onOpenTicket={vi.fn()}
         />
       );
 
@@ -158,7 +146,7 @@ describe('Dokunmatik Hedef Boyutu Kontrolü (FED-195: Minimum 48px Kuralı)', ()
   describe('OperationalHomeView Dokunmatik Hedefleri', () => {
     it('Terminal görünümünde (≥1024px) tüm kart butonları dokunmatik standartlarını karşılamalıdır', () => {
       setViewportWidth(1280);
-      const { container } = render(<OperationalHomeView />);
+      const { container } = render(<OperationalHomeView />, { wrapper: QueryWrapper });
 
       expect(() => {
         assertTouchTargetSizes(container, { minSize: 48 });
@@ -167,7 +155,7 @@ describe('Dokunmatik Hedef Boyutu Kontrolü (FED-195: Minimum 48px Kuralı)', ()
 
     it('Tablet görünümünde (800px) tüm interaktif butonlar ve alt bar elemanları en az 48px olmalıdır', () => {
       setViewportWidth(800);
-      const { container } = render(<OperationalHomeView />);
+      const { container } = render(<OperationalHomeView />, { wrapper: QueryWrapper });
 
       expect(() => {
         assertTouchTargetSizes(container, { minSize: 48 });
@@ -176,7 +164,7 @@ describe('Dokunmatik Hedef Boyutu Kontrolü (FED-195: Minimum 48px Kuralı)', ()
 
     it('Telefon görünümünde (390px) tüm interaktif butonlar ve sarmalanan alt bar elemanları en az 48px olmalıdır', () => {
       setViewportWidth(390);
-      const { container } = render(<OperationalHomeView />);
+      const { container } = render(<OperationalHomeView />, { wrapper: QueryWrapper });
 
       expect(() => {
         assertTouchTargetSizes(container, { minSize: 48 });

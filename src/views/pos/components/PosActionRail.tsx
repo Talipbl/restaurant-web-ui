@@ -1,60 +1,40 @@
 import React from 'react';
-import {
-  Plus,
-  Flame,
-  CreditCard,
-  Gift,
-  AlertOctagon,
-  XCircle,
-  Percent,
-  UserCheck,
-  Scissors,
-  ArrowRightLeft,
-  RotateCcw,
-  Printer,
-} from 'lucide-react';
+import { XCircle, Percent } from 'lucide-react';
 import { useLocalization, usePermission } from '../../../context/AbpContext';
 
 export type PosActionRailVariant = 'rail' | 'grid';
 
+export const PERMISSION_APPLY_DISCOUNT = 'Order.Orders.ApplyDiscount';
+export const PERMISSION_CANCEL_ORDER = 'Order.Orders.Cancel';
+
 export interface PosActionRailProps {
   variant?: PosActionRailVariant;
-  onNewDraftOrder?: () => void;
-  onCompClick?: () => void;
-  onWasteClick?: () => void;
-  onCancelOrderClick?: () => void;
-  onDiscountClick?: () => void;
-  onTransferOwnershipClick?: () => void;
-  onSplitOrderClick?: () => void;
-  onMoveTableClick?: () => void;
-  onRefundClick?: () => void;
-  onPrintClick?: () => void;
+  /** Kaydedilmiş (taslak olmayan) bir sipariş seçiliyse true; işlemler yalnız backend'deki siparişe uygulanır. */
+  hasPersistedOrder: boolean;
+  onDiscountClick: () => void;
+  onCancelOrderClick: () => void;
   className?: string;
 }
 
-export interface ActionDefinition {
+interface ActionDefinition {
   id: string;
   labelKey: string;
   defaultLabel: string;
-  icon: React.ComponentType<{ size?: number; className?: string; color?: string }>;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
   permission: string;
-  fallbackPermission?: string;
   isDanger?: boolean;
-  onClick?: () => void;
+  onClick: () => void;
 }
 
+/**
+ * Sipariş düzeyindeki POS işlemleri. Satır düzeyindeki işlemler (ikram, zayi, iptal) adisyon
+ * satırlarındaki düğmelerle yapılır; burada yalnız backend'de karşılığı olan sipariş işlemleri bulunur.
+ */
 export const PosActionRail: React.FC<PosActionRailProps> = ({
   variant = 'rail',
-  onNewDraftOrder,
-  onCompClick,
-  onWasteClick,
-  onCancelOrderClick,
+  hasPersistedOrder,
   onDiscountClick,
-  onTransferOwnershipClick,
-  onSplitOrderClick,
-  onMoveTableClick,
-  onRefundClick,
-  onPrintClick,
+  onCancelOrderClick,
   className = '',
 }) => {
   const { l } = useLocalization();
@@ -62,227 +42,62 @@ export const PosActionRail: React.FC<PosActionRailProps> = ({
 
   const allActions: ActionDefinition[] = [
     {
-      id: 'new-order',
-      labelKey: 'NewOrderTicket',
-      defaultLabel: 'Yeni',
-      icon: Plus,
-      permission: 'Order.Orders.Create',
-      onClick: onNewDraftOrder,
-    },
-    {
       id: 'discount',
       labelKey: 'Discount',
       defaultLabel: 'İskonto',
       icon: Percent,
-      permission: 'Order.Orders.ApplyDiscount',
+      permission: PERMISSION_APPLY_DISCOUNT,
       onClick: onDiscountClick,
     },
     {
-      id: 'comp',
-      labelKey: 'Comp',
-      defaultLabel: 'İkram',
-      icon: Gift,
-      permission: 'Order.Orders.Comp',
-      onClick: onCompClick,
-    },
-    {
-      id: 'waste',
-      labelKey: 'Waste',
-      defaultLabel: 'Zayi',
-      icon: AlertOctagon,
-      permission: 'Order.Orders.Waste',
-      onClick: onWasteClick,
-    },
-    {
-      id: 'transfer-waiter',
-      labelKey: 'TransferOwnership',
-      defaultLabel: 'Devret',
-      icon: UserCheck,
-      permission: 'Order.Orders.TransferOwnership',
-      onClick: onTransferOwnershipClick,
-    },
-    {
-      id: 'split',
-      labelKey: 'SplitOrder',
-      defaultLabel: 'Böl',
-      icon: Scissors,
-      permission: 'Order.Orders.Split',
-      fallbackPermission: 'Order.Orders.View',
-      onClick: onSplitOrderClick,
-    },
-    {
-      id: 'move',
-      labelKey: 'MoveTable',
-      defaultLabel: 'Taşı',
-      icon: ArrowRightLeft,
-      permission: 'Order.Orders.Transfer',
-      fallbackPermission: 'Order.Orders.View',
-      onClick: onMoveTableClick,
-    },
-    {
-      id: 'refund',
-      labelKey: 'RefundOrder',
-      defaultLabel: 'İade',
-      icon: RotateCcw,
-      permission: 'Order.Orders.Refund',
-      onClick: onRefundClick,
-    },
-    {
-      id: 'print',
-      labelKey: 'PrintOrder',
-      defaultLabel: 'Yazdır',
-      icon: Printer,
-      permission: 'Order.Orders.Print',
-      fallbackPermission: 'Order.Orders.View',
-      onClick: onPrintClick,
-    },
-    {
       id: 'cancel',
-      labelKey: 'Cancel',
-      defaultLabel: 'İptal',
+      labelKey: 'CancelOrder',
+      defaultLabel: 'Siparişi İptal Et',
       icon: XCircle,
-      permission: 'Order.Orders.Cancel',
-      fallbackPermission: 'Order.Orders.Void',
+      permission: PERMISSION_CANCEL_ORDER,
       isDanger: true,
       onClick: onCancelOrderClick,
     },
   ];
 
-  // Kural: Yetkisi olmayan aksiyon GÖRÜNMEZ, pasif gösterilmez
-  const visibleActions = allActions.filter((action) => {
-    if (isGranted(action.permission)) return true;
-    if (action.fallbackPermission && isGranted(action.fallbackPermission)) {
-      // Eğer özel bir izin tanımlı değilse fallback (Order.Orders.View) geçerlidir
-      return true;
-    }
-    return false;
-  });
+  // Yetkisi olmayan aksiyon görünmez; taslak siparişte görünür ama pasiftir.
+  const visibleActions = allActions.filter((action) => isGranted(action.permission));
 
   if (visibleActions.length === 0) {
     return null;
   }
 
-  if (variant === 'rail') {
-    // Terminal (≥1024px): 92px genişlikte dikey ray, her buton 72px yükseklik
-    return (
-      <aside
-        className={`pos-action-rail-vertical ${className}`}
-        aria-label={l('PosActions', 'POS Aksiyonları')}
-        data-testid="pos-action-rail"
-        style={{
-          width: '92px',
-          minWidth: '92px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px',
-          backgroundColor: '#ffffff',
-          borderRadius: '16px',
-          border: '1px solid #e2e8f0',
-          padding: '8px',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-          overflowY: 'auto',
-        }}
-      >
-        {visibleActions.map((action) => {
-          const Icon = action.icon;
-          const isDanger = action.isDanger;
-          return (
-            <button
-              key={action.id}
-              type="button"
-              onClick={action.onClick}
-              data-testid={`pos-action-btn-${action.id}`}
-              style={{
-                height: '72px',
-                minHeight: '72px',
-                width: '100%',
-                borderRadius: '12px',
-                border: isDanger ? '1px solid #fecdd3' : '1px solid #f1f5f9',
-                backgroundColor: isDanger ? '#fff1f2' : '#f8fafc',
-                color: isDanger ? '#e11d48' : '#334155',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '4px',
-                cursor: 'pointer',
-                userSelect: 'none',
-                padding: '4px',
-                transition: 'all 0.15s ease',
-              }}
-              className="pos-action-btn-item"
-            >
-              <Icon size={22} color={isDanger ? '#e11d48' : 'currentColor'} />
-              <span
-                style={{
-                  fontSize: '0.68rem',
-                  fontWeight: 800,
-                  textAlign: 'center',
-                  lineHeight: '1.1',
-                  color: isDanger ? '#e11d48' : 'inherit',
-                }}
-              >
-                {l(action.labelKey, action.defaultLabel)}
-              </span>
-            </button>
-          );
-        })}
-      </aside>
-    );
-  }
+  const isRail = variant === 'rail';
 
-  // Tablet ve Mobil: 4 sütunlu ızgara, 56px butonlar
   return (
     <div
-      className={`pos-action-grid-tablet ${className}`}
+      className={
+        isRail
+          ? `pos-action-rail-vertical flex flex-col gap-2 w-[92px] min-w-[92px] p-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-y-auto ${className}`
+          : `pos-action-grid-tablet grid grid-cols-4 gap-1.5 py-1.5 ${className}`
+      }
+      role="group"
       aria-label={l('PosActions', 'POS Aksiyonları')}
-      data-testid="pos-action-grid"
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(4, 1fr)',
-        gap: '6px',
-        padding: '6px 0',
-      }}
+      data-testid={isRail ? 'pos-action-rail' : 'pos-action-grid'}
     >
       {visibleActions.map((action) => {
         const Icon = action.icon;
-        const isDanger = action.isDanger;
+        const tone = action.isDanger
+          ? 'border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400'
+          : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200';
         return (
           <button
             key={action.id}
             type="button"
             onClick={action.onClick}
-            data-testid={`pos-action-grid-btn-${action.id}`}
-            style={{
-              height: '56px',
-              minHeight: '56px',
-              borderRadius: '10px',
-              border: isDanger ? '1px solid #fecdd3' : '1px solid #e2e8f0',
-              backgroundColor: isDanger ? '#fff1f2' : '#f8fafc',
-              color: isDanger ? '#e11d48' : '#334155',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '2px',
-              cursor: 'pointer',
-              userSelect: 'none',
-              padding: '2px 4px',
-              transition: 'all 0.15s ease',
-            }}
+            disabled={!hasPersistedOrder}
+            data-testid={isRail ? `pos-action-btn-${action.id}` : `pos-action-grid-btn-${action.id}`}
+            className={`pos-action-btn-item flex flex-col items-center justify-center gap-1 rounded-xl border px-1 font-extrabold text-center leading-tight select-none active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed ${
+              isRail ? 'min-h-[72px] text-[0.68rem]' : 'min-h-[56px] text-[0.65rem]'
+            } ${tone}`}
           >
-            <Icon size={18} color={isDanger ? '#e11d48' : 'currentColor'} />
-            <span
-              style={{
-                fontSize: '0.65rem',
-                fontWeight: 800,
-                textAlign: 'center',
-                lineHeight: '1.1',
-                color: isDanger ? '#e11d48' : 'inherit',
-              }}
-            >
-              {l(action.labelKey, action.defaultLabel)}
-            </span>
+            <Icon size={isRail ? 22 : 18} />
+            <span>{l(action.labelKey, action.defaultLabel)}</span>
           </button>
         );
       })}

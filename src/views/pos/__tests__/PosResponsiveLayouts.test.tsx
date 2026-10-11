@@ -77,6 +77,7 @@ vi.mock('../../../api/services', async (importOriginal) => {
       voidLine: vi.fn(),
       updateServiceContext: vi.fn(),
       cancel: vi.fn(),
+      applyDiscount: vi.fn(),
       addPayment: vi.fn(),
       close: vi.fn(),
     },
@@ -99,8 +100,6 @@ const mockProducts = [
     currency: 'TRY',
     categoryId: 'cat-1',
     categoryName: 'Ana Yemekler',
-    isActive: true,
-    isAvailableInMenu: true,
   },
   {
     id: 'variant-2',
@@ -112,8 +111,6 @@ const mockProducts = [
     currency: 'TRY',
     categoryId: 'cat-2',
     categoryName: 'İçecekler',
-    isActive: true,
-    isAvailableInMenu: true,
   },
 ];
 
@@ -140,10 +137,6 @@ describe('POS Responsive Layouts and Permissions (FED-194)', () => {
       'Order.Orders.Cancel',
       'Order.Orders.ApplyDiscount',
       'Order.Orders.TransferOwnership',
-      'Order.Orders.Split',
-      'Order.Orders.Transfer',
-      'Order.Orders.Refund',
-      'Order.Orders.Print',
       'Order.Orders.View',
     ];
 
@@ -246,7 +239,7 @@ describe('POS Responsive Layouts and Permissions (FED-194)', () => {
   });
 
   describe('4. Strict Permission-Based Action Visibility (Never rendered disabled)', () => {
-    it('renders all actions for Manager / Cashier with full permissions', async () => {
+    it('shows only order-level actions backed by the API: discount and cancel', async () => {
       window.innerWidth = 1200;
       render(<PosTerminalView />);
 
@@ -254,21 +247,59 @@ describe('POS Responsive Layouts and Permissions (FED-194)', () => {
         expect(screen.getByTestId('pos-action-rail')).toBeInTheDocument();
       });
 
-      expect(screen.getByTestId('pos-action-btn-new-order')).toBeInTheDocument();
       expect(screen.getByTestId('pos-action-btn-discount')).toBeInTheDocument();
-      expect(screen.getByTestId('pos-action-btn-comp')).toBeInTheDocument();
-      expect(screen.getByTestId('pos-action-btn-waste')).toBeInTheDocument();
-      expect(screen.getByTestId('pos-action-btn-transfer-waiter')).toBeInTheDocument();
-      expect(screen.getByTestId('pos-action-btn-split')).toBeInTheDocument();
-      expect(screen.getByTestId('pos-action-btn-move')).toBeInTheDocument();
-      expect(screen.getByTestId('pos-action-btn-refund')).toBeInTheDocument();
-      expect(screen.getByTestId('pos-action-btn-print')).toBeInTheDocument();
       expect(screen.getByTestId('pos-action-btn-cancel')).toBeInTheDocument();
+      for (const id of ['new-order', 'comp', 'waste', 'transfer-waiter', 'split', 'move', 'refund', 'print']) {
+        expect(screen.queryByTestId(`pos-action-btn-${id}`)).not.toBeInTheDocument();
+      }
     });
 
-    it('hides forbidden actions from DOM completely for Waiter role (comp, waste, cancel, discount, refund)', async () => {
+    it('disables order-level actions while the selected order is an unsaved draft', async () => {
       window.innerWidth = 1200;
-      // Garson rolü: Yalnızca yeni sipariş, satır ekleme/çıkarma, mutfağa gönderme yetkileri var
+      render(<PosTerminalView />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('pos-action-rail')).toBeInTheDocument();
+      });
+
+      expect(screen.getByTestId('pos-action-btn-discount')).toBeDisabled();
+      expect(screen.getByTestId('pos-action-btn-cancel')).toBeDisabled();
+    });
+
+    it('cancels the order only after the confirmation dialog', async () => {
+      window.innerWidth = 1200;
+      vi.mocked(orderService.getList).mockResolvedValue({
+        totalCount: 1,
+        items: [
+          {
+            id: 'ord-open-1',
+            orderNumber: '#SIP-020',
+            tableId: 'tbl-1',
+            serviceType: ServiceType.Table,
+            status: OrderStatus.Open,
+            totalAmount: 180,
+            lines: [
+              { id: 201, productVariantId: 'variant-1', quantity: 1, unitPrice: 180, lineTotal: 180, status: OrderLineStatus.New },
+            ],
+            payments: [],
+            creationTime: new Date().toISOString(),
+          } as any,
+        ],
+      });
+      vi.mocked(orderService.cancel).mockResolvedValue({} as any);
+      render(<PosTerminalView />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('pos-action-btn-cancel')).not.toBeDisabled();
+      });
+
+      fireEvent.click(screen.getByTestId('pos-action-btn-cancel'));
+      expect(orderService.cancel).not.toHaveBeenCalled();
+      expect(screen.getByText('Siparişin tamamı iptal edilecek. Bu işlem geri alınamaz.')).toBeInTheDocument();
+    });
+
+    it('hides discount and cancel for a role without those permissions', async () => {
+      window.innerWidth = 1200;
       mockGrantedPermissions = [
         'Order.Orders.Create',
         'Order.Orders.AddLine',
@@ -279,21 +310,12 @@ describe('POS Responsive Layouts and Permissions (FED-194)', () => {
       render(<PosTerminalView />);
 
       await waitFor(() => {
-        expect(screen.getByTestId('pos-action-rail')).toBeInTheDocument();
+        expect(screen.getByTestId('expanded-cart-panel')).toBeInTheDocument();
       });
 
-      // Allowed action
-      expect(screen.getByTestId('pos-action-btn-new-order')).toBeInTheDocument();
-
-      // Forbidden actions MUST NOT exist in DOM at all (never disabled)
-      expect(screen.queryByTestId('pos-action-btn-comp')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('pos-action-btn-waste')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('pos-action-btn-cancel')).not.toBeInTheDocument();
       expect(screen.queryByTestId('pos-action-btn-discount')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('pos-action-btn-refund')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('pos-action-btn-split')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('pos-action-btn-move')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('pos-action-btn-print')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('pos-action-btn-cancel')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('pos-action-rail')).not.toBeInTheDocument();
     });
 
     it('hides TakePayment button when user lacks Order.Orders.TakePayment permission', async () => {

@@ -90,7 +90,7 @@ const MockProtectedLayoutContent: React.FC = () => {
   const { l } = useLocalization();
   const { can } = usePermission();
 
-  const pathname = useRouterState({ select: (s: any) => s.location.pathname });
+  const pathname = useRouterState({ select: (s: any) => s.location.pathname }) as unknown as string;
   const navigate = useNavigate();
 
   const isHost = isHostUser(user);

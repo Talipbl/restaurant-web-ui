@@ -28,6 +28,7 @@ vi.mock('../../../../api/services', async (importOriginal) => {
       compLine: vi.fn(),
       wasteLine: vi.fn(),
       voidLine: vi.fn(),
+      applyDiscount: vi.fn(),
     },
   };
 });
@@ -189,5 +190,63 @@ describe('usePosActions Hook', () => {
     expect(orderService.markLinesDelivered).toHaveBeenCalledWith('ord-live-1', {
       lineIds: [201],
     });
+  });
+
+  const persistedOrder = {
+    id: 'ord-1',
+    isDraft: false,
+    orderNumber: '#SIP-1',
+    serviceType: ServiceType.Table,
+    tableId: 'tbl-1',
+    totalAmount: 200,
+    payments: [],
+    items: [],
+    status: 1,
+  };
+
+  const renderActions = (currentOrder: any) =>
+    renderHook(() =>
+      usePosActions({
+        currentOrder,
+        selectedServiceType: ServiceType.Table,
+        selectedTableId: 'tbl-1',
+        selectedSalesChannel: SalesChannel.InStore,
+        fetchPosData: mockFetchPosData,
+        showNotification: mockShowNotification,
+        setSelectedOrderId: mockSetSelectedOrderId,
+      }),
+    );
+
+  it('applies an order discount through the discount endpoint and reloads the order', async () => {
+    vi.mocked(orderService.applyDiscount).mockResolvedValue({} as any);
+    const { result } = renderActions(persistedOrder);
+
+    await act(async () => {
+      await result.current.handleApplyDiscount(25);
+    });
+
+    expect(orderService.applyDiscount).toHaveBeenCalledWith('ord-1', { amount: 25 });
+    expect(mockFetchPosData).toHaveBeenCalled();
+  });
+
+  it('rejects a zero discount without calling the API', async () => {
+    const { result } = renderActions(persistedOrder);
+
+    await act(async () => {
+      await result.current.handleApplyDiscount(0);
+    });
+
+    expect(orderService.applyDiscount).not.toHaveBeenCalled();
+    expect(mockShowNotification).toHaveBeenCalledWith(expect.any(String), 'error');
+  });
+
+  it('does not apply a discount to an unsaved draft', async () => {
+    const { result } = renderActions({ ...persistedOrder, id: 'draft-1', isDraft: true });
+
+    await act(async () => {
+      await result.current.handleApplyDiscount(25);
+    });
+
+    expect(orderService.applyDiscount).not.toHaveBeenCalled();
   });
 });

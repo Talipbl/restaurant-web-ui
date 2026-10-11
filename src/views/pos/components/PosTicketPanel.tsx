@@ -52,14 +52,8 @@ export interface PosTicketPanelProps {
   onCreateOrderFromDraft: () => void;
   onFireToKitchen: () => void;
   onOpenPaymentDrawer: () => void;
-  onNewDraftOrder?: () => void;
   onCancelOrderClick?: () => void;
   onDiscountClick?: () => void;
-  onTransferOwnershipClick?: () => void;
-  onSplitOrderClick?: () => void;
-  onMoveTableClick?: () => void;
-  onRefundClick?: () => void;
-  onPrintClick?: () => void;
 }
 
 export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
@@ -85,14 +79,8 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
   onCreateOrderFromDraft,
   onFireToKitchen,
   onOpenPaymentDrawer,
-  onNewDraftOrder,
   onCancelOrderClick,
   onDiscountClick,
-  onTransferOwnershipClick,
-  onSplitOrderClick,
-  onMoveTableClick,
-  onRefundClick,
-  onPrintClick,
 }) => {
   const { l } = useLocalization();
   const { isGranted } = usePermission();
@@ -451,28 +439,15 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
         <div className="px-3 pt-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 shrink-0">
           <PosActionRail
             variant="grid"
-            onNewDraftOrder={onNewDraftOrder}
-            onCompClick={() => currentOrder?.items[0] && onCompClick(currentOrder.items[0])}
-            onWasteClick={() => currentOrder?.items[0] && onWasteClick(currentOrder.items[0])}
-            onCancelOrderClick={onCancelOrderClick}
-            onDiscountClick={onDiscountClick}
-            onTransferOwnershipClick={onTransferOwnershipClick}
-            onSplitOrderClick={onSplitOrderClick}
-            onMoveTableClick={onMoveTableClick}
-            onRefundClick={onRefundClick}
-            onPrintClick={onPrintClick}
+            hasPersistedOrder={Boolean(currentOrder && !currentOrder.isDraft)}
+            onCancelOrderClick={() => onCancelOrderClick?.()}
+            onDiscountClick={() => onDiscountClick?.()}
           />
         </div>
       )}
 
       {/* 4. ALT FİNANSAL ÖZET & 64px SABİT AKSİYON BUTONLARI */}
       <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 shrink-0">
-        {/* Ara Toplam */}
-        <div className="flex justify-between items-center text-xs text-slate-500 dark:text-slate-400 mb-1">
-          <span>{l('Subtotal', 'Ara Toplam')}</span>
-          <span className="font-mono">{(currentOrder?.totalAmount ? currentOrder.totalAmount * 0.909 : 0).toFixed(2)} ₺</span>
-        </div>
-
         {/* 26px Sabit Genişlikli Rakamlarla Genel Toplam */}
         <div
           data-testid="pos-ticket-total"
