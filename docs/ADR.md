@@ -324,6 +324,20 @@ src/
     - Tablo ve form öğelerinin tümü koyu temada (`dark:bg-slate-900`, `dark:border-slate-800`, `dark:text-slate-100`) yüksek kontrast ve okunabilirlik standartlarına uyarlanmıştır.
 - **Gerekçe:** Depo ortamında el terminali, barkod ve parmak dokunuşuyla hızlı mal kabul yapılabilmesini sağlamak, sıfır mock veri kuralıyla sipariş bulunamadığında satın alma ekranına yönlendirme akışını tamamlamak.
 
+### 4.21. Yönetim Koruması: Ortak Rota Grubu (/profile, /403, /lock) ve Rota Öncesi beforeLoad Koruması (FED-201 - 2026-10-11)
+- **Karar:**
+  - Operasyon ve kiosk personelinin arka ofis ekranlarına erişimini kısıtlayan `Shared.Workspaces.Management` yetki korumasının ortak kullanıcı sayfalarını kilitlemesini ve sayfa yüklendikten sonra gecikmeli yönlendirme yapmasını engellemek için iki aşamalı mimari düzeltme gerçekleştirilmiştir:
+  - **1. Ortak Rota Grubu (`WorkspaceGroup: 'common'`):**
+    - `WorkspaceGroup` tipine `"common"` alanı eklenmiştir (`"operational" | "logistics" | "management" | "common"`).
+    - `COMMON_ROUTES` (`/profile`, `/403`, `/lock`) seti oluşturulmuş ve `ROUTE_REGISTRY` üzerindeki `/profile`, `/403` ve `/lock` tanımları `workspaceGroup: "common"` olarak işaretlenmiştir.
+    - `getRouteWorkspaceGroup(pathname)` fonksiyonu bu ortak yollar için `"common"` döndürecek şekilde yapılandırılmıştır. Böylece yönetim izni olmayan garson, kasiyer vb. kiracı kullanıcıları kendi profillerine (`/profile`) veya yetkisizlik bilgilendirmesine (`/403`) eriştiklerinde `/home`'a fırlatılmaz; ortak ekranlara sorunsuz erişir.
+  - **2. Rota Yüklenmeden Önce Çalışan beforeLoad Koruması (`requireWorkspaceManagementGuard`):**
+    - Eski yapıda yönetim koruması `ProtectedLayoutContent` içinde React `useEffect` ve `return null` ile işletiliyordu; bu durum yönetim bileşeninin önce hafızaya yüklenmesine, ardından boş ekran flash'ı ile yönlendirme yapılmasına yol açıyordu.
+    - TanStack Router'ın `protectedLayoutRoute.beforeLoad` fonksiyonuna `requireWorkspaceManagementGuard(location.pathname)` koruması entegre edilmiştir.
+    - Kullanıcı yetkisiz bir kiracı kullanıcısıyken yönetim rotasına (`getRouteWorkspaceGroup === 'management'`) erişmek istediğinde rota bileşeni ve layout DOM'a hiç çizilmeden doğrudan `throw redirect({ to: '/home' })` ile `/home` rotasına yönlendirilir. Yetkisiz kullanıcı yönetim sayfasının içeriğini hiç görmez.
+    - Host kullanıcıları (`tenantId === null`) ve `Shared.Workspaces.Management` yetkisine sahip kiracı müdürleri bu korumadan muaftır.
+- **Gerekçe:** Yetkisiz kullanıcıların ortak sayfalara (profil, 403, kilit ekranı) kesintisiz erişebilmesini sağlamak ve yönetim rotalarında rota yüklenmeden önce anında yönlendirme yaparak flash of content veya boş ekran sorunlarını tamamen ortadan kaldırmak.
+
 ---
 
 ## 5. Ödünleşimler (Trade-offs)

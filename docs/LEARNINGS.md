@@ -17,6 +17,19 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-10-11 - Yönetim Koruması: Ortak Rota Grubu (/profile, /403, /lock) ve beforeLoad Güvenliği (FED-201)
+- **Öğrenilen / Karşılaşılan Durum:**
+  - `getRouteWorkspaceGroup` fonksiyonu bilinmeyen her rotayı varsayılan olarak `management` kabul ettiği için `/profile` ve `/403` sayfaları da yönetim alanı sayılıyordu. Bu sebeple yönetim yetkisi olmayan personel kendi kullanıcı profiline giremiyor veya yetkisizlik sayfasını göremeden `/home` rotasına fırlatılıyordu.
+  - Korumayı React bileşeni içinde `useEffect` ile yürütmek sayfa yüklendikten sonra yönlendirme yaptığı için kısa süreli boş ekran veya yetkisiz içerik parlamasına (flash of unauthorized content) sebep oluyordu.
+  - TanStack Router'da `redirect({ to: '/home' })` fırlatıldığında dönen nesnenin `options.to` alanı hedef rotayı tutar (`err.options.to === '/home'`).
+- **Kritik Detay / Çözüm:**
+  - `WorkspaceGroup` tipine `'common'` eklendi; `/profile`, `/403` ve `/lock` yolları `COMMON_ROUTES` setiyle ortak grup olarak tanımlandı.
+  - TanStack Router `beforeLoad` kapısına `requireWorkspaceManagementGuard` eklendi; yetkisiz kiracı kullanıcısı yönetim sayfasına erişmeye çalıştığında sayfa hiç çizilmeden doğrudan `throw redirect({ to: '/home' })` ile yönlendirildi.
+  - `ProtectedLayoutContent` içindeki `isManagementWorkspace = getRouteWorkspaceGroup(pathname) === "management"` kontrolü ortak sayfaları muaf tuttu ve savunmacı ikinci katman olarak korundu.
+  - Çoklu dil sözlüklerine (`tr`, `en`, `ru`) eksik `Forbidden` anahtarları işlendi.
+- **Gelecek İşlemler İçin Not:**
+  - Gelecekte eklenecek kullanıcı bazlı kişisel ekranlar (ör. bildirimler, kişisel tercihler) `common` çalışma grubu altında tanımlanmalıdır.
+
 ### 2026-10-11 - Lojistik Mal Kabul El Terminali, Barkod ve Dokunmatik Ergonomi (FED-208)
 - **Öğrenilen / Karşılaşılan Durum:**
   - Depo personeli mal kabul yaparken masaüstü klavyesi yerine el terminali veya parmakla dokunmatik ekran kullanmaktadır.

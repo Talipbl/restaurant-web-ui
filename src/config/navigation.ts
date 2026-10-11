@@ -121,8 +121,9 @@ export function isVisibleInCurrentEnvironment(
  *                   Barkod okuyucu ve hızlı belge/sayım işlemine odaklı lojistik düzeni ile çalışır.
  * - "management"  : Klasik arka ofis, ERP ve sistem yönetimi (Dashboard, Ürünler, Reçeteler, Raporlar, Admin, Host).
  *                   Sol kenar çubuğu (Sidebar) ve standart masaüstü düzeni ile çalışır.
+ * - "common"      : Ortak sayfalar (Profil, 403, Kilit Ekranı vb. her kullanıcı için açık ortak rotalar).
  */
-export type WorkspaceGroup = "operational" | "logistics" | "management";
+export type WorkspaceGroup = "operational" | "logistics" | "management" | "common";
 
 export interface NavSubItem {
   id: string;
@@ -1183,11 +1184,19 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     offlineCapability: "disabled",
     offlineDisabledReasonKey: "OfflineRequiresInternet",
   },
+  "/403": {
+    path: "/403",
+    titleKey: "Forbidden",
+    defaultTitle: "Yetkisiz Erişim",
+    audience: "both",
+    workspaceGroup: "common",
+  },
   "/lock": {
     path: "/lock",
     titleKey: "LockScreen",
     defaultTitle: "Kilit Ekranı",
     icon: Lock,
+    workspaceGroup: "common",
   },
   // Kullanıcı profil ve hesap ayarları
   "/profile": {
@@ -1197,6 +1206,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     defaultTitle: "Profilim",
     icon: UserRound,
     audience: "both",
+    workspaceGroup: "common",
   },
   "/settings": {
     path: "/settings",
@@ -1349,6 +1359,12 @@ for (const mod of NAVIGATION_MODULES) {
 }
 
 // ── MERKEZÎ WORKSPACE / EKRAN GRUBU TANIMLARI ───────────────────
+export const COMMON_ROUTES: ReadonlySet<string> = new Set([
+  "/profile",
+  "/403",
+  "/lock",
+]);
+
 export const OPERATIONAL_ROUTES: ReadonlySet<string> = new Set([
   "/home",
   "/pos",
@@ -1480,7 +1496,7 @@ export const OPERATIONAL_LAUNCHER_TILES: OperationalLauncherTile[] = [
 ];
 
 /**
- * Verilen rota yolunun hangi Workspace grubuna (operational, logistics, management) ait olduğunu döner.
+ * Verilen rota yolunun hangi Workspace grubuna (operational, logistics, management, common) ait olduğunu döner.
  */
 export function getRouteWorkspaceGroup(pathname: string): WorkspaceGroup {
   const meta = getRouteMeta(pathname);
@@ -1489,6 +1505,10 @@ export function getRouteWorkspaceGroup(pathname: string): WorkspaceGroup {
   }
 
   // Exact set check
+  if (COMMON_ROUTES.has(pathname)) {
+    return "common";
+  }
+
   if (OPERATIONAL_ROUTES.has(pathname)) {
     return "operational";
   }
@@ -1498,6 +1518,14 @@ export function getRouteWorkspaceGroup(pathname: string): WorkspaceGroup {
   }
 
   // URL prefix check
+  if (
+    ["/profile", "/403", "/lock"].some(
+      (prefix) => pathname === prefix || pathname.startsWith(prefix + "/")
+    )
+  ) {
+    return "common";
+  }
+
   if (
     [
       "/home",

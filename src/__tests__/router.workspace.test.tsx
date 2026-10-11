@@ -168,4 +168,22 @@ describe('Router Workspace Management Protection (FED-190)', () => {
     expect(screen.getByTestId('mock-outlet')).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();
   });
+
+  it('allows unauthorized user to access common routes (/profile, /403) without redirection (FED-201)', () => {
+    mockCanManage = false;
+    mockIsHost = false;
+
+    // /profile
+    mockPathname = '/profile';
+    const { unmount } = render(<MockProtectedLayoutContent />);
+    expect(screen.getByTestId('mock-outlet')).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+    unmount();
+
+    // /403
+    mockPathname = '/403';
+    render(<MockProtectedLayoutContent />);
+    expect(screen.getByTestId('mock-outlet')).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
 });

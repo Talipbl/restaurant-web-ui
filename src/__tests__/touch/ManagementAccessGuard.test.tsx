@@ -146,6 +146,28 @@ describe('Yönetim Girişi Koruması Testleri (FED-195: Management Access Guard)
       // Çalışma alanı kabuğu render edilmelidir
       expect(screen.getByTestId('workspace-shell')).toBeInTheDocument();
     });
+
+    it('/profile ortak rotasına eriştiğinde yönlendirme yapılmamalı, içerik açılmalıdır (FED-201)', () => {
+      currentPathname = '/profile';
+      render(<ProtectedLayoutContent />);
+
+      // Ortak grup /profile için yönlendirme YAPILMAMALI
+      expect(mockNavigate).not.toHaveBeenCalled();
+
+      // Kabuk render edilmelidir
+      expect(screen.getByTestId('workspace-shell')).toBeInTheDocument();
+    });
+
+    it('/403 ortak rotasına eriştiğinde yönlendirme yapılmamalı, içerik açılmalıdır (FED-201)', () => {
+      currentPathname = '/403';
+      render(<ProtectedLayoutContent />);
+
+      // Ortak grup /403 için yönlendirme YAPILMAMALI
+      expect(mockNavigate).not.toHaveBeenCalled();
+
+      // Kabuk render edilmelidir
+      expect(screen.getByTestId('workspace-shell')).toBeInTheDocument();
+    });
   });
 
   describe('2. Yetkili Kiracı Kullanıcısı Senaryosu', () => {

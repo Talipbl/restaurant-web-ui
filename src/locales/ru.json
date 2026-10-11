@@ -683,6 +683,7 @@
   "FixedAmountOffLineUnitPrice": "Sipariş satır birim fiyatından doğrudan sabit tutar düşer (örn: 25.00 ₺).",
   "FloorPlanNotice": "Операционный режим столов",
   "FloorPlanNoticeDesc": "Этот экран отображает операционный статус столов активного филиала. Визуальная схема зала выходит за рамки текущего контракта API.",
+  "Forbidden": "Доступ запрещен",
   "ForbiddenDesc": "Bu sayfayı görüntülemek veya bu işlemi gerçekleştirmek için gerekli güvenlik iznine sahip değilsiniz. Lütfen sistem yöneticinizle iletişime geçiniz.",
   "ForbiddenTitle": "403 - Yetkisiz Erişim",
   "ForComboAndBundleProductsDefineComponentsAfterSave": "Kombo ve paket ürünler içindir. Kaydettikten sonra bileşen varyantları yönetim adımından tanımlanır.",
