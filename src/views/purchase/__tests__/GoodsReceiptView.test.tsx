@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import GoodsReceiptView from '../GoodsReceiptView';
 import {
   goodsReceiptService,
@@ -256,5 +256,133 @@ describe('GoodsReceiptView Component', () => {
 
     // Detail drawer appears
     expect(await screen.findByText('Salt-Okunur Mal Kabul Kaydı')).toBeInTheDocument();
+  });
+
+  describe('FED-208: Handheld Terminal, Barcode & Mobile Ergonomics Contracts', () => {
+    it('increases item quantity and selects row when barcode is scanned via useBarcodeScanner', async () => {
+      mockSearchParams = { purchaseOrderId: 'po-2' };
+      renderComponent();
+
+      // Form loads
+      expect(await screen.findByText('Zeytinyağı (Riviera)')).toBeInTheDocument();
+      expect(screen.getByTestId('barcode-ready-badge')).toBeInTheDocument();
+
+      // Initial quantity is 6
+      const qtyInput = screen.getByTestId('quantity-input-201') as HTMLInputElement;
+      expect(qtyInput.value).toBe('6');
+
+      // Simulate barcode scan with ingredientCode 'ING-ZYT' (keystrokes fired rapidly in succession)
+      const barcode = 'ING-ZYT';
+      act(() => {
+        for (const char of barcode) {
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: char, bubbles: true }));
+        }
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      });
+
+      // Quantity should increase from 6 to 7
+      await waitFor(() => {
+        expect(qtyInput.value).toBe('7');
+      });
+      expect(await screen.findByText(/Zeytinyağı \(Riviera\): Miktar artırıldı \(7 teneke\)/i)).toBeInTheDocument();
+    });
+
+    it('shows error toast when scanned barcode does not match any order items', async () => {
+      mockSearchParams = { purchaseOrderId: 'po-2' };
+      renderComponent();
+
+      expect(await screen.findByText('Zeytinyağı (Riviera)')).toBeInTheDocument();
+
+      // Simulate unknown barcode
+      const unknownBarcode = 'UNKNOWN-BARCODE';
+      act(() => {
+        for (const char of unknownBarcode) {
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: char, bubbles: true }));
+        }
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      });
+
+      expect(
+        await screen.findByText(/Barkod "UNKNOWN-BARCODE" sipariş kalemleri arasında bulunamadı\./i)
+      ).toBeInTheDocument();
+    });
+
+    it('allows numeric quantity input via TouchNumpad dialog', async () => {
+      mockSearchParams = { purchaseOrderId: 'po-2' };
+      renderComponent();
+
+      expect(await screen.findByText('Zeytinyağı (Riviera)')).toBeInTheDocument();
+
+      // Click TouchNumpad button for line 201
+      const numpadBtn = screen.getByTestId('numpad-btn-201');
+      expect(numpadBtn).toBeInTheDocument();
+      fireEvent.click(numpadBtn);
+
+      // TouchNumpad dialog opens with title
+      expect(screen.getByText(/Zeytinyağı \(Riviera\) \(teneke\) - Miktar Girişi/i)).toBeInTheDocument();
+
+      // Press clear 'C', then press '8'
+      fireEvent.click(screen.getByRole('button', { name: 'C' }));
+      fireEvent.click(screen.getByRole('button', { name: '8' }));
+
+      // Click Confirm button in numpad
+      fireEvent.click(screen.getByRole('button', { name: /Onayla/i }));
+
+      // Input should update to 8
+      const qtyInput = screen.getByTestId('quantity-input-201') as HTMLInputElement;
+      expect(qtyInput.value).toBe('8');
+    });
+
+    it('shows button to navigate to purchase orders when no sent orders are available', async () => {
+      vi.mocked(purchaseOrderService.getList).mockResolvedValueOnce({
+        totalCount: 0,
+        items: [],
+      });
+
+      renderComponent();
+
+      expect(await screen.findByText('Mal Kabul Belgeleri')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /Yeni Mal Kabul/i }));
+
+      // Empty state inside modal should display redirect button
+      const goToPoBtn = await screen.findByTestId('go-to-purchase-orders-btn');
+      expect(goToPoBtn).toBeInTheDocument();
+      expect(goToPoBtn).toHaveTextContent(/Satın Alma Siparişlerine Git/i);
+
+      fireEvent.click(goToPoBtn);
+      expect(mockNavigate).toHaveBeenCalledWith({ to: '/purchase-orders' });
+    });
+
+    it('collapses summary stats cards on mobile and allows toggle expansion', async () => {
+      renderComponent();
+
+      expect(await screen.findByText('Mal Kabul Belgeleri')).toBeInTheDocument();
+
+      // Mobile toggle button should exist
+      const toggleBtn = screen.getByTestId('toggle-mobile-stats-btn');
+      expect(toggleBtn).toBeInTheDocument();
+      expect(toggleBtn).toHaveAttribute('aria-label');
+
+      // Click toggle button to expand stats on mobile
+      fireEvent.click(toggleBtn);
+      expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('renders table headers with localization and dark mode styling', async () => {
+      renderComponent();
+
+      expect(await screen.findByText('Mal Kabul Belgeleri')).toBeInTheDocument();
+
+      // Check localized headers are present
+      expect(screen.getByText('Kabul Tarihi')).toBeInTheDocument();
+      expect(screen.getByText('Kalem')).toBeInTheDocument();
+      expect(screen.getByText('Toplam Tutar')).toBeInTheDocument();
+      expect(screen.getByText('Stok Durumu')).toBeInTheDocument();
+      expect(screen.getByText('Aksiyon')).toBeInTheDocument();
+
+      // Table container has dark mode class
+      const tableContainer = screen.getByTestId('goods-receipts-table-container');
+      expect(tableContainer.className).toContain('dark:bg-slate-900');
+    });
   });
 });

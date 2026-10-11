@@ -18,14 +18,19 @@ import {
   RefreshCw,
   ArrowLeft,
   X,
+  Calculator,
+  Barcode,
+  ChevronDown,
 } from 'lucide-react';
 import { useSearch, useNavigate } from '@tanstack/react-router';
 import PageHeader from '../../components/common/PageHeader';
 import { StatsGrid, StatCard } from '../../components/common/StatsCard';
 import Toast from '../../components/common/Toast';
 import { TouchDatePicker } from '../../components/common/TouchDateTimePicker';
+import { TouchNumpad } from '../../components/common/TouchNumpad';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import GoodsReceiptDetailDrawer from './components/GoodsReceiptDetailDrawer';
+import { useBarcodeScanner } from '../../hooks/useBarcodeScanner';
 import {
   goodsReceiptService,
   purchaseOrderService,
@@ -88,6 +93,73 @@ export const GoodsReceiptView: React.FC = () => {
   // Confirm Dialog
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  // Touch Numpad State (FED-208: Dokunmatik sayı girişi)
+  const [numpadTarget, setNumpadTarget] = useState<{
+    lineId: number;
+    title: string;
+    value: number;
+  } | null>(null);
+
+  // Mobil Özet Kartlar Daraltma (FED-208: Telefonda liste ilk ekranda görünür)
+  const [isMobileStatsExpanded, setIsMobileStatsExpanded] = useState(false);
+
+  // Barkod Okutma Dinleyicisi (FED-208: Barkod okutulunca ilgili kalem bulunur ve miktarı artar)
+  const handleBarcodeScan = useCallback((barcode: string) => {
+    if (activeMode !== 'create' || lines.length === 0) return;
+    const trimmed = barcode.trim();
+    if (!trimmed) return;
+
+    const matchedIndex = lines.findIndex(
+      (l) =>
+        (l.ingredientCode && l.ingredientCode.toLowerCase() === trimmed.toLowerCase()) ||
+        (l.ingredientName && l.ingredientName.toLowerCase() === trimmed.toLowerCase())
+    );
+
+    if (matchedIndex !== -1) {
+      setLines((prev) => {
+        const next = [...prev];
+        const line = next[matchedIndex];
+        const currentQty = typeof line.quantity === 'number' ? line.quantity : parseFloat(String(line.quantity)) || 0;
+        const newQty = currentQty + 1;
+        next[matchedIndex] = {
+          ...line,
+          selected: true,
+          quantity: newQty,
+        };
+        return next;
+      });
+
+      const targetLine = lines[matchedIndex];
+      const currentQty = typeof targetLine.quantity === 'number' ? targetLine.quantity : parseFloat(String(targetLine.quantity)) || 0;
+      const nextQty = currentQty + 1;
+      const msgPattern = l(
+        'BarcodeMatchedAndQuantityIncreased',
+        '{name}: Miktar artırıldı ({qty} {unit})'
+      );
+      const message = msgPattern
+        .replace('{name}', targetLine.ingredientName)
+        .replace('{qty}', String(nextQty))
+        .replace('{unit}', targetLine.purchaseUnitCode);
+
+      setToast({ message, type: 'success' });
+    } else {
+      const notFoundPattern = l(
+        'BarcodeNotFoundInOrder',
+        'Barkod "{barcode}" sipariş kalemleri arasında bulunamadı.'
+      );
+      setToast({
+        message: notFoundPattern.replace('{barcode}', trimmed),
+        type: 'error',
+      });
+    }
+  }, [activeMode, lines, l]);
+
+  useBarcodeScanner({
+    onScan: handleBarcodeScan,
+    enabled: activeMode === 'create',
+    minChars: 3,
+  });
 
   // Load receipt documents for the list. Sent orders are requested only when their picker opens.
   const loadListData = useCallback(async () => {
@@ -354,17 +426,25 @@ export const GoodsReceiptView: React.FC = () => {
                   setActiveMode('list');
                   setSelectedOrder(null);
                 }}
-                className="p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
+                className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 title={l('ReturnToList', 'Listeye Geri Dön')}
+                aria-label={l('ReturnToList', 'Listeye Geri Dön')}
               >
                 <ArrowLeft size={18} />
               </button>
               <div>
-                <h1 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-2 flex-wrap">
                   <span>Mal Kabul Girişi · {selectedOrder.orderNumber}</span>
+                  <div
+                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 text-[11px] font-bold"
+                    data-testid="barcode-ready-badge"
+                  >
+                    <Barcode size={14} />
+                    <span>{l('BarcodeScannerReady', 'Barkod Okuyucu Hazır')}</span>
+                  </div>
                 </h1>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Tedarikçi: <strong className="text-slate-800">{selectedOrder.supplierTitle}</strong> — Teslim alınan miktarları ve parti/SKT bilgilerini giriniz.
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Tedarikçi: <strong className="text-slate-800 dark:text-slate-200">{selectedOrder.supplierTitle}</strong> — Teslim alınan miktarları ve parti/SKT bilgilerini giriniz.
                 </p>
               </div>
             </div>
@@ -378,7 +458,7 @@ export const GoodsReceiptView: React.FC = () => {
                 }}
                 className="btn btn-secondary text-xs"
               >
-                Vazgeç
+                {l('Cancel', 'Vazgeç')}
               </button>
               <button
                 type="button"
@@ -392,14 +472,14 @@ export const GoodsReceiptView: React.FC = () => {
                 className="btn btn-primary text-xs bg-emerald-600 hover:bg-emerald-500 shadow-sm"
               >
                 <CheckCircle2 size={15} />
-                <span>Kaydet ve Stoğa İşle ({activeSelectedLines.length} Kalem)</span>
+                <span>Kaydet ve Stoğa İşle ({activeSelectedLines.length} {l('GoodsReceiptItems', 'Kalem')})</span>
               </button>
             </div>
           </div>
 
           {/* General Form Error Banner */}
           {formErrors.general && (
-            <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2.5">
+            <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-800 dark:text-rose-300 text-xs flex items-center gap-2.5">
               <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
               <span className="font-medium">{formErrors.general}</span>
             </div>
@@ -407,11 +487,11 @@ export const GoodsReceiptView: React.FC = () => {
 
           {/* Over Receipt Warning Banner */}
           {calculatedTotals.overReceiptCount > 0 && (
-            <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-3 shadow-xs">
+            <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-amber-900 dark:text-amber-300 text-xs flex items-start gap-3 shadow-xs">
               <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <div>
                 <span className="font-bold block">{l('AsiriTeslimatOverReceipt2', 'Aşırı Teslimat (Over-receipt) Tespit Edildi')}</span>
-                <p className="text-amber-800 text-[11px] mt-0.5">
+                <p className="text-amber-800 dark:text-amber-400 text-[11px] mt-0.5">
                   {calculatedTotals.overReceiptCount} malzeme için sipariş edilen kalan miktardan daha fazla kabul girilmiştir. Bu işlem sipariş fazlası olarak stoğa işlenecektir.
                 </p>
               </div>
@@ -419,15 +499,15 @@ export const GoodsReceiptView: React.FC = () => {
           )}
 
           {/* 1. Header Information Section */}
-          <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
-            <span className="text-xs font-bold text-slate-800 uppercase tracking-wider block">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+            <span className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider block">
               İrsaliye ve Teslimat Başlığı
             </span>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
               {/* Document Number */}
               <div>
-                <label htmlFor="gr-doc-number" className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="gr-doc-number" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   İrsaliye / Belge No <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -436,10 +516,10 @@ export const GoodsReceiptView: React.FC = () => {
                   placeholder={l('ExampleWaybillCode', 'Örn: IRS-2026-0041')}
                   value={documentNumber}
                   onChange={(e) => setDocumentNumber(e.target.value)}
-                  className={`w-full px-3.5 py-2.5 rounded-xl border font-mono font-bold text-slate-900 focus:outline-none ${
+                  className={`w-full px-3.5 py-2.5 rounded-xl border font-mono font-bold bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none ${
                     formErrors.documentNumber
                       ? 'border-rose-400 focus:border-rose-500'
-                      : 'border-slate-300 focus:border-emerald-500'
+                      : 'border-slate-300 dark:border-slate-700 focus:border-emerald-500'
                   }`}
                 />
                 {formErrors.documentNumber && (
@@ -450,7 +530,7 @@ export const GoodsReceiptView: React.FC = () => {
               {/* Receipt Date */}
               <div>
                 <TouchDatePicker
-                  label="Kabul / Teslim Tarihi *"
+                  label={`${l('GoodsReceiptDate', 'Kabul / Teslim Tarihi')} *`}
                   value={receiptDate}
                   onChange={setReceiptDate}
                 />
@@ -461,7 +541,7 @@ export const GoodsReceiptView: React.FC = () => {
 
               {/* Notes */}
               <div>
-                <label htmlFor="gr-notes" className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="gr-notes" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Kabul Notu / Açıklama
                 </label>
                 <input
@@ -470,16 +550,16 @@ export const GoodsReceiptView: React.FC = () => {
                   placeholder="Teslimat notu..."
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 focus:outline-none focus:border-emerald-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
                 />
               </div>
             </div>
           </div>
 
           {/* 2. Received Lines Table */}
-          <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <span className="text-xs font-bold text-slate-800 uppercase tracking-wider block">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider block">
                 Sipariş Kalemleri ve Mal Kabul Girişi ({lines.length})
               </span>
               {formErrors.lines && (
@@ -489,19 +569,19 @@ export const GoodsReceiptView: React.FC = () => {
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 border-b border-slate-200">
+                <thead className="bg-slate-50 dark:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
                   <tr>
                     <th className="px-3 py-3 w-10 text-center">{l('Select', 'Seç')}</th>
-                    <th className="px-3 py-3 min-w-[180px]">Malzeme</th>
+                    <th className="px-3 py-3 min-w-[180px]">{l('Ingredient', 'Malzeme')}</th>
                     <th className="px-3 py-3 text-center min-w-[110px]">{l('OrderOrPrevious', 'Sipariş / Önceki')}</th>
-                    <th className="px-3 py-3 min-w-[140px]">{l('ThisReceiptQuantity', 'Bu Kabul Miktarı')}</th>
-                    <th className="px-3 py-3 min-w-[160px]">Birim Fiyat & KDV</th>
-                    <th className="px-3 py-3 min-w-[130px]">Parti No</th>
-                    <th className="px-3 py-3 min-w-[130px]">Son Kullanma (SKT)</th>
+                    <th className="px-3 py-3 min-w-[150px]">{l('ThisReceiptQuantity', 'Bu Kabul Miktarı')}</th>
+                    <th className="px-3 py-3 min-w-[160px]">{l('UnitPriceAndVat', 'Birim Fiyat & KDV')}</th>
+                    <th className="px-3 py-3 min-w-[130px]">{l('BatchNumber', 'Parti No')}</th>
+                    <th className="px-3 py-3 min-w-[130px]">{l('ExpirationDate', 'Son Kullanma (SKT)')}</th>
                     <th className="px-3 py-3 text-right min-w-[110px]">{l('LineTotal', 'Satır Toplamı')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {lines.map(item => {
                     const isOver = Number(item.quantity) > item.remainingQuantity;
                     const overQty = Number(item.quantity) - item.remainingQuantity;
@@ -515,10 +595,10 @@ export const GoodsReceiptView: React.FC = () => {
                         key={item.purchaseOrderLineId}
                         className={`transition-colors ${
                           !item.selected
-                            ? 'opacity-40 bg-slate-50/50'
+                            ? 'opacity-40 bg-slate-50/50 dark:bg-slate-900/50'
                             : isOver
-                            ? 'bg-amber-50/30'
-                            : 'hover:bg-slate-50/60'
+                            ? 'bg-amber-50/30 dark:bg-amber-950/20'
+                            : 'hover:bg-slate-50/60 dark:hover:bg-slate-800/50'
                         }`}
                       >
                         {/* Select Checkbox */}
@@ -533,31 +613,31 @@ export const GoodsReceiptView: React.FC = () => {
 
                         {/* Ingredient Info */}
                         <td className="px-3 py-3 align-top">
-                          <span className="font-bold text-slate-900 block">{item.ingredientName}</span>
+                          <span className="font-bold text-slate-900 dark:text-slate-100 block">{item.ingredientName}</span>
                           {item.ingredientCode && (
-                            <span className="font-mono text-[10px] text-slate-400 block">
+                            <span className="font-mono text-[10px] text-slate-400 dark:text-slate-500 block">
                               {item.ingredientCode}
                             </span>
                           )}
-                          <span className="text-[11px] text-slate-500 block mt-0.5">
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
                             Birim: <strong>{item.purchaseUnitCode}</strong>
                           </span>
                         </td>
 
                         {/* Order / Prev Received */}
                         <td className="px-3 py-3 text-center align-top text-[11px]">
-                          <span className="text-slate-800 font-bold block">
+                          <span className="text-slate-800 dark:text-slate-200 font-bold block">
                             {item.orderQuantity} {item.purchaseUnitCode}
                           </span>
-                          <span className="text-slate-400 text-[10px] block mt-0.5">
+                          <span className="text-slate-400 dark:text-slate-500 text-[10px] block mt-0.5">
                             Önceki: {item.receivedQuantity} • Kalan: {item.remainingQuantity}
                           </span>
                         </td>
 
-                        {/* Receipt Quantity */}
+                        {/* Receipt Quantity (With TouchNumpad Button) */}
                         <td className="px-3 py-3 align-top">
                           <div className="space-y-1">
-                            <div className="relative max-w-[110px]">
+                            <div className="flex items-center gap-1.5 max-w-[140px]">
                               <input
                                 type="number"
                                 min="0.0001"
@@ -571,17 +651,35 @@ export const GoodsReceiptView: React.FC = () => {
                                     e.target.value === '' ? '' : parseFloat(e.target.value)
                                   )
                                 }
-                                className={`w-full px-2.5 py-1.5 rounded-lg border text-xs font-bold text-slate-900 focus:outline-none ${
+                                className={`w-full px-2.5 py-1.5 rounded-lg border text-xs font-bold bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none ${
                                   qtyError
                                     ? 'border-rose-400 focus:border-rose-500'
                                     : isOver
-                                    ? 'border-amber-400 bg-amber-50/50'
-                                    : 'border-slate-300 focus:border-emerald-500'
+                                    ? 'border-amber-400 bg-amber-50/50 dark:bg-amber-950/30'
+                                    : 'border-slate-300 dark:border-slate-700 focus:border-emerald-500'
                                 }`}
+                                data-testid={`quantity-input-${item.purchaseOrderLineId}`}
                               />
+                              <button
+                                type="button"
+                                disabled={!item.selected || submitting}
+                                onClick={() => {
+                                  setNumpadTarget({
+                                    lineId: item.purchaseOrderLineId,
+                                    title: `${item.ingredientName} (${item.purchaseUnitCode}) - ${l('QuantityInput', 'Miktar Girişi')}`,
+                                    value: Number(item.quantity) || 0,
+                                  });
+                                }}
+                                className="p-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors shrink-0 disabled:opacity-40 cursor-pointer"
+                                title={l('OpenTouchNumpad', 'Dokunmatik Sayı Girişi')}
+                                aria-label={`${item.ingredientName} ${l('TouchQuantityInput', 'dokunmatik miktar girişi')}`}
+                                data-testid={`numpad-btn-${item.purchaseOrderLineId}`}
+                              >
+                                <Calculator size={14} />
+                              </button>
                             </div>
                             {isOver && (
-                              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-700 block">
+                              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400 block">
                                 <AlertTriangle size={10} />
                                 +{overQty.toFixed(2)} Aşım
                               </span>
@@ -607,10 +705,10 @@ export const GoodsReceiptView: React.FC = () => {
                                     e.target.value === '' ? '' : parseFloat(e.target.value)
                                   )
                                 }
-                                className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-emerald-500"
+                                className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
                               />
                             </div>
-                            <span className="text-slate-400 text-xs font-bold">%</span>
+                            <span className="text-slate-400 dark:text-slate-500 text-xs font-bold">%</span>
                             <div className="relative max-w-[55px]">
                               <input
                                 type="number"
@@ -626,7 +724,7 @@ export const GoodsReceiptView: React.FC = () => {
                                     e.target.value === '' ? '' : parseFloat(e.target.value)
                                   )
                                 }
-                                className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-emerald-500"
+                                className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
                               />
                             </div>
                           </div>
@@ -642,10 +740,10 @@ export const GoodsReceiptView: React.FC = () => {
                             onChange={(e) =>
                               handleLineFieldChange(item.purchaseOrderLineId, 'batchNumber', e.target.value)
                             }
-                            className={`w-full px-2 py-1.5 rounded-lg border text-xs font-mono focus:outline-none ${
+                            className={`w-full px-2 py-1.5 rounded-lg border text-xs font-mono bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none ${
                               batchError
-                                ? 'border-rose-400 bg-rose-50/30'
-                                : 'border-slate-300 focus:border-emerald-500'
+                                ? 'border-rose-400 bg-rose-50/30 dark:bg-rose-950/20'
+                                : 'border-slate-300 dark:border-slate-700 focus:border-emerald-500'
                             }`}
                           />
                           {batchError && (
@@ -668,7 +766,7 @@ export const GoodsReceiptView: React.FC = () => {
                         </td>
 
                         {/* Line Total Amount */}
-                        <td className="px-3 py-3 text-right align-top font-bold text-slate-900 text-xs">
+                        <td className="px-3 py-3 text-right align-top font-bold text-slate-900 dark:text-slate-100 text-xs">
                           {lineTotal.toFixed(2)} {selectedOrder.currency}
                         </td>
                       </tr>
@@ -680,32 +778,32 @@ export const GoodsReceiptView: React.FC = () => {
           </div>
 
           {/* 3. Stock & Cost Impact Live Summary */}
-          <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 text-xs space-y-3">
+          <div className="p-4 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 text-xs space-y-3">
             <div className="flex items-center gap-2">
-              <TrendingUp size={16} className="text-emerald-700" />
-              <span className="font-bold text-emerald-950 uppercase tracking-wider text-[11px]">
+              <TrendingUp size={16} className="text-emerald-700 dark:text-emerald-400" />
+              <span className="font-bold text-emerald-950 dark:text-emerald-300 uppercase tracking-wider text-[11px]">
                 Stok ve Maliyet Etkisi Önizlemesi
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-slate-700">
-              <div className="p-3 rounded-xl bg-white border border-emerald-200">
-                <span className="text-[11px] text-slate-400 block">{l('ItemCountToBeAddedToStock', 'Stoğa Girecek Kalem Sayısı:')}</span>
-                <strong className="text-sm font-bold text-slate-900">
-                  {activeSelectedLines.length} Kalem
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-slate-700 dark:text-slate-300">
+              <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900">
+                <span className="text-[11px] text-slate-400 dark:text-slate-500 block">{l('ItemCountToBeAddedToStock', 'Stoğa Girecek Kalem Sayısı:')}</span>
+                <strong className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  {activeSelectedLines.length} {l('GoodsReceiptItems', 'Kalem')}
                 </strong>
               </div>
 
-              <div className="p-3 rounded-xl bg-white border border-emerald-200">
-                <span className="text-[11px] text-slate-400 block">{l('SubtotalNetInput', 'Ara Toplam (Net Giriş):')}</span>
-                <strong className="text-sm font-bold text-emerald-700">
+              <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900">
+                <span className="text-[11px] text-slate-400 dark:text-slate-500 block">{l('SubtotalNetInput', 'Ara Toplam (Net Giriş):')}</span>
+                <strong className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
                   {calculatedTotals.net.toFixed(2)} {selectedOrder.currency}
                 </strong>
               </div>
 
-              <div className="p-3 rounded-xl bg-white border border-emerald-200">
-                <span className="text-[11px] text-slate-400 block">{l('TotalWaybillAmount', 'Genel İrsaliye Tutarı:')}</span>
-                <strong className="text-sm font-black text-emerald-900">
+              <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900">
+                <span className="text-[11px] text-slate-400 dark:text-slate-500 block">{l('TotalWaybillAmount', 'Genel İrsaliye Tutarı:')}</span>
+                <strong className="text-sm font-black text-emerald-900 dark:text-emerald-300">
                   {calculatedTotals.total.toFixed(2)} {selectedOrder.currency}
                 </strong>
               </div>
@@ -719,7 +817,7 @@ export const GoodsReceiptView: React.FC = () => {
         <div className="space-y-6">
           {/* Page Header */}
           <PageHeader
-            title="Mal Kabul Belgeleri"
+            title={l('GoodsReceiptDocuments', 'Mal Kabul Belgeleri')}
             description={l('SupplierDeliveryWaybillAndBatchTracking', 'Tedarikçi teslimatlarının irsaliye kayıtları, parti/SKT takibi ve stok hareketleri.')}
             icon={PackageCheck}
             actions={
@@ -732,7 +830,7 @@ export const GoodsReceiptView: React.FC = () => {
                   disabled={listLoading}
                 >
                   <RefreshCw size={15} className={listLoading ? 'animate-spin' : ''} />
-                  <span>Yenile</span>
+                  <span>{l('Refresh', 'Yenile')}</span>
                 </button>
                 <button
                   type="button"
@@ -741,41 +839,64 @@ export const GoodsReceiptView: React.FC = () => {
                   onClick={openOrderSelectModal}
                 >
                   <Plus size={16} />
-                  <span>Yeni Mal Kabul</span>
+                  <span>{l('NewGoodsReceipt', 'Yeni Mal Kabul')}</span>
                 </button>
               </div>
             }
           />
 
-          {/* Stat Cards */}
-          <StatsGrid columns={3}>
-            <StatCard
-              title="Toplam Kabul Belgesi"
-              value={totalReceiptsCount}
-              icon={PackageCheck}
-              iconColor="text-emerald-600"
-              iconBgClass="bg-emerald-50"
-            />
-            <StatCard
-              title={l('TotalReceiptAmount', 'Toplam Kabul Tutarı')}
-              value={`₺${totalReceiptsAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-              icon={DollarSign}
-              iconColor="text-sky-600"
-              iconBgClass="bg-sky-50"
-              subtext={l('PostedWaybills', 'Girişi yapılan irsaliyeler')}
-            />
-            <StatCard
-              title={l('ContainsOverReceipt', 'Aşırı Kabul İçerenler')}
-              value={overReceiptDocsCount}
-              icon={AlertTriangle}
-              iconColor="text-amber-600"
-              iconBgClass="bg-amber-50"
-              subtext={l('DeliveriesExceedingOrder', 'Siparişi aşan teslimatlar')}
-            />
-          </StatsGrid>
+          {/* Mobilde Özet Kartlar Daraltma / Genişletme Çubuğu (FED-208: Telefonda liste ilk ekranda görünür) */}
+          <div className="block sm:hidden">
+            <button
+              type="button"
+              onClick={() => setIsMobileStatsExpanded((prev) => !prev)}
+              className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-xs cursor-pointer"
+              aria-expanded={isMobileStatsExpanded}
+              aria-label={l('ToggleStatsCards', 'Özet Kartları Göster / Gizle')}
+              data-testid="toggle-mobile-stats-btn"
+            >
+              <span className="flex items-center gap-2">
+                <PackageCheck size={16} className="text-emerald-600 dark:text-emerald-400" />
+                <span>{l('SummaryMetrics', 'Özet İstatistikler')} ({totalReceiptsCount} {l('DocumentUnit', 'Belge')})</span>
+              </span>
+              <ChevronDown
+                size={16}
+                className={`transition-transform duration-200 ${isMobileStatsExpanded ? 'rotate-180' : ''}`}
+              />
+            </button>
+          </div>
+
+          {/* Stat Cards: Mobilde yalnızca isMobileStatsExpanded true ise açılır; tablet/desktop'ta her zaman görünür */}
+          <div className={`${isMobileStatsExpanded ? 'block' : 'hidden sm:block'}`} data-testid="goods-receipt-stats-grid">
+            <StatsGrid columns={3}>
+              <StatCard
+                title={l('TotalReceiptDocuments', 'Toplam Kabul Belgesi')}
+                value={totalReceiptsCount}
+                icon={PackageCheck}
+                iconColor="text-emerald-600 dark:text-emerald-400"
+                iconBgClass="bg-emerald-50 dark:bg-emerald-950/40"
+              />
+              <StatCard
+                title={l('TotalReceiptAmount', 'Toplam Kabul Tutarı')}
+                value={`₺${totalReceiptsAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                icon={DollarSign}
+                iconColor="text-sky-600 dark:text-sky-400"
+                iconBgClass="bg-sky-50 dark:bg-sky-950/40"
+                subtext={l('PostedWaybills', 'Girişi yapılan irsaliyeler')}
+              />
+              <StatCard
+                title={l('ContainsOverReceipt', 'Aşırı Kabul İçerenler')}
+                value={overReceiptDocsCount}
+                icon={AlertTriangle}
+                iconColor="text-amber-600 dark:text-amber-400"
+                iconBgClass="bg-amber-50 dark:bg-amber-950/40"
+                subtext={l('DeliveriesExceedingOrder', 'Siparişi aşan teslimatlar')}
+              />
+            </StatsGrid>
+          </div>
 
           {/* Search Bar */}
-          <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center justify-between gap-3">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-between gap-3">
             <div className="relative w-full sm:w-96">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -783,7 +904,7 @@ export const GoodsReceiptView: React.FC = () => {
                 placeholder={l('SearchByDocOrderSupplier', 'Belge no, sipariş no veya tedarikçi ile ara...')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500"
+                className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
               />
             </div>
             {searchQuery && (
@@ -792,24 +913,24 @@ export const GoodsReceiptView: React.FC = () => {
                 onClick={() => setSearchQuery('')}
                 className="btn btn-secondary text-xs shrink-0"
               >
-                Temizle
+                {l('Clear', 'Temizle')}
               </button>
             )}
           </div>
 
           {/* Documents Table */}
           {listLoading ? (
-            <div className="py-24 flex flex-col items-center justify-center gap-3 text-slate-500 bg-white rounded-2xl border border-slate-200 shadow-xs">
+            <div className="py-24 flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
               <RefreshCw className="w-8 h-8 text-emerald-600 animate-spin" />
               <p className="text-sm font-medium">{l('LoadingGoodsReceipts', 'Mal kabul belgeleri yükleniyor...')}</p>
             </div>
           ) : filteredDocuments.length === 0 ? (
-            <div className="py-20 text-center rounded-2xl bg-white border border-slate-200 shadow-xs p-8 space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+            <div className="py-20 text-center rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs p-8 space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto">
                 <PackageCheck size={24} />
               </div>
-              <h4 className="text-base font-bold text-slate-800">{l('GoodsReceiptNotFound', 'Mal Kabul Belgesi Bulunamadı')}</h4>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
+              <h4 className="text-base font-bold text-slate-800 dark:text-slate-200">{l('GoodsReceiptNotFound', 'Mal Kabul Belgesi Bulunamadı')}</h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
                 Kayıtlı mal kabul irsaliyesi bulunamadı. Gönderilmiş bir satın alma siparişinden yeni mal kabul başlatabilirsiniz.
               </p>
               <button
@@ -822,22 +943,22 @@ export const GoodsReceiptView: React.FC = () => {
               </button>
             </div>
           ) : (
-            <div className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden" data-testid="goods-receipts-table-container">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 border-b border-slate-200">
+                  <thead className="bg-slate-50 dark:bg-slate-800/80 text-[11px] font-semibold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
                     <tr>
                       <th className="px-4 py-3 min-w-[140px]">{l('DocumentWaybillNo', 'Belge / İrsaliye No')}</th>
                       <th className="px-4 py-3 min-w-[140px]">{l('OrderNo', 'Sipariş No')}</th>
                       <th className="px-4 py-3 min-w-[180px]">{l('Supplier', 'Tedarikçi')}</th>
-                      <th className="px-4 py-3 min-w-[120px]">Kabul Tarihi</th>
-                      <th className="px-4 py-3 text-center min-w-[80px]">Kalem</th>
-                      <th className="px-4 py-3 text-right min-w-[120px]">Toplam Tutar</th>
-                      <th className="px-4 py-3 text-center min-w-[120px]">Stok Durumu</th>
-                      <th className="px-4 py-3 text-right min-w-[90px]">Aksiyon</th>
+                      <th className="px-4 py-3 min-w-[120px]">{l('GoodsReceiptDate', 'Kabul Tarihi')}</th>
+                      <th className="px-4 py-3 text-center min-w-[80px]">{l('GoodsReceiptItems', 'Kalem')}</th>
+                      <th className="px-4 py-3 text-right min-w-[120px]">{l('GoodsReceiptTotalAmount', 'Toplam Tutar')}</th>
+                      <th className="px-4 py-3 text-center min-w-[120px]">{l('GoodsReceiptStockStatus', 'Stok Durumu')}</th>
+                      <th className="px-4 py-3 text-right min-w-[90px]">{l('GoodsReceiptActions', 'Aksiyon')}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {filteredDocuments.map((doc) => {
                       const hasOver =
                         doc.lines?.some((l) => l.isOverReceipt) ||
@@ -846,13 +967,13 @@ export const GoodsReceiptView: React.FC = () => {
                       return (
                         <tr
                           key={doc.id}
-                          className="hover:bg-slate-50/70 transition-colors group cursor-pointer"
+                          className="hover:bg-slate-50/70 dark:hover:bg-slate-800/60 transition-colors group cursor-pointer"
                           onClick={() => setSelectedDoc(doc)}
                         >
                           <td className="px-4 py-3.5">
                             <button
                               type="button"
-                              className="font-bold text-slate-900 text-sm font-mono hover:text-emerald-600 hover:underline text-left block"
+                              className="font-bold text-slate-900 dark:text-slate-100 text-sm font-mono hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline text-left block"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setSelectedDoc(doc);
@@ -862,36 +983,36 @@ export const GoodsReceiptView: React.FC = () => {
                             </button>
                           </td>
 
-                          <td className="px-4 py-3.5 font-mono text-emerald-700 font-bold">
+                          <td className="px-4 py-3.5 font-mono text-emerald-700 dark:text-emerald-400 font-bold">
                             {doc.purchaseOrderNumber || '—'}
                           </td>
 
-                          <td className="px-4 py-3.5 font-semibold text-slate-900">
+                          <td className="px-4 py-3.5 font-semibold text-slate-900 dark:text-slate-100">
                             {doc.supplierTitle}
                           </td>
 
-                          <td className="px-4 py-3.5 text-slate-600">
+                          <td className="px-4 py-3.5 text-slate-600 dark:text-slate-400">
                             {doc.receiptDate ? new Date(doc.receiptDate).toLocaleDateString('tr-TR') : '—'}
                           </td>
 
                           <td className="px-4 py-3.5 text-center">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                               {doc.lines?.length || 0}
                             </span>
                           </td>
 
-                          <td className="px-4 py-3.5 text-right font-bold text-emerald-700 text-sm">
+                          <td className="px-4 py-3.5 text-right font-bold text-emerald-700 dark:text-emerald-400 text-sm">
                             {(doc.totalAmount || 0).toFixed(2)} {doc.currency || 'TRY'}
                           </td>
 
                           <td className="px-4 py-3.5 text-center">
                             {hasOver ? (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                                Aşırı Kabul
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                {l('OverReceiptBadge', 'Aşırı Kabul')}
                               </span>
                             ) : (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                                Stoğa İşlendi
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                {l('PostedToStock', 'Stoğa İşlendi')}
                               </span>
                             )}
                           </td>
@@ -900,8 +1021,9 @@ export const GoodsReceiptView: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setSelectedDoc(doc)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                               title={l('ReviewDocument', 'Belgeyi İncele')}
+                              aria-label={l('ReviewDocument', 'Belgeyi İncele')}
                             >
                               <ChevronRight size={16} />
                             </button>
@@ -922,15 +1044,15 @@ export const GoodsReceiptView: React.FC = () => {
       {/* ========================================================================= */}
       {isOrderSelectModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in">
-          <div className="w-full max-w-xl bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+          <div className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4 text-slate-900 dark:text-slate-100">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                   <Truck size={18} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">{l('SelectOrderForGoodsReceipt', 'Mal Kabul İçin Sipariş Seçin')}</h3>
-                  <p className="text-[11px] text-slate-500">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">{l('SelectOrderForGoodsReceipt', 'Mal Kabul İçin Sipariş Seçin')}</h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Yalnızca tedarikçiye gönderilmiş ve mal kabule hazır siparişler listelenmektedir.
                   </p>
                 </div>
@@ -938,49 +1060,63 @@ export const GoodsReceiptView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsOrderSelectModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                aria-label={l('Close', 'Kapat')}
               >
                 <X size={16} />
               </button>
             </div>
 
             {sentOrdersLoading ? (
-              <div className="py-12 flex flex-col items-center gap-2 text-slate-400 text-xs">
+              <div className="py-12 flex flex-col items-center gap-2 text-slate-400 dark:text-slate-500 text-xs">
                 <Loader2 size={24} className="animate-spin text-emerald-600" />
                 <p>{l('Loading', 'Yükleniyor...')}</p>
               </div>
             ) : sentOrders.length === 0 ? (
-              <div className="py-12 text-center text-slate-400 text-xs space-y-2">
-                <Truck size={28} className="mx-auto text-slate-300" />
+              <div className="py-12 text-center text-slate-400 dark:text-slate-500 text-xs space-y-3">
+                <Truck size={28} className="mx-auto text-slate-300 dark:text-slate-600" />
                 <p>{l('NoOrdersPendingGoodsReceipt', 'Şu anda mal kabul bekleyen gönderilmiş sipariş bulunmamaktadır.')}</p>
+                {/* Gönderilmiş sipariş yokken Satın Alma ekranına yönlendiren düğme (FED-208) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOrderSelectModalOpen(false);
+                    navigate({ to: '/purchase-orders' });
+                  }}
+                  className="btn btn-primary text-xs inline-flex items-center gap-1.5 mx-auto"
+                  data-testid="go-to-purchase-orders-btn"
+                >
+                  <ExternalLink size={14} />
+                  <span>{l('GoToPurchaseOrders', 'Satın Alma Siparişlerine Git')}</span>
+                </button>
               </div>
             ) : (
-              <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto border border-slate-200 rounded-xl bg-slate-50/40">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-72 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50/40 dark:bg-slate-950/40">
                 {sentOrders.map((o) => (
                   <div
                     key={o.id}
-                    className="p-3.5 flex items-center justify-between text-xs hover:bg-emerald-50/50 transition-colors cursor-pointer"
+                    className="p-3.5 flex items-center justify-between text-xs hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 transition-colors cursor-pointer"
                     onClick={() => {
                       setIsOrderSelectModalOpen(false);
                       initFormWithOrder(o.id);
                     }}
                   >
                     <div>
-                      <span className="font-bold text-slate-900 font-mono text-sm block">
+                      <span className="font-bold text-slate-900 dark:text-slate-100 font-mono text-sm block">
                         {o.orderNumber}
                       </span>
-                      <span className="text-slate-600 text-[11px] block mt-0.5">
-                        {o.supplierTitle} ({o.lines?.length || 0} Kalem)
+                      <span className="text-slate-600 dark:text-slate-400 text-[11px] block mt-0.5">
+                        {o.supplierTitle} ({o.lines?.length || 0} {l('GoodsReceiptItems', 'Kalem')})
                       </span>
                     </div>
 
                     <div className="text-right">
-                      <span className="font-bold text-emerald-700 block">
+                      <span className="font-bold text-emerald-700 dark:text-emerald-400 block">
                         {(o.totalAmount || 0).toFixed(2)} {o.currency}
                       </span>
                       <button
                         type="button"
-                        className="text-[11px] font-bold text-emerald-600 hover:underline mt-0.5 inline-flex items-center gap-1"
+                        className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline mt-0.5 inline-flex items-center gap-1"
                       >
                         <span>{l('SelectAndAccept', 'Seç ve Kabul Et')}</span>
                         <ChevronRight size={12} />
@@ -997,11 +1133,28 @@ export const GoodsReceiptView: React.FC = () => {
                 onClick={() => setIsOrderSelectModalOpen(false)}
                 className="btn btn-secondary text-xs"
               >
-                Kapat
+                {l('Close', 'Kapat')}
               </button>
             </div>
           </div>
         </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* TOUCH NUMPAD: Dokunmatik Miktar Girişi Modalı (FED-208)                     */}
+      {/* ========================================================================= */}
+      {numpadTarget && (
+        <TouchNumpad
+          isOpen={Boolean(numpadTarget)}
+          title={numpadTarget.title}
+          initialValue={numpadTarget.value}
+          allowDecimal={true}
+          onClose={() => setNumpadTarget(null)}
+          onConfirm={(val) => {
+            handleLineFieldChange(numpadTarget.lineId, 'quantity', val);
+            setNumpadTarget(null);
+          }}
+        />
       )}
 
       {/* ========================================================================= */}
@@ -1026,8 +1179,8 @@ export const GoodsReceiptView: React.FC = () => {
             </p>
           </div>
         }
-        confirmText="Evet, Stoğa İşle"
-        cancelText="Vazgeç"
+        confirmText={l('ConfirmYesPostToStock', 'Evet, Stoğa İşle')}
+        cancelText={l('Cancel', 'Vazgeç')}
         variant={calculatedTotals.overReceiptCount > 0 ? 'warning' : 'info'}
         loading={submitting}
         onConfirm={handleExecuteReceipt}

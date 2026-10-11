@@ -305,6 +305,25 @@ src/
     - Dokunmatik butonlar ve sekmelerin tamamına erişilebilir isim (`aria-label`) kazandırılmıştır (`BranchConnectionBadge`, `ThemeToggle`, `LogisticsHeader`).
 - **Gerekçe:** Depo personeline yetkileri dahilinde pürüzsüz çalışma alanı sağlamak, kutu ortamında desteklenmeyen menülerin tıklanmasını önlemek ve mobil/terminal ekranlarında taşmaları sıfırlamak.
 
+### 4.20. Lojistik ve Mal Kabul: El Terminali, Barkod Entegrasyonu ve Dokunmatik Giriş (FED-208 - 2026-10-11)
+- **Karar:**
+  - Depo ve mal kabul operasyonlarının mobil el terminalleri (Android/Zebra PDA) ve dokunmatik cihazlarda hatasız yürütülmesi için `GoodsReceiptView` arayüzü el terminali ergonomisine kavuşturulmuştur:
+  - **1. Donanım Barkod Okuyucu Entegrasyonu (`useBarcodeScanner`):**
+    - Mal kabul oluşturma modundayken (`activeMode === 'create'`) USB/Bluetooth HID klavye taklitli donanım barkod okuyucusu dinlenir (`minChars: 3`, inter-keystroke guard).
+    - Barkod okutulduğunda sipariş kalemleri içindeki hammadde kodu (`ingredientCode`) veya malzeme adı (`ingredientName`) ile eşleştirilir.
+    - Eşleşen kalemin kabul miktarı otomatik olarak +1 artırılır, satır seçili hale getirilir ve kullanıcıya başarı bildirimi (`BarcodeMatchedAndQuantityIncreased`) verilir; eşleşme bulunamazsa uyarı bildirimi (`BarcodeNotFoundInOrder`) gösterilir.
+    - Kullanıcı metin alanlarına odaklandığında (`isTextInputFocused()`) barkod dinleyicisi input akışını bozmamak için pasif kalır.
+    - Başlık alanında barkod okuyucunun hazır olduğunu belirten durum rozeti (`data-testid="barcode-ready-badge"`) yer alır.
+  - **2. Dokunmatik Sayı Klavyesi (`TouchNumpad`):**
+    - Mal kabul satırlarında eldivenle veya parmakla miktar girişini kolaylaştırmak için her satırın miktar giriş alanına dokunmatik sayı tuş takımı butonu (`data-testid="numpad-btn-${id}"`) eklenmiştir.
+    - `TouchNumpad` bileşenine açılışta ve prop değişiminde `initialValue` senkronizasyonu (`useEffect`) ve erişilebilirlik (`aria-label="Sil"`) kazandırılmıştır.
+  - **3. Boş Durum Çıkış Yolu (Satın Alma Yönlendirmesi):**
+    - Henüz gönderilmiş (Sent) statüsünde sipariş bulunmadığında, sipariş seçim modalında kullanıcının tıkanmasını önlemek amacıyla doğrudan Satın Alma Siparişleri ekranına yönlendiren `data-testid="go-to-purchase-orders-btn"` butonu sunulmuştur.
+  - **4. Mobil İlk Ekran Optimizasyonu ve Koyu Tema Uyumu:**
+    - Mobil ekranlarda (<640px) 3 özet metrik kartının listeyi aşağı itmesini engellemek için varsayılan olarak daraltılmış (collapsed) kart paneli (`isMobileStatsExpanded`) ve açma/kapatma düğmesi (`toggle-mobile-stats-btn`) uygulanmıştır. Liste ve arama doğrudan ilk ekranda görünür.
+    - Tablo ve form öğelerinin tümü koyu temada (`dark:bg-slate-900`, `dark:border-slate-800`, `dark:text-slate-100`) yüksek kontrast ve okunabilirlik standartlarına uyarlanmıştır.
+- **Gerekçe:** Depo ortamında el terminali, barkod ve parmak dokunuşuyla hızlı mal kabul yapılabilmesini sağlamak, sıfır mock veri kuralıyla sipariş bulunamadığında satın alma ekranına yönlendirme akışını tamamlamak.
+
 ---
 
 ## 5. Ödünleşimler (Trade-offs)

@@ -17,6 +17,21 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-10-11 - Lojistik Mal Kabul El Terminali, Barkod ve Dokunmatik Ergonomi (FED-208)
+- **Öğrenilen / Karşılaşılan Durum:**
+  - Depo personeli mal kabul yaparken masaüstü klavyesi yerine el terminali veya parmakla dokunmatik ekran kullanmaktadır.
+  - Barkod okuyucunun gönderdiği klavye olayları input odağındayken input'a akmalı, boş alandayken satırı otomatik bulup adedi artırmalıdır.
+  - React 18/19 ve Testing Library testlerinde `window.dispatchEvent(new KeyboardEvent('keydown', ...))` çağrıları `act(...)` ile sarılmadığında re-render flush edilmediğinden state güncellemeleri anında yansımayabilir.
+  - `vi.useFakeTimers()` kullanımı RTL'in asenkron `waitFor` ve `findByText` mekanizmalarını dondurabileceğinden, `useBarcodeScanner` testlerinde senkron tuş gönderimi (`for ... window.dispatchEvent`) ve `act` sarmalaması tercih edilmelidir.
+- **Kritik Detay / Çözüm:**
+  - `useBarcodeScanner` ile `minChars: 3` eşiği verilerek malzeme kodu veya malzeme adı üzerinden eşleşme kuruldu. Eşleşen satır otomatik seçilip miktarı +1 artırıldı ve toast bildirimi verildi.
+  - Her satıra dokunmatik `TouchNumpad` açma butonu eklendi; modal `initialValue` prop'u değiştiğinde iç string state'ini senkronize edecek şekilde güncellendi.
+  - Mobilde özet kartlar daraltılarak arama ve liste ilk ekrana çıkarıldı (`isMobileStatsExpanded`).
+  - Gönderilmiş sipariş yokken modal içine `/purchase-orders` yönlendirme butonu (`go-to-purchase-orders-btn`) eklendi.
+  - Tüm metinler `tr`, `en`, `ru` sözlüklerine eklendi ve koyu tema sınıfları tamamlandı.
+- **Gelecek İşlemler İçin Not:**
+  - Sayım (`StockCountView`) ve Transfer (`StockTransferView`) ekranlarında da barkod ve dokunmatik numpad entegrasyonu aynı standart desenle (`useBarcodeScanner` + `TouchNumpad`) uygulanmalıdır.
+
 ### 2026-10-11 - Lojistik Navigasyon, Kutu Filtrelemesi, Kiosk Başlatıcı ve Mobil Üst Bar Sözleşmesi (FED-207)
 - **Öğrenilen / Karşılaşılan Durum:**
   - Depo personeli ve mal kabul görevlileri ana ekranda (`/home`) lojistik ekranlarına (`/goods-receipts`) ulaşacak bir kısayola sahip değildi; çünkü `OPERATIONAL_LAUNCHER_TILES` yalnızca restoran/POS operasyonlarını (masalar, kds, kasa vb.) kapsıyordu.
