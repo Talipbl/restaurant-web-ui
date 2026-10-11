@@ -62,4 +62,39 @@ describe('useOperationalLauncherMetrics', () => {
     });
     expect(result.current.tableOccupancy.occupiedCount).toBe(1);
   });
+  it('counts only lines already sent to the kitchen as kitchen-pending', async () => {
+    vi.mocked(tableService.getList).mockResolvedValue([] as any);
+    vi.mocked(orderService.getList).mockResolvedValue({
+      totalCount: 1,
+      items: [
+        {
+          id: 'o1',
+          serviceType: 1,
+          lines: [
+            { id: 1, quantity: 2, status: 2 }, // InKitchen
+            { id: 2, quantity: 3, status: 1 }, // New: henüz mutfakta değil
+            { id: 3, quantity: 1, status: 3 }, // Ready
+          ],
+        },
+      ],
+    } as any);
+
+    const { result } = renderHook(() => useOperationalLauncherMetrics(), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.kitchenPending.count).toBe(2);
+    });
+  });
+
+  it('does not invent a cash register name when the session has no cashier name', async () => {
+    vi.mocked(tableService.getList).mockResolvedValue([] as any);
+    vi.mocked(cashSessionService.getCurrent).mockResolvedValue({ status: 1 } as any);
+
+    const { result } = renderHook(() => useOperationalLauncherMetrics(), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.cashSession.isOpen).toBe(true);
+    });
+    expect(result.current.cashSession.sessionName).toBeNull();
+  });
 });

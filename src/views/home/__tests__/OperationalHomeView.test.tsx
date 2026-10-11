@@ -55,6 +55,10 @@ vi.mock('../../../context/BranchConnectionContext', () => ({
   }),
 }));
 
+vi.mock('../../../context/ThemeContext', () => ({
+  useTheme: () => ({ themeMode: 'light', setThemeMode: vi.fn() }),
+}));
+
 vi.mock('../../../config/env', () => ({
   isBoxEnvironment: () => false,
 }));
@@ -136,5 +140,20 @@ describe('OperationalHomeView (FED-192 Kiosk Launcher)', () => {
 
     const dashes = screen.getAllByText('—');
     expect(dashes.length).toBeGreaterThan(0);
+  });
+
+  it('opens device settings inside the operational shell instead of the management settings page', () => {
+    render(<OperationalHomeView />, { wrapper: QueryWrapper });
+
+    fireEvent.click(screen.getByTestId('device-settings-btn'));
+
+    expect(screen.getByTestId('device-settings-sheet')).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalledWith({ to: '/settings' });
+  });
+
+  it('does not show a support button without a real support source', () => {
+    render(<OperationalHomeView />, { wrapper: QueryWrapper });
+
+    expect(screen.queryByText('Destek')).not.toBeInTheDocument();
   });
 });

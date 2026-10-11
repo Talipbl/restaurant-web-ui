@@ -68,3 +68,13 @@ export function parseInitialServiceType(): ServiceType {
   if (st === 'table') return ServiceType.Table;
   return ServiceType.Table;
 }
+
+/**
+ * Masa adını gösterir. Masa numarası yalnız rakamsa ("3") başına "Masa" eklenir; işletmenin
+ * verdiği ad zaten tam bir adsa ("Masa 1", "Teras-2") olduğu gibi kullanılır.
+ */
+export function formatTableLabel(tableNumber: string | number | undefined | null, tableWord: string): string {
+  const value = tableNumber == null ? '' : String(tableNumber).trim();
+  if (!value) return tableWord;
+  return /^\d+$/.test(value) ? `${tableWord} ${value}` : value;
+}

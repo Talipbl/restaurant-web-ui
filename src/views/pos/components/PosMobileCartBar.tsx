@@ -54,7 +54,7 @@ export const PosMobileCartBar: React.FC<PosMobileCartBarProps> = ({
       <div className="flex items-center gap-2">
         <span
           data-testid="mobile-cart-total"
-          className="font-black font-mono text-base tracking-tight"
+          className="font-black tabular-nums text-base tracking-tight"
           style={{ fontVariantNumeric: 'tabular-nums' }}
         >
           {totalAmount.toFixed(2)} ₺

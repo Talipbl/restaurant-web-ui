@@ -2666,5 +2666,12 @@
   "DiscountAmount": "Discount Amount (₺)",
   "DiscountAmountRequired": "Discount amount must be greater than zero.",
   "OrderCancelFailed": "Order could not be cancelled.",
-  "PosActions": "POS Actions"
+  "PosActions": "POS Actions",
+  "Language": "Language",
+  "Theme": "Theme",
+  "PosVariantOptions": "options",
+  "PosTableOccupied": "Occupied",
+  "PosTableEmpty": "Free",
+  "PosHeaderDraft": "New order",
+  "PosHeaderOpenOrder": "Open order"
 }

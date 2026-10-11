@@ -1,6 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { LifeBuoy, Settings as SettingsIcon, LayoutDashboard } from 'lucide-react';
+import { Settings as SettingsIcon, LayoutDashboard } from 'lucide-react';
 import { useLocalization, usePermission } from '../../context/AbpContext';
 import { useBranchConnection } from '../../context/BranchConnectionContext';
 import { isBoxEnvironment } from '../../config/env';
@@ -14,6 +14,7 @@ import { TouchTile } from '../../components/touch/TouchTile';
 import { useTouchBreakpoint } from '../../hooks/useTouchBreakpoint';
 import { useOperationalLauncherMetrics } from './useOperationalLauncherMetrics';
 import { HomeStatusPanel } from './components/HomeStatusPanel';
+import DeviceSettingsSheet from './components/DeviceSettingsSheet';
 
 export const OperationalHomeView: React.FC = () => {
   const { l } = useLocalization();
@@ -23,6 +24,7 @@ export const OperationalHomeView: React.FC = () => {
   const navigate = useNavigate();
 
   const metrics = useOperationalLauncherMetrics();
+  const [isDeviceSettingsOpen, setIsDeviceSettingsOpen] = useState(false);
   const isBox = isBoxEnvironment();
   const isOffline = branchConnState === 'offline' || branchConnState === 'branch_unreachable';
   const canAccessManagement = isGranted(PERMISSION_WORKSPACE_MANAGEMENT);
@@ -85,7 +87,9 @@ export const OperationalHomeView: React.FC = () => {
         }
       } else if (tile.id === 'cash-sessions') {
         if (metrics.cashSession.isOpen) {
-          subtitle = `${metrics.cashSession.sessionName} · ${l('Open', 'Açık')}`;
+          subtitle = metrics.cashSession.sessionName
+            ? `${metrics.cashSession.sessionName} · ${l('Open', 'Açık')}`
+            : l('Open', 'Açık');
         } else if (metrics.cashSession.hasError) {
           subtitle = '—';
         } else {
@@ -107,7 +111,11 @@ export const OperationalHomeView: React.FC = () => {
       {isTerminal && (
         <div className="flex flex-1 w-full" data-testid="home-terminal-layout">
           {/* Sol 330px Durum Paneli */}
-          <HomeStatusPanel metrics={metrics} variant="terminal" />
+          <HomeStatusPanel
+            metrics={metrics}
+            variant="terminal"
+            onOpenDeviceSettings={() => setIsDeviceSettingsOpen(true)}
+          />
 
           {/* Sağ Kolon: 3 Sütunlu Kart Izgarası */}
           <main className="flex-1 p-8 flex items-center justify-center">
@@ -165,15 +173,8 @@ export const OperationalHomeView: React.FC = () => {
               <button
                 type="button"
                 className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 min-h-[48px] min-w-[48px]"
-                onClick={() => alert(l('SupportInfo', 'Teknik Destek: 0850 123 45 67'))}
-              >
-                <LifeBuoy size={16} />
-                <span>{l('Support', 'Destek')}</span>
-              </button>
-              <button
-                type="button"
-                className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 min-h-[48px] min-w-[48px]"
-                onClick={() => navigate({ to: '/settings' })}
+                onClick={() => setIsDeviceSettingsOpen(true)}
+                data-testid="device-settings-btn"
               >
                 <SettingsIcon size={16} />
                 <span>{l('DeviceSettings', 'Cihaz ayarları')}</span>
@@ -226,15 +227,8 @@ export const OperationalHomeView: React.FC = () => {
               <button
                 type="button"
                 className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 py-2 px-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 min-h-[48px]"
-                onClick={() => alert(l('SupportInfo', 'Teknik Destek: 0850 123 45 67'))}
-              >
-                <LifeBuoy size={15} />
-                <span>{l('Support', 'Destek')}</span>
-              </button>
-              <button
-                type="button"
-                className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 py-2 px-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 min-h-[48px]"
-                onClick={() => navigate({ to: '/settings' })}
+                onClick={() => setIsDeviceSettingsOpen(true)}
+                data-testid="device-settings-btn"
               >
                 <SettingsIcon size={15} />
                 <span>{l('DeviceSettings', 'Ayarlar')}</span>
@@ -253,6 +247,9 @@ export const OperationalHomeView: React.FC = () => {
             )}
           </footer>
         </div>
+      )}
+      {isDeviceSettingsOpen && (
+        <DeviceSettingsSheet isOpen onClose={() => setIsDeviceSettingsOpen(false)} />
       )}
     </div>
   );
