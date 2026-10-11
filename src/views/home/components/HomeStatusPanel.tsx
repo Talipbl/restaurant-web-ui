@@ -56,7 +56,7 @@ export const HomeStatusPanel: React.FC<HomeStatusPanelProps> = ({ metrics, varia
       );
     }
     return (
-      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold border border-slate-300 dark:border-slate-600 bg-slate-200/90 dark:bg-slate-800 text-slate-800 dark:text-slate-200 shadow-2xs">
         {l('Closed', 'Kapalı')}
       </span>
     );
@@ -77,7 +77,7 @@ export const HomeStatusPanel: React.FC<HomeStatusPanelProps> = ({ metrics, varia
       );
     }
     return (
-      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold border border-slate-300 dark:border-slate-600 bg-slate-200/90 dark:bg-slate-800 text-slate-800 dark:text-slate-200 shadow-2xs">
         {l('Closed', 'Kapalı')}
       </span>
     );
@@ -241,7 +241,7 @@ export const HomeStatusPanel: React.FC<HomeStatusPanelProps> = ({ metrics, varia
           <button
             type="button"
             onClick={() => navigate({ to: '/dashboard' })}
-            className="w-full flex items-center justify-center gap-2 mt-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs shadow-md hover:bg-slate-800 dark:hover:bg-slate-200 transition-colors min-h-[48px]"
+            className="w-full flex items-center justify-center gap-2 mt-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white dark:bg-emerald-600 dark:hover:bg-emerald-500 dark:text-white font-extrabold text-xs shadow-md transition-all min-h-[48px] active:scale-97 cursor-pointer border border-transparent dark:border-emerald-500"
             data-testid="management-panel-btn"
           >
             <LayoutDashboard size={16} />

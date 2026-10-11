@@ -148,8 +148,7 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder={l('SearchProduct', 'Ürün ara...')}
                 data-testid="pos-product-search-input"
-                style={{ height: '48px' }}
-                className="pl-8 pr-7 py-1 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 w-32 sm:w-44 md:w-52 transition-all"
+                className="h-12 pl-8 pr-7 py-1 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 w-32 sm:w-44 md:w-52 transition-all"
               />
               {searchTerm && (
                 <button
@@ -181,8 +180,7 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
               onClick={onRefresh}
               title={l('Refresh', 'Yenile')}
               data-testid="pos-refresh-products-btn"
-              style={{ width: '48px', height: '48px' }}
-              className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-colors"
+              className="w-12 h-12 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-colors"
             >
               <RefreshCw size={15} className={isLoading ? 'animate-spin' : ''} />
             </button>
@@ -238,10 +236,7 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
                     disabled={isAdding}
                     onClick={() => onProductCardClick(card.productName, card.variants)}
                     data-testid={`product-card-${hasMultipleVariants ? card.productId : card.variants[0].id}`}
-                    style={{
-                      minHeight: '105px',
-                    }}
-                    className={`relative rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/90 p-3 flex flex-col justify-between text-left transition-all overflow-hidden shadow-2xs ${
+                    className={`min-h-[105px] relative rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/90 p-3 flex flex-col justify-between text-left transition-all overflow-hidden shadow-2xs ${
                       isAdding
                           ? 'cursor-not-allowed'
                           : 'cursor-pointer hover:border-slate-400 dark:hover:border-slate-600 hover:shadow-sm active:scale-97'
@@ -318,8 +313,7 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
       {showCategoryPanel && (
         <aside
           data-testid="category-drawer-panel"
-          style={{ width: '184px', minWidth: '184px' }}
-          className="flex flex-col h-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs shrink-0"
+          className="w-[184px] min-w-[184px] flex flex-col h-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs shrink-0"
         >
           <div className="px-3.5 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 shrink-0 flex items-center justify-between">
             <h3 className="text-xs font-black tracking-wider text-slate-500 dark:text-slate-400 uppercase">

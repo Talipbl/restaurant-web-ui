@@ -17,6 +17,27 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-10-11 - Dokunmatik Tema Token'ları ve Koyu Tema Durum Sözleşmesi (FED-204)
+- **Öğrenilen / Karşılaşılan Durum:**
+  - Canlı koyu temada POS ve Ana Ekran bileşenlerinde kritik görsel regresyonlar tespit edildi:
+    1. POS'ta taslak siparişte "İptal" butonu pembe leke olarak kalıyordu (`disabled:opacity-40` ile `bg-rose-50`).
+    2. Seçili kategori ("Tümü") dikey rayda seçili görünmüyordu; çünkü `index.css` içindeki `html.dark [data-testid^="category-btn-"]` seçicisi `background-color: #111827 !important` ile `.active` stillerini eziyordu ve "Tümü" rengi sabit `#64748B` verilmişti.
+    3. Ana ekranda "Yönetim paneli" butonunun dolgusu kayboluyordu; çünkü `index.css`'teki `html.dark [class*="bg-slate-100"]` substring kuralı butonun `dark:bg-slate-100` sınıfını da yakalayıp `#111827 !important` yapıyordu.
+    4. Bağlantı noktaları ve durum etiketleri ("Kapanmış") bordersız ve zeminle aynı tonlarda olduğundan koyu temada görünmez hale geliyordu.
+  - Kök neden analizi: POS bileşenlerinde 92 inline stil ve 68 sabit hex renk kodu vardı (`PosModals.tsx`'te 54 adet). Bu kodlar açık temada yazılıp koyu mod için brute-force `!important` kurallarıyla yamandığı için cascading kural çatışmaları doğmuştu.
+- **Kritik Detay / Çözüm:**
+  - **`PosModals.tsx`:** 54 sabit hex rengi ve tüm inline stiller temizlendi. Varyant, modifier, ikram, zayi ve iptal dialog'ları Tailwind ve semantic `dark:` sınıflarına taşındı.
+  - **`PosOpenOrders.tsx`:** Inline stiller temizlendi; seçili sipariş kartı açık ve koyu temada belirgin `border-2 border-emerald-600 dark:border-emerald-500` ve `bg-emerald-50 dark:bg-emerald-950/50` sınıflarına kavuşturuldu; 48px dokunmatik boyut sağlandı.
+  - **`PosTicketPanel.tsx`:** Rozetlerdeki sabit hex kodları (`#eff6ff`, `#fff7ed` vb.) kaldırılarak semantic token sınıflarına (`badge.className`) geçirildi; `.btn-pos-trash` ve satır aksiyon butonlarındaki inline stiller kaldırıldı.
+  - **`PosActionRail.tsx`:** İptal butonunun `disabled` durumu nötr pasif sınıflara (`disabled:bg-slate-100 dark:disabled:bg-slate-800/40 disabled:text-slate-400 dark:disabled:text-slate-600`) bağlandı; tehlikeli durum ancak sipariş kaydedildiğinde görünür kılındı.
+  - **`CategoryRail.tsx` & `src/index.css`:** "Tümü" seçeneği `var(--cat-1)` token'ına bağlandı; dikey aktif kategori koyu modda `#0284C7` birincil token'ı ile belirginleştirildi; `index.css`'teki `[data-testid^="category-btn-"]` seçicisine `:not(.active)` istisnası eklendi.
+  - **`HomeStatusPanel.tsx` & `OperationalHomeView.tsx`:** "Kapanmış" durumuna net sınır (`border border-slate-300 dark:border-slate-600`) ve kontrast zemin (`bg-slate-200/90 dark:bg-slate-800`) eklendi; Yönetim Paneli butonu açıkta `bg-slate-900`, koyuda `dark:bg-emerald-600` dolgulu aksiyon butonuna dönüştürüldü; `index.css`'teki `[class*="bg-slate-100"]` kuralı `:not([class*="dark:"])` ile sınırlandırıldı.
+  - **`OperationalConnectionBadge.tsx`:** Buton `min-h-[48px]` dokunmatik standardına yükseltildi; noktalar 12px (`w-3 h-3`) boyuta, `ring-2` ve parıltı (`shadow-[0_0_8px_...]`) efektine kavuşturuldu.
+  - **Test Doğrulaması (`OperationalThemeTokens.test.tsx`):** Sabit renk kodu kalmadığını, seçili, pasif ve tehlikeli durumların açık ve koyu temada kontrast sözleşmesini doğrulayan 13 yeni birim test eklendi (toplam 84 test %100 geçti).
+- **Gelecek İşlemler İçin Not:**
+  - CSS'te `[class*="..."]` gibi genel substring attribute selector'ları yazarken `dark:` prefix'li sınıfların yanlışlıkla ezilmemesi için daima `:not([class*="dark:"])` kullanılmalıdır.
+  - Dokunmatik operasyon ekranlarında inline style ile statik renk verilmemeli, daima CSS değişkenleri (`--touch-*`, `--cat-*`) veya Tailwind semantic renkleri kullanılmalıdır.
+
 ### 2026-10-11 - Dokunmatik ve Kırılım Test Paketi (FED-195)
 - **Öğrenilen / Karşılaşılan Durum:**
   - JSDOM ortamında CSS Container Query'ler (`@container`) ve Tailwind `@media` sınıfları hesaplanmadığından, operasyonel ekranların (`OperationalHomeView`, `PosTerminalView`) duyarlı düzenlerinin (`terminal`, `tablet`, `phone`) doğru render edilmesi için JavaScript seviyesinde `useTouchBreakpoint()` ile koşullu render şarttı.

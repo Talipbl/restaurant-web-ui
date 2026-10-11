@@ -22,46 +22,20 @@ export const PosOpenOrders: React.FC<PosOpenOrdersProps> = ({
   return (
     <div
       data-testid="open-orders-ribbon"
-      style={{
-        backgroundColor: '#ffffff',
-        borderRadius: '14px',
-        border: '1px solid #e2e8f0',
-        padding: '0.6rem 1rem',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '0.65rem',
-        overflowX: 'auto',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-        flexShrink: 0,
-      }}
+      className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-2 sm:p-2.5 flex items-center gap-2 sm:gap-2.5 overflow-x-auto shrink-0 shadow-xs"
     >
       {/* + Yeni Sipariş Butonu */}
       <button
         type="button"
         onClick={onNewDraftOrder}
         data-testid="new-order-draft-btn"
-        style={{
-          minHeight: '40px',
-          padding: '0 1rem',
-          borderRadius: '10px',
-          border: 'none',
-          backgroundColor: '#059669',
-          color: '#ffffff',
-          fontWeight: 800,
-          fontSize: '0.82rem',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.4rem',
-          cursor: 'pointer',
-          flexShrink: 0,
-          boxShadow: '0 2px 6px rgba(5, 150, 105, 0.2)',
-        }}
+        className="min-h-[48px] px-3.5 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center gap-1.5 shrink-0 shadow-sm active:scale-97 transition-all cursor-pointer"
       >
         <Plus size={16} />
         <span>{l('NewOrderDraft', '+ Yeni Sipariş')}</span>
       </button>
 
-      <div style={{ width: '1px', height: '24px', backgroundColor: '#cbd5e1', margin: '0 0.25rem', flexShrink: 0 }} />
+      <div className="w-px h-7 bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
 
       {/* Açık Sipariş Kartları */}
       {activeOrders.map((ord) => {
@@ -72,24 +46,17 @@ export const PosOpenOrders: React.FC<PosOpenOrdersProps> = ({
             type="button"
             onClick={() => onSelectOrder(ord.id)}
             data-testid={`ribbon-order-${ord.id}`}
-            style={{
-              minHeight: '40px',
-              padding: '0.4rem 0.85rem',
-              borderRadius: '10px',
-              border: isSelected ? '2px solid #059669' : '1px solid #e2e8f0',
-              backgroundColor: isSelected ? '#ecfdf5' : '#f8fafc',
-              color: isSelected ? '#047857' : '#334155',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.6rem',
-              cursor: 'pointer',
-              flexShrink: 0,
-              transition: 'all 0.15s ease',
-            }}
+            className={`min-h-[48px] px-3 py-1.5 rounded-xl flex items-center gap-2.5 shrink-0 active:scale-97 transition-all cursor-pointer ${
+              isSelected
+                ? 'border-2 border-emerald-600 dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-100 shadow-2xs'
+                : 'border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
+            }`}
           >
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left' }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: 800 }}>{ord.orderNumber}</span>
-              <span style={{ fontSize: '0.68rem', color: isSelected ? '#059669' : '#64748b' }}>
+            <div className="flex flex-col items-flex-start text-left">
+              <span className={`text-xs font-black ${isSelected ? 'text-emerald-950 dark:text-emerald-100' : 'text-slate-900 dark:text-white'}`}>
+                {ord.orderNumber}
+              </span>
+              <span className={`text-[11px] font-bold ${isSelected ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'}`}>
                 {ord.serviceType === ServiceType.Table
                   ? ord.tableNumber
                     ? `Masa ${ord.tableNumber}`
@@ -101,13 +68,11 @@ export const PosOpenOrders: React.FC<PosOpenOrdersProps> = ({
             </div>
 
             <span
-              style={{
-                fontSize: '0.85rem',
-                fontWeight: 800,
-                color: isSelected ? '#047857' : '#0f172a',
-                paddingLeft: '0.4rem',
-                borderLeft: '1px solid #cbd5e1',
-              }}
+              className={`text-xs font-black tabular-nums pl-2 border-l ${
+                isSelected
+                  ? 'border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+                  : 'border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100'
+              }`}
             >
               {ord.totalAmount.toFixed(2)} ₺
             </span>

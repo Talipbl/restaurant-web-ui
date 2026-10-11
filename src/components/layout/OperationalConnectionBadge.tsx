@@ -45,7 +45,7 @@ export const OperationalConnectionBadge: React.FC<OperationalConnectionBadgeProp
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs transition-colors"
+        className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-xs shadow-2xs transition-colors min-h-[48px] cursor-pointer"
         title={t('ConnectionStatus', 'Bağlantı Durumu')}
         aria-label={t('ConnectionStatus', 'Bağlantı Durumu')}
         aria-expanded={isOpen}
@@ -54,11 +54,11 @@ export const OperationalConnectionBadge: React.FC<OperationalConnectionBadgeProp
         <div className="flex items-center gap-1.5" title={isInternetOnline ? t('InternetConnected', 'İnternet Bağlı') : t('InternetDisconnected', 'İnternet Kesik')}>
           <span
             className={cn(
-              'w-2.5 h-2.5 rounded-full transition-colors',
-              isInternetOnline ? 'bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]' : 'bg-amber-500'
+              'w-3 h-3 rounded-full shrink-0 ring-2 ring-white/80 dark:ring-slate-900/80 transition-colors',
+              isInternetOnline ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]' : 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.7)]'
             )}
           />
-          <span className="operational-conn-label hidden sm:inline text-[11px] font-medium text-slate-600 dark:text-slate-300">
+          <span className="operational-conn-label hidden sm:inline text-[11px] font-bold text-slate-700 dark:text-slate-200">
             {t('Internet', 'İnternet')}
           </span>
         </div>
@@ -67,13 +67,13 @@ export const OperationalConnectionBadge: React.FC<OperationalConnectionBadgeProp
         <div className="flex items-center gap-1.5" title={isBoxOnline ? t('BranchBoxConnected', 'Şube Kutusu Aktif') : t('BranchBoxError', 'Şube Sunucusuna Ulaşılamıyor')}>
           <span
             className={cn(
-              'w-2.5 h-2.5 rounded-full transition-colors',
-              state === 'branch_unreachable' && 'bg-rose-500 animate-pulse',
-              state === 'syncing' && 'bg-sky-500 animate-pulse',
-              state !== 'branch_unreachable' && state !== 'syncing' && 'bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]'
+              'w-3 h-3 rounded-full shrink-0 ring-2 ring-white/80 dark:ring-slate-900/80 transition-colors',
+              state === 'branch_unreachable' && 'bg-rose-500 animate-pulse shadow-[0_0_8px_rgba(244,63,94,0.7)]',
+              state === 'syncing' && 'bg-sky-500 animate-pulse shadow-[0_0_8px_rgba(14,165,233,0.7)]',
+              state !== 'branch_unreachable' && state !== 'syncing' && 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]'
             )}
           />
-          <span className="operational-conn-label hidden sm:inline text-[11px] font-medium text-slate-600 dark:text-slate-300">
+          <span className="operational-conn-label hidden sm:inline text-[11px] font-bold text-slate-700 dark:text-slate-200">
             {t('BranchBox', 'Şube Kutusu')}
           </span>
         </div>

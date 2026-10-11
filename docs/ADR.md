@@ -240,6 +240,22 @@ src/
     4. **Yönetim Alanı Erişim Koruması (`ManagementAccessGuard`):**
        - `PERMISSION_WORKSPACE_MANAGEMENT` izni olmayan kiracı kullanıcılarının yönetim rotalarına (`/dashboard`, `/products`) erişiminde `/home` rotasına yönlendirildiği ve yönetim kabuğunun render edilmediği; yetkili kiracı ve host kullanıcılarının ise muaf tutulduğu test edilmiştir.
 - **Gerekçe:** Dokunmatik kiosk ve terminallerde parmak kullanım ergonomisini korumak, JSDOM testlerinde kırılım determinizmini sağlamak ve operasyonel arayüzlerde yetki sızıntısını sıfıra indirmek.
+### 4.16. Dokunmatik Tema Token'ları ve Koyu Tema Durum Sözleşmesi (FED-204 - 2026-10-11)
+- **Karar:**
+  - POS bileşenlerindeki (`PosModals`, `PosOpenOrders`, `PosTicketPanel`, `PosActionRail`, `PosProductGrid`) 92 inline stil ve 68 sabit renk kodu tamamen temizlenmiş, FED-188 dokunmatik token'ları (`--touch-*`, `--cat-*`) ve Tailwind semantic `dark:` sınıflarına geçirilmiştir.
+  - **1. Sıfır Sabit Renk Kuralı:** POS ve operasyonel bileşenlerde statik hex renk kodları (`#ffffff`, `#dc2626`, `#059669` vb.) ve inline stil blokları yasaklanmış; renkler tasarım token'ları ve Tailwind semantic sınıfları üzerinden tanımlanmıştır.
+  - **2. Koyu Temada Seçili (Selected) Durum Sözleşmesi:**
+    - `CategoryRail`: Dikey ve yatay kategori rayında seçili öğe ("Tümü" dahil), koyu temada yüksek kontrastlı birincil token (`--cat-1`, `#0284C7`) ve parlama efekti ile anında ayırt edilir.
+    - `PosOpenOrders`: Seçili sipariş kartı açık ve koyu temada belirgin `border-2 border-emerald-600 dark:border-emerald-500` ve `bg-emerald-50 dark:bg-emerald-950/50` sınıfları taşır; pasif sipariş kartları ile kontrastı korunur.
+    - `index.css` içindeki brute-force `!important` seçicileri (`[data-testid^="category-btn-"]`, `[data-testid^="ribbon-order-"]`) aktif durumları ezmemesi için `:not(.active)` ve `:not(.border-2)` ile sınırlandırılmıştır.
+  - **3. Pasif ve Tehlikeli (Danger) Durum Ayrımı:**
+    - `PosActionRail`'de taslak sipariş durumunda İptal butonu `disabled` iken tehlike rengi (açık pembe leke) taşımaz, nötr pasif sınıflara (`disabled:bg-slate-100 dark:disabled:bg-slate-800/40 disabled:text-slate-400 dark:disabled:text-slate-600`) bürünür. Sipariş kaydedildiğinde ise açık ve koyu temada tehlike rengi (`bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300`) canlı ve ayırt edilir biçimde render edilir.
+  - **4. Ana Ekran Yönetim Paneli Butonu Dolgusu:**
+    - `HomeStatusPanel` ve `OperationalHomeView`'daki Yönetim Paneli butonu açık temada `bg-slate-900 text-white`, koyu temada `dark:bg-emerald-600 dark:text-white` dolgulu olarak render edilir. `index.css`'teki `[class*="bg-slate-100"]` substring seçicisi `:not([class*="dark:"])` ile sınırlandırılarak butonun arka planının silinmesi engellenmiştir.
+  - **5. Bağlantı Noktaları ve Durum Etiketleri Kontrastı:**
+    - `OperationalConnectionBadge`: Buton min 48px dokunma hedefine (`min-h-[48px]`), bağlantı noktaları 12px (`w-3 h-3`) boyuta, `ring-2` ve canlı parıltı (`shadow-[0_0_8px_...]`) efektine kavuşturulmuştur.
+    - `HomeStatusPanel`: "Kapanmış" (`Closed`) etiketine belirgin kontur (`border border-slate-300 dark:border-slate-600`) ve kontrast zemin (`bg-slate-200/90 dark:bg-slate-800`) verilerek koyu temada zeminle kaynaşması önlenmiştir.
+- **Gerekçe:** Koyu temada kaybolan UI elemanlarını kurtarmak, POS dokunmatik kontrollerinde ergonomi ve renk kontrast standartlarını kurumsal düzeyde sağlamak.
 
 ---
 

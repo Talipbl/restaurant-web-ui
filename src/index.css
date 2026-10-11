@@ -781,12 +781,15 @@ body {
   background: #0F172A;
   color: #FFFFFF;
   border-color: #0F172A;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2);
 }
 
-.dark .category-rail-item-vertical.active {
-  background: #334155;
-  color: #F8FAFC;
-  border-color: #475569;
+.dark .category-rail-item-vertical.active,
+html.dark .category-rail-item-vertical.active {
+  background: #0284C7 !important;
+  color: #FFFFFF !important;
+  border-color: #38BDF8 !important;
+  box-shadow: 0 2px 10px rgba(2, 132, 199, 0.4);
 }
 
 .category-rail-horizontal {
@@ -3081,15 +3084,15 @@ html.dark svg line[stroke="#CBD5E1"] {
 }
 
 /* 8. Tailwind Class Overrides for Light Tint Backgrounds in Dark Mode (e.g. bg-slate-50/50, bg-emerald-50/70) */
-html.dark [class*="bg-slate-50"],
-html.dark [class*="bg-slate-100"],
-html.dark [class*="bg-slate-200"],
-html.dark [class*="bg-gray-50"],
-html.dark [class*="bg-gray-100"],
-html.dark [class*="bg-gray-200"],
-html.dark [class*="bg-zinc-50"],
-html.dark [class*="bg-zinc-100"],
-html.dark [class*="bg-zinc-200"] {
+html.dark [class*="bg-slate-50"]:not([class*="dark:"]),
+html.dark [class*="bg-slate-100"]:not([class*="dark:"]),
+html.dark [class*="bg-slate-200"]:not([class*="dark:"]),
+html.dark [class*="bg-gray-50"]:not([class*="dark:"]),
+html.dark [class*="bg-gray-100"]:not([class*="dark:"]),
+html.dark [class*="bg-gray-200"]:not([class*="dark:"]),
+html.dark [class*="bg-zinc-50"]:not([class*="dark:"]),
+html.dark [class*="bg-zinc-100"]:not([class*="dark:"]),
+html.dark [class*="bg-zinc-200"]:not([class*="dark:"]) {
   background-color: #111827 !important;
   color: #F8FAFC !important;
 }
@@ -3214,18 +3217,18 @@ html.dark [data-testid="category-drawer-panel"] * {
 
 /* POS Product Cards & Category Buttons */
 html.dark [data-testid^="product-card-"],
-html.dark [data-testid^="category-btn-"],
-html.dark [data-testid^="ribbon-order-"],
-html.dark [data-testid^="service-type-btn-"] {
+html.dark [data-testid^="category-btn-"]:not(.active),
+html.dark [data-testid^="ribbon-order-"]:not(.border-2),
+html.dark [data-testid^="service-type-btn-"]:not(.border-2) {
   background-color: #111827 !important;
   border-color: #1F2937 !important;
   color: #F8FAFC !important;
 }
 
 html.dark [data-testid^="product-card-"] *,
-html.dark [data-testid^="category-btn-"] *,
-html.dark [data-testid^="ribbon-order-"] *,
-html.dark [data-testid^="service-type-btn-"] * {
+html.dark [data-testid^="category-btn-"]:not(.active) *,
+html.dark [data-testid^="ribbon-order-"]:not(.border-2) *,
+html.dark [data-testid^="service-type-btn-"]:not(.border-2) * {
   color: #F8FAFC !important;
 }
 
