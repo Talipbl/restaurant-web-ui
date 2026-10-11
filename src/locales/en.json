@@ -2660,5 +2660,11 @@
   "HomeOpenBusinessDayConfirmTitle": "Open business day",
   "HomeOpenBusinessDayConfirmMessage": "A new business day will start for this branch. Sales and cash operations are recorded to this day.",
   "HomeBusinessDayOpened": "Business day opened.",
-  "HomeBusinessDayOpenFailed": "Business day could not be opened."
+  "HomeBusinessDayOpenFailed": "Business day could not be opened.",
+  "CancelOrderConfirmTitle": "Cancel order",
+  "CancelOrderConfirmMessage": "The whole order will be cancelled. This cannot be undone.",
+  "DiscountAmount": "Discount Amount (₺)",
+  "DiscountAmountRequired": "Discount amount must be greater than zero.",
+  "OrderCancelFailed": "Order could not be cancelled.",
+  "PosActions": "POS Actions"
 }

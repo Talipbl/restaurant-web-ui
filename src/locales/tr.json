@@ -2660,5 +2660,11 @@
   "HomeOpenBusinessDayConfirmTitle": "İş gününü aç",
   "HomeOpenBusinessDayConfirmMessage": "Bu şube için yeni iş günü başlatılacak. Satış ve kasa işlemleri bu güne yazılır.",
   "HomeBusinessDayOpened": "İş günü açıldı.",
-  "HomeBusinessDayOpenFailed": "İş günü açılamadı."
+  "HomeBusinessDayOpenFailed": "İş günü açılamadı.",
+  "CancelOrderConfirmTitle": "Siparişi iptal et",
+  "CancelOrderConfirmMessage": "Siparişin tamamı iptal edilecek. Bu işlem geri alınamaz.",
+  "DiscountAmount": "İskonto Tutarı (₺)",
+  "DiscountAmountRequired": "İskonto tutarı sıfırdan büyük olmalıdır.",
+  "OrderCancelFailed": "Sipariş iptal edilemedi.",
+  "PosActions": "POS Aksiyonları"
 }

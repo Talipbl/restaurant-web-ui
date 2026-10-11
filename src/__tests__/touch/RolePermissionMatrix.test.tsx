@@ -63,10 +63,6 @@ describe('Rol ve Yetki Matrisi Testleri (FED-195: Müdür, Kasiyer, Garson)', ()
         'Order.Orders.Comp',
         'Order.Orders.Waste',
         'Order.Orders.TransferOwnership',
-        'Order.Orders.Split',
-        'Order.Orders.Transfer',
-        'Order.Orders.Refund',
-        'Order.Orders.Print',
         'Order.Orders.Cancel',
       ];
     });
@@ -88,26 +84,18 @@ describe('Rol ve Yetki Matrisi Testleri (FED-195: Müdür, Kasiyer, Garson)', ()
       render(
         <PosActionRail
           variant="rail"
-          onNewDraftOrder={vi.fn()}
-          onCompClick={vi.fn()}
-          onWasteClick={vi.fn()}
-          onCancelOrderClick={vi.fn()}
+          hasPersistedOrder
           onDiscountClick={vi.fn()}
-          onTransferOwnershipClick={vi.fn()}
-          onSplitOrderClick={vi.fn()}
-          onMoveTableClick={vi.fn()}
-          onRefundClick={vi.fn()}
-          onPrintClick={vi.fn()}
+          onCancelOrderClick={vi.fn()}
         />
       );
 
-      expect(screen.getByTestId('pos-action-btn-new-order')).toBeInTheDocument();
-      expect(screen.getByTestId('pos-action-btn-comp')).toBeInTheDocument();
-      expect(screen.getByTestId('pos-action-btn-waste')).toBeInTheDocument();
       expect(screen.getByTestId('pos-action-btn-discount')).toBeInTheDocument();
       expect(screen.getByTestId('pos-action-btn-cancel')).toBeInTheDocument();
-      expect(screen.getByTestId('pos-action-btn-refund')).toBeInTheDocument();
-      expect(screen.getByTestId('pos-action-btn-print')).toBeInTheDocument();
+      // Backend karşılığı olmayan ve satır düzeyindeki işlemler rayda yer almaz.
+      for (const id of ['new-order', 'comp', 'waste', 'refund', 'print', 'split', 'move', 'transfer-waiter']) {
+        expect(screen.queryByTestId(`pos-action-btn-${id}`)).not.toBeInTheDocument();
+      }
     });
   });
 
@@ -119,7 +107,6 @@ describe('Rol ve Yetki Matrisi Testleri (FED-195: Müdür, Kasiyer, Garson)', ()
         'Order.Orders.Create',
         'Order.Orders.View',
         'Shared.CashSessions.View',
-        'Order.Orders.Print',
       ];
     });
 
@@ -138,29 +125,16 @@ describe('Rol ve Yetki Matrisi Testleri (FED-195: Müdür, Kasiyer, Garson)', ()
       render(
         <PosActionRail
           variant="rail"
-          onNewDraftOrder={vi.fn()}
-          onCompClick={vi.fn()}
-          onWasteClick={vi.fn()}
-          onCancelOrderClick={vi.fn()}
+          hasPersistedOrder
           onDiscountClick={vi.fn()}
-          onTransferOwnershipClick={vi.fn()}
-          onSplitOrderClick={vi.fn()}
-          onMoveTableClick={vi.fn()}
-          onRefundClick={vi.fn()}
-          onPrintClick={vi.fn()}
+          onCancelOrderClick={vi.fn()}
         />
       );
 
-      // İzinli aksiyonlar mevcut
-      expect(screen.getByTestId('pos-action-btn-new-order')).toBeInTheDocument();
-      expect(screen.getByTestId('pos-action-btn-print')).toBeInTheDocument();
-
-      // İZİNSİZ AKSİYONLAR: DOM'da kesinlikle yer almamalı
-      expect(screen.queryByTestId('pos-action-btn-comp')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('pos-action-btn-waste')).not.toBeInTheDocument();
+      // İskonto ve sipariş iptali izni olmayan rolde rayda hiçbir düğme bulunmaz.
       expect(screen.queryByTestId('pos-action-btn-discount')).not.toBeInTheDocument();
       expect(screen.queryByTestId('pos-action-btn-cancel')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('pos-action-btn-refund')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('pos-action-rail')).not.toBeInTheDocument();
     });
   });
 
@@ -192,28 +166,16 @@ describe('Rol ve Yetki Matrisi Testleri (FED-195: Müdür, Kasiyer, Garson)', ()
       render(
         <PosActionRail
           variant="rail"
-          onNewDraftOrder={vi.fn()}
-          onCompClick={vi.fn()}
-          onWasteClick={vi.fn()}
-          onCancelOrderClick={vi.fn()}
+          hasPersistedOrder
           onDiscountClick={vi.fn()}
-          onTransferOwnershipClick={vi.fn()}
-          onSplitOrderClick={vi.fn()}
-          onMoveTableClick={vi.fn()}
-          onRefundClick={vi.fn()}
-          onPrintClick={vi.fn()}
+          onCancelOrderClick={vi.fn()}
         />
       );
 
-      expect(screen.getByTestId('pos-action-btn-new-order')).toBeInTheDocument();
-      expect(screen.getByTestId('pos-action-btn-transfer-waiter')).toBeInTheDocument();
-
-      // Yetkisiz aksiyonlar unmounted olmalıdır
-      expect(screen.queryByTestId('pos-action-btn-comp')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('pos-action-btn-waste')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('pos-action-btn-cancel')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('pos-action-btn-refund')).not.toBeInTheDocument();
+      // İskonto ve sipariş iptali izni olmayan rolde rayda hiçbir düğme bulunmaz.
       expect(screen.queryByTestId('pos-action-btn-discount')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('pos-action-btn-cancel')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('pos-action-rail')).not.toBeInTheDocument();
     });
   });
 });

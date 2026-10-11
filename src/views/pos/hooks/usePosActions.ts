@@ -13,6 +13,7 @@ import {
   requiresKitchenPreparation,
   canBeDeliveredWithoutKitchen,
 } from '../types';
+import { parseApiError } from '../../../utils/apiErrorHandler';
 
 export interface UsePosActionsProps {
   currentOrder?: ActiveOrder;
@@ -239,8 +240,29 @@ export function usePosActions({
       await orderService.cancel(currentOrder.id);
       await fetchPosData();
       showNotification(l('OrderCancelledSuccess', 'Sipariş iptal edildi.'), 'info');
-    } catch (err: any) {
-      showNotification(err?.message || l('OperationFailed', 'İptal işlemi başarısız.'), 'error');
+    } catch (err) {
+      const parsed = parseApiError(err, l('OrderCancelFailed', 'Sipariş iptal edilemedi.'));
+      showNotification(`${parsed.title}: ${parsed.message}`, 'error');
+    } finally {
+      setIsProcessingAction(false);
+    }
+  };
+
+  // Sipariş toplamına tutar olarak indirim uygular; backend indirimi satırlara oranla dağıtır.
+  const handleApplyDiscount = async (amount: number) => {
+    if (!currentOrder || currentOrder.isDraft) return;
+    if (!(amount > 0)) {
+      showNotification(l('DiscountAmountRequired', 'İskonto tutarı sıfırdan büyük olmalıdır.'), 'error');
+      return;
+    }
+    setIsProcessingAction(true);
+    try {
+      await orderService.applyDiscount(currentOrder.id, { amount });
+      await fetchPosData();
+      showNotification(l('DiscountApplied', 'İskonto uygulandı.'), 'success');
+    } catch (err) {
+      const parsed = parseApiError(err, l('DiscountApplyFailed', 'İskonto uygulanamadı.'));
+      showNotification(`${parsed.title}: ${parsed.message}`, 'error');
     } finally {
       setIsProcessingAction(false);
     }
@@ -276,6 +298,7 @@ export function usePosActions({
     handleConfirmVoidLine,
     handlePaymentSuccess,
     handleCancelOrder,
+    handleApplyDiscount,
   };
 }
 

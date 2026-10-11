@@ -102,16 +102,9 @@ describe('Dokunmatik Hedef Boyutu Kontrolü (FED-195: Minimum 48px Kuralı)', ()
       const { container } = render(
         <PosActionRail
           variant="rail"
-          onNewDraftOrder={vi.fn()}
-          onCompClick={vi.fn()}
-          onWasteClick={vi.fn()}
-          onCancelOrderClick={vi.fn()}
+          hasPersistedOrder
           onDiscountClick={vi.fn()}
-          onTransferOwnershipClick={vi.fn()}
-          onSplitOrderClick={vi.fn()}
-          onMoveTableClick={vi.fn()}
-          onRefundClick={vi.fn()}
-          onPrintClick={vi.fn()}
+          onCancelOrderClick={vi.fn()}
         />
       );
 
@@ -124,16 +117,9 @@ describe('Dokunmatik Hedef Boyutu Kontrolü (FED-195: Minimum 48px Kuralı)', ()
       const { container } = render(
         <PosActionRail
           variant="grid"
-          onNewDraftOrder={vi.fn()}
-          onCompClick={vi.fn()}
-          onWasteClick={vi.fn()}
-          onCancelOrderClick={vi.fn()}
+          hasPersistedOrder
           onDiscountClick={vi.fn()}
-          onTransferOwnershipClick={vi.fn()}
-          onSplitOrderClick={vi.fn()}
-          onMoveTableClick={vi.fn()}
-          onRefundClick={vi.fn()}
-          onPrintClick={vi.fn()}
+          onCancelOrderClick={vi.fn()}
         />
       );
 
