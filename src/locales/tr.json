@@ -2668,5 +2668,10 @@
   "OrderCancelFailed": "Sipariş iptal edilemedi.",
   "PosActions": "POS Aksiyonları",
   "Language": "Dil",
-  "Theme": "Tema"
+  "Theme": "Tema",
+  "PosVariantOptions": "seçenek",
+  "PosTableOccupied": "Dolu",
+  "PosTableEmpty": "Boş",
+  "PosHeaderDraft": "Yeni sipariş",
+  "PosHeaderOpenOrder": "Açık sipariş"
 }

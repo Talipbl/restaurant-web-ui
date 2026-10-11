@@ -27,6 +27,7 @@ import {
   DEFAULT_DRAFT_ID,
   requiresKitchenPreparation,
   parseInitialServiceType,
+  formatTableLabel,
 } from './types';
 import { usePosCatalog } from './hooks/usePosCatalog';
 import { usePosOrder } from './hooks/usePosOrder';
@@ -257,28 +258,26 @@ export const PosTerminalView: React.FC = () => {
     const ord = orderHook.currentOrder;
     if (!ord) return null;
 
+    // Taslakta segmentte seçilen servis tipi geçerlidir; adlar segmentteki adlarla aynıdır.
+    const serviceType = ord.isDraft ? orderHook.selectedServiceType : ord.serviceType;
+    const orderState = ord.isDraft ? l('PosHeaderDraft', 'Yeni sipariş') : l('PosHeaderOpenOrder', 'Açık sipariş');
     let title = '';
-    let subtitle = '';
+    let subtitle = orderState;
 
-    if (ord.serviceType === ServiceType.Table) {
-      title = ord.tableNumber ? `${l('Table', 'Masa')} ${ord.tableNumber}` : l('TableService', 'Masa Servisi');
+    if (serviceType === ServiceType.Table) {
+      title = ord.tableNumber ? formatTableLabel(ord.tableNumber, l('Table', 'Masa')) : l('TableService', 'Masa Servisi');
       const tableObj = tables.find((t) => t.id === ord.tableId);
       const section = tableObj?.zone || l('MainDiningRoom', 'Salon');
       const capacity = tableObj?.capacity ? ` · ${tableObj.capacity} ${l('Guests', 'kişi')}` : '';
       subtitle = `${section}${capacity}`;
-    } else if (ord.serviceType === ServiceType.Takeout) {
-      title = ord.orderNumber ? `${l('Takeaway', 'Paket')} ${ord.orderNumber}` : l('TakeawayOrder', 'Paket Sipariş');
-      subtitle = l('TakeawaySubtitle', 'Paket Servis · Hazırlanıyor');
-    } else if (ord.serviceType === ServiceType.Delivery) {
-      title = ord.orderNumber ? `${l('Delivery', 'Kurye')} ${ord.orderNumber}` : l('DeliveryOrder', 'Kurye Teslimat');
-      subtitle = l('DeliverySubtitle', 'Dış Teslimat · Kurye Bekleniyor');
+    } else if (serviceType === ServiceType.Takeout) {
+      title = `${l('Takeout', 'Gel-Al')} ${ord.orderNumber ?? ''}`.trim();
     } else {
-      title = ord.orderNumber ? `${l('Pickup', 'Gel-Al')} ${ord.orderNumber}` : l('QuickSale', 'Hızlı Satış');
-      subtitle = l('CounterPickup', 'Tezgah Satış');
+      title = `${l('Delivery', 'Paket')} ${ord.orderNumber ?? ''}`.trim();
     }
 
     return { title, subtitle };
-  }, [orderHook.currentOrder, tables, l]);
+  }, [orderHook.currentOrder, orderHook.selectedServiceType, tables, l]);
 
   useSetOperationalHeader(operationalHeaderInfo);
 
@@ -432,8 +431,6 @@ export const PosTerminalView: React.FC = () => {
             categories={categories}
             selectedCategoryId={catalogHook.selectedCategoryId}
             searchTerm={catalogHook.searchTerm}
-            isCategoryDrawerOpen={catalogHook.isCategoryDrawerOpen}
-            isDesktop={catalogHook.isDesktop}
             isLoading={isLoading}
             scannerStats={catalogHook.scannerStats}
             addingProductIds={orderHook.addingProductIds}
@@ -442,9 +439,7 @@ export const PosTerminalView: React.FC = () => {
             onSearchChange={catalogHook.setSearchTerm}
             onSelectCategory={(catId) => {
               catalogHook.setSelectedCategoryId(catId);
-              if (!catalogHook.isDesktop) catalogHook.setIsCategoryDrawerOpen(false);
             }}
-            onToggleCategoryDrawer={() => catalogHook.setIsCategoryDrawerOpen((prev) => !prev)}
             onRefresh={fetchPosData}
             onProductCardClick={catalogHook.handleProductCardClick}
           />
@@ -464,8 +459,6 @@ export const PosTerminalView: React.FC = () => {
               categories={categories}
               selectedCategoryId={catalogHook.selectedCategoryId}
               searchTerm={catalogHook.searchTerm}
-              isCategoryDrawerOpen={catalogHook.isCategoryDrawerOpen}
-              isDesktop={false}
               isLoading={isLoading}
               scannerStats={catalogHook.scannerStats}
               addingProductIds={orderHook.addingProductIds}
@@ -474,9 +467,7 @@ export const PosTerminalView: React.FC = () => {
               onSearchChange={catalogHook.setSearchTerm}
               onSelectCategory={(catId) => {
                 catalogHook.setSelectedCategoryId(catId);
-                catalogHook.setIsCategoryDrawerOpen(false);
               }}
-              onToggleCategoryDrawer={() => catalogHook.setIsCategoryDrawerOpen((prev) => !prev)}
               onRefresh={fetchPosData}
               onProductCardClick={catalogHook.handleProductCardClick}
             />
@@ -502,8 +493,6 @@ export const PosTerminalView: React.FC = () => {
               categories={categories}
               selectedCategoryId={catalogHook.selectedCategoryId}
               searchTerm={catalogHook.searchTerm}
-              isCategoryDrawerOpen={false}
-              isDesktop={false}
               isLoading={isLoading}
               scannerStats={catalogHook.scannerStats}
               addingProductIds={orderHook.addingProductIds}
@@ -511,7 +500,6 @@ export const PosTerminalView: React.FC = () => {
               layoutBreakpoint="phone"
               onSearchChange={catalogHook.setSearchTerm}
               onSelectCategory={(catId) => catalogHook.setSelectedCategoryId(catId)}
-              onToggleCategoryDrawer={() => {}}
               onRefresh={fetchPosData}
               onProductCardClick={catalogHook.handleProductCardClick}
             />
@@ -531,11 +519,10 @@ export const PosTerminalView: React.FC = () => {
             title={l('TicketDetails', 'Adisyon Detayı')}
             showCloseButton
             showHandle
-            className="h-[85vh] max-h-[90vh]"
+            className="h-[85dvh] max-h-[90dvh]"
+            fillContent
           >
-            <div className="h-full flex flex-col -m-5">
-              <PosTicketPanel {...ticketPanelProps} showActionGrid={true} />
-            </div>
+            <PosTicketPanel {...ticketPanelProps} showActionGrid={true} />
           </BottomSheet>
         </div>
       )}

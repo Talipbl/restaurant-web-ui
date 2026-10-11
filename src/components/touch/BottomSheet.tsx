@@ -10,6 +10,11 @@ export interface BottomSheetProps {
   showHandle?: boolean;
   className?: string;
   footer?: React.ReactNode;
+  /**
+   * true: gövde kaydırılmaz ve dolgusuz olur; içerik kalan yüksekliği kendi doldurur. Kendi kaydırma
+   * alanı ve sabit alt düğmeleri olan içerik (ör. POS adisyonu) için kullanılır.
+   */
+  fillContent?: boolean;
   'aria-label'?: string;
 }
 
@@ -23,6 +28,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   className = '',
   footer,
   'aria-label': ariaLabel,
+  fillContent = false,
 }) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedElement = useRef<HTMLElement | null>(null);
@@ -114,7 +120,13 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
         )}
 
         {/* Kaydırılabilir İçerik Alanı */}
-        <div className="p-5 overflow-y-auto overscroll-contain flex-1">
+        <div
+          className={
+            fillContent
+              ? 'flex-1 min-h-0 flex flex-col overflow-hidden'
+              : 'p-5 overflow-y-auto overscroll-contain flex-1'
+          }
+        >
           {children}
         </div>
 

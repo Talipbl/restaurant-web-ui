@@ -2668,5 +2668,10 @@
   "OrderCancelFailed": "Order could not be cancelled.",
   "PosActions": "POS Actions",
   "Language": "Language",
-  "Theme": "Theme"
+  "Theme": "Theme",
+  "PosVariantOptions": "options",
+  "PosTableOccupied": "Occupied",
+  "PosTableEmpty": "Free",
+  "PosHeaderDraft": "New order",
+  "PosHeaderOpenOrder": "Open order"
 }

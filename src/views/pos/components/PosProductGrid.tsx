@@ -20,8 +20,6 @@ export interface PosProductGridProps {
   categories: CategoryDto[];
   selectedCategoryId: string | null;
   searchTerm: string;
-  isCategoryDrawerOpen: boolean;
-  isDesktop: boolean;
   isLoading: boolean;
   scannerStats: { success: number; notFound: number };
   addingProductIds: Set<string>;
@@ -29,7 +27,6 @@ export interface PosProductGridProps {
   layoutBreakpoint?: 'terminal' | 'tablet' | 'phone';
   onSearchChange: (term: string) => void;
   onSelectCategory: (categoryId: string | null) => void;
-  onToggleCategoryDrawer: () => void;
   onRefresh: () => void;
   onProductCardClick: (productName: string, variants: ProductLookupDto[]) => void;
 }
@@ -39,8 +36,6 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
   categories,
   selectedCategoryId,
   searchTerm,
-  isCategoryDrawerOpen,
-  isDesktop,
   isLoading,
   scannerStats,
   addingProductIds,
@@ -48,7 +43,6 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
   layoutBreakpoint = 'terminal',
   onSearchChange,
   onSelectCategory,
-  onToggleCategoryDrawer,
   onRefresh,
   onProductCardClick,
 }) => {
@@ -119,16 +113,11 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
     : `${l('MenuCategoryPrefix', 'Menü ›')} ${l('AllProducts', 'Tüm Ürünler')}`;
 
   const isTerminal = layoutBreakpoint === 'terminal';
-  const isTablet = layoutBreakpoint === 'tablet';
+  // Sütun sayısı ızgaranın kendi genişliğinden çıkar: kart 150px'in altına inmez, ürün adı okunur kalır.
+  const gridColumnsClass = 'grid-cols-[repeat(auto-fill,minmax(150px,1fr))]';
 
-  const gridColumnsClass = isTerminal
-    ? 'grid-cols-2 md:grid-cols-3 xl:grid-cols-4'
-    : isTablet
-      ? 'grid-cols-2 sm:grid-cols-3'
-      : 'grid-cols-2';
-
-  // Kategori çekmecesi/rayı görünürlüğü: Terminal modunda (>=1024px) daima 184px dikey ray olarak açık, narrow'da isCategoryDrawerOpen'a bağlı
-  const showCategoryPanel = isTerminal || isCategoryDrawerOpen;
+  // Kategori seçimi tek kontrolden yapılır: terminalde sağdaki dikey liste, dar ekranda üstteki şerit.
+  const showCategoryPanel = isTerminal;
 
   return (
     <div
@@ -159,8 +148,8 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder={l('SearchProduct', 'Ürün ara...')}
                 data-testid="pos-product-search-input"
-                style={{ height: '38px' }}
-                className="pl-8 pr-7 py-1 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 w-32 sm:w-44 md:w-52 transition-all"
+                style={{ height: '48px' }}
+                className="pl-8 pr-7 py-1 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 w-32 sm:w-44 md:w-52 transition-all"
               />
               {searchTerm && (
                 <button
@@ -173,19 +162,6 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
               )}
             </div>
 
-            {/* Dar Ekranlarda (<1280px) Kategoriler Drawer Toggle Butonu */}
-            {!isDesktop && (
-              <button
-                type="button"
-                onClick={onToggleCategoryDrawer}
-                data-testid="toggle-category-drawer-btn"
-                style={{ height: '38px', minHeight: '38px' }}
-                className="px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-colors"
-              >
-                <LayoutGrid size={16} />
-                <span>{l('Categories', 'Kategoriler')}</span>
-              </button>
-            )}
 
             {/* USB Barkod Göstergesi */}
             <div
@@ -205,7 +181,7 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
               onClick={onRefresh}
               title={l('Refresh', 'Yenile')}
               data-testid="pos-refresh-products-btn"
-              style={{ width: '38px', height: '38px' }}
+              style={{ width: '48px', height: '48px' }}
               className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-colors"
             >
               <RefreshCw size={15} className={isLoading ? 'animate-spin' : ''} />
@@ -305,14 +281,19 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
 
                     {/* Alt Bölüm: Kategori Renginde Fiyat ve İkon */}
                     <div className="flex items-center justify-between mt-2 pt-1">
-                      <span
-                        style={{ color: catColor }}
-                        className="font-black text-sm sm:text-base font-mono"
-                      >
-                        {hasMultipleVariants
-                          ? `${l('From', 'Liste fiyatı başlangıç')} ${lowestPrice.toFixed(2)} ₺`
-                          : `${l('ListedPrice', 'Liste fiyatı')} ${lowestPrice.toFixed(2)} ₺`}
-                      </span>
+                      <div className="flex flex-col min-w-0">
+                        <span
+                          style={{ color: catColor }}
+                          className="font-black text-sm sm:text-base tabular-nums whitespace-nowrap"
+                        >
+                          {lowestPrice.toFixed(2)} ₺
+                        </span>
+                        {hasMultipleVariants && (
+                          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                            {card.variants.length} {l('PosVariantOptions', 'seçenek')}
+                          </span>
+                        )}
+                      </div>
 
                       {isAdding ? (
                         <Loader2 size={16} className="animate-spin text-emerald-600" />
@@ -344,15 +325,6 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
             <h3 className="text-xs font-black tracking-wider text-slate-500 dark:text-slate-400 uppercase">
               {l('MenusNavHeader', 'MENÜLER')}
             </h3>
-            {!isDesktop && (
-              <button
-                type="button"
-                onClick={onToggleCategoryDrawer}
-                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#94a3b8' }}
-              >
-                <X size={16} />
-              </button>
-            )}
           </div>
           <div className="flex-1 overflow-y-auto p-1.5">
             <CategoryRail

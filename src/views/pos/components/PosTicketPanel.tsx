@@ -13,7 +13,7 @@ import {
   Gift,
   AlertOctagon,
 } from 'lucide-react';
-import { Select } from '../../../components/common/Select';
+import { TouchOptionSheet } from '../../../components/touch/TouchOptionSheet';
 import { useLocalization, usePermission } from '../../../context/AbpContext';
 import { TouchButton } from '../../../components/touch';
 import {
@@ -26,6 +26,7 @@ import {
   type ActiveOrder,
   type OrderItem,
   canBeDeliveredWithoutKitchen,
+  formatTableLabel,
 } from '../types';
 import PosActionRail from './PosActionRail';
 
@@ -144,9 +145,9 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
   // Masa adı / başlığı
   const selectedTableObj = tables.find((t) => t.id === selectedTableId || t.id === currentOrder?.tableId);
   const tableNameDisplay = selectedTableObj
-    ? `${l('Table', 'Masa')} ${selectedTableObj.number || selectedTableObj.tableNumber}`
+    ? formatTableLabel(selectedTableObj.number || selectedTableObj.tableNumber, l('Table', 'Masa'))
     : currentOrder?.tableNumber
-      ? `${l('Table', 'Masa')} ${currentOrder.tableNumber}`
+      ? formatTableLabel(currentOrder.tableNumber, l('Table', 'Masa'))
       : selectedServiceType === ServiceType.Table
         ? l('TableNotSelected', 'Masa Seçilmedi')
         : selectedServiceType === ServiceType.Delivery
@@ -207,8 +208,9 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
 
         {/* Satış Kanalı Seçicisi */}
         <div className="mb-1">
-          <Select
+          <TouchOptionSheet
             data-testid="pos-sales-channel-select"
+            title={l('SalesChannel', 'Satış kanalı')}
             value={String(selectedSalesChannel)}
             disabled={!currentOrder?.isDraft}
             onChange={(val) => {
@@ -230,16 +232,20 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
         {/* Masa Seçimi (Yalnız Salon servisinde) */}
         {selectedServiceType === ServiceType.Table && (
           <div className="mt-2">
-            <Select
+            <TouchOptionSheet
               data-testid="pos-table-select"
+              title={l('SelectTable', 'Masa seçin')}
               value={selectedTableId}
               onChange={(val) => onRequestTableChange(val)}
               placeholder={l('SelectTableRequired', '-- Masa Seçiniz (Zorunlu) --')}
+              columns={3}
               options={tables.map((t) => ({
                 value: t.id,
-                label: `${l('Table', 'Masa')} ${t.number || t.tableNumber}${t.zone ? ` (${t.zone})` : ''} ${t.isOccupied ? l('OccupiedInParentheses', '(Dolu)') : l('EmptyInParentheses', '(Boş)')}`,
+                label: formatTableLabel(t.number || t.tableNumber, l('Table', 'Masa')),
+                description: t.zone || undefined,
+                badge: t.isOccupied ? l('PosTableOccupied', 'Dolu') : l('PosTableEmpty', 'Boş'),
+                badgeTone: t.isOccupied ? 'warning' : 'success',
               }))}
-              className="w-full"
             />
           </div>
         )}
@@ -286,7 +292,7 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
                     </span>
                   </div>
 
-                  <span className="font-extrabold text-sm text-slate-900 dark:text-white shrink-0 font-mono">
+                  <span className="font-extrabold text-sm text-slate-900 dark:text-white shrink-0 tabular-nums">
                     {(item.lineTotal || item.unitPrice * item.quantity).toFixed(2)} ₺
                   </span>
                 </div>
@@ -330,7 +336,7 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
                     {/* Adet (Kalın Monospace) */}
                     <span
                       data-testid={`cart-line-qty-${item.id || idx}`}
-                      className="font-extrabold text-base min-w-[28px] text-center font-mono text-slate-900 dark:text-white"
+                      className="font-extrabold text-base min-w-[28px] text-center tabular-nums text-slate-900 dark:text-white"
                     >
                       {item.quantity}
                     </span>
@@ -458,7 +464,7 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
           </span>
           <span
             style={{ fontSize: '26px', fontVariantNumeric: 'tabular-nums' }}
-            className="font-black font-mono text-slate-900 dark:text-white leading-none"
+            className="font-black tabular-nums text-slate-900 dark:text-white leading-none"
           >
             {(currentOrder?.totalAmount || 0).toFixed(2)} ₺
           </span>

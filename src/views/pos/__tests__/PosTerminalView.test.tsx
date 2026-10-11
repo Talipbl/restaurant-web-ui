@@ -168,8 +168,8 @@ describe('PosTerminalView Component', () => {
     expect(screen.getByTestId('category-btn-all')).toBeInTheDocument();
   });
 
-  it('controls right category drawer: starts closed on narrow screens (<1280px), opens via toggle, and closes on category click', async () => {
-    window.innerWidth = 900; // Narrow screen < 1024px (Tablet)
+  it('uses a single category control: the top chip rail on narrow screens, no drawer or toggle', async () => {
+    window.innerWidth = 900; // Tablet
 
     render(<PosTerminalView />);
 
@@ -177,15 +177,11 @@ describe('PosTerminalView Component', () => {
       expect(screen.getByText('Burger Menü')).toBeInTheDocument();
     });
 
-    // Starts closed on narrow screens
+    expect(screen.getByTestId('category-rail-horizontal')).toBeInTheDocument();
     expect(screen.queryByTestId('category-drawer-panel')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('toggle-category-drawer-btn')).not.toBeInTheDocument();
 
-    // Click Kategoriler button to open drawer
-    fireEvent.click(screen.getByTestId('toggle-category-drawer-btn'));
-    expect(screen.getByTestId('category-drawer-panel')).toBeInTheDocument();
-
-    // Click category -> automatically closes on narrow screen
-    fireEvent.click(screen.getByTestId('category-btn-cat-1'));
+    fireEvent.click(screen.getByTestId('category-rail-chip-cat-1'));
     expect(screen.queryByTestId('category-drawer-panel')).not.toBeInTheDocument();
   });
 
@@ -314,7 +310,7 @@ describe('PosTerminalView Component', () => {
     render(<PosTerminalView />);
 
     await waitFor(() => {
-      expect(screen.getByText('Liste fiyatı 180.00 ₺')).toBeInTheDocument();
+      expect(screen.getByText('180.00 ₺')).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByTestId('pos-sales-channel-select'));
@@ -325,7 +321,7 @@ describe('PosTerminalView Component', () => {
         'ou-1',
         expect.objectContaining({ salesChannel: SalesChannel.Phone })
       );
-      expect(screen.getByText('Liste fiyatı 210.00 ₺')).toBeInTheDocument();
+      expect(screen.getByText('210.00 ₺')).toBeInTheDocument();
     });
   });
 
