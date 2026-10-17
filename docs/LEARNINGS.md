@@ -17,6 +17,52 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-10-18 - Masa Yönetimi Ekranı Modernizasyonu ve Operasyonel Ergonomi
+- **Öğrenilen / Karşılaşılan Durum:**
+  - `/app/tables` (Masa Düzeni & Salon) ekranında sert ve statik inline CSS stilleri (`style={{ backgroundColor: '#ffffff', ... }}`) ve sabit hex renkler kullanılmıştı; bu durum karanlık tema (`dark:`) geçişlerini engelliyor ve Tailwind v4 tasarım token'larını devre dışı bırakıyordu.
+  - Masalara ait anlık açık siparişler listelenirken operasyonel durumlar (siparişten bu yana geçen dakika/saat süresi, kalem sayısı, toplam açık bakiye) kullanıcıya sunulmuyordu.
+  - Bölgelere (Zone) göre masa filtreleme yalnızca küçük bir `<select>` ile sınırlıydı; dokunmatik el terminali ve tabletlerde tek dokunuşla bölge değiştirilemiyordu.
+- **Kritik Detay / Çözüm:**
+  - `src/views/order/TableManagementView.tsx` baştan uca saf Tailwind v4 ve semantic token yapısına geçirildi; hardcoded inline stiller temizlendi, tam `dark:` modu desteği sağlandı.
+  - 4'lü operasyonel KPI gösterge şeridi eklendi: Toplam Masa, Boş Masa (yeşil), Dolu Masa (% doluluk ilerleme çubuğu), Açık Sipariş Tutarı (`openOrdersTotalAmount` ve aktif adisyon sayısı).
+  - Masa kartları modernleştirildi: Belirgin masa numarası rozetleri, canlı durum göstergesi, açık adisyonlar için anlık geçen süre (`formatElapsedTime`), kalem sayısı rozeti ve min 48px dokunmatik aksiyon butonları (`Sipariş Aç` / `Siparişi Sürdür`).
+  - Dokunmatik dostu yatay kaydırılabilir Bölge Hapları (Zone Quick-Filter Pills) eklenerek hem görsel filtreleme hızlandırıldı hem de mevcut `select` etkileşimiyle çift yönlü senkronizasyon sağlandı.
+  - Çeviri dosyalarına (`tr.json`, `en.json`, `ru.json`) yeni anahtarlar (`TableOccupancyRate`, `TotalOpenBalance`, `ActiveOrderCount`, `ElapsedTime`, `TableCapacity`, `PersonCount`) işlendi.
+  - `TableManagementView.test.tsx` testleri yeni KPI metrikleri, dokunmatik zone hapları ve opsiyonel kapasite alanı senaryolarıyla genişletilerek 15/15 %100 yeşile ulaştırıldı.
+- **Gelecek İşlemler İçin Not:**
+  - Operasyonel ekranlarda servis veya mutfak yükleme süreleri sunulurken `formatElapsedTime` gibi hafif yardımcı fonksiyonlar tercih edilmeli, harici ağır tarih kütüphanelerinden kaçınılmalıdır.
+  - Drawer formlarında opsiyonel alanlar (`capacity` vb.) backend DTO kontratı boş kabul ediyorsa, form varsayılanı boş string tutulmalı ve payload'a sadece girildiğinde iliştirilmelidir.
+
+### 2026-10-18 - Sidebar Eksik Menü Elemanları ve Accordion-Rota Senkronizasyonu
+- **Öğrenilen / Karşılaşılan Durum:**
+  - `subItems` dizisine sahip modüllerde (`reports` vb.) ana modül bağlantısı (`path: "/reports"`) `Sidebar.tsx` tarafından sadece accordion toggle olarak işletildiği için, modülün kendi rotası alt elemanlar arasında listelenmediğinde sayfaya menüden ulaşılamıyordu (İndirim & Kâr Marjı Raporu).
+  - Operasyon Ana Ekranı (`/home`) dokunmatik Kiosk ve operasyon merkezi olmasına rağmen yönetim masaüstü kenar çubuğunda (`NAVIGATION_MODULES`) yer almıyordu.
+  - `admin` modülü `audience: "both"` olmasına rağmen `admin-overview` (`/admin`) alt elemanında `audience` belirtilmediği için Host kullanıcılarına filtrelenip gizleniyordu; `ROUTE_REGISTRY["/admin"]` ile senkronizasyon gerekiyordu.
+  - Günlük Operasyon (`/daily-operations`) yalnızca raporlar altında yer alıyordu, operasyon personeli için POS/Masa modülü altında da erişilebilir kılındı.
+- **Kritik Detay / Çözüm:**
+  - `src/config/navigation.ts` içerisinde:
+    - `Home` ikonu import edildi ve en başa `operational-home` modülü eklendi (`path: "/home"`, `offlineCapability: "full"`).
+    - `reports` modülünün `subItems` listesinin başına `discount-margin` (`path: "/reports"`, `Order.Orders.ViewDiscountMarginReport` yetkisi) alt elemanı eklendi.
+    - `admin-overview` ve `ROUTE_REGISTRY["/admin"]` nesnelerine `audience: "both"` tanımlanarak Host kullanıcısına Yönetim Paneli açıldı ve `navigation.admin.test.ts` audience senkronizasyonu sağlandı.
+    - `pos-tables-module` alt elemanlarına `daily-operations-pos` eklenerek hızlı erişim sağlandı.
+    - `tr.json`, `en.json` ve `ru.json` sözlüklerine `OperationalHome` anahtarı işlendi.
+    - `navigation.admin.test.ts` ve `Sidebar.test.tsx` testlerine doğrulama testleri eklendi (%100 yeşil).
+- **Gelecek İşlemler İçin Not:**
+  - Bir modüle `subItems` tanımlandığında, modülün kendi `path`i de bağımsız bir genel bakış veya ana rapor ekranı barındırıyorsa mutlaka `subItems` arasına ilk eleman olarak eklenmelidir.
+  - Menü alt elemanı (`subItems`) ile `ROUTE_REGISTRY` kitleleri (`audience`) daima birebir senkron tutulmalıdır (`navigation.admin.test.ts` bu sözleşmeyi denetler).
+
+### 2026-10-18 - AGENTS.md Güncellemesi ve Agent Verimliliği Denetimi
+- **Öğrenilen / Karşılaşılan Durum:**
+  - AGENTS.md, README ve ADR §2 stili hâlâ "Vanilla CSS" olarak tanımlıyordu; gerçekte Tailwind v4 + CSS token'ları, Radix/`src/components/ui`, TanStack Router, react-hook-form + zod ve yerel i18next JSON'ları kullanılıyor. Var olmayan `StatsGrid` bileşeni listeleniyordu (doğrusu `StatsCard`).
+  - `ru.json`'da 12 anahtar eksik (`*TileTitle`, `Launcher_*` — FED-205 başlıkları); `tr`/`en` eşit (2707 anahtar).
+  - ADR'de iki ayrı `4.13` bölümü var; LEARNINGS'te kronolojik olmayan ve tarihsiz başlıklı kayıtlar (ör. "Üst bar birleştirme") bulunuyor.
+- **Kritik Detay / Çözüm:**
+  - AGENTS.md; hızlı başlangıç akışı, gerçek yığın tablosu, çalışma alanı grupları, "nereye ne konur" tablosu, yeni rota kontrol listesi, dokunmatik kurallar, test kuralları, ortam notları ve Definition of Done ile yeniden yazıldı. Mutlak `file:///` linkleri göreli yapıldı.
+  - `ru.json`'a eksik 12 anahtar eklendi (üç dil 2707 anahtarla eşit). ADR'deki ikinci `4.13` ve sonrası bir kaydırılarak yeniden numaralandı (Hub-and-Spoke artık 4.14, Üst Menü 4.25). ADR §2 ve README yığın bölümleri gerçek bağımlılıklara göre güncellendi.
+- **Gelecek İşlemler İçin Not:**
+  - Yeni çeviri anahtarı eklerken üç locale dosyasını birlikte güncelleyin; anahtar setleri `node` ile karşılaştırılabilir.
+  - Yeni LEARNINGS kaydı bu başlığın hemen altına, yeni ADR bölümü bir sonraki boş numarayla eklenir.
+
 ### 2026-10-11 - Operasyonel Ekranlar: Tutarlı Sayfa Dış Boşlukları (Margin / Padding) ve Dokunmatik Yerleşim
 - **Öğrenilen / Karşılaşılan Durum:**
   - `OperationalLayout` içerisinde `.operational-main-content` ana ekran (`/home`) Kiosk sol durum paneli (`HomeStatusPanel`) sol kenara sıfır otursun diye `padding: 0` olarak tasarlanmıştı.
@@ -492,7 +538,24 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 - Testlerde kilit/çıkış butonları menü kapalıyken DOM'da yoktur; önce `operational-user-chip` tıklanmalıdır.
 
 ### Grup geçişi ve ortak üst bar öğeleri
-- Operasyon menüsü (`OperationalTabsNav`) `OPERATIONAL_LAUNCHER_TILES`'tan üretilir (Depo kutucuğu hariç; o grup geçiş düğmesidir). `/home` hub'ında gösterilmez, telefonda gizlenir.
+- Operasyon menüsü (`OperationalTabsNav`) `OPERATIONAL_LAUNCHER_TILES`'tan üretilir (Depo kutucuğu ve Paket Sipariş hariç; yalnız Masa, Hızlı Satış, Mutfak, Siparişler ve Kasa yer alır). `/home` hub'ında gösterilmez, telefonda gizlenir.
 - Gruplar arası geçiş: Operasyon -> ilk görünür lojistik sekmesi (`useVisibleLogisticsTabs`), Lojistik -> ilk görünür operasyon sekmesi. Düğme sınıfı `operational-group-switch-btn` (eski testler `operational-switch-mode-btn`'in Operasyon üst barında olmamasını bekler).
-- Tema (`ThemeToggle`), tam ekran (`FullscreenToggle`), kullanıcı menüsü ve bağlantı rozeti iki üst barda ortaktır; `/home`'a dönüş oku iki grupta da vardır (`operational-back-btn` / `logistics-home-btn`).
+- Tema (`ThemeToggle`), tam ekran (`FullscreenToggle`), kullanıcı menüsü ve bağlantı rozeti iki üst barda ortaktır; `/home`'a dönüş oku iki grupta da vardır (`operational-back-btn`).
 - `OperationalHeader` testleri artık `usePermission` ve `ThemeContext` mock'u gerektirir.
+
+---
+
+### 2026-10-17 - Üst Menü Yapısal Düzenlemesi: Yönetim Paneli ve Ortak Operasyon/Depo Üst Menüsü
+- **Öğrenilen / Karşılaşılan Durum:**
+  - Yönetim paneli (`ManagementLayout`), `/home` ana ekranı, Operasyon (`operational`) ve Depo & Mal Kabul (`logistics`) ekranlarının üst menülerinde mükerrer/fazla öğeler ve yapısal farklılıklar bulunuyordu (`ManagementLayout` içinde POS Satış fırlatıcı ve bağlantı rozeti; `/home` üzerinde gereksiz grup geçiş butonu; Operasyon üst menüsünde Paket Sipariş sekmesi; Depo üst menüsünde farklı bileşen ağacı, Yönetim butonu ve fazladan Üretim/Tedarikçiler sekmeleri).
+- **Kritik Detay / Çözüm:**
+  - **1. Yönetim Paneli Üst Menüsü (`ManagementLayout.tsx`):** Yan menü (`Sidebar`) ile entegre yapısı korundu; üst bardan `POS Satış` (`management-launch-pos-btn`) ve `BranchConnectionBadge` kaldırıldı.
+  - **2. Ortak POS & Depo/Mal Kabul Üst Menüsü (`OperationalHeader.tsx`, `OperationalTabs.tsx`, `LogisticsHeader.tsx`):**
+    - `/home`, `operational` ve `logistics` ekranları tek bir ortak `OperationalHeader` bileşeni (`mode: 'home' | 'operational' | 'logistics'`) altında birleştirildi; `LogisticsHeader` doğrudan `<OperationalHeader mode="logistics" />` olarak delege edildi.
+    - Ortak temel yapı (`/home`): Sol tarafta Logo + `GustoERP` başlığı + `OrganizationUnitSelector`; sağ tarafta `OperationalConnectionBadge`, `ThemeToggle`, `FullscreenToggle` ve `HeaderUserMenu`.
+    - `/home` dışındaki tüm Operasyon ve Depo/Mal Kabul ekranlarında en solda `/home`'a dönen `operational-back-btn` yer alır.
+    - **Operasyon grubu (`mode === 'operational'`):** Ortada 5 bağlantı (`Masa`, `Hızlı Satış`, `Mutfak`, `Siparişler`, `Kasa`), sağda `Depo & Lojistik` geçiş butonu (`operational-logistics-btn`).
+    - **Depo & Mal Kabul grubu (`mode === 'logistics'`):** Ortada 6 bağlantı (`Mal Kabul Belgeleri`, `Satın Alma Siparişleri`, `Otomatik Sipariş Önerileri`, `Tedarikçiye İadeler`, `Stok Sayımı`, `Stok Transferleri`), sağda `Operasyon` geçiş butonu (`logistics-operations-btn`).
+  - **3. Backend ABP Yetki Adı Uyumsuzluğu (`Procurement.GoodsReceipts.View`):** `navigation.ts` ve `OperationalTabs.tsx` içerisinde Mal Kabul Belgeleri için yanlışlıkla `"Warehouse.GoodsReceipts.View"` (backend'de karşılığı olmayan yetki) tanımlandığı tespit edildi. Backend `ProcurementPermissions.GoodsReceipts.View` (`"Procurement.GoodsReceipts.View"`), `InventoryPermissions.ProductionOrders.View` (`"Inventory.ProductionOrders.View"`) ve `InventoryPermissions.Suppliers.Default` (`"Inventory.Suppliers"`) ile birebir eşleştirilerek Mal Kabul Belgeleri sekmesinin gerçek oturumda gizlenmesi sorunu giderildi.
+- **Gelecek İşlemler İçin Not:** Operasyon ve Depo/Mal Kabul üst barlarında ortak öğelere ekleme/değişiklik yapılırken yalnızca `OperationalHeader.tsx` güncellenmeli; grup bazlı sekmeler `OperationalTabs.tsx` içindeki `useVisibleOperationalTabs` ve `LOGISTICS_TABS` üzerinden yönetilmelidir.
+

@@ -31,11 +31,15 @@ GustoERP Web UI, modern restoran zincirleri ve gıda işletmeleri için tasarlan
 ## 🛠️ Teknolojik Mimari
 
 - **Framework**: React 19, TypeScript 6, Vite 8
-- **Stil & Tasarım**: Vanilla CSS (CSS Variables, Flexbox/Grid, Dark Mode)
-- **API Servisi**: Axios (ABP Framework DTO standartları, auto authorization & `X-OrganizationUnitId` header interceptor)
+- **Stil & Tasarım**: Tailwind CSS v4 + CSS değişkenleri / dokunmatik tasarım token'ları, koyu tema (`dark:`)
+- **UI Bileşenleri**: Radix UI primitive'leri + `src/components/ui` (shadcn tarzı), `lucide-react` ikonları
+- **Yönlendirme**: TanStack Router (rota korumaları `beforeLoad`)
+- **API Servisi**: Axios (ABP Framework DTO standartları, auto authorization & `X-OrganizationUnitId` header interceptor) + TanStack Query
+- **Formlar**: React Hook Form + Zod
+- **Yerelleştirme**: i18next (Türkçe, İngilizce, Rusça)
 - **Auth**: Çerez tabanlı (BFF) - React same-origin (`/app`) servis edilir, Razor Pages'in kimlik çerezini paylaşır (bkz. FED-160)
-- **Test**: Vitest + React Testing Library + JSDOM
-- **Statik Analiz**: Oxlint
+- **Test**: Vitest + React Testing Library + JSDOM, Playwright (gerçek tarayıcıda dokunma hedefi ve taşma testleri)
+- **Statik Analiz**: Oxlint + `tsc -b`
 
 ---
 

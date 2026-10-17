@@ -33,6 +33,7 @@ import {
   Layers,
   SlidersHorizontal,
   Printer,
+  Home,
   type LucideIcon,
 } from "lucide-react";
 import { HOST_PERMISSIONS } from "../auth/hostAuthorization";
@@ -50,14 +51,14 @@ export const PERMISSION_WORKSPACE_MANAGEMENT = "Shared.Workspaces.Management";
  * "Depo & Mal Kabul" fırlatıcı kartı görünür.
  */
 export const PERMISSION_LOGISTICS_ANY = [
-  "Warehouse.GoodsReceipts.View",
+  "Procurement.GoodsReceipts.View",
   "Procurement.PurchaseOrders.View",
   "Inventory.StockCounts.View",
   "Inventory.StockTransfers.View",
   "Procurement.SupplierReturns.View",
   "Procurement.OrderSuggestions.View",
-  "Production.ProductionOrders.View",
-  "Procurement.Suppliers.View",
+  "Inventory.ProductionOrders.View",
+  "Inventory.Suppliers",
   "Shared.Workspaces.Logistics",
 ];
 
@@ -179,6 +180,15 @@ export interface RouteMeta {
 
 export const NAVIGATION_MODULES: NavModuleItem[] = [
   {
+    id: "operational-home",
+    nameKey: "OperationalHome",
+    defaultName: "Operasyon Ana Ekranı",
+    icon: Home,
+    path: "/home",
+    audience: "tenant",
+    offlineCapability: "full",
+  },
+  {
     id: "dashboard",
     nameKey: "Dashboard",
     defaultName: "Genel Bakış",
@@ -222,6 +232,13 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         defaultName: "Kasa Oturumları",
         requiredPermission: "Shared.CashSessions.View",
         offlineCapability: "full",
+      },
+      {
+        id: "daily-operations-pos",
+        path: "/daily-operations",
+        nameKey: "DailyOperations",
+        defaultName: "Günlük Operasyon & Kapanış",
+        requiredPermission: "Shared.BusinessDay.View",
       },
     ],
   },
@@ -335,7 +352,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         path: "/production-orders",
         nameKey: "ProductionOrders",
         defaultName: "Üretim Emirleri",
-        requiredPermission: "Production.ProductionOrders.View",
+        requiredPermission: "Inventory.ProductionOrders.View",
       },
     ],
   },
@@ -351,7 +368,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         path: "/suppliers",
         nameKey: "Suppliers",
         defaultName: "Mal Kabul & Tedarikçiler",
-        requiredPermission: "Procurement.Suppliers.View",
+        requiredPermission: "Inventory.Suppliers",
       },
       {
         id: "supplier-pricing",
@@ -380,7 +397,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         path: "/goods-receipts",
         nameKey: "GoodsReceipts",
         defaultName: "Mal Kabul Belgeleri",
-        requiredPermission: "Warehouse.GoodsReceipts.View",
+        requiredPermission: "Procurement.GoodsReceipts.View",
       },
       {
         id: "supplier-returns",
@@ -412,6 +429,13 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
       "Order.Orders.ViewCampaignUsageReport",
     ],
     subItems: [
+      {
+        id: "discount-margin",
+        path: "/reports",
+        nameKey: "DiscountMarginReport",
+        defaultName: "İndirim & Kâr Marjı Raporu",
+        requiredPermission: "Order.Orders.ViewDiscountMarginReport",
+      },
       { id: "day-end-reports", path: "/reports/day-end", availableInBox: false, nameKey: "DayEndReports", defaultName: "Gün Sonu Z Raporu", requiredPermission: "Shared.DayEndReports.View" },
       { id: "sales-report", path: "/reports/sales", availableInBox: false, nameKey: "SalesReport", defaultName: "Satış Raporu", requiredPermission: "Shared.SalesReport.View" },
       { id: "table-efficiency", path: "/reports/table-efficiency", nameKey: "TableEfficiency", defaultName: "Masa Verimliliği", requiredPermission: "Order.Orders.ViewTableTurnoverReport" },
@@ -596,6 +620,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         availableInBox: false,
         nameKey: "AdminOverview",
         defaultName: "Yönetim Paneli",
+        audience: "both",
       },
       {
         id: "admin-users",
@@ -1010,6 +1035,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     titleKey: "AdminManagement",
     defaultTitle: "Yönetim & Yetkiler",
     icon: Users,
+    audience: "both",
   },
   // Kullanıcı yönetimi
   "/admin/users": {

@@ -89,7 +89,7 @@ describe('WorkspaceShell Component', () => {
     mockPathname = '/dashboard';
   });
 
-  it('renders ManagementLayout for /dashboard', () => {
+  it('renders ManagementLayout for /dashboard without POS launch button or connection badge in top header', () => {
     mockPathname = '/dashboard';
     const { container } = render(
       <WorkspaceShell>
@@ -100,6 +100,8 @@ describe('WorkspaceShell Component', () => {
     expect(screen.getByTestId('test-content')).toBeInTheDocument();
     expect(container.querySelector('.app-container')).toBeInTheDocument();
     expect(container.querySelector('.operational-shell')).not.toBeInTheDocument();
+    expect(container.querySelector('.management-launch-pos-btn')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('mock-badge')).not.toBeInTheDocument();
   });
 
   it('renders OperationalLayout for /home operational home screen', () => {

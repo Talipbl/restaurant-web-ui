@@ -1,36 +1,60 @@
 import React from 'react';
 import { useRouterState, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Warehouse } from 'lucide-react';
+import { ArrowLeft, Warehouse, UtensilsCrossed } from 'lucide-react';
 import { useLocalization } from '../../context/AbpContext';
+import { getRouteWorkspaceGroup } from '../../config/navigation';
 import OrganizationUnitSelector from '../common/OrganizationUnitSelector';
 import ThemeToggle from '../common/ThemeToggle';
 import OperationalConnectionBadge from './OperationalConnectionBadge';
 import HeaderUserMenu from './HeaderUserMenu';
 import FullscreenToggle from './FullscreenToggle';
-import { OperationalTabsNav, useVisibleOperationalTabs } from './OperationalTabs';
-import { useVisibleLogisticsTabs } from './LogisticsHeader';
+import {
+  OperationalTabsNav,
+  LogisticsTabsNav,
+  useVisibleOperationalTabs,
+  useVisibleLogisticsTabs,
+} from './OperationalTabs';
 
+export type OperationalHeaderMode = 'home' | 'operational' | 'logistics';
 
 export interface OperationalHeaderProps {
+  mode?: OperationalHeaderMode;
   onToggleSidebar?: () => void;
   isSidebarOpen?: boolean;
 }
 
-export const OperationalHeader: React.FC<OperationalHeaderProps> = () => {
+export const OperationalHeader: React.FC<OperationalHeaderProps> = ({ mode }) => {
   const { l } = useLocalization();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
+  const resolvedMode: OperationalHeaderMode =
+    mode ??
+    (pathname === '/home'
+      ? 'home'
+      : getRouteWorkspaceGroup(pathname) === 'logistics'
+        ? 'logistics'
+        : 'operational');
+
+  const isHome = resolvedMode === 'home';
+  const isLogistics = resolvedMode === 'logistics';
+  const isOperational = resolvedMode === 'operational';
+
   const operationalTabs = useVisibleOperationalTabs();
   const logisticsTabs = useVisibleLogisticsTabs();
+
   // Depo & Lojistik grubuna geçiş: görünür ilk lojistik ekranına gider
   const logisticsTarget = logisticsTabs[0]?.path;
-
-  const isHome = pathname === '/home';
+  // Operasyon grubuna geçiş: görünür ilk operasyon ekranına gider
+  const operationsTarget = operationalTabs[0]?.path;
 
   return (
-    <header className="operational-top-header" role="banner">
-      {/* ── SOL BÖLÜM: Ana Ekrana Dön + Logo + Operasyon başlığı + Şube ── */}
+    <header
+      className={isLogistics ? 'operational-top-header logistics-top-header' : 'operational-top-header'}
+      role="banner"
+      data-testid={isLogistics ? 'logistics-top-header' : 'operational-top-header'}
+    >
+      {/* ── SOL BÖLÜM: (Ana ekran dışında Ana Ekrana Dön) + Logo + Başlık + Şube ── */}
       <div className="operational-header-left">
         {!isHome && (
           <button
@@ -51,23 +75,27 @@ export const OperationalHeader: React.FC<OperationalHeaderProps> = () => {
 
         <div className="logistics-brand-badge operational-brand-text hidden sm:flex">
           <span className="logistics-brand-title">GustoERP</span>
-          <span className="logistics-brand-sub">OPERASYON</span>
+          <span className="logistics-brand-sub">
+            {isLogistics ? 'DEPO & LOJİSTİK' : 'OPERASYON'}
+          </span>
         </div>
 
         <div className="operational-ou-chip">
           <OrganizationUnitSelector variant="navbar" />
         </div>
       </div>
-      {/* ── ORTA BÖLÜM: Operasyon menüsü (ana ekran hariç; orada başlatıcı kutucuklar var) ── */}
-      {!isHome && <OperationalTabsNav tabs={operationalTabs} />}
 
-      {/* ── SAĞ BÖLÜM: Bağlantı, Depo geçişi, Tema, Tam Ekran, Kullanıcı Menüsü ── */}
+      {/* ── ORTA BÖLÜM: Gruba göre sekme bağlantıları (/home ekranında gösterilmez) ── */}
+      {isOperational && <OperationalTabsNav tabs={operationalTabs} />}
+      {isLogistics && <LogisticsTabsNav tabs={logisticsTabs} />}
+
+      {/* ── SAĞ BÖLÜM: Bağlantı, Gruba Göre Geçiş Butonu, Tema, Tam Ekran, Kullanıcı Menüsü ── */}
       <div className="operational-header-right">
         {/* Bağlantı Noktaları (İnternet ve Şube Kutusu) */}
         <OperationalConnectionBadge />
 
-        {/* Depo & Lojistik grubuna geçiş */}
-        {logisticsTarget && (
+        {/* Operasyon grubunda: Depo & Lojistik ekranına giden buton */}
+        {isOperational && logisticsTarget && (
           <button
             type="button"
             className="operational-group-switch-btn"
@@ -78,6 +106,21 @@ export const OperationalHeader: React.FC<OperationalHeaderProps> = () => {
           >
             <Warehouse size={18} />
             <span className="hidden lg:inline">{l('Logistics', 'Depo & Lojistik')}</span>
+          </button>
+        )}
+
+        {/* Depo & Mal Kabul grubunda: Operasyon ekranına giden buton */}
+        {isLogistics && operationsTarget && (
+          <button
+            type="button"
+            className="operational-group-switch-btn"
+            onClick={() => navigate({ to: operationsTarget as never })}
+            title={l('SwitchToOperations', 'Operasyon Moduna Geç')}
+            aria-label={l('SwitchToOperations', 'Operasyon Moduna Geç')}
+            data-testid="logistics-operations-btn"
+          >
+            <UtensilsCrossed size={18} />
+            <span className="hidden lg:inline">{l('Operations', 'Operasyon')}</span>
           </button>
         )}
 

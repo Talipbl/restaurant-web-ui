@@ -262,4 +262,45 @@ describe('Sidebar Component', () => {
     const dashboardLink = screen.getByRole('link', { name: /Genel Bakış/i });
     expect(dashboardLink).toHaveStyle({ opacity: '0.5', cursor: 'not-allowed' });
   });
+
+  it('renders operational home and discount margin report subitem for tenant user', () => {
+    render(
+      <Sidebar
+        isOpen={false}
+        setIsOpen={vi.fn()}
+        user={TENANT_USER}
+        isCollapsed={false}
+        setIsCollapsed={vi.fn()}
+      />
+    );
+
+    // Operasyon Ana Ekranı menüde bulunmalı
+    expect(screen.getByText('Operasyon Ana Ekranı')).toBeInTheDocument();
+
+    // Raporlar modülünü tıkla
+    const reportsBtn = screen.getByText('Raporlar & Analizler');
+    fireEvent.click(reportsBtn);
+
+    // İndirim & Kâr Marjı Raporu alt menüde görünmeli
+    expect(screen.getByText('İndirim & Kâr Marjı Raporu')).toBeInTheDocument();
+  });
+
+  it('shows admin-overview (Yönetim Paneli) to host user under admin module', () => {
+    render(
+      <Sidebar
+        isOpen={false}
+        setIsOpen={vi.fn()}
+        user={HOST_USER}
+        isCollapsed={false}
+        setIsCollapsed={vi.fn()}
+      />
+    );
+
+    // Yönetim & Yetkiler modülü accordion'u aç
+    const adminBtn = screen.getByText('Yönetim & Yetkiler');
+    fireEvent.click(adminBtn);
+
+    // Yönetim Paneli linki host'a görünmeli (üst badge ile birlikte en az 2 adet)
+    expect(screen.getByRole('link', { name: /Yönetim Paneli/i })).toBeInTheDocument();
+  });
 });

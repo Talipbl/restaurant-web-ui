@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { useRouterState, useNavigate } from '@tanstack/react-router';
-import { Bell, PanelLeft, Monitor, Zap } from 'lucide-react';
+import { useRouterState } from '@tanstack/react-router';
+import { Bell, PanelLeft } from 'lucide-react';
 import { useAuthSnapshot } from '../../auth/authService';
 import { isHostUser } from '../../auth/hostAuthorization';
 import { useLocalization } from '../../context/AbpContext';
@@ -12,7 +12,6 @@ import QuickAccessMenu from '../common/QuickAccessMenu';
 import ErrorBoundary from '../common/ErrorBoundary';
 import ThemeToggle from '../common/ThemeToggle';
 import BranchFreezeAlert from '../common/BranchFreezeAlert';
-import { BranchConnectionBadge } from '../common/BranchConnectionBadge';
 import { OfflineDisabledNotice } from '../common/OfflineDisabledNotice';
 import { useBranchConnection } from '../../context/BranchConnectionContext';
 import { getRouteMeta } from '../../config/navigation';
@@ -24,7 +23,6 @@ export interface ManagementLayoutProps {
 export const ManagementLayout: React.FC<ManagementLayoutProps> = ({ children }) => {
   const { user } = useAuthSnapshot();
   const { l } = useLocalization();
-  const navigate = useNavigate();
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
@@ -96,22 +94,6 @@ export const ManagementLayout: React.FC<ManagementLayoutProps> = ({ children }) 
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            {/* Restoran Operasyon Moduna Hızlı Geçiş Fırlatıcısı */}
-            {!isHost && (
-              <button
-                type="button"
-                className="management-launch-pos-btn"
-                onClick={() => navigate({ to: '/home' })}
-                title={l('LaunchPosTerminal', 'POS Satış Moduna Geç (Tam Ekran)')}
-              >
-                <Zap size={15} className="text-amber-300" />
-                <span className="hidden sm:inline font-semibold text-xs tracking-wide">
-                  {l('PosTerminal', 'POS Satış')}
-                </span>
-              </button>
-            )}
-
-            {!isHost && <BranchConnectionBadge />}
             {!isHost && <OrganizationUnitSelector variant="navbar" />}
             {!isHost && <QuickAccessMenu />}
             <LanguageSelector />

@@ -126,12 +126,18 @@ describe('OperationalHeader (FED-192 Hub-and-Spoke Status Bar)', () => {
     fireEvent.click(confirmBtn);
     await waitFor(() => expect(mockLogout).toHaveBeenCalledTimes(1));
   });
-  it('renders operations menu, cross-group switch, theme and fullscreen on module routes', () => {
+
+  it('renders 5 operational tabs, cross-group switch to logistics, theme and fullscreen on operational routes', () => {
     currentPathname = '/orders';
     render(<OperationalHeader />);
 
     expect(screen.getByTestId('operational-tabs-nav')).toBeInTheDocument();
+    expect(screen.getByTestId('operational-tab-tables')).toBeInTheDocument();
+    expect(screen.getByTestId('operational-tab-pos-takeaway')).toBeInTheDocument();
+    expect(screen.getByTestId('operational-tab-kds')).toBeInTheDocument();
     expect(screen.getByTestId('operational-tab-orders')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('operational-tab-cash-sessions')).toBeInTheDocument();
+    expect(screen.queryByTestId('operational-tab-pos-delivery')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('operational-tab-tables'));
     expect(mockNavigate).toHaveBeenCalledWith({ to: '/tables' });
@@ -139,15 +145,51 @@ describe('OperationalHeader (FED-192 Hub-and-Spoke Status Bar)', () => {
     // Depo & Lojistik grubuna geçiş
     fireEvent.click(screen.getByTestId('operational-logistics-btn'));
     expect(mockNavigate).toHaveBeenCalledWith({ to: '/goods-receipts' });
+    expect(screen.queryByTestId('logistics-operations-btn')).not.toBeInTheDocument();
 
     expect(screen.getByRole('button', { name: /Açık Mod|Koyu Mod|Otomatik/i })).toBeInTheDocument();
     expect(screen.getByTestId('operational-fullscreen-btn')).toBeInTheDocument();
   });
 
-  it('does not render the tab menu on the /home hub', () => {
+  it('renders only the common base header on the /home hub without tabs or group switch buttons', () => {
     currentPathname = '/home';
     render(<OperationalHeader />);
+    expect(screen.queryByTestId('operational-back-btn')).not.toBeInTheDocument();
     expect(screen.queryByTestId('operational-tabs-nav')).not.toBeInTheDocument();
-    expect(screen.getByTestId('operational-logistics-btn')).toBeInTheDocument();
+    expect(screen.queryByTestId('logistics-tabs-nav')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('operational-logistics-btn')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('logistics-operations-btn')).not.toBeInTheDocument();
+    expect(screen.getByTestId('mock-conn-badge')).toBeInTheDocument();
+    expect(screen.getByTestId('operational-fullscreen-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('operational-user-chip')).toBeInTheDocument();
+  });
+
+  it('renders 6 logistics tabs in the required order and operations switch button on logistics routes', () => {
+    currentPathname = '/goods-receipts';
+    render(<OperationalHeader />);
+
+    // En solda Ana Ekrana dönen buton
+    const backBtn = screen.getByTestId('operational-back-btn');
+    expect(backBtn).toBeInTheDocument();
+    fireEvent.click(backBtn);
+    expect(mockNavigate).toHaveBeenCalledWith({ to: '/home' });
+
+    // 6 Depo & Mal Kabul sekmesi ve sırası
+    const nav = screen.getByTestId('logistics-tabs-nav');
+    const buttons = nav.querySelectorAll('button');
+    expect(buttons).toHaveLength(6);
+    expect(buttons[0]).toHaveAttribute('data-testid', 'logistics-tab-goods-receipts');
+    expect(buttons[1]).toHaveAttribute('data-testid', 'logistics-tab-purchase-orders');
+    expect(buttons[2]).toHaveAttribute('data-testid', 'logistics-tab-order-suggestions');
+    expect(buttons[3]).toHaveAttribute('data-testid', 'logistics-tab-supplier-returns');
+    expect(buttons[4]).toHaveAttribute('data-testid', 'logistics-tab-stock-counts');
+    expect(buttons[5]).toHaveAttribute('data-testid', 'logistics-tab-stock-transfers');
+
+    // Sağ tarafta Operasyon ekranına giden buton
+    const opsBtn = screen.getByTestId('logistics-operations-btn');
+    expect(opsBtn).toBeInTheDocument();
+    fireEvent.click(opsBtn);
+    expect(mockNavigate).toHaveBeenCalledWith({ to: '/tables' });
+    expect(screen.queryByTestId('operational-logistics-btn')).not.toBeInTheDocument();
   });
 });

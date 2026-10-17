@@ -100,12 +100,14 @@ describe("host/tenant audience separation", () => {
 
   it("keeps user and role management available to both audiences", () => {
     const admin = NAVIGATION_MODULES.find((module) => module.id === "admin");
+    const overview = admin?.subItems?.find((sub) => sub.id === "admin-overview");
     const users = admin?.subItems?.find((sub) => sub.id === "admin-users");
     const roles = admin?.subItems?.find((sub) => sub.id === "admin-roles");
     const organizationUnits = admin?.subItems?.find(
       (sub) => sub.id === "admin-organization-units",
     );
 
+    expect(isVisibleToAudience(overview?.audience, true)).toBe(true);
     expect(isVisibleToAudience(users?.audience, true)).toBe(true);
     expect(isVisibleToAudience(roles?.audience, true)).toBe(true);
     // Organizasyon Birimi bir restoran/şube kavramıdır - host'ta görünmemeli.
