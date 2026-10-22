@@ -95,21 +95,45 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
   const getLineStatusBadge = (status: OrderLineStatus) => {
     switch (status) {
       case OrderLineStatus.New:
-        return { label: l('LineStatusNew', 'Yeni'), bg: '#eff6ff', color: '#1d4ed8' };
+        return {
+          label: l('LineStatusNew', 'Yeni'),
+          className: 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-200 dark:border-blue-800',
+        };
       case OrderLineStatus.InKitchen:
-        return { label: l('LineStatusInKitchen', 'Mutfakta'), bg: '#fff7ed', color: '#c2410c' };
+        return {
+          label: l('LineStatusInKitchen', 'Mutfakta'),
+          className: 'bg-orange-100 text-orange-800 dark:bg-orange-950/70 dark:text-orange-300 border border-orange-200 dark:border-orange-800',
+        };
       case OrderLineStatus.Ready:
-        return { label: l('LineStatusReady', 'Hazır'), bg: '#f0fdf4', color: '#15803d' };
+        return {
+          label: l('LineStatusReady', 'Hazır'),
+          className: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800',
+        };
       case OrderLineStatus.Delivered:
-        return { label: l('LineStatusDelivered', 'Teslim'), bg: '#f8fafc', color: '#475569' };
+        return {
+          label: l('LineStatusDelivered', 'Teslim'),
+          className: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700',
+        };
       case OrderLineStatus.Comp:
-        return { label: l('LineStatusComp', 'İkram'), bg: '#f5f3ff', color: '#6d28d9' };
+        return {
+          label: l('LineStatusComp', 'İkram'),
+          className: 'bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300 border border-purple-200 dark:border-purple-800',
+        };
       case OrderLineStatus.Waste:
-        return { label: l('LineStatusWaste', 'Zayi'), bg: '#fee2e2', color: '#991b1b' };
+        return {
+          label: l('LineStatusWaste', 'Zayi'),
+          className: 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-200 dark:border-rose-800',
+        };
       case OrderLineStatus.Voided:
-        return { label: l('LineStatusVoid', 'İptal'), bg: '#f1f5f9', color: '#64748b' };
+        return {
+          label: l('LineStatusVoid', 'İptal'),
+          className: 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 line-through border border-slate-200 dark:border-slate-700',
+        };
       default:
-        return { label: 'Yeni', bg: '#eff6ff', color: '#1d4ed8' };
+        return {
+          label: 'Yeni',
+          className: 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-200 dark:border-blue-800',
+        };
     }
   };
 
@@ -180,8 +204,7 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
                 type="button"
                 onClick={() => onRequestServiceTypeChange(item.type)}
                 data-testid={`service-type-btn-${item.type}`}
-                style={{ height: '42px', minHeight: '42px' }}
-                className={`rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                className={`h-[42px] min-h-[42px] rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
                   isSelected
                     ? 'border-2 border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 font-extrabold shadow-2xs'
                     : 'border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60'
@@ -282,8 +305,7 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className="text-[11px] font-extrabold px-1.5 py-0.5 rounded-md shrink-0"
-                      style={{ backgroundColor: badge.bg, color: badge.color }}
+                      className={`text-[11px] font-extrabold px-1.5 py-0.5 rounded-md shrink-0 ${badge.className}`}
                     >
                       {badge.label}
                     </span>
@@ -327,8 +349,7 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
                       onClick={() => handleMinusClick(item)}
                       aria-label="Azalt"
                       data-testid={`cart-line-minus-${item.id || idx}`}
-                      style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px' }}
-                      className="rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 transition-transform"
+                      className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 transition-transform"
                     >
                       <Minus size={18} />
                     </button>
@@ -347,8 +368,7 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
                       onClick={() => handlePlusClick(item)}
                       aria-label="Artır"
                       data-testid={`cart-line-plus-${item.id || idx}`}
-                      style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px' }}
-                      className="rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 transition-transform"
+                      className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 transition-transform"
                     >
                       <Plus size={18} />
                     </button>
@@ -368,8 +388,7 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
                         onClick={() => onMarkLineDelivered(item)}
                         title={l('MarkDelivered', 'Teslim Et')}
                         data-testid={`mark-delivered-${item.id}`}
-                        style={{ height: '36px', minHeight: '36px' }}
-                        className="px-2.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                        className="h-9 min-h-[36px] px-2.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Check size={14} />
                         <span>{l('Deliver', 'Teslim')}</span>
@@ -384,8 +403,7 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
                             onClick={() => onCompClick(item)}
                             title={l('CompLine', 'İkram')}
                             data-testid={`comp-line-btn-${item.id}`}
-                            style={{ width: '36px', height: '36px' }}
-                            className="rounded-lg border border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 flex items-center justify-center cursor-pointer"
+                            className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-lg border border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 flex items-center justify-center cursor-pointer"
                           >
                             <Gift size={15} />
                           </button>
@@ -397,8 +415,7 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
                             onClick={() => onWasteClick(item)}
                             title={l('WasteLine', 'Zayi')}
                             data-testid={`waste-line-btn-${item.id}`}
-                            style={{ width: '36px', height: '36px' }}
-                            className="rounded-lg border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 flex items-center justify-center cursor-pointer"
+                            className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-lg border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 flex items-center justify-center cursor-pointer"
                           >
                             <AlertOctagon size={15} />
                           </button>
@@ -412,8 +429,7 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
                         onClick={() => onRemoveOrVoidLine(item)}
                         title={l('VoidLine', 'Sil / İptal')}
                         data-testid={`remove-line-btn-${item.id || idx}`}
-                        style={{ width: '36px', height: '36px' }}
-                        className="btn-pos-trash rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center cursor-pointer transition-colors"
+                        className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 flex items-center justify-center cursor-pointer transition-colors"
                       >
                         <Trash2 size={16} />
                       </button>
@@ -425,8 +441,7 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
                         onClick={() => onDirectDeliveryClick(item)}
                         title={l('DeliverDirectly', 'Doğrudan Teslim Et')}
                         data-testid={`deliver-directly-${item.id}`}
-                        style={{ height: '36px', minHeight: '36px' }}
-                        className="btn-pos-deliver px-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                        className="h-9 min-h-[36px] px-2.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Check size={14} />
                         <span>{l('DeliverDirectly', 'Doğrudan Teslim')}</span>
@@ -463,8 +478,7 @@ export const PosTicketPanel: React.FC<PosTicketPanelProps> = ({
             {l('Total', 'Genel Toplam')}
           </span>
           <span
-            style={{ fontSize: '26px', fontVariantNumeric: 'tabular-nums' }}
-            className="font-black tabular-nums text-slate-900 dark:text-white leading-none"
+            className="text-[26px] font-black tabular-nums text-slate-900 dark:text-white leading-none"
           >
             {(currentOrder?.totalAmount || 0).toFixed(2)} ₺
           </span>

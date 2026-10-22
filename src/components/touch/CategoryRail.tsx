@@ -39,7 +39,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
   itemTestIdPrefix,
 }) => {
   const allItems: CategoryRailItem[] = showAllOption
-    ? [{ id: 'ALL', name: allOptionLabel, color: '#64748B' }, ...categories]
+    ? [{ id: 'ALL', name: allOptionLabel, color: 'var(--cat-1, #0284C7)' }, ...categories]
     : categories;
 
   const getItemTestId = (id: string) => {

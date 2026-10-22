@@ -364,10 +364,41 @@ async function requireAudienceGuard(pathname: string) {
   }
 }
 
+/**
+ * Yönetim çalışma alanı grubu erişim kontrolü (FED-201).
+ * Rota yüklenmeden önce (beforeLoad) çalışır; yetkisiz kiracı kullanıcısının
+ * yönetim sayfalarının içeriğini görmesini engeller ve doğrudan /home'a yönlendirir.
+ * /profile, /403 ve /lock ortak grup (common) olduğundan bu kontrolden etkilenmez.
+ */
+export async function requireWorkspaceManagementGuard(pathname: string) {
+  const workspaceGroup = getRouteWorkspaceGroup(pathname);
+  if (workspaceGroup !== "management") {
+    return;
+  }
+
+  const config = await fetchApplicationConfigurationCached();
+  const user = config.currentUser;
+
+  // Host kullanıcıları yönetim kısıtlamasından muaftır
+  if (isHostUser(user)) {
+    return;
+  }
+
+  // Kiracı kullanıcısı için Shared.Workspaces.Management izni kontrolü
+  const hasManagementPermission = Boolean(
+    config.auth?.grantedPolicies?.[PERMISSION_WORKSPACE_MANAGEMENT],
+  );
+
+  if (!hasManagementPermission) {
+    throw redirect({ to: "/home" });
+  }
+}
+
 async function protectedLayoutGuard({ location }: { location: { pathname: string } }) {
   await requireAuthGuard();
   await requirePinGuard();
   await requireAudienceGuard(location.pathname);
+  await requireWorkspaceManagementGuard(location.pathname);
 }
 
 async function requireHostTenantManagementGuard() {

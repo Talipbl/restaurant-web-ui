@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Delete, Check } from 'lucide-react';
 import {
   Dialog,
@@ -25,7 +25,19 @@ export const TouchNumpad: React.FC<TouchNumpadProps> = ({
   onConfirm,
   allowDecimal = false
 }) => {
-  const [valueStr, setValueStr] = useState<string>(initialValue ? initialValue.toString() : '');
+  const [valueStr, setValueStr] = useState<string>(
+    initialValue !== undefined && initialValue !== null && initialValue !== 0 ? initialValue.toString() : ''
+  );
+
+  useEffect(() => {
+    if (isOpen) {
+      setValueStr(
+        initialValue !== undefined && initialValue !== null && initialValue !== 0
+          ? initialValue.toString()
+          : ''
+      );
+    }
+  }, [isOpen, initialValue]);
 
   const handleKeyPress = (num: string) => {
     if (num === '.' && (!allowDecimal || valueStr.includes('.'))) return;
@@ -94,6 +106,7 @@ export const TouchNumpad: React.FC<TouchNumpadProps> = ({
           <button
             type="button"
             onClick={handleBackspace}
+            aria-label="Sil"
             className="flex h-14 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-800/30 text-red-400 shadow transition-all hover:bg-zinc-800 active:scale-95 cursor-pointer"
           >
             <Delete className="size-5" />

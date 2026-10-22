@@ -17,6 +17,7 @@ import {
   type ModifierOptionDto,
   type OrderLineModifierSelectionDto,
 } from '../../../api/services';
+import { parseApiError } from '../../../utils/apiErrorHandler';
 
 export interface UsePosCatalogProps {
   currentOuId?: string;
@@ -30,6 +31,7 @@ export interface UsePosCatalogProps {
     quantity?: number
   ) => Promise<boolean>;
   hasCurrentOrder: boolean;
+  onCatalogLoaded?: (products: ProductLookupDto[], tables: TableDto[]) => void;
 }
 
 export function usePosCatalog({
@@ -39,6 +41,7 @@ export function usePosCatalog({
   showNotification,
   onAddToCart,
   hasCurrentOrder,
+  onCatalogLoaded,
 }: UsePosCatalogProps) {
   const { l } = useLocalization();
   const { isCatalogStale, catalogAgeSeconds } = useBranchConnection();
@@ -94,27 +97,40 @@ export function usePosCatalog({
   const showNotificationRef = useRef(showNotification);
   showNotificationRef.current = showNotification;
 
+  const onCatalogLoadedRef = useRef(onCatalogLoaded);
+  onCatalogLoadedRef.current = onCatalogLoaded;
+
   // Veri yükleme
   const fetchCatalogData = useCallback(async () => {
-    if (!currentOuId) return;
+    if (!currentOuId) return { categories: [] as CategoryDto[], products: [] as ProductLookupDto[], tables: [] as TableDto[] };
     setIsLoading(true);
     try {
       const [catsRes, prodsRes, tblsRes] = await Promise.all([
-        categoryService.getList().catch(() => []),
+        categoryService.getList(),
         productService.getAvailableProducts(currentOuId, {
           maxResultCount: 500,
           isActive: true,
           categoryId: selectedCategoryId || undefined,
           salesChannel: selectedSalesChannel,
-        }).catch(() => ({ items: [], totalCount: 0 })),
-        tableService.getList().catch(() => []),
+        }),
+        tableService.getList(),
       ]);
 
-      if (Array.isArray(catsRes)) setCategories(catsRes);
-      if (prodsRes && Array.isArray(prodsRes.items)) setProducts(prodsRes.items);
-      if (Array.isArray(tblsRes)) setTables(tblsRes);
-    } catch {
-      showNotificationRef.current(l('DataLoadFailed', 'POS verileri yüklenemedi.'), 'error');
+      const loadedCats = Array.isArray(catsRes) ? catsRes : [];
+      const loadedProds = prodsRes && Array.isArray(prodsRes.items) ? prodsRes.items : [];
+      const loadedTbls = Array.isArray(tblsRes) ? tblsRes : [];
+
+      setCategories(loadedCats);
+      setProducts(loadedProds);
+      setTables(loadedTbls);
+
+      onCatalogLoadedRef.current?.(loadedProds, loadedTbls);
+
+      return { categories: loadedCats, products: loadedProds, tables: loadedTbls };
+    } catch (err) {
+      const apiError = parseApiError(err);
+      showNotificationRef.current(apiError.message || l('DataLoadFailed', 'POS verileri yüklenemedi.'), 'error');
+      return { categories: [] as CategoryDto[], products: [] as ProductLookupDto[], tables: [] as TableDto[] };
     } finally {
       setIsLoading(false);
     }
@@ -305,9 +321,8 @@ export function usePosCatalog({
           }
         }
       } catch (err: any) {
-        const message =
-          err?.response?.data?.error?.message || err?.message || l('OperationFailed', 'Barkod okuma işlemi başarısız.');
-        showNotification(message, 'error');
+        const apiError = parseApiError(err);
+        showNotification(apiError.message || l('OperationFailed', 'Barkod okuma işlemi başarısız.'), 'error');
       } finally {
         isBarcodeScanningRef.current = false;
       }

@@ -158,24 +158,22 @@ export const PosModals: React.FC<PosModalsProps> = ({
          ══════════════════════════════════════════════════════ */}
       {variantModalData && (
         <div
-          className="modal-backdrop"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0,0,0,0.5)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-          }}
+          className="modal-backdrop fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[9999] p-4"
         >
-          <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', width: '500px', maxWidth: '92vw', padding: '1.5rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.4rem' }}>
-              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>{variantModalData.productName}</h3>
-              <button type="button" onClick={onCloseVariantModal} aria-label={l('Close', 'Kapat')} style={{ border: 'none', background: 'transparent', color: '#64748b', cursor: 'pointer' }}><X size={20} /></button>
+          <div className="bg-white dark:bg-slate-900 rounded-2xl w-[500px] max-w-[92vw] p-6 shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100">
+            <div className="flex items-center justify-between gap-4 mb-1">
+              <h3 className="text-lg font-black text-slate-900 dark:text-white m-0">{variantModalData.productName}</h3>
+              <button
+                type="button"
+                onClick={onCloseVariantModal}
+                aria-label={l('Close', 'Kapat')}
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg transition-colors cursor-pointer"
+              >
+                <X size={20} />
+              </button>
             </div>
-            <p style={{ margin: '0 0 1rem', color: '#64748b', fontSize: '0.85rem' }}>{l('SelectVariantContinue', 'Devam etmek için bir varyant seçin.')}</p>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '0.65rem' }}>
+            <p className="text-xs text-slate-500 dark:text-slate-400 m-0 mb-4">{l('SelectVariantContinue', 'Devam etmek için bir varyant seçin.')}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {variantModalData.variants.map((variant) => {
                 const suffix = variant.name.startsWith(`${variantModalData.productName} - `)
                   ? variant.name.slice(variantModalData.productName.length + 3)
@@ -189,10 +187,10 @@ export const PosModals: React.FC<PosModalsProps> = ({
                       onCloseVariantModal();
                       void onSelectVariant(variant);
                     }}
-                    style={{ minHeight: '74px', borderRadius: '10px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', padding: '0.7rem', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.35rem' }}
+                    className="min-h-[72px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:border-emerald-500 dark:hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 p-3 text-left cursor-pointer flex flex-col justify-between gap-1.5 transition-colors shadow-2xs"
                   >
-                    <span style={{ color: '#0f172a', fontSize: '0.86rem', fontWeight: 800 }}>{suffix}</span>
-                    <span style={{ color: '#059669', fontSize: '0.9rem', fontWeight: 800 }}>{l('ListedPrice', 'Liste fiyatı')} {variant.price.toFixed(2)} ₺</span>
+                    <span className="text-slate-900 dark:text-white text-xs font-black truncate">{suffix}</span>
+                    <span className="text-emerald-600 dark:text-emerald-400 text-xs font-black">{l('ListedPrice', 'Liste fiyatı')} {variant.price.toFixed(2)} ₺</span>
                   </button>
                 );
               })}
@@ -206,41 +204,38 @@ export const PosModals: React.FC<PosModalsProps> = ({
          ══════════════════════════════════════════════════════ */}
       {modifierModalData && (
         <div
-          className="modal-backdrop"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0,0,0,0.5)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-          }}
+          className="modal-backdrop fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[9999] p-4"
         >
-          <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', width: '520px', maxWidth: '92vw', maxHeight: '85vh', overflowY: 'auto', padding: '1.5rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)' }}>
-            <h3 style={{ margin: '0 0 0.4rem', fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>
+          <div className="bg-white dark:bg-slate-900 rounded-2xl w-[520px] max-w-[92vw] max-h-[85vh] overflow-y-auto p-6 shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100">
+            <h3 className="text-lg font-black text-slate-900 dark:text-white mb-1">
               {modifierModalData.product.name}
             </h3>
-            <p style={{ margin: '0 0 1rem', color: '#64748b', fontSize: '0.85rem' }}>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
               {l('ChooseModifiers', 'Ürün seçeneklerini belirleyin. Zorunlu gruplar tamamlanmadan ürün eklenemez.')}
             </p>
             {modifierValidationError && (
-              <div role="alert" style={{ margin: '0 0 1rem', padding: '0.7rem 0.8rem', borderRadius: '8px', border: '1px solid #fecaca', background: '#fef2f2', color: '#b91c1c', fontSize: '0.8rem', fontWeight: 700 }}>
+              <div role="alert" className="mb-4 p-3 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-bold">
                 {modifierValidationError}
               </div>
             )}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div className="flex flex-col gap-4">
               {modifierModalData.groups.map((group) => (
                 <section key={group.id}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem', fontSize: '0.82rem', fontWeight: 800, color: '#334155' }}>
+                  <div className="flex justify-between items-center gap-2 mb-2 text-xs font-black text-slate-700 dark:text-slate-300">
                     <span>{group.name}{group.isRequired ? ' *' : ''}</span>
-                    <span style={{ color: '#94a3b8', fontWeight: 600 }}>{group.selectionType === ModifierSelectionType.Single ? l('SingleChoice', 'Tek seçim') : l('MultipleChoice', 'Çoklu seçim')}</span>
+                    <span className="text-slate-400 font-semibold">{group.selectionType === ModifierSelectionType.Single ? l('SingleChoice', 'Tek seçim') : l('MultipleChoice', 'Çoklu seçim')}</span>
                   </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                  <div className="flex flex-wrap gap-2">
                     {group.options.map((option) => {
                       const selected = modifierModalData.selectedOptionIds.includes(option.id);
                       const unavailable = option.isAvailableForSale === false || option.isActive === false;
+                      const tone = unavailable
+                        ? 'opacity-50 border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/40 text-slate-400 dark:text-slate-600 cursor-not-allowed'
+                        : selected
+                        ? 'border-2 border-emerald-600 dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200'
+                        : 'border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700';
+
                       return (
                         <button
                           key={option.id}
@@ -249,7 +244,7 @@ export const PosModals: React.FC<PosModalsProps> = ({
                           disabled={unavailable}
                           aria-pressed={selected}
                           title={unavailable ? l('ThisOptionUnavailableActi', 'Bu seçenek aktif şubede satışa kapalıdır.') : undefined}
-                          style={{ minHeight: '36px', borderRadius: '8px', border: selected ? '2px solid #059669' : '1px solid #cbd5e1', backgroundColor: selected ? '#ecfdf5' : '#ffffff', color: unavailable ? '#94a3b8' : selected ? '#047857' : '#334155', opacity: unavailable ? 0.6 : 1, padding: '0.35rem 0.65rem', fontSize: '0.8rem', fontWeight: 700, cursor: unavailable ? 'not-allowed' : 'pointer' }}
+                          className={`min-h-[38px] rounded-xl px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${tone}`}
                         >
                           {option.name}{option.extraCharge ? ` (+${option.extraCharge.toFixed(2)} ₺)` : ''}{unavailable ? ` — ${l('Unavailable', 'Satışa kapalı')}` : ''}
                         </button>
@@ -260,11 +255,11 @@ export const PosModals: React.FC<PosModalsProps> = ({
               ))}
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginTop: '1.5rem' }}>
-              <strong style={{ color: '#0f172a' }}>{l('ExtraCharge', 'Ek ücret')}: {calculatedModifierCharge.toFixed(2)} ₺</strong>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <button type="button" className="btn btn-secondary" onClick={onCloseModifierModal}>{l('Cancel', 'Vazgeç')}</button>
-                <button type="button" disabled={!isModifierModalValid || isProcessingAction} onClick={onConfirmModifierModal} data-testid="confirm-modifiers-btn" className="btn btn-primary">
+            <div className="flex justify-between items-center gap-3 mt-6 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <strong className="text-sm font-black text-slate-900 dark:text-white">{l('ExtraCharge', 'Ek ücret')}: {calculatedModifierCharge.toFixed(2)} ₺</strong>
+              <div className="flex gap-2">
+                <button type="button" className="btn btn-secondary min-h-[44px]" onClick={onCloseModifierModal}>{l('Cancel', 'Vazgeç')}</button>
+                <button type="button" disabled={!isModifierModalValid || isProcessingAction} onClick={onConfirmModifierModal} data-testid="confirm-modifiers-btn" className="btn btn-primary min-h-[44px]">
                   {l('AddToCart', 'Sepete Ekle')}
                 </button>
               </div>
@@ -278,55 +273,35 @@ export const PosModals: React.FC<PosModalsProps> = ({
          ══════════════════════════════════════════════════════ */}
       {compModalItem && (
         <div
-          className="modal-backdrop"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0,0,0,0.5)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-          }}
+          className="modal-backdrop fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[9999] p-4"
         >
-          <div
-            style={{
-              backgroundColor: '#ffffff',
-              borderRadius: '16px',
-              width: '420px',
-              maxWidth: '90vw',
-              padding: '1.5rem',
-              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)',
-            }}
-          >
-            <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.1rem', fontWeight: 800, color: '#6d28d9', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <Gift size={18} />
+          <div className="bg-white dark:bg-slate-900 rounded-2xl w-[420px] max-w-[90vw] p-6 shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100">
+            <h3 className="text-lg font-black text-purple-600 dark:text-purple-400 flex items-center gap-2 mb-2">
+              <Gift size={20} />
               <span>{l('CompLine', 'İkram İşlemi')}</span>
             </h3>
-            <p style={{ fontSize: '0.85rem', color: '#475569', marginBottom: '1rem' }}>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
               <strong>{compModalItem.name}</strong>{' '}{l('AreYouSureYou', 'satırını ikram olarak işaretlemek istediğinize emin misiniz?')}
             </p>
 
-            <div style={{ marginBottom: '1.25rem' }}>
-              <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '0.35rem' }}>
+            <div className="mb-5">
+              <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1.5">
                 {l('Notes', 'İkram Notu (İsteğe Bağlı)')}
               </label>
               <textarea
-                className="form-input"
+                className="form-input w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 text-xs focus:outline-none focus:ring-2 focus:ring-purple-500"
                 rows={2}
                 value={compReasonNote}
                 onChange={(e) => onCompReasonNoteChange(e.target.value)}
                 placeholder={l('CompNotePlaceholder', 'Örn: Müessese ikramı...')}
-                style={{ width: '100%', borderRadius: '8px', padding: '0.5rem' }}
               />
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+            <div className="flex justify-end gap-2">
               <button
                 type="button"
-                className="btn btn-secondary"
+                className="btn btn-secondary min-h-[44px]"
                 onClick={onCloseCompModal}
-                style={{ minHeight: '38px' }}
               >
                 {l('Cancel', 'Vazgeç')}
               </button>
@@ -335,16 +310,7 @@ export const PosModals: React.FC<PosModalsProps> = ({
                 disabled={isProcessingAction}
                 onClick={onConfirmCompLine}
                 data-testid="submit-comp-line-btn"
-                style={{
-                  minHeight: '38px',
-                  padding: '0 1.25rem',
-                  borderRadius: '8px',
-                  border: 'none',
-                  backgroundColor: '#6d28d9',
-                  color: '#ffffff',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
+                className="min-h-[44px] px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {isProcessingAction ? <Loader2 size={16} className="animate-spin" /> : l('Confirm', 'İkram Yap')}
               </button>
@@ -358,38 +324,20 @@ export const PosModals: React.FC<PosModalsProps> = ({
          ══════════════════════════════════════════════════════ */}
       {wasteModalItem && (
         <div
-          className="modal-backdrop"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0,0,0,0.5)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-          }}
+          className="modal-backdrop fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[9999] p-4"
         >
-          <div
-            style={{
-              backgroundColor: '#ffffff',
-              borderRadius: '16px',
-              width: '420px',
-              maxWidth: '90vw',
-              padding: '1.5rem',
-              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)',
-            }}
-          >
-            <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.1rem', fontWeight: 800, color: '#dc2626', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <AlertOctagon size={18} />
+          <div className="bg-white dark:bg-slate-900 rounded-2xl w-[420px] max-w-[90vw] p-6 shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100">
+            <h3 className="text-lg font-black text-rose-600 dark:text-rose-400 flex items-center gap-2 mb-2">
+              <AlertOctagon size={20} />
               <span>{l('WasteLine', 'Zayi Kaydet')}</span>
             </h3>
-            <p style={{ fontSize: '0.85rem', color: '#475569', marginBottom: '1rem' }}>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
               <strong>{wasteModalItem.name}</strong>{' '}{l('WillBeRecordedAs', 'satırı için zayi kaydı oluşturulacaktır.')}
             </p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.25rem' }}>
+            <div className="flex flex-col gap-3 mb-5">
               <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '0.35rem' }}>
+                <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1.5">
                   {l('WasteReason', 'Zayi Nedeni')}
                 </label>
                 <Select
@@ -407,26 +355,24 @@ export const PosModals: React.FC<PosModalsProps> = ({
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '0.35rem' }}>
+                <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1.5">
                   {l('Notes', 'Açıklama Notu')}
                 </label>
                 <textarea
-                  className="form-input"
+                  className="form-input w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500"
                   rows={2}
                   value={wasteNote}
                   onChange={(e) => onWasteNoteChange(e.target.value)}
                   placeholder={l('DetailedNote', 'Detaylı not...')}
-                  style={{ width: '100%', borderRadius: '8px', padding: '0.5rem' }}
                 />
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+            <div className="flex justify-end gap-2">
               <button
                 type="button"
-                className="btn btn-secondary"
+                className="btn btn-secondary min-h-[44px]"
                 onClick={onCloseWasteModal}
-                style={{ minHeight: '38px' }}
               >
                 {l('Cancel', 'Vazgeç')}
               </button>
@@ -435,16 +381,7 @@ export const PosModals: React.FC<PosModalsProps> = ({
                 disabled={isProcessingAction}
                 onClick={onConfirmWasteLine}
                 data-testid="submit-waste-line-btn"
-                style={{
-                  minHeight: '38px',
-                  padding: '0 1.25rem',
-                  borderRadius: '8px',
-                  border: 'none',
-                  backgroundColor: '#dc2626',
-                  color: '#ffffff',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
+                className="min-h-[44px] px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {isProcessingAction ? <Loader2 size={16} className="animate-spin" /> : l('Confirm', 'Zayi Kaydet')}
               </button>
@@ -458,55 +395,35 @@ export const PosModals: React.FC<PosModalsProps> = ({
          ══════════════════════════════════════════════════════ */}
       {voidModalItem && (
         <div
-          className="modal-backdrop"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0,0,0,0.5)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-          }}
+          className="modal-backdrop fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[9999] p-4"
         >
-          <div
-            style={{
-              backgroundColor: '#ffffff',
-              borderRadius: '16px',
-              width: '420px',
-              maxWidth: '90vw',
-              padding: '1.5rem',
-              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)',
-            }}
-          >
-            <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.1rem', fontWeight: 800, color: '#dc2626', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <Trash2 size={18} />
+          <div className="bg-white dark:bg-slate-900 rounded-2xl w-[420px] max-w-[90vw] p-6 shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100">
+            <h3 className="text-lg font-black text-rose-600 dark:text-rose-400 flex items-center gap-2 mb-2">
+              <Trash2 size={20} />
               <span>{l('VoidLine', 'Satırı İptal Et')}</span>
             </h3>
-            <p style={{ fontSize: '0.85rem', color: '#475569', marginBottom: '1rem' }}>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
               <strong>{voidModalItem.name}</strong>{' '}{l('CancelLineConfirmation', 'satırını iptal etmek istediğinize emin misiniz?')}
             </p>
 
-            <div style={{ marginBottom: '1.25rem' }}>
-              <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '0.35rem' }}>
+            <div className="mb-5">
+              <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1.5">
                 {l('Reason', 'İptal Nedeni')}
               </label>
               <textarea
-                className="form-input"
+                className="form-input w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500"
                 rows={2}
                 value={voidReasonNote}
                 onChange={(e) => onVoidReasonNoteChange(e.target.value)}
                 placeholder={l('CancellationReason', 'İptal gerekçesi...')}
-                style={{ width: '100%', borderRadius: '8px', padding: '0.5rem' }}
               />
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+            <div className="flex justify-end gap-2">
               <button
                 type="button"
-                className="btn btn-secondary"
+                className="btn btn-secondary min-h-[44px]"
                 onClick={onCloseVoidModal}
-                style={{ minHeight: '38px' }}
               >
                 {l('Cancel', 'Vazgeç')}
               </button>
@@ -515,16 +432,7 @@ export const PosModals: React.FC<PosModalsProps> = ({
                 disabled={isProcessingAction}
                 onClick={onConfirmVoidLine}
                 data-testid="submit-void-line-btn"
-                style={{
-                  minHeight: '38px',
-                  padding: '0 1.25rem',
-                  borderRadius: '8px',
-                  border: 'none',
-                  backgroundColor: '#dc2626',
-                  color: '#ffffff',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
+                className="min-h-[44px] px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {isProcessingAction ? <Loader2 size={16} className="animate-spin" /> : l('Confirm', 'İptal Et')}
               </button>

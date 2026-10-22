@@ -452,7 +452,7 @@ export const TableManagementView: React.FC = () => {
   }
 
   return (
-    <div style={{ padding: '0 0 2rem 0' }}>
+    <div className="operational-page-container">
       {/* Toast Notification */}
       {notification && (
         <div

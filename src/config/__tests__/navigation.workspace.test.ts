@@ -5,6 +5,7 @@ import {
   NAVIGATION_MODULES,
   OPERATIONAL_ROUTES,
   LOGISTICS_ROUTES,
+  COMMON_ROUTES,
 } from '../navigation';
 
 describe('Navigation Workspace Groups', () => {
@@ -50,10 +51,19 @@ describe('Navigation Workspace Groups', () => {
     expect(getRouteWorkspaceGroup('')).toBe('management');
   });
 
+  it('correctly maps common routes (/profile, /403, /lock) to common group (FED-201)', () => {
+    expect(getRouteWorkspaceGroup('/profile')).toBe('common');
+    expect(getRouteWorkspaceGroup('/403')).toBe('common');
+    expect(getRouteWorkspaceGroup('/lock')).toBe('common');
+    expect(COMMON_ROUTES.has('/profile')).toBe(true);
+    expect(COMMON_ROUTES.has('/403')).toBe(true);
+    expect(COMMON_ROUTES.has('/lock')).toBe(true);
+  });
+
   it('ensures all ROUTE_REGISTRY entries have a valid workspaceGroup', () => {
     for (const [path, meta] of Object.entries(ROUTE_REGISTRY)) {
       expect(meta.workspaceGroup, `Route ${path} should have workspaceGroup`).toBeDefined();
-      expect(['operational', 'logistics', 'management']).toContain(meta.workspaceGroup);
+      expect(['operational', 'logistics', 'management', 'common']).toContain(meta.workspaceGroup);
     }
   });
 

@@ -19,12 +19,16 @@ Aşağıdaki ana modülleri ve operasyonel akışları kapsar:
 
 ## 2. Teknoloji Yığını (Stack)
 - **Framework & Dil:** React 19, TypeScript 6
-- **Derleme & Paketleme:** Vite 8
-- **Stil & Tasarım:** Vanilla CSS (CSS Variables, Flexbox/Grid, Dark/Light Mode desteği) + `cn` class helper
+- **Derleme & Paketleme:** Vite 8 (`base: '/app/'`, `@tailwindcss/vite` eklentisi)
+- **Stil & Tasarım:** Tailwind CSS v4 + `src/index.css` içindeki CSS değişkenleri / tasarım token'ları (`--touch-*`, `--cat-*`), `dark:` sınıflarıyla koyu tema, `cn` class helper (`clsx` + `tailwind-merge`)
+- **UI Primitive'leri:** Radix UI (dialog, dropdown, popover, select, tabs) + `src/components/ui/` (shadcn tarzı, `class-variance-authority`), ikonlar `lucide-react`
+- **Yönlendirme:** TanStack Router (`src/router.tsx`, `beforeLoad` korumaları) + rota meta/menü kaydı `src/config/navigation.ts`
 - **API & HTTP İstemcisi:** Axios (BFF entegrasyonu, request/response interceptor'lar)
 - **State & Sunucu Verisi:** React Context (`AbpContext`, `AbpProvider`) + TanStack Query (`queryClient`)
-- **Test Altyapısı:** Vitest, React Testing Library, JSDOM
-- **Statik Analiz & Linter:** Oxlint
+- **Formlar:** `react-hook-form` + `zod` (`@hookform/resolvers`, şemalar `src/schemas/`)
+- **Yerelleştirme:** i18next + react-i18next, yerel JSON kaynakları (`src/locales/{tr,en,ru}.json`), bileşenlerde `useLocalization().l`
+- **Test Altyapısı:** Vitest, React Testing Library, JSDOM; gerçek tarayıcı düzen testleri Playwright (`e2e/`)
+- **Statik Analiz & Linter:** Oxlint, `tsc -b` tip denetimi (CI)
 
 ---
 
@@ -193,7 +197,7 @@ src/
     - `ROUTE_REGISTRY["/reports/cash-sessions"].parentPath`: Yanlış `/pos` hiyerarşisi yerine `/reports` (`Reports`).
     - `ROUTE_REGISTRY["/daily-operations"].parentPath`: `/pos` yerine `/reports` (`Reports`) ve `workspaceGroup: 'management'`.
 
-### 4.13. Hub-and-Spoke Status Bar ve Operasyon Ana Ekranı (FED-192 - 2026-10-10)
+### 4.14. Hub-and-Spoke Status Bar ve Operasyon Ana Ekranı (FED-192 - 2026-10-10)
 - **Karar:**
   - Operasyonel kabukta (`operational` grubu) yer alan eski sabit üst sekmeler (`OPERATIONAL_TABS`) tamamen kaldırılmış, **Hub-and-Spoke** navigasyon modeli tesis edilmiştir:
     - **Hub (Merkez):** Kiosk Operasyon Ana Ekranı (`/home`).
@@ -213,7 +217,7 @@ src/
     - Kartlar izin (`isGranted`), kutu ortamı (`isVisibleInCurrentEnvironment`) ve çevrimdışı yeteneğe (`offlineCapability`) göre filtrelenir/soluklaştırılır.
   - **4. Kesin Mock Veri Yasağı:**
     - Sayaçlar gerçek API servislerinden (`businessDayService`, `cashSessionService`, `orderService`, `tableService`) periyodik arka plan polling'i ile beslenir. Hata durumunda sahte veri üretilmez, hücre "—" gösterir ve hata `parseApiError` ile konsola loglanır.
-### 4.14. POS Sipariş Ekranı: Terminal, Tablet ve Telefon Düzenleri ve İzin Kuralı (FED-194 - 2026-10-10)
+### 4.15. POS Sipariş Ekranı: Terminal, Tablet ve Telefon Düzenleri ve İzin Kuralı (FED-194 - 2026-10-10)
 - **Karar:**
   - `PosTerminalView`, farklı ekran çözünürlükleri için 3 ayrı duyarlı düzene kavuşturulmuştur (`useTouchBreakpoint`):
     - **1. Terminal (≥ 1024px):** 4 sütunlu yatay düzen (92px sol dikey `PosActionRail`, 360px `PosTicketPanel`, 4 sütunlu ürün ızgarası, 184px sağ dikey `"MENÜLER"` `CategoryRail`).
@@ -227,7 +231,7 @@ src/
   - **Kesin Yetkilendirme Kuralı (Role-Based Action Enforcement):**
     - Hassas adisyon işlemleri (İptal/Void, İkram/Comp, Zayi/Waste, Sipariş İptali, İskonto, Masayı Taşı, Adisyonu Böl, Personel Devri, İade) kullanıcının ABP yetkisi (`isGranted`) yoksa **kesinlikle DOM'da render edilmez** (asla disabled olarak gösterilmez).
     - Gönderilmiş (mutfakta/hazır/teslim) satırlarda adet azaltma eksi (`−`) butonuna basıldığında iptal izni (`Order.Orders.Void`) yoksa işlem engellenir ve kullanıcıya yetki uyarısı fırlatılır.
-### 4.15. Operasyon Ekranları Dokunmatik, Kırılım ve Yetki Matrisi Test Mimarisi (FED-195 - 2026-10-11)
+### 4.16. Operasyon Ekranları Dokunmatik, Kırılım ve Yetki Matrisi Test Mimarisi (FED-195 - 2026-10-11)
 - **Karar:**
   - Operasyonel ekranların dokunmatik ergonomisi ve erişim güvenliğini garanti altına almak için 4 katmanlı test mimarisi (`src/__tests__/touch/`) devreye alınmıştır:
     1. **Asgari 48px Dokunma Hedefi Doğrulaması (`assertTouchTargetSizes`):**
@@ -240,6 +244,145 @@ src/
     4. **Yönetim Alanı Erişim Koruması (`ManagementAccessGuard`):**
        - `PERMISSION_WORKSPACE_MANAGEMENT` izni olmayan kiracı kullanıcılarının yönetim rotalarına (`/dashboard`, `/products`) erişiminde `/home` rotasına yönlendirildiği ve yönetim kabuğunun render edilmediği; yetkili kiracı ve host kullanıcılarının ise muaf tutulduğu test edilmiştir.
 - **Gerekçe:** Dokunmatik kiosk ve terminallerde parmak kullanım ergonomisini korumak, JSDOM testlerinde kırılım determinizmini sağlamak ve operasyonel arayüzlerde yetki sızıntısını sıfıra indirmek.
+### 4.17. Dokunmatik Tema Token'ları ve Koyu Tema Durum Sözleşmesi (FED-204 - 2026-10-11)
+- **Karar:**
+  - POS bileşenlerindeki (`PosModals`, `PosOpenOrders`, `PosTicketPanel`, `PosActionRail`, `PosProductGrid`) 92 inline stil ve 68 sabit renk kodu tamamen temizlenmiş, FED-188 dokunmatik token'ları (`--touch-*`, `--cat-*`) ve Tailwind semantic `dark:` sınıflarına geçirilmiştir.
+  - **1. Sıfır Sabit Renk Kuralı:** POS ve operasyonel bileşenlerde statik hex renk kodları (`#ffffff`, `#dc2626`, `#059669` vb.) ve inline stil blokları yasaklanmış; renkler tasarım token'ları ve Tailwind semantic sınıfları üzerinden tanımlanmıştır.
+  - **2. Koyu Temada Seçili (Selected) Durum Sözleşmesi:**
+    - `CategoryRail`: Dikey ve yatay kategori rayında seçili öğe ("Tümü" dahil), koyu temada yüksek kontrastlı birincil token (`--cat-1`, `#0284C7`) ve parlama efekti ile anında ayırt edilir.
+    - `PosOpenOrders`: Seçili sipariş kartı açık ve koyu temada belirgin `border-2 border-emerald-600 dark:border-emerald-500` ve `bg-emerald-50 dark:bg-emerald-950/50` sınıfları taşır; pasif sipariş kartları ile kontrastı korunur.
+    - `index.css` içindeki brute-force `!important` seçicileri (`[data-testid^="category-btn-"]`, `[data-testid^="ribbon-order-"]`) aktif durumları ezmemesi için `:not(.active)` ve `:not(.border-2)` ile sınırlandırılmıştır.
+  - **3. Pasif ve Tehlikeli (Danger) Durum Ayrımı:**
+    - `PosActionRail`'de taslak sipariş durumunda İptal butonu `disabled` iken tehlike rengi (açık pembe leke) taşımaz, nötr pasif sınıflara (`disabled:bg-slate-100 dark:disabled:bg-slate-800/40 disabled:text-slate-400 dark:disabled:text-slate-600`) bürünür. Sipariş kaydedildiğinde ise açık ve koyu temada tehlike rengi (`bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300`) canlı ve ayırt edilir biçimde render edilir.
+  - **4. Ana Ekran Yönetim Paneli Butonu Dolgusu:**
+    - `HomeStatusPanel` ve `OperationalHomeView`'daki Yönetim Paneli butonu açık temada `bg-slate-900 text-white`, koyu temada `dark:bg-emerald-600 dark:text-white` dolgulu olarak render edilir. `index.css`'teki `[class*="bg-slate-100"]` substring seçicisi `:not([class*="dark:"])` ile sınırlandırılarak butonun arka planının silinmesi engellenmiştir.
+  - **5. Bağlantı Noktaları ve Durum Etiketleri Kontrastı:**
+    - `OperationalConnectionBadge`: Buton min 48px dokunma hedefine (`min-h-[48px]`), bağlantı noktaları 12px (`w-3 h-3`) boyuta, `ring-2` ve canlı parıltı (`shadow-[0_0_8px_...]`) efektine kavuşturulmuştur.
+    - `HomeStatusPanel`: "Kapanmış" (`Closed`) etiketine belirgin kontur (`border border-slate-300 dark:border-slate-600`) ve kontrast zemin (`bg-slate-200/90 dark:bg-slate-800`) verilerek koyu temada zeminle kaynaşması önlenmiştir.
+- **Gerekçe:** Koyu temada kaybolan UI elemanlarını kurtarmak, POS dokunmatik kontrollerinde ergonomi ve renk kontrast standartlarını kurumsal düzeyde sağlamak.
+
+### 4.18. Operasyonel Ana Ekran Mockup Uyumu ve Tipografi Standardı (FED-205 - 2026-10-11)
+- **Karar:**
+  - Operasyonel Ana Ekran (`OperationalHomeView`), Kiosk Launcher kartları (`TouchTile`) ve durum paneli (`HomeStatusPanel`) onaylı mockup tasarımına (`FED-192`) %100 uyumlu hale getirilmiştir:
+  - **1. Kısa Kart Başlıkları ve Ayrık Yerelleştirme Sözleşmesi:**
+    - Kart başlıklarının menü adlarından türemesi ("Masa Düzeni & Salon", "Mutfak Ekranı (KDS)", "Siparişler & Geçmiş") yasaklanmış; `OPERATIONAL_LAUNCHER_TILES` için ayrı `*TileTitle` yerelleştirme anahtarları tanımlanmıştır (`TablesTileTitle: "Masalar"`, `KdsTileTitle: "Mutfak"`, `OrdersTileTitle: "Siparişler"` vb.).
+    - Kart başlıkları tek satıra sığacak şekilde düzenlenmiş; `TouchTile` başlık konteynerine `min-w-0` ve `truncate block` eklenerek beklenmeyen uzun metinlerde kart hizalarının bozulması önlenmiştir.
+  - **2. Tek Ana Renk Tonu (Primary Variant Consistency):**
+    - Kart ikonlarının 5 farklı renge (`success`, `warning`, `purple`, `danger`) bölünmesi kaldırılmış; mockup'taki gibi tüm fırlatıcı kartlar tutarlı tek ana renk tonuna (`variant: "primary"`, `#0284C7`) bağlanmıştır.
+  - **3. Saat Tipografisi Sözleşmesi (İnce Inter ve Tabular-Nums):**
+    - Durum panelindeki (`HomeStatusPanel`) saatin monospace (`font-mono`) fontla render edilmesi sonlandırılmıştır.
+    - Projenin ana fontu olan Inter ile uyumlu olarak `font-sans`, ince ağırlık (`font-extralight` / `font-light`), sıkı harf aralığı (`tracking-tight`) ve sabit rakam genişliği (`tabular-nums`) standartlaştırılmıştır.
+- **Gerekçe:** Restoran kiosk ve tablet ortamlarında ana ekranın mockup'taki sade, şık ve odaklanmış görsel hiyerarşisini korumak, kartların çok satıra bölünerek ızgarayı bozmasını önlemek ve tipografik tutarlılığı sağlamak.
+
+### 4.19. Dokunmatik Boyut ve Taşma Test Mimarisi: Gerçek Tarayıcı (Playwright), Şema Uyumlu Mock'lar ve tsc -b CI Entegrasyonu (FED-206 - 2026-10-11)
+- **Karar:**
+  - JSDOM ortamının CSS düzen motoru ve gerçek piksel yerleşimi hesaplayamaması, gevşek sınıf adı eşleştirmeleri ve backend şemasıyla örtüşmeyen sahte mock verilerinden kaynaklanan test sızıntılarını önlemek için üç aşamalı test güvenliği standardı benimsenmiştir:
+  - **1. Gerçek Tarayıcıda Dokunmatik Hedef ve Yatay Taşma Testleri (Playwright):**
+    - `playwright.config.ts` altında 3 kritik kırılım (`mobile-375`: 375×667, `tablet-800`: 800×1024, `terminal-1280`: 1280×800) tanımlanmıştır.
+    - `e2e/touch-targets-overflow.spec.ts` ile gerçek Chromium motorunda:
+      - Sıfır yatay taşma kuralı (`document.documentElement.scrollWidth <= window.innerWidth` ve hiçbir elemanın `rect.right > window.innerWidth` olmaması),
+      - Gerçek piksel dokunma hedefi (`boundingBox().width >= 48 && height >= 48`) otomatik olarak test edilir.
+  - **2. Sahte Sınıf Bypass'ının Kaldırılması (`touchTestUtils.ts`):**
+    - Adında sadece `touch-` geçen (örn. `touch-none`, `touch-manipulation`) rastgele sınıfların 48px kuralını geçmesini sağlayan gevşek regex bypass'ı kaldırılmıştır. Yalnızca açık Tailwind dokunmatik boyut sınıfları (`min-h-[48px]`, `h-12`, `size-12`, `min-h-12` vb.) ve inline stil `minHeight >= 48px` geçerli kabul edilmektedir.
+  - **3. API Mock'larının Gerçek DTO Şemasıyla Doğrulanması (`apiMockValidator.ts`):**
+    - FED-196'da olduğu gibi backend'in döndürmediği alanların (`isActive`, `isAvailableInMenu` vb.) test mock'larına eklenip gerçek arayüz hatalarının testte gizlenmesini önlemek için şema doğrulayıcı (`validateMockAgainstSchema`) ve katı mock fabrikası (`createProductLookupMock`) devreye alınmıştır. Şemada olmayan sahte bir alan eklendiğinde test `SchemaMismatchError` fırlatarak çalışmayı durdurur.
+  - **4. Test Dosyalarının `tsc -b` Kapsamına Alınması ve CI Tip Denetimi:**
+    - `package.json` script'leri (`"typecheck": "tsc -b"`, `"test": "tsc -b && vitest run"`) ve `.github/workflows/ci.yml` CI pipeline'ı güncellenmiştir. Vitest çalıştırmadan önce `tsc -b` test dosyaları dahil tüm projedeki prop ve DTO tip hatalarını denetler.
+- **Gerekçe:** Gerçek cihazlarda (özellikle mobil 375px) üst bar ve grid taşmalarını tarayıcı düzeyinde yakalamak, mock verilerin backend sözleşmesinden sapmasını engellemek ve tip hatalarını CI aşamasında sıfırlamak.
+
+### 4.20. Lojistik ve Depo Ekranları: İzin Tabanlı Üst Bar, Kutu Filtresi ve Kiosk Entegrasyonu (FED-207 - 2026-10-11)
+- **Karar:**
+  - Depo personeli ve lojistik sorumlularının lojistik ekranlarına (`/goods-receipts`, `/purchase-orders`, `/supplier-returns`, `/stock-counts`, `/stock-transfers`, `/production-orders`, `/suppliers`) kesintisiz ve güvenli erişimi için navigasyon ve kabuk hiyerarşisi yeniden yapılandırılmıştır:
+  - **1. Ana Ekran (/home) Lojistik Başlatıcı Kartı:**
+    - Kiosk Ana Ekranındaki (`OPERATIONAL_LAUNCHER_TILES`) modül kartlarına "Depo & Mal Kabul" (`/goods-receipts`) kartı eklenmiştir.
+    - Kart görünürlüğü `PERMISSION_LOGISTICS_ANY` (`Procurement.GoodsReceipts.View`, `Procurement.PurchaseOrders.View`, `Inventory.StockCounts.View`, `Inventory.StockTransfers.View`, `Procurement.SupplierReturns.View`, `Procurement.OrderSuggestions.View`, `Inventory.ProductionOrders.View`, `Inventory.Suppliers`, `Shared.Workspaces.Logistics`) bileşik izin kümesine bağlanmıştır. Kullanıcı bu izinlerden herhangi birine sahipse kart görünür, hiçbiri yoksa gizlenir.
+  - **2. Lojistik Üst Barı Sekme ve Kutu Filtresi (`LogisticsHeader`):**
+    - `LOGISTICS_TABS` sekmeleri statik listeden bağımsızlaştırılarak `NAVIGATION_MODULES` içerisindeki yetki ve ortam meta verileriyle (`availableInBox`, `requiredPermission`, `requiredAnyPermissions`) dinamik senkronize edilmiştir.
+    - Şube kutusu ortamında (`isBoxEnvironment() === true`) kutu mimarisinde desteklenmeyen bulut ekranları (`OrderSuggestions`, `availableInBox: false`) sekmelerden filtrelenerek gizlenmiştir.
+    - Kullanıcının ABP yetkisine (`isGranted`) sahip olmadığı sekmeler DOM'da render edilmez.
+  - **3. Rol Güvenliği ve Hub-and-Spoke Düğme Rotasyonu:**
+    - "Yönetim" düğmesi yalnızca `Shared.Workspaces.Management` yetkisine sahip kullanıcılar için render edilir; yetkisiz personelin tıklayıp guard tarafından `/home`'a fırlatılması engellenmiştir.
+    - Hızlı çıkış düğmesi ("POS / Ana Ekran"), Hub-and-Spoke modeline uygun olarak doğrudan `/pos` yerine Kiosk Ana Ekranı (`/home`) rotasına yönlendirir.
+  - **4. Duyarlı Düzen ve Erişilebilirlik (1024px Tek Satır & Mobilde ≤64px):**
+    - `.logistics-top-header` için `flex-wrap: nowrap` uygulanmış, sekmeler konteyneri `.logistics-tabs-nav` `flex: 1`, `min-width: 0` ve gizli scrollbar ile yatay kaydırılabilir hale getirilmiştir. 1024px ve dar ekranlarda bar asla ikinci satıra katlanmaz.
+    - Mobilde (`@media (max-width: 640px)`) bar yüksekliği kesin olarak `max-height: 64px; height: 56px;` ile sınırlandırılmıştır.
+    - Dokunmatik butonlar ve sekmelerin tamamına erişilebilir isim (`aria-label`) kazandırılmıştır (`BranchConnectionBadge`, `ThemeToggle`, `LogisticsHeader`).
+- **Gerekçe:** Depo personeline yetkileri dahilinde pürüzsüz çalışma alanı sağlamak, kutu ortamında desteklenmeyen menülerin tıklanmasını önlemek ve mobil/terminal ekranlarında taşmaları sıfırlamak.
+
+### 4.21. Lojistik ve Mal Kabul: El Terminali, Barkod Entegrasyonu ve Dokunmatik Giriş (FED-208 - 2026-10-11)
+- **Karar:**
+  - Depo ve mal kabul operasyonlarının mobil el terminalleri (Android/Zebra PDA) ve dokunmatik cihazlarda hatasız yürütülmesi için `GoodsReceiptView` arayüzü el terminali ergonomisine kavuşturulmuştur:
+  - **1. Donanım Barkod Okuyucu Entegrasyonu (`useBarcodeScanner`):**
+    - Mal kabul oluşturma modundayken (`activeMode === 'create'`) USB/Bluetooth HID klavye taklitli donanım barkod okuyucusu dinlenir (`minChars: 3`, inter-keystroke guard).
+    - Barkod okutulduğunda sipariş kalemleri içindeki hammadde kodu (`ingredientCode`) veya malzeme adı (`ingredientName`) ile eşleştirilir.
+    - Eşleşen kalemin kabul miktarı otomatik olarak +1 artırılır, satır seçili hale getirilir ve kullanıcıya başarı bildirimi (`BarcodeMatchedAndQuantityIncreased`) verilir; eşleşme bulunamazsa uyarı bildirimi (`BarcodeNotFoundInOrder`) gösterilir.
+    - Kullanıcı metin alanlarına odaklandığında (`isTextInputFocused()`) barkod dinleyicisi input akışını bozmamak için pasif kalır.
+    - Başlık alanında barkod okuyucunun hazır olduğunu belirten durum rozeti (`data-testid="barcode-ready-badge"`) yer alır.
+  - **2. Dokunmatik Sayı Klavyesi (`TouchNumpad`):**
+    - Mal kabul satırlarında eldivenle veya parmakla miktar girişini kolaylaştırmak için her satırın miktar giriş alanına dokunmatik sayı tuş takımı butonu (`data-testid="numpad-btn-${id}"`) eklenmiştir.
+    - `TouchNumpad` bileşenine açılışta ve prop değişiminde `initialValue` senkronizasyonu (`useEffect`) ve erişilebilirlik (`aria-label="Sil"`) kazandırılmıştır.
+  - **3. Boş Durum Çıkış Yolu (Satın Alma Yönlendirmesi):**
+    - Henüz gönderilmiş (Sent) statüsünde sipariş bulunmadığında, sipariş seçim modalında kullanıcının tıkanmasını önlemek amacıyla doğrudan Satın Alma Siparişleri ekranına yönlendiren `data-testid="go-to-purchase-orders-btn"` butonu sunulmuştur.
+  - **4. Mobil İlk Ekran Optimizasyonu ve Koyu Tema Uyumu:**
+    - Mobil ekranlarda (<640px) 3 özet metrik kartının listeyi aşağı itmesini engellemek için varsayılan olarak daraltılmış (collapsed) kart paneli (`isMobileStatsExpanded`) ve açma/kapatma düğmesi (`toggle-mobile-stats-btn`) uygulanmıştır. Liste ve arama doğrudan ilk ekranda görünür.
+    - Tablo ve form öğelerinin tümü koyu temada (`dark:bg-slate-900`, `dark:border-slate-800`, `dark:text-slate-100`) yüksek kontrast ve okunabilirlik standartlarına uyarlanmıştır.
+- **Gerekçe:** Depo ortamında el terminali, barkod ve parmak dokunuşuyla hızlı mal kabul yapılabilmesini sağlamak, sıfır mock veri kuralıyla sipariş bulunamadığında satın alma ekranına yönlendirme akışını tamamlamak.
+
+### 4.22. Yönetim Koruması: Ortak Rota Grubu (/profile, /403, /lock) ve Rota Öncesi beforeLoad Koruması (FED-201 - 2026-10-11)
+- **Karar:**
+  - Operasyon ve kiosk personelinin arka ofis ekranlarına erişimini kısıtlayan `Shared.Workspaces.Management` yetki korumasının ortak kullanıcı sayfalarını kilitlemesini ve sayfa yüklendikten sonra gecikmeli yönlendirme yapmasını engellemek için iki aşamalı mimari düzeltme gerçekleştirilmiştir:
+  - **1. Ortak Rota Grubu (`WorkspaceGroup: 'common'`):**
+    - `WorkspaceGroup` tipine `"common"` alanı eklenmiştir (`"operational" | "logistics" | "management" | "common"`).
+    - `COMMON_ROUTES` (`/profile`, `/403`, `/lock`) seti oluşturulmuş ve `ROUTE_REGISTRY` üzerindeki `/profile`, `/403` ve `/lock` tanımları `workspaceGroup: "common"` olarak işaretlenmiştir.
+    - `getRouteWorkspaceGroup(pathname)` fonksiyonu bu ortak yollar için `"common"` döndürecek şekilde yapılandırılmıştır. Böylece yönetim izni olmayan garson, kasiyer vb. kiracı kullanıcıları kendi profillerine (`/profile`) veya yetkisizlik bilgilendirmesine (`/403`) eriştiklerinde `/home`'a fırlatılmaz; ortak ekranlara sorunsuz erişir.
+  - **2. Rota Yüklenmeden Önce Çalışan beforeLoad Koruması (`requireWorkspaceManagementGuard`):**
+    - Eski yapıda yönetim koruması `ProtectedLayoutContent` içinde React `useEffect` ve `return null` ile işletiliyordu; bu durum yönetim bileşeninin önce hafızaya yüklenmesine, ardından boş ekran flash'ı ile yönlendirme yapılmasına yol açıyordu.
+    - TanStack Router'ın `protectedLayoutRoute.beforeLoad` fonksiyonuna `requireWorkspaceManagementGuard(location.pathname)` koruması entegre edilmiştir.
+    - Kullanıcı yetkisiz bir kiracı kullanıcısıyken yönetim rotasına (`getRouteWorkspaceGroup === 'management'`) erişmek istediğinde rota bileşeni ve layout DOM'a hiç çizilmeden doğrudan `throw redirect({ to: '/home' })` ile `/home` rotasına yönlendirilir. Yetkisiz kullanıcı yönetim sayfasının içeriğini hiç görmez.
+    - Host kullanıcıları (`tenantId === null`) ve `Shared.Workspaces.Management` yetkisine sahip kiracı müdürleri bu korumadan muaftır.
+### 4.23. POS Ekranı Modüler Refactor: Katalog Tek Kaynağı (Single Source of Truth), Hatasız İstekler ve View Boyut İndirgeme (FED-202 - 2026-10-11)
+- **Karar:**
+  - 620+ satıra ulaşan ve katalog verilerini (kategoriler, ürünler, masalar) hem `usePosCatalog` içinde hem de `PosTerminalView` içinde mükerrer olarak iki kez çeken, hataları `.catch(() => [])` ile sessizce yutan POS mimarisi baştan sona yeniden yapılandırılmıştır:
+  - **1. Katalog Tek Kaynak (Single Source of Truth):**
+    - `PosTerminalView.tsx` içindeki mükerrer `products`, `categories`, `tables` state'leri ve mükerrer `fetchPosData` istekleri kaldırılmış; `usePosCatalog` tek veri kaynağı haline getirilmiştir.
+    - Katalog ve aktif sipariş arasındaki döngüsel bağımlılık (`usePosCatalog`'ın `onAddToCart` beklemesi, `usePosOrder`'ın ise `products` ve `tables` beklemesi) `addToCartRef = useRef(...)` köprüsü ile temiz ve render-güvenli şekilde çözülmüştür.
+    - Seçili satış kanalı (`selectedSalesChannel`) `PosTerminalView` seviyesinde merkezi state olarak tutulup hem `usePosCatalog`'a hem de `ticketPanelProps.onSalesChannelChange` ve aktif sipariş değişimine (`currentOrder.salesChannel`) tam senkronize edilmiştir.
+  - **2. Sıfır Sessiz Hata (Zero Silent Fallback) ve `parseApiError` Standartı:**
+    - `usePosCatalog` içindeki `categoryService.getList()`, `productService.getAvailableProducts()` ve `tableService.getList()` çağrılarında sessizce boş dizi dönen sahte yakalayıcılar (`.catch(() => [])`) kaldırılmıştır.
+    - Tüm API hataları `parseApiError(err)` ile ayrıştırılarak kullanıcıya `showNotification(errorMessage, 'error')` ile görünür kılınmıştır.
+    - `usePosActions` (ikram, zayi, iptal, siparişi aç, mutfağa ilet) ve `usePosOrder` (açık siparişleri çekme) kancalarındaki tüm ham `.catch` ve `err?.message` blokları standart `parseApiError` altyapısına bağlanmıştır.
+  - **3. Modüler Bileşen Ayrıştırması ve Kod İncelemesi (View <300 Satır):**
+    - `PosTerminalView.tsx` 625 satırdan 297 satıra indirilmiştir (<300 satır kuralı karşılandı).
+    - Üst bar operasyonel bilgi senkronizasyonu `usePosOperationalHeader` kancasına taşınmıştır.
+    - Katalog bayatlığı ve toast bildirimleri `PosAlertBanner.tsx` bileşenine ayrıştırılmıştır.
+    - Kırılıma duyarlı 3 düzen (terminal, tablet, phone) `PosLayoutGrid.tsx` bileşenine taşınmıştır.
+    - 35 satırlık tahsilat çekmecesi DTO dönüşümü (`toOrderDtoForDrawer`) `src/views/pos/types.ts` dosyasına taşınmıştır.
+### 4.24. Operasyonel Ekranlar: Tutarlı Sayfa Dış Boşlukları (Page Margins / Padding) ve Dokunmatik Yerleşim (2026-10-11)
+- **Karar:**
+  - `OperationalLayout` altındaki dokunmatik ve operasyonel modül ekranlarında (`/tables`, `/pos`, `/kds`, `/orders`, `/cash-sessions`), `.operational-main-content`'in ana ekran Kiosk sol durum paneli (`HomeStatusPanel`) için `padding: 0` kullanması nedeniyle içeriklerin ekran kenarlarına sıfır yapışması sorunu çözülmüştür:
+  - **1. Standart Operasyonel Sayfa Kapsayıcısı (`.operational-page-container`):**
+    - `TableManagementView`, `OrderListView`, `CashSessionView` ve `OrderDetailView` bileşenlerine duyarlı dış boşluk sağlayan `.operational-page-container` sınıfı tanımlanmıştır (`padding: 1.25rem 1.5rem 2.5rem 1.5rem;` mobilde `0.75rem 0.75rem 2rem 0.75rem`).
+    - Başlık alanları, arama/filtreleme barları, istatistik kartları ve veri tabloları ekran kenarlarına yapışmaktan kurtarılıp ferah bir nefes payına kavuşturulmuştur.
+  - **2. POS Terminal Kapsayıcısı (`.pos-terminal-container`):**
+    - Satış terminali tam boy yüksekliğini koruyacak (`height: calc(100vh - 68px)`, mobilde `60px`) ve tüm kenarlardan tutarlı dış boşluk (`padding: 0.75rem 1rem`, mobilde `0.5rem`) alacak şekilde `.pos-terminal-container` sınıfına bağlanmıştır.
+    - Aksiyon rayı, açık sipariş şeridi, ürün kataloğu ve özet alanı kenarlara sıfır yapışmadan ve dikey çift kaydırma çubuğu oluşturmadan ekrana tam yerleşir.
+  - **3. Mutfak Ekranı Kapsayıcısı (`.kds-view-container`):**
+    - `min-h-screen` kullanımının üst header ile çakışarak oluşturduğu istenmeyen dikey taşma kaldırılmış, `height: calc(100vh - 68px)` ve `padding: 1rem 1.25rem` ile ekran yüksekliğine tam oturan koyu temalı KDS düzeni sağlanmıştır.
+- **Gerekçe:** Dokunmatik terminallerde ve tabletlerde parmak erişim ergonomisini sağlamak, öğelerin kenarlara yapışmasını engellemek ve operasyonel ekranlar arasında görsel tutarlılığı garanti altına almak.
+
+### 4.25. Üst Menü Mimarisi: Yönetim Paneli ve Ortak Operasyon/Depo Üst Menüsü (2026-10-17)
+- **Karar:**
+  - Uygulamadaki üst menüler 2 ana kategori altında standartlaştırılmıştır:
+  - **1. Yönetim Paneli Üst Menüsü (`ManagementLayout`):**
+    - Yan menü (`Sidebar`) ile entegre masaüstü düzenini korur.
+    - Üst menüden `POS Satış` hızlı geçiş butonu (`management-launch-pos-btn`) ve `BranchConnectionBadge` kaldırılmıştır; şube seçici, hızlı erişim, dil seçici, bildirimler ve tema değiştirici korunmuştur.
+  - **2. POS ve Mal Kabul Cihazı Ortak Üst Menüsü (`OperationalHeader`):**
+    - `/home` ana ekranı, Operasyon (`operational`) ve Depo & Mal Kabul (`logistics`) ekranları tek bir ortak üst menü altyapısını (`OperationalHeader`) kullanır.
+    - **Ortak Temel Yapı (`/home`):** Sol bölümde Logo + `GustoERP` başlığı + `OrganizationUnitSelector`; sağ bölümde `OperationalConnectionBadge` + `ThemeToggle` + `FullscreenToggle` + `HeaderUserMenu` yer alır. Ortak yapıdan hiçbir grupta eksiltme yapılmaz.
+    - **Ortak Geri Dönüş:** `/home` dışındaki tüm Operasyon ve Depo/Mal Kabul ekranlarında en solda `/home` ekranına dönen `operational-back-btn` butonu bulunur.
+    - **Operasyon Grubu Eklemeleri:** Orta bölümde 5 sekme (`Masa`, `Hızlı Satış`, `Mutfak`, `Siparişler`, `Kasa`); sağ bölümde `Depo & Lojistik` ekranına geçiş butonu (`operational-logistics-btn`).
+    - **Depo & Mal Kabul Grubu Eklemeleri:** Orta bölümde 6 sekme (`Mal Kabul Belgeleri`, `Satın Alma Siparişleri`, `Otomatik Sipariş Önerileri`, `Tedarikçiye İadeler`, `Stok Sayımı`, `Stok Transferleri`); sağ bölümde `Operasyon` ekranına geçiş butonu (`logistics-operations-btn`).
+- **Gerekçe:** POS ve el terminali/mal kabul cihazlarında tutarlı, sade ve ortak bir üst menü deneyimi sunmak; bileşen tekrarını (`OperationalHeader` vs `LogisticsHeader`) ortadan kaldırmak.
 
 ---
 

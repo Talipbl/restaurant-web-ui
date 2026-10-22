@@ -33,6 +33,7 @@ import {
   Layers,
   SlidersHorizontal,
   Printer,
+  Home,
   type LucideIcon,
 } from "lucide-react";
 import { HOST_PERMISSIONS } from "../auth/hostAuthorization";
@@ -43,6 +44,23 @@ import { HOST_PERMISSIONS } from "../auth/hostAuthorization";
  * girmesini sınırlandırmak için kullanılır.
  */
 export const PERMISSION_WORKSPACE_MANAGEMENT = "Shared.Workspaces.Management";
+
+/**
+ * Lojistik ve Depo ekranları erişim izinleri listesi.
+ * Bu izinlerden herhangi birine sahip olan depo personeline ana ekranda
+ * "Depo & Mal Kabul" fırlatıcı kartı görünür.
+ */
+export const PERMISSION_LOGISTICS_ANY = [
+  "Procurement.GoodsReceipts.View",
+  "Procurement.PurchaseOrders.View",
+  "Inventory.StockCounts.View",
+  "Inventory.StockTransfers.View",
+  "Procurement.SupplierReturns.View",
+  "Procurement.OrderSuggestions.View",
+  "Inventory.ProductionOrders.View",
+  "Inventory.Suppliers",
+  "Shared.Workspaces.Logistics",
+];
 
 /**
  * Bir menü öğesinin / rotanın KİME görünür olduğu.
@@ -104,8 +122,9 @@ export function isVisibleInCurrentEnvironment(
  *                   Barkod okuyucu ve hızlı belge/sayım işlemine odaklı lojistik düzeni ile çalışır.
  * - "management"  : Klasik arka ofis, ERP ve sistem yönetimi (Dashboard, Ürünler, Reçeteler, Raporlar, Admin, Host).
  *                   Sol kenar çubuğu (Sidebar) ve standart masaüstü düzeni ile çalışır.
+ * - "common"      : Ortak sayfalar (Profil, 403, Kilit Ekranı vb. her kullanıcı için açık ortak rotalar).
  */
-export type WorkspaceGroup = "operational" | "logistics" | "management";
+export type WorkspaceGroup = "operational" | "logistics" | "management" | "common";
 
 export interface NavSubItem {
   id: string;
@@ -161,6 +180,15 @@ export interface RouteMeta {
 
 export const NAVIGATION_MODULES: NavModuleItem[] = [
   {
+    id: "operational-home",
+    nameKey: "OperationalHome",
+    defaultName: "Operasyon Ana Ekranı",
+    icon: Home,
+    path: "/home",
+    audience: "tenant",
+    offlineCapability: "full",
+  },
+  {
     id: "dashboard",
     nameKey: "Dashboard",
     defaultName: "Genel Bakış",
@@ -204,6 +232,13 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         defaultName: "Kasa Oturumları",
         requiredPermission: "Shared.CashSessions.View",
         offlineCapability: "full",
+      },
+      {
+        id: "daily-operations-pos",
+        path: "/daily-operations",
+        nameKey: "DailyOperations",
+        defaultName: "Günlük Operasyon & Kapanış",
+        requiredPermission: "Shared.BusinessDay.View",
       },
     ],
   },
@@ -303,18 +338,21 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         path: "/stock-transfers",
         nameKey: "StockTransfers",
         defaultName: "Stok Transferleri",
+        requiredPermission: "Inventory.StockTransfers.View",
       },
       {
         id: "stock-counts",
         path: "/stock-counts",
         nameKey: "StockCounts",
         defaultName: "Stok Sayımı",
+        requiredPermission: "Inventory.StockCounts.View",
       },
       {
         id: "production-orders",
         path: "/production-orders",
         nameKey: "ProductionOrders",
         defaultName: "Üretim Emirleri",
+        requiredPermission: "Inventory.ProductionOrders.View",
       },
     ],
   },
@@ -330,6 +368,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         path: "/suppliers",
         nameKey: "Suppliers",
         defaultName: "Mal Kabul & Tedarikçiler",
+        requiredPermission: "Inventory.Suppliers",
       },
       {
         id: "supplier-pricing",
@@ -344,18 +383,21 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         availableInBox: false,
         nameKey: "OrderSuggestions",
         defaultName: "Otomatik Sipariş Önerileri",
+        requiredPermission: "Procurement.OrderSuggestions.View",
       },
       {
         id: "purchase-orders",
         path: "/purchase-orders",
         nameKey: "PurchaseOrders",
         defaultName: "Satın Alma Siparişleri",
+        requiredPermission: "Procurement.PurchaseOrders.View",
       },
       {
         id: "goods-receipts",
         path: "/goods-receipts",
         nameKey: "GoodsReceipts",
         defaultName: "Mal Kabul Belgeleri",
+        requiredPermission: "Procurement.GoodsReceipts.View",
       },
       {
         id: "supplier-returns",
@@ -387,6 +429,13 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
       "Order.Orders.ViewCampaignUsageReport",
     ],
     subItems: [
+      {
+        id: "discount-margin",
+        path: "/reports",
+        nameKey: "DiscountMarginReport",
+        defaultName: "İndirim & Kâr Marjı Raporu",
+        requiredPermission: "Order.Orders.ViewDiscountMarginReport",
+      },
       { id: "day-end-reports", path: "/reports/day-end", availableInBox: false, nameKey: "DayEndReports", defaultName: "Gün Sonu Z Raporu", requiredPermission: "Shared.DayEndReports.View" },
       { id: "sales-report", path: "/reports/sales", availableInBox: false, nameKey: "SalesReport", defaultName: "Satış Raporu", requiredPermission: "Shared.SalesReport.View" },
       { id: "table-efficiency", path: "/reports/table-efficiency", nameKey: "TableEfficiency", defaultName: "Masa Verimliliği", requiredPermission: "Order.Orders.ViewTableTurnoverReport" },
@@ -571,6 +620,7 @@ export const NAVIGATION_MODULES: NavModuleItem[] = [
         availableInBox: false,
         nameKey: "AdminOverview",
         defaultName: "Yönetim Paneli",
+        audience: "both",
       },
       {
         id: "admin-users",
@@ -985,6 +1035,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     titleKey: "AdminManagement",
     defaultTitle: "Yönetim & Yetkiler",
     icon: Users,
+    audience: "both",
   },
   // Kullanıcı yönetimi
   "/admin/users": {
@@ -1159,11 +1210,19 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     offlineCapability: "disabled",
     offlineDisabledReasonKey: "OfflineRequiresInternet",
   },
+  "/403": {
+    path: "/403",
+    titleKey: "Forbidden",
+    defaultTitle: "Yetkisiz Erişim",
+    audience: "both",
+    workspaceGroup: "common",
+  },
   "/lock": {
     path: "/lock",
     titleKey: "LockScreen",
     defaultTitle: "Kilit Ekranı",
     icon: Lock,
+    workspaceGroup: "common",
   },
   // Kullanıcı profil ve hesap ayarları
   "/profile": {
@@ -1173,6 +1232,7 @@ export const ROUTE_REGISTRY: Record<string, RouteMeta> = {
     defaultTitle: "Profilim",
     icon: UserRound,
     audience: "both",
+    workspaceGroup: "common",
   },
   "/settings": {
     path: "/settings",
@@ -1325,6 +1385,12 @@ for (const mod of NAVIGATION_MODULES) {
 }
 
 // ── MERKEZÎ WORKSPACE / EKRAN GRUBU TANIMLARI ───────────────────
+export const COMMON_ROUTES: ReadonlySet<string> = new Set([
+  "/profile",
+  "/403",
+  "/lock",
+]);
+
 export const OPERATIONAL_ROUTES: ReadonlySet<string> = new Set([
   "/home",
   "/pos",
@@ -1372,7 +1438,7 @@ export const OPERATIONAL_LAUNCHER_TILES: OperationalLauncherTile[] = [
   {
     id: "tables",
     path: "/tables",
-    titleKey: "Tables",
+    titleKey: "TablesTileTitle",
     defaultTitle: "Masalar",
     subtitleKey: "TablesTileSubtitle",
     defaultSubtitle: "Dolu / toplam masa",
@@ -1384,42 +1450,42 @@ export const OPERATIONAL_LAUNCHER_TILES: OperationalLauncherTile[] = [
   {
     id: "pos-takeaway",
     path: "/pos?serviceType=TakeAway",
-    titleKey: "QuickSale",
+    titleKey: "QuickSaleTileTitle",
     defaultTitle: "Hızlı Satış",
     subtitleKey: "QuickSaleTileSubtitle",
     defaultSubtitle: "Gel-al ve tezgâh",
     icon: Monitor,
-    variant: "success",
+    variant: "primary",
     requiredPermission: "Order.Orders.Create",
     offlineCapability: "full",
   },
   {
     id: "pos-delivery",
     path: "/pos?serviceType=Delivery",
-    titleKey: "DeliveryOrder",
+    titleKey: "DeliveryTileTitle",
     defaultTitle: "Paket Sipariş",
     subtitleKey: "DeliveryTileSubtitle",
     defaultSubtitle: "Bekleyen paket siparişler",
     icon: ShoppingBag,
-    variant: "warning",
+    variant: "primary",
     requiredPermission: "Order.Orders.Create",
     offlineCapability: "full",
   },
   {
     id: "kds",
     path: "/kds",
-    titleKey: "KitchenDisplay",
+    titleKey: "KdsTileTitle",
     defaultTitle: "Mutfak",
     subtitleKey: "KdsTileSubtitle",
     defaultSubtitle: "Hazırlanan ürün sayısı",
     icon: UtensilsCrossed,
-    variant: "purple",
+    variant: "primary",
     offlineCapability: "full",
   },
   {
     id: "orders",
     path: "/orders",
-    titleKey: "OrdersList",
+    titleKey: "OrdersTileTitle",
     defaultTitle: "Siparişler",
     subtitleKey: "OrdersTileSubtitle",
     defaultSubtitle: "Açık adisyon sayısı",
@@ -1431,19 +1497,32 @@ export const OPERATIONAL_LAUNCHER_TILES: OperationalLauncherTile[] = [
   {
     id: "cash-sessions",
     path: "/cash-sessions",
-    titleKey: "CashSessions",
+    titleKey: "CashSessionsTileTitle",
     defaultTitle: "Kasa",
     subtitleKey: "CashSessionsTileSubtitle",
     defaultSubtitle: "Aktif kasa ve durumu",
     icon: Banknote,
-    variant: "danger",
+    variant: "primary",
     requiredPermission: "Shared.CashSessions.View",
+    offlineCapability: "full",
+  },
+  {
+    id: "logistics",
+    path: "/goods-receipts",
+    titleKey: "LogisticsTileTitle",
+    defaultTitle: "Depo & Mal Kabul",
+    subtitleKey: "LogisticsTileSubtitle",
+    defaultSubtitle: "Mal kabul ve stok hareketleri",
+    icon: PackageCheck,
+    variant: "primary",
+    requiredAnyPermissions: PERMISSION_LOGISTICS_ANY,
+    availableInBox: true,
     offlineCapability: "full",
   },
 ];
 
 /**
- * Verilen rota yolunun hangi Workspace grubuna (operational, logistics, management) ait olduğunu döner.
+ * Verilen rota yolunun hangi Workspace grubuna (operational, logistics, management, common) ait olduğunu döner.
  */
 export function getRouteWorkspaceGroup(pathname: string): WorkspaceGroup {
   const meta = getRouteMeta(pathname);
@@ -1452,6 +1531,10 @@ export function getRouteWorkspaceGroup(pathname: string): WorkspaceGroup {
   }
 
   // Exact set check
+  if (COMMON_ROUTES.has(pathname)) {
+    return "common";
+  }
+
   if (OPERATIONAL_ROUTES.has(pathname)) {
     return "operational";
   }
@@ -1461,6 +1544,14 @@ export function getRouteWorkspaceGroup(pathname: string): WorkspaceGroup {
   }
 
   // URL prefix check
+  if (
+    ["/profile", "/403", "/lock"].some(
+      (prefix) => pathname === prefix || pathname.startsWith(prefix + "/")
+    )
+  ) {
+    return "common";
+  }
+
   if (
     [
       "/home",

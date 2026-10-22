@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import fs from 'fs';
 import path from 'path';
 import OperationalLayout from '../OperationalLayout';
@@ -140,12 +140,12 @@ describe('FED-188 Touch Design Tokens & Operational Shell CSS', () => {
     const header = container.querySelector('.operational-top-header');
     expect(header).toBeInTheDocument();
 
-    // FED-192: Eski sekmeler kaldırıldı, yerine hub-and-spoke status bar geldi
-    const tabs = container.querySelectorAll('.operational-tab-btn');
-    expect(tabs.length).toBe(0);
+    // Operasyon menüsü modül ekranlarında üst barda yer alır (ana ekran hariç)
+    expect(container.querySelector('.operational-tabs-nav')).toBeInTheDocument();
 
     // Dokunmatik butonlar: kilit, kullanıcı chip'i veya geri dönüş butonu
     expect(screen.getByTestId('operational-user-chip')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('operational-user-chip'));
     expect(screen.getByTestId('operational-lock-btn')).toBeInTheDocument();
 
     // FED-190: ERP flyout toggle ve 'Yönetim Paneli' switch butonu OperationalHeader'dan kaldırıldı

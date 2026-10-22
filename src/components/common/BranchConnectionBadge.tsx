@@ -44,6 +44,15 @@ export const BranchConnectionBadge: React.FC<{ className?: string }> = ({ classN
     return t('HoursAgo', { count: hours, defaultValue: `${hours} sa önce` });
   };
 
+  const statusLabel =
+    state === 'branch_unreachable'
+      ? t('BranchUnreachableTitle', 'Şube sunucusuna ulaşılamıyor!')
+      : state === 'offline'
+      ? t('BranchOfflineTitle', 'İnternet bağlantısı yok - Satış yerelde devam ediyor')
+      : state === 'syncing'
+      ? t('BranchSyncingTitle', 'Merkeze senkronlanıyor')
+      : t('BranchOnlineTitle', 'Merkezle tam senkron');
+
   return (
     <div className={cn('relative inline-block text-left', className)} ref={containerRef}>
       <button
@@ -58,15 +67,8 @@ export const BranchConnectionBadge: React.FC<{ className?: string }> = ({ classN
         )}
         aria-expanded={isOpen}
         aria-haspopup="true"
-        title={
-          state === 'branch_unreachable'
-            ? t('BranchUnreachableTitle', 'Şube sunucusuna ulaşılamıyor!')
-            : state === 'offline'
-            ? t('BranchOfflineTitle', 'İnternet bağlantısı yok - Satış yerelde devam ediyor')
-            : state === 'syncing'
-            ? t('BranchSyncingTitle', 'Merkeze senkronlanıyor')
-            : t('BranchOnlineTitle', 'Merkezle tam senkron')
-        }
+        aria-label={statusLabel}
+        title={statusLabel}
       >
         {state === 'online' && <Wifi className="size-4 text-emerald-400" />}
         {state === 'syncing' && <RefreshCw className="size-4 text-sky-400 animate-spin" />}
@@ -161,6 +163,7 @@ export const BranchConnectionBadge: React.FC<{ className?: string }> = ({ classN
               type="button"
               disabled={isChecking}
               onClick={() => void refresh()}
+              aria-label={t('CheckNow', 'Durumu Güncelle')}
               className="flex items-center gap-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 text-xs font-semibold text-slate-200 transition-colors disabled:opacity-50"
             >
               <RefreshCw className={cn('size-3.5', isChecking && 'animate-spin')} />

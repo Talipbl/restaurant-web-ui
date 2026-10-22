@@ -32,6 +32,9 @@ vi.mock('../../../context/AbpContext', () => ({
     can: () => true,
     hasPermission: () => true,
   }),
+  useAbp: () => ({
+    config: { currentUser: { id: 'user-1', userName: 'admin' } },
+  }),
   AbpProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 

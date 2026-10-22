@@ -185,7 +185,8 @@ export const OperationalHomeView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate({ to: '/dashboard' })}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs shadow-sm min-h-[48px]"
+                data-testid="management-panel-btn"
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white dark:bg-emerald-600 dark:hover:bg-emerald-500 dark:text-white font-extrabold text-xs shadow-md transition-all min-h-[48px] active:scale-97 cursor-pointer border border-transparent dark:border-emerald-500"
               >
                 <LayoutDashboard size={16} />
                 <span>{l('ManagementPanel', 'Yönetim paneli')}</span>
@@ -239,7 +240,8 @@ export const OperationalHomeView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate({ to: '/dashboard' })}
-                className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs shadow-sm min-h-[48px]"
+                data-testid="management-panel-btn"
+                className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white dark:bg-emerald-600 dark:hover:bg-emerald-500 dark:text-white font-extrabold text-xs shadow-md transition-all min-h-[48px] active:scale-97 cursor-pointer border border-transparent dark:border-emerald-500"
               >
                 <LayoutDashboard size={15} />
                 <span>{l('ManagementPanel', 'Yönetim paneli')}</span>

@@ -186,7 +186,7 @@ export const OrderListView: React.FC = () => {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', minHeight: 'calc(100vh - 90px)' }}>
+    <div className="operational-page-container flex flex-col gap-5 min-h-[calc(100vh-68px)]">
       {/* ══════════════════════════════════════════════════════
           1. BAŞLIK VE HIZLI AKSİYONLAR
          ══════════════════════════════════════════════════════ */}

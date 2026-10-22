@@ -84,12 +84,16 @@ export const TouchTile: React.FC<TouchTileProps> = ({
       </div>
 
       {/* Başlık ve Alt Bilgi */}
-      <div className="flex flex-col mt-auto pt-2">
-        <span className="text-lg font-bold text-slate-900 dark:text-slate-100 leading-tight">
+      <div className="flex flex-col mt-auto pt-2 min-w-0">
+        <span
+          className="text-lg font-bold text-slate-900 dark:text-slate-100 leading-tight truncate block"
+          title={title}
+          data-testid="touch-tile-title"
+        >
           {title}
         </span>
         {subtitle && (
-          <span className="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1">
+          <span className="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1 truncate block">
             {subtitle}
           </span>
         )}
