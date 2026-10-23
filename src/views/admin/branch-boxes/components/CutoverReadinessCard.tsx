@@ -7,6 +7,9 @@ import {
   CalendarDays,
   RefreshCw,
   ShieldCheck,
+  Router,
+  Package,
+  Boxes,
 } from 'lucide-react';
 import type { BootstrapCutoverReadinessDto } from '../../../../api/services/sync/cutoverAuthorizationService';
 import { useLocalization } from '../../../../context/AbpContext';
@@ -50,6 +53,9 @@ export const CutoverReadinessCard: React.FC<CutoverReadinessCardProps> = ({
   const isOrderSatisfied = readiness.openOrderCount === 0;
   const isCashSatisfied = readiness.openCashSessionCount === 0;
   const isDaySatisfied = !readiness.isBusinessDayOpen;
+  const isBoxSatisfied = !readiness.blockers?.includes('BoxNotEnrolled');
+  const isProductSatisfied = !readiness.blockers?.includes('NoSaleEnabledProducts');
+  const insufficientStock = readiness.insufficientStockProductCount ?? null;
   const isReady = readiness.isSatisfied;
 
   return (
@@ -76,7 +82,7 @@ export const CutoverReadinessCard: React.FC<CutoverReadinessCardProps> = ({
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             {l(
               'CutoverReadinessDesc',
-              'BranchBox\'a geçiş yapılabilmesi için açık sipariş, kasa oturumu ve iş gününün bulunmaması zorunludur.'
+              'BranchBox\'a geçiş için açık sipariş, kasa oturumu ve iş günü bulunmamalı; kutu buluta kaydolmuş ve şubede satışa açık ürün olmalıdır.'
             )}
           </p>
         </div>
@@ -198,6 +204,44 @@ export const CutoverReadinessCard: React.FC<CutoverReadinessCardProps> = ({
         </div>
       </div>
 
+      {/* Box and catalog */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <ReadinessItem
+          testId="readiness-box"
+          icon={<Router size={14} />}
+          label={l('ReadinessBoxRegistered', 'Kutu Kaydı')}
+          satisfied={isBoxSatisfied}
+          value={
+            isBoxSatisfied
+              ? l('ReadinessBoxRegisteredYes', 'Buluta kayıtlı')
+              : l('ReadinessBoxRegisteredNo', 'Buluta kaydolmadı')
+          }
+        />
+        <ReadinessItem
+          testId="readiness-products"
+          icon={<Package size={14} />}
+          label={l('ReadinessSaleEnabledProducts', 'Satışa Açık Ürün')}
+          satisfied={isProductSatisfied}
+          value={String(readiness.saleEnabledProductCount ?? 0)}
+          hint={isProductSatisfied ? l('Uygun', '(Uygun)') : l('ReadinessOpenProductsForSale', 'Ürünleri şubede satışa açın')}
+        />
+        {insufficientStock !== null && (
+          <ReadinessItem
+            testId="readiness-stock"
+            icon={<Boxes size={14} />}
+            label={l('ReadinessInsufficientStock', 'Yetersiz Stoklu Ürün')}
+            satisfied={insufficientStock === 0}
+            warning
+            value={String(insufficientStock)}
+            hint={
+              insufficientStock === 0
+                ? l('Uygun', '(Uygun)')
+                : l('ReadinessInsufficientStockHint', 'Uyarı: açılış sayımı yapın ya da eksi stoğa izin verin')
+            }
+          />
+        )}
+      </div>
+
       {/* Action Banner */}
       <div
         className={`p-3.5 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
@@ -232,6 +276,57 @@ export const CutoverReadinessCard: React.FC<CutoverReadinessCardProps> = ({
             <span>{l('ApproveCutover', 'Geçişi Onayla')}</span>
           </button>
         )}
+      </div>
+    </div>
+  );
+};
+
+interface ReadinessItemProps {
+  testId: string;
+  icon: React.ReactNode;
+  label: string;
+  satisfied: boolean;
+  /** Karşılanmadığında geçişi engellemez; kırmızı yerine sarı gösterilir. */
+  warning?: boolean;
+  value: string;
+  hint?: string;
+}
+
+const TONE_CLASSES = {
+  emerald: {
+    box: 'bg-emerald-50/50 border-emerald-200/80 dark:bg-emerald-950/20 dark:border-emerald-900/50',
+    text: 'text-emerald-700 dark:text-emerald-300',
+  },
+  amber: {
+    box: 'bg-amber-50/50 border-amber-200/80 dark:bg-amber-950/20 dark:border-amber-900/50',
+    text: 'text-amber-700 dark:text-amber-300',
+  },
+  rose: {
+    box: 'bg-rose-50/50 border-rose-200/80 dark:bg-rose-950/20 dark:border-rose-900/50',
+    text: 'text-rose-700 dark:text-rose-300',
+  },
+} as const;
+
+const ReadinessItem: React.FC<ReadinessItemProps> = ({ testId, icon, label, satisfied, warning = false, value, hint }) => {
+  const tone = satisfied ? 'emerald' : warning ? 'amber' : 'rose';
+  const classes = TONE_CLASSES[tone];
+
+  return (
+    <div data-testid={testId} data-state={tone} className={`p-3.5 rounded-xl border transition-colors ${classes.box}`}>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <span className={classes.text}>{icon}</span>
+          <span>{label}</span>
+        </div>
+        {satisfied ? (
+          <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400" />
+        ) : (
+          <AlertTriangle size={16} className={classes.text} />
+        )}
+      </div>
+      <div className="mt-2 flex items-baseline gap-2">
+        <span className={`text-sm font-bold ${classes.text}`}>{value}</span>
+        {hint && <span className="text-[11px] text-slate-500 dark:text-slate-400">{hint}</span>}
       </div>
     </div>
   );

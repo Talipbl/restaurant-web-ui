@@ -232,32 +232,6 @@ export const HOST_SETTING_DEFINITIONS: HostSettingMetadata[] = [
     max: 180,
     step: 1,
   },
-  {
-    key: 'Inventory.CaptureFrozenConsumptionPlans',
-    displayName: 'Dondurulmuş Tüketim Planı Üretimi',
-    description: 'REST-327: Yeni sipariş satırları için dondurulmuş stok tüketim planı üretilip üretilmeyeceğini belirler.',
-    contextGroup: 'inventory',
-    contextGroupTitle: 'Stok & Envanter',
-    providerClass: 'InventorySettingDefinitionProvider',
-    settingsClass: 'InventorySettings',
-    defaultValue: 'false',
-    valueType: 'boolean',
-    isVisibleToClients: false,
-    isEditable: true,
-  },
-  {
-    key: 'Inventory.UseFrozenConsumptionPlans',
-    displayName: 'Dondurulmuş Tüketim Planı Kullanımı',
-    description: 'REST-327: Stok tüketiminde sipariş satırı eklenirken dondurulmuş tüketim planının kullanılıp kullanılmayacağını belirler.',
-    contextGroup: 'inventory',
-    contextGroupTitle: 'Stok & Envanter',
-    providerClass: 'InventorySettingDefinitionProvider',
-    settingsClass: 'InventorySettings',
-    defaultValue: 'false',
-    valueType: 'boolean',
-    isVisibleToClients: false,
-    isEditable: true,
-  },
 
   // ==========================================
   // 3. OrderSettingDefinitionProvider -> OrderSettings
@@ -499,32 +473,6 @@ export const HOST_SETTING_DEFINITIONS: HostSettingMetadata[] = [
   // ==========================================
   // 7. DevicesSettingDefinitionProvider -> DevicesSettings
   // ==========================================
-  {
-    key: 'Devices.RequireBootstrapBeforeActivation',
-    displayName: 'Aktivasyon Öncesi Bootstrap Zorunlu',
-    description: 'REST-319: Kutunun Active olabilmesi için başlangıç aktarım paketinin tamamlanıp doğrulanmış olma şartı.',
-    contextGroup: 'devices',
-    contextGroupTitle: 'Cihazlar & BranchBox Filo',
-    providerClass: 'DevicesSettingDefinitionProvider',
-    settingsClass: 'DevicesSettings',
-    defaultValue: 'false',
-    valueType: 'boolean',
-    isVisibleToClients: false,
-    isEditable: true,
-  },
-  {
-    key: 'Devices.ChannelHealth.Enabled',
-    displayName: 'Kanal Sağlığı Telemetrisi',
-    description: 'REST-330: Kutuların 8 senkronizasyon kanalının telemetri ve sağlık takibinin arayüzde gösterilip gösterilmeyeceği.',
-    contextGroup: 'devices',
-    contextGroupTitle: 'Cihazlar & BranchBox Filo',
-    providerClass: 'DevicesSettingDefinitionProvider',
-    settingsClass: 'DevicesSettings',
-    defaultValue: 'false',
-    valueType: 'boolean',
-    isVisibleToClients: false,
-    isEditable: true,
-  },
   {
     key: 'Devices.Rollout.Enabled',
     displayName: 'Yazılım Dağıtımı (Rollout) Aktif',

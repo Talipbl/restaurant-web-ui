@@ -28,10 +28,23 @@ export interface AbortCutoverDto {
   reason: string;
 }
 
+/** Hazırlık kartının engel kodları; arka uçtaki BootstrapCutoverBlockers ile aynı. */
+export type CutoverReadinessBlocker =
+  | 'BoxNotEnrolled'
+  | 'OpenOrders'
+  | 'OpenCashSessions'
+  | 'BusinessDayOpen'
+  | 'NoSaleEnabledProducts';
+
 export interface BootstrapCutoverReadinessDto {
   openOrderCount: number;
   openCashSessionCount: number;
   isBusinessDayOpen: boolean;
+  boxStatus: string;
+  saleEnabledProductCount: number;
+  /** Eksi stok ayarı açıkken null: uyarı gösterilmez. */
+  insufficientStockProductCount?: number | null;
+  blockers: CutoverReadinessBlocker[];
   isSatisfied: boolean;
 }
 

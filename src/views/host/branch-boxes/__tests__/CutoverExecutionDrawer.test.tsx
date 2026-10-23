@@ -45,83 +45,99 @@ describe('CutoverExecutionDrawer (FED-183)', () => {
     } as any);
   });
 
-  it('kiracı onayı YOKKEN Paketi Hazırla ve Aktive Et butonları devre dışı (disabled) olmalıdır', async () => {
+  const openApproval = {
+    id: 'auth-1',
+    organizationUnitId: 'ou-1',
+    branchBoxId: 'box-test-1',
+    approvedByUserId: 'user-manager',
+    approvedAt: '2026-09-12T10:00:00Z',
+    expiresAt: '2026-09-13T10:00:00Z',
+    isOpen: true,
+  };
+
+  const satisfiedReadiness = {
+    openOrderCount: 0,
+    openCashSessionCount: 0,
+    isBusinessDayOpen: false,
+    boxStatus: 'Enrolled',
+    saleEnabledProductCount: 12,
+    insufficientStockProductCount: 0,
+    blockers: [],
+    isSatisfied: true,
+  };
+
+  it('tek "Geçişi Başlat" eylemi vardır; kiracı onayı yokken devre dışıdır', async () => {
     vi.mocked(hostBranchBoxService.getOpenCutoverAuthorization).mockResolvedValueOnce(null);
 
     render(<CutoverExecutionDrawer {...defaultProps} />);
 
     await waitFor(() => {
-      expect(screen.getByText('Kiracı Geçiş Onayı Durumu')).toBeInTheDocument();
       expect(screen.getByText('Onay Yok / Süresi Dolmuş')).toBeInTheDocument();
     });
 
-    const prepareBtn = screen.getByRole('button', { name: /1\. Paketi Hazırla & Başlat/i });
-    expect(prepareBtn).toBeDisabled();
-
-    const activateBtn = screen.getByRole('button', { name: /2\. Şubeyi Aktive Et/i });
-    expect(activateBtn).toBeDisabled();
+    expect(screen.getByTestId('start-cutover-button')).toBeDisabled();
+    expect(screen.queryByText(/Paketi Hazırla/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Şubeyi Aktive Et/i)).not.toBeInTheDocument();
   });
 
-  it('kiracı onayı VARKEN ve Enrolled durumundayken Paketi Hazırla butonu aktif olmalıdır', async () => {
-    vi.mocked(hostBranchBoxService.getOpenCutoverAuthorization).mockResolvedValueOnce({
-      id: 'auth-1',
-      organizationUnitId: 'ou-1',
-      branchBoxId: 'box-test-1',
-      approvedByUserId: 'user-manager',
-      approvedAt: '2026-09-12T10:00:00Z',
-      expiresAt: '2026-09-13T10:00:00Z',
-      isOpen: true,
-    });
+  it('onay varken ve hazırlık kartı engelsizken Geçişi Başlat geçiş ucunu çağırır', async () => {
+    vi.mocked(hostBranchBoxService.getOpenCutoverAuthorization).mockResolvedValueOnce(openApproval);
+    vi.mocked(hostBranchBoxService.getReadiness).mockResolvedValueOnce(satisfiedReadiness as any);
+    vi.mocked(hostBranchBoxService.startCutover).mockResolvedValueOnce({ step: 1, packageId: 'pkg-1' });
 
     render(<CutoverExecutionDrawer {...defaultProps} />);
 
     await waitFor(() => {
       expect(screen.getByText('Kiracı Onayı Geçerli')).toBeInTheDocument();
+      expect(screen.getByTestId('start-cutover-button')).not.toBeDisabled();
     });
 
-    const prepareBtn = screen.getByRole('button', { name: /1\. Paketi Hazırla & Başlat/i });
-    expect(prepareBtn).not.toBeDisabled();
-
-    // Hazırla butonuna basıldığında hostBranchBoxService.prepareBootstrap çağrılmalıdır
-    vi.mocked(hostBranchBoxService.prepareBootstrap).mockResolvedValueOnce();
-    fireEvent.click(prepareBtn);
+    fireEvent.click(screen.getByTestId('start-cutover-button'));
 
     await waitFor(() => {
-      expect(hostBranchBoxService.prepareBootstrap).toHaveBeenCalledWith('box-test-1');
+      expect(hostBranchBoxService.startCutover).toHaveBeenCalledWith('box-test-1');
     });
   });
 
-  it('kutu Ready durumunda ve kiracı onayı varken Aktive Et butonu aktif olmalıdır', async () => {
-    vi.mocked(hostBranchBoxService.getOpenCutoverAuthorization).mockResolvedValueOnce({
-      id: 'auth-1',
-      organizationUnitId: 'ou-1',
-      branchBoxId: 'box-test-1',
-      approvedByUserId: 'user-manager',
-      approvedAt: '2026-09-12T10:00:00Z',
-      expiresAt: '2026-09-13T10:00:00Z',
-      boundPackageId: 'pkg-ready-1',
-      isOpen: true,
+  it('hazırlık kartında engel varken Geçişi Başlat devre dışıdır', async () => {
+    vi.mocked(hostBranchBoxService.getOpenCutoverAuthorization).mockResolvedValueOnce(openApproval);
+    vi.mocked(hostBranchBoxService.getReadiness).mockResolvedValueOnce({
+      ...satisfiedReadiness,
+      saleEnabledProductCount: 0,
+      blockers: ['NoSaleEnabledProducts'],
+      isSatisfied: false,
+    } as any);
+
+    render(<CutoverExecutionDrawer {...defaultProps} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('readiness-products')).toHaveAttribute('data-state', 'rose');
     });
+    expect(screen.getByTestId('start-cutover-button')).toBeDisabled();
+  });
+
+  it('Ready kutuda kendiliğinden aktivasyonun hata sebebi görünür ve düğme aktivasyonu yeniden dener', async () => {
+    vi.mocked(hostBranchBoxService.getOpenCutoverAuthorization).mockResolvedValueOnce({
+      ...openApproval,
+      boundPackageId: 'pkg-ready-1',
+    });
+    vi.mocked(hostBranchBoxService.startCutover).mockResolvedValueOnce({ step: 2 });
 
     render(
       <CutoverExecutionDrawer
         {...defaultProps}
-        box={{ ...mockBox, status: 'Ready' }}
+        box={{ ...mockBox, status: 'Ready', bootstrapFailureCode: 'Devices:BranchBox:RecoveryRequired' }}
       />
     );
 
-    await waitFor(() => {
-      expect(screen.getByText('Kiracı Onayı Geçerli')).toBeInTheDocument();
-    });
+    expect(screen.getByTestId('activation-failure')).toHaveTextContent('Devices:BranchBox:RecoveryRequired');
+    const retry = screen.getByRole('button', { name: /Aktivasyonu Yeniden Dene/i });
+    expect(retry).not.toBeDisabled();
 
-    const activateBtn = screen.getByRole('button', { name: /2\. Şubeyi Aktive Et/i });
-    expect(activateBtn).not.toBeDisabled();
-
-    vi.mocked(hostBranchBoxService.activate).mockResolvedValueOnce();
-    fireEvent.click(activateBtn);
+    fireEvent.click(retry);
 
     await waitFor(() => {
-      expect(hostBranchBoxService.activate).toHaveBeenCalledWith('box-test-1');
+      expect(hostBranchBoxService.startCutover).toHaveBeenCalledWith('box-test-1');
     });
   });
 

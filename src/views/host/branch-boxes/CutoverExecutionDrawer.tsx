@@ -6,7 +6,6 @@ import {
   ShieldCheck,
   AlertTriangle,
   Play,
-  RotateCw,
   LockOpen,
   ShieldAlert,
   Loader2,
@@ -24,8 +23,11 @@ import {
 } from '../../../api/services/devices/hostBranchBoxService';
 import type { BranchBoxHealthSummaryDto } from '../../../api/services/devices/branchBoxChannelHealthTypes';
 import {
+  type BootstrapCutoverReadinessDto,
   type CutoverAuthorizationDto,
 } from '../../../api/services/sync/cutoverAuthorizationService';
+import CutoverReadinessCard from '../../admin/branch-boxes/components/CutoverReadinessCard';
+import TerminalAddressPanel from '../../admin/branch-boxes/components/TerminalAddressPanel';
 import BranchBoxStatusBadge from '../../admin/branch-boxes/components/BranchBoxStatusBadge';
 import BranchBoxChannelStateBadge from '../../admin/branch-boxes/components/BranchBoxChannelStateBadge';
 import BranchBoxChannelHealthTable from '../../admin/branch-boxes/components/BranchBoxChannelHealthTable';
@@ -57,10 +59,9 @@ interface CutoverExecutionDrawerProps {
  *
  * Host tarafı teknik telemetri, durum inceleme ve geçiş yürütme paneli.
  *
- * EN KRİTİK DAVRANIŞ:
- * Kiracının geçerli bir onayı (CutoverAuthorizationDto.isOpen === true) yoksa
- * 'Paketi Hazırla (Prepare)' ve 'Aktive Et (Activate)' butonları KESİNLİKLE KİLİTLİDİR.
- * Üzerine gelindiğinde veya altında "Kiracı onayı bulunmuyor" gerekçesi yazılır.
+ * Geçiş tek eylemle yürür: "Geçişi Başlat" Enrolled/Failed kutuda paketi hazırlar, Ready kutuda
+ * aktivasyonu yeniden dener. Aktarım tamamlanınca aktivasyonu bulut kendiliğinden yapar. Enrolled/Failed
+ * kutuda kiracının geçerli onayı ve hazırlık kartında engel olmaması gerekir.
  */
 export const CutoverExecutionDrawer: React.FC<CutoverExecutionDrawerProps> = ({
   isOpen,
@@ -94,6 +95,8 @@ export const CutoverExecutionDrawer: React.FC<CutoverExecutionDrawerProps> = ({
   const [isExecutingAction, setIsExecutingAction] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [readiness, setReadiness] = useState<BootstrapCutoverReadinessDto | null>(null);
+  const [readinessLoading, setReadinessLoading] = useState(false);
 
   // Kiracı onay durumunu ve kanal sağlığını çek
   useEffect(() => {
@@ -152,9 +155,22 @@ export const CutoverExecutionDrawer: React.FC<CutoverExecutionDrawerProps> = ({
       }
     };
 
+    const fetchReadiness = async (boxId: string) => {
+      setReadinessLoading(true);
+      try {
+        const data = await hostBranchBoxService.getReadiness(boxId);
+        if (isMounted) setReadiness(data);
+      } catch {
+        if (isMounted) setReadiness(null);
+      } finally {
+        if (isMounted) setReadinessLoading(false);
+      }
+    };
+
     void fetchAuth();
     void fetchHealth(box.id, box.tenantId);
     void fetchDesiredState(box.id);
+    void fetchReadiness(box.id);
     return () => {
       isMounted = false;
     };
@@ -174,53 +190,31 @@ export const CutoverExecutionDrawer: React.FC<CutoverExecutionDrawerProps> = ({
   const isFailed = box.status === 'Failed';
   const isRecoveryRequired = box.status === 'RecoveryRequired';
 
-  // Buton kontrol kuralları
-  const canPrepare = hasValidTenantApproval && canPreparePermission && (box.status === 'Enrolled' || box.status === 'Failed');
-  const canRegenerate = hasValidTenantApproval && canPreparePermission && (isFailed || box.status === 'Syncing');
-  const canActivate = hasValidTenantApproval && canActivatePermission && isReady;
+  // Geçişi başlat iki izni de ister: paket hazırlığı aktivasyonu da kendiliğinden başlatır.
+  // Enrolled/Failed kutuda süresi dolmamış onay gerekir; Ready kutuda paket onaya zaten bağlıdır.
+  const hasStartPermission = canPreparePermission && canActivatePermission;
+  const isStartable = ((box.status === 'Enrolled' || isFailed) && hasValidTenantApproval) || isReady;
+  const isReadinessBlocked = Boolean(readiness && !readiness.isSatisfied);
+  const canStart = hasStartPermission && isStartable && !isReadinessBlocked;
+  const activationFailureCode = isReady ? box.bootstrapFailureCode : null;
 
-  const handlePrepare = async () => {
+  const handleStartCutover = async () => {
     setIsExecutingAction(true);
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
-      await hostBranchBoxService.prepareBootstrap(box.id);
-      setSuccessMsg(l('PrepareSuccess', 'Geçiş paketi hazırlandı ve aktarım başlatıldı.'));
+      const result = await hostBranchBoxService.startCutover(box.id);
+      setSuccessMsg(
+        result.step === 2
+          ? l('ActivateSuccess', 'Şube kutusu aktive edildi. Şube satış otoritesi kutuya devredildi.')
+          : l(
+              'StartCutoverPrepared',
+              'Geçiş başladı: paket hazırlandı, şube kilitlendi. Aktarım tamamlanınca kutu kendiliğinden aktive olur.'
+            )
+      );
       onRefresh();
     } catch (err) {
-      const parsed = parseApiError(err, l('FailedToPrepare', 'Paket hazırlama işlemi başarısız.'));
-      setErrorMsg(parsed.message);
-    } finally {
-      setIsExecutingAction(false);
-    }
-  };
-
-  const handleRegenerate = async () => {
-    setIsExecutingAction(true);
-    setErrorMsg(null);
-    setSuccessMsg(null);
-    try {
-      await hostBranchBoxService.prepareBootstrap(box.id);
-      setSuccessMsg(l('RegenerateSuccess', 'Mevcut onay üzerinden yeni aktarım paketi üretildi.'));
-      onRefresh();
-    } catch (err) {
-      const parsed = parseApiError(err, l('FailedToRegenerate', 'Yeniden paket üretimi başarısız.'));
-      setErrorMsg(parsed.message);
-    } finally {
-      setIsExecutingAction(false);
-    }
-  };
-
-  const handleActivate = async () => {
-    setIsExecutingAction(true);
-    setErrorMsg(null);
-    setSuccessMsg(null);
-    try {
-      await hostBranchBoxService.activate(box.id);
-      setSuccessMsg(l('ActivateSuccess', 'Şube kutusu aktive edildi. Şube satış otoritesi kutuya devredildi.'));
-      onRefresh();
-    } catch (err) {
-      const parsed = parseApiError(err, l('FailedToActivate', 'Aktivasyon işlemi başarısız.'));
+      const parsed = parseApiError(err, l('FailedToStartCutover', 'Geçiş başlatılamadı.'));
       setErrorMsg(parsed.message);
     } finally {
       setIsExecutingAction(false);
@@ -478,7 +472,23 @@ export const CutoverExecutionDrawer: React.FC<CutoverExecutionDrawerProps> = ({
                 <p>
                   {box.bootstrapRunFailureCode
                     ? `${l('ErrorCode', 'Hata Kodu')}: ${box.bootstrapRunFailureCode}`
-                    : l('BootstrapFailedGeneric', 'Paket aktarımı sırasında bir hata oluştu. Yeniden paket üretebilirsiniz.')}
+                    : l('BootstrapFailedGeneric', 'Paket aktarımı sırasında bir hata oluştu. Geçişi yeniden başlatabilirsiniz.')}
+                </p>
+              </div>
+            )}
+
+            {activationFailureCode && (
+              <div
+                data-testid="activation-failure"
+                className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/40 text-xs text-rose-700 dark:text-rose-400 space-y-1"
+              >
+                <div className="font-bold flex items-center gap-1.5">
+                  <AlertTriangle size={15} />
+                  <span>{l('ActivationFailed', 'Kendiliğinden Aktivasyon Başarısız')}</span>
+                </div>
+                <p>
+                  {l(activationFailureCode, activationFailureCode)}.{' '}
+                  {l('ActivationFailedHint', 'Sebebi giderip "Aktivasyonu Yeniden Dene" düğmesine basın.')}
                 </p>
               </div>
             )}
@@ -593,7 +603,11 @@ export const CutoverExecutionDrawer: React.FC<CutoverExecutionDrawerProps> = ({
             </div>
           </div>
 
-          {/* 6. Geçiş Eylemleri (Prepare / Regenerate / Activate / Abort) */}
+          {/* Hazırlık kartı ve terminal adresi */}
+          <CutoverReadinessCard readiness={readiness} loading={readinessLoading} />
+          <TerminalAddressPanel addresses={box.terminalAddresses} />
+
+          {/* 6. Geçiş Eylemleri (Geçişi Başlat / İptal) */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -602,21 +616,27 @@ export const CutoverExecutionDrawer: React.FC<CutoverExecutionDrawerProps> = ({
             </div>
 
             {/* Bilgilendirici İpucu / Durum Açıklaması */}
-            {!canPrepare && !canActivate && (
+            {!canStart && (
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 text-xs text-slate-600 dark:text-slate-400 flex items-start gap-2">
                 <AlertTriangle size={15} className="shrink-0 text-amber-500 mt-0.5" />
                 <div className="space-y-0.5">
-                  {!hasValidTenantApproval ? (
-                    <p className="font-semibold text-amber-700 dark:text-amber-400">
-                      {l('TenantApprovalRequiredMsg', 'İşlemlerin başlatılabilmesi için kiracının geçiş onayı vermesi gerekir.')}
-                    </p>
+                  {!hasStartPermission ? (
+                    <p>{l('StartCutoverPermissionMsg', 'Geçişi başlatmak için paket hazırlama ve aktivasyon izinlerinin ikisi de gerekir.')}</p>
                   ) : box.status === 'Pending' ? (
                     <p>
-                      {l('PendingBoxMsg', 'Cihaz "Kurulum Bekliyor" durumundadır. Cihaza kurulum tokenı girilip bağlantı ("Bağlandı / Enrolled") sağlandıktan sonra paket hazırlama adımı aktifleşecektir.')}
+                      {l('PendingBoxMsg', 'Cihaz "Kurulum Bekliyor" durumundadır. Kurulum dosyası ile kurulup buluta bağlandıktan ("Enrolled") sonra geçiş başlatılabilir.')}
                     </p>
                   ) : box.status === 'Syncing' ? (
                     <p>
-                      {l('SyncingBoxMsg', 'Veri aktarımı devam ediyor. Aktarım tamamlandığında ("Hazır / Ready") aktivasyon butonu aktifleşecektir.')}
+                      {l('SyncingBoxMsg', 'Veri aktarımı devam ediyor. Aktarım tamamlandığında kutu kendiliğinden aktive olur.')}
+                    </p>
+                  ) : isStartable && isReadinessBlocked ? (
+                    <p className="font-semibold text-amber-700 dark:text-amber-400">
+                      {l('ReadinessBlockedMsg', 'Hazırlık kartında engel var; engeller kalkmadan geçiş başlatılamaz.')}
+                    </p>
+                  ) : !hasValidTenantApproval && !isReady && !isActive ? (
+                    <p className="font-semibold text-amber-700 dark:text-amber-400">
+                      {l('TenantApprovalRequiredMsg', 'İşlemlerin başlatılabilmesi için kiracının geçiş onayı vermesi gerekir.')}
                     </p>
                   ) : (
                     <p>
@@ -628,52 +648,16 @@ export const CutoverExecutionDrawer: React.FC<CutoverExecutionDrawerProps> = ({
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Paketi Hazırla */}
+              {/* Geçişi Başlat: Enrolled/Failed → paket, Ready → aktivasyonu yeniden dener */}
               <button
                 type="button"
-                onClick={handlePrepare}
-                disabled={!canPrepare || isExecutingAction}
-                title={
-                  !hasValidTenantApproval
-                    ? l('ApprovalRequiredToPrepare', 'Kiracı onayı olmadan paket hazırlanamaz.')
-                    : box.status === 'Pending'
-                    ? l('PendingCannotPrepare', 'Cihaz bağlanmadan paket hazırlanamaz.')
-                    : undefined
-                }
+                data-testid="start-cutover-button"
+                onClick={handleStartCutover}
+                disabled={!canStart || isExecutingAction}
                 className="flex items-center justify-center gap-2 p-3 rounded-xl border border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300 text-xs font-bold hover:bg-sky-100 dark:hover:bg-sky-900/40 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {isExecutingAction ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />}
-                <span>{l('PrepareCutover', '1. Paketi Hazırla & Başlat')}</span>
-              </button>
-
-              {/* Yeniden Paket Üret */}
-              <button
-                type="button"
-                onClick={handleRegenerate}
-                disabled={!canRegenerate || isExecutingAction}
-                title={!hasValidTenantApproval ? l('ApprovalRequiredToRegenerate', 'Kiracı onayı olmadan paket üretilemez.') : undefined}
-                className="flex items-center justify-center gap-2 p-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 text-xs font-bold hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                {isExecutingAction ? <Loader2 size={16} className="animate-spin" /> : <RotateCw size={16} />}
-                <span>{l('RegeneratePackage', 'Yeniden Paket Üret')}</span>
-              </button>
-
-              {/* Aktive Et */}
-              <button
-                type="button"
-                onClick={handleActivate}
-                disabled={!canActivate || isExecutingAction}
-                title={
-                  !hasValidTenantApproval
-                    ? l('ApprovalRequiredToActivate', 'Kiracı onayı olmadan aktive edilemez.')
-                    : !isReady
-                    ? l('NotReadyToActivate', 'Aktarım tamamlanmadan aktive edilemez.')
-                    : undefined
-                }
-                className="flex items-center justify-center gap-2 p-3 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                {isExecutingAction ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />}
-                <span>{l('ActivateCutover', '2. Şubeyi Aktive Et')}</span>
+                <span>{isReady ? l('RetryActivation', 'Aktivasyonu Yeniden Dene') : l('StartCutover', 'Geçişi Başlat')}</span>
               </button>
 
               {/* Geçişi İptal Et (Abort) */}

@@ -86,6 +86,8 @@ export interface BranchBoxDto {
   pendingCommandCount?: number;
   boxTime?: string | null;
   timeDriftSeconds?: number | null;
+  /** Terminal tarayıcısının açacağı adresler; ekran QR kodunu ilkinden çizer. */
+  terminalAddresses?: string[];
 }
 
 export interface BranchBoxListFilterInput {
