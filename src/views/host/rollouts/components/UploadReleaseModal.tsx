@@ -126,7 +126,10 @@ export const UploadReleaseModal: React.FC<UploadReleaseModalProps> = ({
                 {l('UploadRelease', 'Yeni Sürüm Yükle')}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {l('UploadReleaseSubtitle', 'İmzalı BranchBox ZIP paketini yükleyin (Maks. 512 MiB)')}
+                {l(
+                  'UploadReleaseSubtitle',
+                  'Genel kurulum paketini (BranchBox-Installer-<sürüm>.zip) yükleyin; sürüm hem güncellemeye hem kutu kurulumuna açılır (Maks. 512 MiB)'
+                )}
               </p>
             </div>
           </div>

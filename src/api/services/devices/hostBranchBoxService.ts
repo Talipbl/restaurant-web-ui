@@ -45,6 +45,13 @@ export interface BranchBoxInstallFileDto {
   issuedAt: string;
 }
 
+/** Kutu kurulum paketinde seçilebilen sürüm: geri çekilmemiş ve kurulum paketi var. */
+export interface BranchBoxInstallableReleaseDto {
+  id: string;
+  version: string;
+  publishedAt: string;
+}
+
 /** Geçişi başlatın yürüttüğü adım: 1 = paket hazırlandı, 2 = aktive edildi. */
 export interface StartCutoverResultDto {
   step: number;
@@ -143,6 +150,34 @@ export const hostBranchBoxService = {
     link.click();
     URL.revokeObjectURL(url);
     return data;
+  },
+
+  /** Kutu kurulum paketinde seçilebilen sürümler; en yeni yayın başta. */
+  async getInstallableReleases(): Promise<BranchBoxInstallableReleaseDto[]> {
+    const { data } = await apiClient.get<BranchBoxInstallableReleaseDto[]>(
+      `${HOST_BRANCH_BOXES_ENDPOINT}/install-package/releases`
+    );
+    return data;
+  },
+
+  /**
+   * Kutu kurulum paketini (zip) indirtir. Kutu Pending ise içindeki kurulum dosyası yeni token taşır
+   * ve öncekini geçersiz kılar. Dosya adı sunucunun verdiği addır (kutu adı + sürüm).
+   */
+  async downloadInstallPackage(boxId: string, releaseId: string): Promise<void> {
+    const response = await apiClient.post<Blob>(
+      `${HOST_BRANCH_BOXES_ENDPOINT}/${boxId}/install-package`,
+      { releaseId },
+      { responseType: 'blob' }
+    );
+    const disposition = String(response.headers['content-disposition'] ?? '');
+    const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+    const url = URL.createObjectURL(response.data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = match ? decodeURIComponent(match[1]) : 'BranchBox-Installer.zip';
+    link.click();
+    URL.revokeObjectURL(url);
   },
 
   async rotateCredential(boxId: string): Promise<HostBranchBoxSecretDto> {

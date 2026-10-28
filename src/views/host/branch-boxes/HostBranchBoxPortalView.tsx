@@ -8,6 +8,7 @@ import {
   Play,
   Radio,
   Layers,
+  Package,
 } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 import { useLocalization, usePermission } from '../../../context/AbpContext';
@@ -34,6 +35,7 @@ import { RegisterBranchBoxModal } from './RegisterBranchBoxModal';
 import { CutoverExecutionDrawer } from './CutoverExecutionDrawer';
 import { EmergencyRevokeModal } from './EmergencyRevokeModal';
 import { CompleteRecoveryModal } from './CompleteRecoveryModal';
+import { InstallPackageModal } from './InstallPackageModal';
 import { AbortCutoverModal } from '../../admin/branch-boxes/components/AbortCutoverModal';
 import { parseApiError } from '../../../utils/apiErrorHandler';
 
@@ -62,6 +64,7 @@ export const HostBranchBoxPortalView: React.FC = () => {
   const [ringModalBox, setRingModalBox] = useState<BranchBoxDto | null>(null);
   const [assignModalBox, setAssignModalBox] = useState<BranchBoxDto | null>(null);
   const [releases, setReleases] = useState<BranchBoxReleaseDto[]>([]);
+  const [installPackageBox, setInstallPackageBox] = useState<BranchBoxDto | null>(null);
 
   // Filters
   const [tenants, setTenants] = useState<TenantDto[]>([]);
@@ -325,7 +328,7 @@ export const HostBranchBoxPortalView: React.FC = () => {
       key: 'actions',
       header: l('Actions', 'İşlemler'),
       align: 'right',
-      width: '210px',
+      width: '250px',
       render: (box) => {
         const canDownloadInstallFile = box.status !== 'Revoked';
         return (
@@ -341,6 +344,22 @@ export const HostBranchBoxPortalView: React.FC = () => {
               >
                 <FileDown size={14} />
                 <span>{l('InstallFile', 'Kurulum Dosyası')}</span>
+              </button>
+            )}
+
+            {/* Kutu kurulum paketi: genel paket + kurulum dosyası, tek zip */}
+            {canDownloadInstallFile && canManageCredentials && (
+              <button
+                type="button"
+                data-testid="download-install-package"
+                onClick={() => {
+                  setInfoMsg(null);
+                  setInstallPackageBox(box);
+                }}
+                title={l('DownloadInstallPackage', 'Kurulum Paketini İndir')}
+                className="p-1.5 text-amber-600 hover:text-amber-700 dark:text-amber-300 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-950/40 border border-amber-200 dark:border-amber-800/40 transition-colors cursor-pointer"
+              >
+                <Package size={14} />
               </button>
             )}
 
@@ -583,6 +602,13 @@ export const HostBranchBoxPortalView: React.FC = () => {
           );
           setRingModalBox(null);
         }}
+      />
+
+      <InstallPackageModal
+        isOpen={Boolean(installPackageBox)}
+        box={installPackageBox}
+        onClose={() => setInstallPackageBox(null)}
+        onDownloaded={(message) => setInfoMsg(message)}
       />
 
       <AssignReleaseModal
