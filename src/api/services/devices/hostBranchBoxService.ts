@@ -8,7 +8,7 @@ import {
   type EmergencyRevokeBranchBoxDto,
   type CompleteRecoveryBranchBoxDto,
 } from './branchBoxService';
-import type { CutoverAuthorizationDto } from '../sync/cutoverAuthorizationService';
+import type { BootstrapCutoverReadinessDto, CutoverAuthorizationDto } from '../sync/cutoverAuthorizationService';
 
 export { normalizeBranchBoxStatus };
 export type {
@@ -32,6 +32,34 @@ export interface BranchBoxOrganizationUnitLookupDto {
   code?: string | null;
   parentId?: string | null;
 }
+
+export interface BranchBoxInstallFileDto {
+  formatVersion: number;
+  tenantId?: string | null;
+  organizationUnitId: string;
+  boxId: string;
+  boxName: string;
+  cloudBaseUrl: string;
+  enrollmentToken?: string | null;
+  enrollmentTokenExpiresAt?: string | null;
+  issuedAt: string;
+}
+
+/** Kutu kurulum paketinde seçilebilen sürüm: geri çekilmemiş ve kurulum paketi var. */
+export interface BranchBoxInstallableReleaseDto {
+  id: string;
+  version: string;
+  publishedAt: string;
+}
+
+/** Geçişi başlatın yürüttüğü adım: 1 = paket hazırlandı, 2 = aktive edildi. */
+export interface StartCutoverResultDto {
+  step: number;
+  packageId?: string | null;
+}
+
+/** Kurulum betiğinin paket klasöründe aradığı ad. */
+export const INSTALL_FILE_NAME = 'branchbox-install.json';
 
 export interface BranchBoxLifecycleAuditLogDto {
   id: string;
@@ -106,15 +134,50 @@ export const hostBranchBoxService = {
     return data;
   },
 
-  async issueEnrollmentToken(boxId: string): Promise<BranchBoxEnrollmentTokenDto> {
-    const { data } = await apiClient.post<HostBranchBoxSecretDto>(
-      `${HOST_BRANCH_BOXES_ENDPOINT}/${boxId}/enrollment-token`
+  /**
+   * Kurulum dosyasını alır ve tarayıcıya indirtir. Kutu Pending ise her indirme yeni token üretir
+   * ve öncekini geçersiz kılar.
+   */
+  async downloadInstallFile(boxId: string): Promise<BranchBoxInstallFileDto> {
+    const { data } = await apiClient.post<BranchBoxInstallFileDto>(
+      `${HOST_BRANCH_BOXES_ENDPOINT}/${boxId}/install-file`
     );
-    return {
-      branchBoxId: data.boxId,
-      token: data.secret,
-      expiresAt: data.expiresAt || '',
-    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = INSTALL_FILE_NAME;
+    link.click();
+    URL.revokeObjectURL(url);
+    return data;
+  },
+
+  /** Kutu kurulum paketinde seçilebilen sürümler; en yeni yayın başta. */
+  async getInstallableReleases(): Promise<BranchBoxInstallableReleaseDto[]> {
+    const { data } = await apiClient.get<BranchBoxInstallableReleaseDto[]>(
+      `${HOST_BRANCH_BOXES_ENDPOINT}/install-package/releases`
+    );
+    return data;
+  },
+
+  /**
+   * Kutu kurulum paketini (zip) indirtir. Kutu Pending ise içindeki kurulum dosyası yeni token taşır
+   * ve öncekini geçersiz kılar. Dosya adı sunucunun verdiği addır (kutu adı + sürüm).
+   */
+  async downloadInstallPackage(boxId: string, releaseId: string): Promise<void> {
+    const response = await apiClient.post<Blob>(
+      `${HOST_BRANCH_BOXES_ENDPOINT}/${boxId}/install-package`,
+      { releaseId },
+      { responseType: 'blob' }
+    );
+    const disposition = String(response.headers['content-disposition'] ?? '');
+    const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+    const url = URL.createObjectURL(response.data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = match ? decodeURIComponent(match[1]) : 'BranchBox-Installer.zip';
+    link.click();
+    URL.revokeObjectURL(url);
   },
 
   async rotateCredential(boxId: string): Promise<HostBranchBoxSecretDto> {
@@ -132,12 +195,17 @@ export const hostBranchBoxService = {
     return data;
   },
 
-  async prepareBootstrap(boxId: string): Promise<void> {
-    await apiClient.post(`${HOST_BOOTSTRAP_ENDPOINT}/prepare`, { boxId });
+  async getReadiness(boxId: string): Promise<BootstrapCutoverReadinessDto> {
+    const { data } = await apiClient.get<BootstrapCutoverReadinessDto>(`${HOST_BOOTSTRAP_ENDPOINT}/readiness/${boxId}`);
+    return data;
   },
 
-  async activate(boxId: string): Promise<void> {
-    await apiClient.post(`${HOST_BOOTSTRAP_ENDPOINT}/activate`, { boxId });
+  /** Kutunun durumuna göre paketi hazırlar (Enrolled/Failed) ya da aktivasyonu yeniden dener (Ready). */
+  async startCutover(boxId: string): Promise<StartCutoverResultDto> {
+    const { data } = await apiClient.post<StartCutoverResultDto>(`${HOST_BOOTSTRAP_ENDPOINT}/start-cutover`, {
+      boxId,
+    });
+    return data;
   },
 
   async abortCutover(boxId: string, reason: string): Promise<void> {

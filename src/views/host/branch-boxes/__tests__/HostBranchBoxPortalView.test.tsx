@@ -14,7 +14,7 @@ vi.mock('../../../../api/services/devices/hostBranchBoxService', async (importOr
       ...actual.hostBranchBoxService,
       getList: vi.fn(),
       getChannelHealth: vi.fn(),
-      issueEnrollmentToken: vi.fn(),
+      downloadInstallFile: vi.fn(),
       abortCutover: vi.fn(),
       get: vi.fn(),
     },
@@ -119,11 +119,16 @@ describe('HostBranchBoxPortalView (FED-183)', () => {
     });
   });
 
-  it('Pending kutuda Token butonuna basıldığında token modalını açmalıdır', async () => {
-    vi.mocked(hostBranchBoxService.issueEnrollmentToken).mockResolvedValueOnce({
-      branchBoxId: 'box-1',
-      token: 'secret-token-123',
-      expiresAt: '2026-09-13T10:00:00Z',
+  it('Kurulum Dosyası düğmesi kurulum dosyasını indirir ve token geçerliliğini söyler', async () => {
+    vi.mocked(hostBranchBoxService.downloadInstallFile).mockResolvedValueOnce({
+      formatVersion: 1,
+      organizationUnitId: 'ou-1',
+      boxId: 'box-1',
+      boxName: 'Beşiktaş Kasa 1',
+      cloudBaseUrl: 'https://besiktas.example.com/',
+      enrollmentToken: 'secret-token-123',
+      enrollmentTokenExpiresAt: '2026-09-13T10:00:00Z',
+      issuedAt: '2026-09-12T10:00:00Z',
     });
 
     render(<HostBranchBoxPortalView />);
@@ -132,14 +137,13 @@ describe('HostBranchBoxPortalView (FED-183)', () => {
       expect(screen.getByText('Beşiktaş Kasa 1')).toBeInTheDocument();
     });
 
-    const tokenBtn = screen.getByTitle('Kurulum Tokenı Üret');
-    fireEvent.click(tokenBtn);
+    fireEvent.click(screen.getAllByTitle('Kurulum Dosyasını İndir')[0]);
 
     await waitFor(() => {
-      expect(hostBranchBoxService.issueEnrollmentToken).toHaveBeenCalledWith('box-1');
-      expect(screen.getByText('BranchBox Kurulum Tokenı')).toBeInTheDocument();
-      expect(screen.getByDisplayValue('secret-token-123')).toBeInTheDocument();
+      expect(hostBranchBoxService.downloadInstallFile).toHaveBeenCalledWith('box-1');
+      expect(screen.getByTestId('install-file-info')).toHaveTextContent('24 saat');
     });
+    expect(screen.queryByText('secret-token-123')).not.toBeInTheDocument();
   });
 
   it('kutu listesinde kanal sağlığı worstState rozetini render etmelidir', async () => {

@@ -30,6 +30,7 @@ import BranchBoxStatusBadge from './BranchBoxStatusBadge';
 import BranchBoxChannelStateBadge from './BranchBoxChannelStateBadge';
 import BranchBoxChannelHealthTable from './BranchBoxChannelHealthTable';
 import CutoverReadinessCard from './CutoverReadinessCard';
+import TerminalAddressPanel from './TerminalAddressPanel';
 
 interface BranchBoxDetailDrawerProps {
   isOpen: boolean;
@@ -353,6 +354,9 @@ export const BranchBoxDetailDrawer: React.FC<BranchBoxDetailDrawerProps> = ({
             onApproveClick={() => onOpenApproveModal(box)}
           />
         )}
+
+        {/* Terminal adresi ve QR kodu */}
+        <TerminalAddressPanel addresses={box.terminalAddresses} />
 
         {/* 4. Channel Health Section (REST-330 / FED-184) */}
         {!healthEnabled ? (

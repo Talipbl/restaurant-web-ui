@@ -72,6 +72,10 @@ describe('BranchBoxPortalView', () => {
       openOrderCount: 0,
       openCashSessionCount: 0,
       isBusinessDayOpen: false,
+      boxStatus: 'Enrolled',
+      saleEnabledProductCount: 10,
+      insufficientStockProductCount: 0,
+      blockers: [],
       isSatisfied: true,
     });
   });

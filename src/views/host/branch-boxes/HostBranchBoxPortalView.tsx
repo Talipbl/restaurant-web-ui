@@ -4,10 +4,11 @@ import {
   Plus,
   RefreshCw,
   Search,
-  KeyRound,
+  FileDown,
   Play,
   Radio,
   Layers,
+  Package,
 } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 import { useLocalization, usePermission } from '../../../context/AbpContext';
@@ -17,7 +18,6 @@ import DataTable, { type Column } from '../../../components/common/DataTable';
 import {
   hostBranchBoxService,
   type BranchBoxDto,
-  type BranchBoxEnrollmentTokenDto,
 } from '../../../api/services/devices/hostBranchBoxService';
 import { tenantManagementService, type TenantDto, getTenantDisplayName } from '../../../api/services/tenant/tenantManagementService';
 import { CopyableIdBadge } from '../../../components/common/CopyableIdBadge';
@@ -32,10 +32,10 @@ import BranchBoxRingBadge from '../rollouts/components/BranchBoxRingBadge';
 import ChangeRingModal from '../rollouts/components/ChangeRingModal';
 import AssignReleaseModal from '../rollouts/components/AssignReleaseModal';
 import { RegisterBranchBoxModal } from './RegisterBranchBoxModal';
-import { EnrollmentTokenModal } from './EnrollmentTokenModal';
 import { CutoverExecutionDrawer } from './CutoverExecutionDrawer';
 import { EmergencyRevokeModal } from './EmergencyRevokeModal';
 import { CompleteRecoveryModal } from './CompleteRecoveryModal';
+import { InstallPackageModal } from './InstallPackageModal';
 import { AbortCutoverModal } from '../../admin/branch-boxes/components/AbortCutoverModal';
 import { parseApiError } from '../../../utils/apiErrorHandler';
 
@@ -64,6 +64,7 @@ export const HostBranchBoxPortalView: React.FC = () => {
   const [ringModalBox, setRingModalBox] = useState<BranchBoxDto | null>(null);
   const [assignModalBox, setAssignModalBox] = useState<BranchBoxDto | null>(null);
   const [releases, setReleases] = useState<BranchBoxReleaseDto[]>([]);
+  const [installPackageBox, setInstallPackageBox] = useState<BranchBoxDto | null>(null);
 
   // Filters
   const [tenants, setTenants] = useState<TenantDto[]>([]);
@@ -73,15 +74,7 @@ export const HostBranchBoxPortalView: React.FC = () => {
 
   // Modals & Drawers state
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
-  const [enrollmentModalData, setEnrollmentModalData] = useState<{
-    isOpen: boolean;
-    boxName: string;
-    tokenData: BranchBoxEnrollmentTokenDto | null;
-  }>({
-    isOpen: false,
-    boxName: '',
-    tokenData: null,
-  });
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
   const [selectedBox, setSelectedBox] = useState<BranchBoxDto | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -157,17 +150,21 @@ export const HostBranchBoxPortalView: React.FC = () => {
     void loadBoxes();
   }, [loadBoxes]);
 
-  // Token üretme akışı (Tek kullanımlık kimlik sırrı)
-  const handleGenerateToken = async (box: BranchBoxDto) => {
+  // Kurulum dosyası: kutunun kimliği, bulut adresi ve (Pending ise) tek kullanımlık token.
+  const handleDownloadInstallFile = async (box: BranchBoxDto) => {
+    setInfoMsg(null);
     try {
-      const tokenData = await hostBranchBoxService.issueEnrollmentToken(box.id);
-      setEnrollmentModalData({
-        isOpen: true,
-        boxName: box.name,
-        tokenData,
-      });
+      const file = await hostBranchBoxService.downloadInstallFile(box.id);
+      setInfoMsg(
+        file.enrollmentToken
+          ? l(
+              'InstallFileDownloadedWithToken',
+              'Kurulum dosyası indirildi. Dosyayı kutuda INSTALL.cmd\'nin yanına koyun; içindeki token 24 saat geçerlidir ve önceki dosyaları geçersiz kılar.'
+            )
+          : l('InstallFileDownloaded', 'Kurulum dosyası indirildi. Dosyayı kutuda INSTALL.cmd\'nin yanına koyun.')
+      );
     } catch (err) {
-      const parsed = parseApiError(err, l('FailedToGenerateToken', 'Kurulum tokenı üretilemedi.'));
+      const parsed = parseApiError(err, l('FailedToDownloadInstallFile', 'Kurulum dosyası indirilemedi.'));
       setErrorMsg(parsed.message);
     }
   };
@@ -331,21 +328,38 @@ export const HostBranchBoxPortalView: React.FC = () => {
       key: 'actions',
       header: l('Actions', 'İşlemler'),
       align: 'right',
-      width: '210px',
+      width: '250px',
       render: (box) => {
-        const isPending = box.status === 'Pending';
+        const canDownloadInstallFile = box.status !== 'Revoked';
         return (
           <div className="flex items-center justify-end gap-2">
-            {/* Token Üret (Pending durumunda) */}
-            {isPending && (
+            {/* Kurulum dosyası (iptal edilmemiş her kutu) */}
+            {canDownloadInstallFile && (
               <button
                 type="button"
-                onClick={() => void handleGenerateToken(box)}
-                title={l('GenerateToken', 'Kurulum Tokenı Üret')}
+                data-testid="download-install-file"
+                onClick={() => void handleDownloadInstallFile(box)}
+                title={l('DownloadInstallFile', 'Kurulum Dosyasını İndir')}
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40 transition-colors shadow-2xs cursor-pointer"
               >
-                <KeyRound size={14} />
-                <span>{l('Token', 'Token')}</span>
+                <FileDown size={14} />
+                <span>{l('InstallFile', 'Kurulum Dosyası')}</span>
+              </button>
+            )}
+
+            {/* Kutu kurulum paketi: genel paket + kurulum dosyası, tek zip */}
+            {canDownloadInstallFile && canManageCredentials && (
+              <button
+                type="button"
+                data-testid="download-install-package"
+                onClick={() => {
+                  setInfoMsg(null);
+                  setInstallPackageBox(box);
+                }}
+                title={l('DownloadInstallPackage', 'Kurulum Paketini İndir')}
+                className="p-1.5 text-amber-600 hover:text-amber-700 dark:text-amber-300 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-950/40 border border-amber-200 dark:border-amber-800/40 transition-colors cursor-pointer"
+              >
+                <Package size={14} />
               </button>
             )}
 
@@ -426,6 +440,18 @@ export const HostBranchBoxPortalView: React.FC = () => {
         }
       />
 
+      {infoMsg && (
+        <div
+          data-testid="install-file-info"
+          className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/40 p-4 text-xs text-emerald-800 dark:text-emerald-300 flex items-center justify-between gap-3"
+        >
+          <span>{infoMsg}</span>
+          <button type="button" onClick={() => setInfoMsg(null)} className="font-bold underline text-xs">
+            {l('Dismiss', 'Kapat')}
+          </button>
+        </div>
+      )}
+
       {errorMsg && (
         <div className="rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/40 p-4 text-xs text-rose-700 dark:text-rose-400 flex items-center justify-between">
           <span>{errorMsg}</span>
@@ -497,21 +523,8 @@ export const HostBranchBoxPortalView: React.FC = () => {
         onClose={() => setIsRegisterModalOpen(false)}
         onSuccess={(newBox) => {
           loadBoxes();
-          void handleGenerateToken(newBox);
+          void handleDownloadInstallFile(newBox);
         }}
-      />
-
-      <EnrollmentTokenModal
-        isOpen={enrollmentModalData.isOpen}
-        boxName={enrollmentModalData.boxName}
-        tokenData={enrollmentModalData.tokenData}
-        onClose={() =>
-          setEnrollmentModalData({
-            isOpen: false,
-            boxName: '',
-            tokenData: null,
-          })
-        }
       />
 
       <CutoverExecutionDrawer
@@ -589,6 +602,13 @@ export const HostBranchBoxPortalView: React.FC = () => {
           );
           setRingModalBox(null);
         }}
+      />
+
+      <InstallPackageModal
+        isOpen={Boolean(installPackageBox)}
+        box={installPackageBox}
+        onClose={() => setInstallPackageBox(null)}
+        onDownloaded={(message) => setInfoMsg(message)}
       />
 
       <AssignReleaseModal
