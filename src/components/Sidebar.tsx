@@ -1,192 +1,601 @@
-import React from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Link, useRouterState } from '@tanstack/react-router';
 import {
-  Grid,
-  UtensilsCrossed,
-  Package,
   ChefHat,
   Menu,
   X,
   LogOut,
-  User as UserIcon,
-  ShoppingBag,
-  Utensils,
-  Flame,
-  Truck,
-  ShoppingCart,
-  LayoutDashboard,
-  ClipboardList,
-  History
+  Monitor,
+  UtensilsCrossed,
+  ChevronDown,
+  ChevronRight,
+  ChevronLeft,
+  Circle,
+  Lock,
+  PanelLeftClose,
+  PanelLeftOpen,
+  WifiOff,
 } from 'lucide-react';
-import type { User } from 'oidc-client-ts';
+import type { CurrentUser } from '../types/abp';
 import { logout } from '../auth/authService';
+import { sessionLockService } from '../api/services';
+import { setSessionLocked } from '../state/sessionLockStore';
 import { useLocalization, usePermission } from '../context/AbpContext';
+import { useBranchConnection } from '../context/BranchConnectionContext';
 import LanguageSelector from './common/LanguageSelector';
 import OrganizationUnitSelector from './common/OrganizationUnitSelector';
+import QuickAccessMenu from './common/QuickAccessMenu';
+import LogoutModal from './common/LogoutModal';
+import {
+  NAVIGATION_MODULES,
+  getRouteMeta,
+  isVisibleToAudience,
+  isVisibleInCurrentEnvironment,
+  type NavModuleItem,
+} from '../config/navigation';
+import { isHostUser } from '../auth/hostAuthorization';
+import { isBoxEnvironment } from '../config/env';
 
 interface SidebarProps {
-  activeTab: string;
-  setActiveTab: (tab: string) => void;
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
-  user?: User | null;
+  user?: CurrentUser | null;
+  isCollapsed?: boolean;
+  setIsCollapsed?: (collapsed: boolean | ((prev: boolean) => boolean)) => void;
 }
 
+/**
+ * Kenar çubuğundaki kullanıcı kimliği bloğu. Bulutta profil sayfasına bağlantıdır; kutuda
+ * profil ekranı yayınlanmadığı için yalnız bilgi gösterir (bkz. `availableInBox`).
+ */
+const ProfileIdentity: React.FC<{
+  isBox: boolean;
+  label: string;
+  style: React.CSSProperties;
+  children: React.ReactNode;
+}> = ({ isBox, label, style, children }) => {
+  if (isBox) {
+    return (
+      <div style={style} title={label}>
+        {children}
+      </div>
+    );
+  }
+
+  return (
+    <Link to="/profile" title={label} style={style}>
+      {children}
+    </Link>
+  );
+};
+
 export const Sidebar: React.FC<SidebarProps> = ({
-  activeTab,
-  setActiveTab,
   isOpen,
   setIsOpen,
-  user
+  user,
+  isCollapsed = false,
+  setIsCollapsed,
 }) => {
   const { l } = useLocalization();
   const { isGranted } = usePermission();
+  const { isOffline, isBranchUnreachable } = useBranchConnection();
+  const isOfflineMode = isOffline || isBranchUnreachable;
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [isHovered, setIsHovered] = useState(false);
 
-  const menuItems = [
-    { id: 'dashboard', name: l('Dashboard', 'Ana Sayfa (ERP Portal)', 'Shared'), icon: LayoutDashboard },
-    { id: 'pos', name: l('PosTerminal', 'POS Hızlı Satış', 'Order'), icon: ShoppingBag, permission: 'Order.Orders' },
-    { id: 'kds', name: l('KitchenDisplay', 'Mutfak Ekranı (KDS)', 'Order'), icon: Flame, permission: 'Order.Orders' },
-    { id: 'tables', name: l('Tables', 'Masa Yönetimi', 'Order'), icon: Utensils, permission: 'Order.Tables' },
-    { id: 'categories', name: l('ProductCategories', 'Kategori Yönetimi', 'Product'), icon: Grid, permission: 'Product.ProductCategories' },
-    { id: 'ingredients', name: l('Ingredients', 'Hammadde Yönetimi', 'Inventory'), icon: Package, permission: 'Inventory.Ingredients' },
-    { id: 'suppliers', name: l('Suppliers', 'Tedarikçi Yönetimi', 'Inventory'), icon: Truck, permission: 'Inventory.Suppliers' },
-    { id: 'order-suggestions', name: l('OrderSuggestions', 'Sipariş Önerileri', 'Inventory'), icon: ShoppingCart, permission: 'Inventory.PurchaseOrders' },
-    { id: 'purchase-orders', name: l('PurchaseOrders', 'Satın Alma Siparişleri', 'Inventory'), icon: ShoppingBag, permission: 'Inventory.PurchaseOrders' },
-    { id: 'stock-counts', name: l('StockCounts', 'Stok Sayımı', 'Inventory'), icon: ClipboardList, permission: 'Inventory.StockCounts' },
-    { id: 'stock-transactions', name: l('StockTransactions', 'Stok Hareketleri', 'Inventory'), icon: History, permission: 'Inventory.StockTransactions' },
-    { id: 'production-orders', name: l('ProductionOrders', 'Üretim Emirleri', 'Inventory'), icon: Utensils, permission: 'Inventory.ProductionOrders' },
-    { id: 'products', name: l('Products', 'Ürün Yönetimi', 'Product'), icon: UtensilsCrossed, permission: 'Product.Products' },
-    { id: 'recipes', name: l('Recipes', 'Reçete Yönetimi', 'Recipe'), icon: ChefHat, permission: 'Recipe.Recipes' },
-  ].filter(item => !item.permission || isGranted(item.permission));
+  // Effective expanded state: fully open or temporarily opened on hover
+  const isExpanded = !isCollapsed || isHovered;
 
-  const handleLogout = async () => {
-    if (window.confirm(l('AreYouSureToLogout', 'Oturumu kapatmak istediğinize emin misiniz?', 'Shared'))) {
+  // Host ve kiracı ayrımı kullanıcı kimliğine göre yapılır.
+  const isHost = isHostUser(user);
+
+  // Kutuda bulut otoritesindeki ekranlar menüde HİÇ gösterilmez: o uçlar kutunun beyaz
+  // listesinde olmadığı için kutu çevrimiçiyken bile 404 döner ve personel çalışmayan bir
+  // sayfayla karşılaşır (bkz. isVisibleInCurrentEnvironment).
+  const isBox = isBoxEnvironment();
+
+  // ── FILTER MODULES & SUB-ITEMS BY AUDIENCE + ENVIRONMENT + PERMISSIONS ────
+  const modules = useMemo(() => {
+    return NAVIGATION_MODULES.filter((mod) => {
+      if (!isVisibleToAudience(mod.audience, isHost)) {
+        return false;
+      }
+      if (!isVisibleInCurrentEnvironment(mod.availableInBox, isBox)) {
+        return false;
+      }
+      // Check top level permission
+      if (mod.requiredPermission && !isGranted(mod.requiredPermission)) {
+        return false;
+      }
+      if (mod.requiredAnyPermissions && !mod.requiredAnyPermissions.some(isGranted)) {
+        return false;
+      }
+      return true;
+    }).map((mod) => {
+      if (!mod.subItems) return mod;
+
+      // Filter sub items by audience + permission
+      const filteredSubItems = mod.subItems.filter((sub) => {
+        if (!isVisibleToAudience(sub.audience, isHost)) {
+          return false;
+        }
+        if (!isVisibleInCurrentEnvironment(sub.availableInBox, isBox)) {
+          return false;
+        }
+        if (sub.requiredPermission && !isGranted(sub.requiredPermission)) {
+          return false;
+        }
+        if (sub.requiredAnyPermissions && !sub.requiredAnyPermissions.some(isGranted)) {
+          return false;
+        }
+        return true;
+      });
+
+      return {
+        ...mod,
+        subItems: filteredSubItems,
+      };
+    }).filter((mod) => {
+      // If a module relies purely on subItems and all subItems were filtered out, hide parent
+      if (mod.subItems && mod.subItems.length === 0 && !mod.path) {
+        return false;
+      }
+      return true;
+    });
+  }, [isGranted, isHost, isBox]);
+
+  // Accordion state for expandable sub-menus
+  const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
+
+  // Auto-expand module containing active route
+  useEffect(() => {
+    const currentPath = pathname;
+    const initialExpanded: Record<string, boolean> = {};
+
+    modules.forEach((mod) => {
+      if (mod.subItems && mod.subItems.some((sub) => sub.path === currentPath)) {
+        initialExpanded[mod.id] = true;
+      }
+    });
+
+    setExpandedModules((prev) => ({ ...prev, ...initialExpanded }));
+  }, [pathname, modules]);
+
+  const toggleModule = (moduleId: string) => {
+    setExpandedModules((prev) => ({
+      ...prev,
+      [moduleId]: !prev[moduleId],
+    }));
+  };
+
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const handleOpenLogoutModal = () => {
+    setIsLogoutModalOpen(true);
+  };
+
+  const handleConfirmLogout = async () => {
+    try {
+      setIsLoggingOut(true);
       await logout();
+    } catch (err) {
+      console.error('Çıkış hatası:', err);
+    } finally {
+      setIsLoggingOut(false);
+      setIsLogoutModalOpen(false);
     }
   };
 
-  const username = user?.profile?.name || user?.profile?.preferred_username || user?.profile?.email || l('User', 'Kullanıcı', 'Shared');
-  const tenantName = localStorage.getItem('__tenant');
+  // Oturumu kilitleme işlemi.
+  const handleLock = async () => {
+    try {
+      await sessionLockService.lock();
+    } finally {
+      setSessionLocked(true);
+    }
+  };
+
+  const username = user?.name || user?.userName || user?.email || 'Caner Yıldız';
+  const roleName = 'Yönetici / Kasadar';
 
   return (
     <>
-      {/* Mobile Header */}
+      {/* Mobile Backdrop Overlay */}
+      <div
+        className={`sidebar-overlay ${isOpen ? 'open' : ''}`}
+        onClick={() => setIsOpen(false)}
+      />
+
+      {/* Mobile / POS Quick Header */}
       <div className="mobile-header">
         <div className="sidebar-logo">
-          <ChefHat className="sidebar-logo-icon" size={24} />
-          <span className="sidebar-logo-text">GustoERP</span>
+          <div className="sidebar-logo-icon-wrapper">
+            <ChefHat size={20} />
+          </div>
+          <span className="sidebar-logo-text">Gusto<span>ERP</span></span>
         </div>
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <OrganizationUnitSelector />
+        <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
+          {/* Host kullanıcıları şube seçicisinden ve operasyonel hızlı erişimden muaftır. */}
+          {!isHost && <OrganizationUnitSelector variant="navbar" />}
+          {!isHost && <QuickAccessMenu />}
           <LanguageSelector />
-          <button className="btn btn-danger btn-icon" onClick={handleLogout} title={l('Logout', 'Çıkış Yap', 'Shared')} style={{ minWidth: '44px', minHeight: '44px' }}>
-            <LogOut size={18} />
+          <button
+            className="btn btn-danger btn-icon"
+            onClick={handleOpenLogoutModal}
+            title={l('Logout', 'Çıkış Yap', 'Shared')}
+            style={{ width: '36px', height: '36px', minWidth: '36px', minHeight: '36px', padding: 0 }}
+          >
+            <LogOut size={16} />
           </button>
-          <button className="btn btn-secondary btn-icon" onClick={() => setIsOpen(!isOpen)} style={{ minWidth: '44px', minHeight: '44px' }}>
-            {isOpen ? <X size={20} /> : <Menu size={20} />}
+          <button
+            className="btn btn-secondary btn-icon"
+            onClick={() => setIsOpen(!isOpen)}
+            style={{ width: '36px', height: '36px', minWidth: '36px', minHeight: '36px', padding: 0 }}
+          >
+            {isOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
       </div>
 
-      {/* Sidebar Navigation */}
-      <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
-        <div className="sidebar-logo" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', alignItems: 'stretch' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <ChefHat className="sidebar-logo-icon" size={28} />
-              <span className="sidebar-logo-text">GustoERP</span>
-            </div>
-            <LanguageSelector />
+      {/* 3-TIER VERTICAL SIDEBAR */}
+      <aside
+        className={`sidebar ${isOpen ? 'open' : ''} ${isCollapsed ? 'collapsed' : ''} ${isCollapsed && isHovered ? 'hover-expanded' : ''}`}
+        onMouseEnter={() => {
+          if (isCollapsed) setIsHovered(true);
+        }}
+        onMouseLeave={() => {
+          if (isCollapsed) setIsHovered(false);
+        }}
+        data-testid="app-sidebar"
+      >
+        {/* ── 1. TOP SECTION (Üst Kısım: Marka, Şube & Daraltma Butonu) ─────── */}
+        <div className="sidebar-top">
+          <div className="sidebar-header-row">
+            {/* Desktop/Tablet Logo & Business Name */}
+            <Link
+              to={isHost ? '/host' : '/dashboard'}
+              className="sidebar-logo"
+              style={{ textDecoration: 'none' }}
+              title={!isExpanded ? 'GustoERP' : undefined}
+            >
+              <div className="sidebar-logo-icon-wrapper">
+                <ChefHat size={20} />
+              </div>
+              {isExpanded && (
+                <span className="sidebar-logo-text">Gusto<span>ERP</span></span>
+              )}
+            </Link>
+            {setIsCollapsed && (
+              <button
+                type="button"
+                className="sidebar-collapse-btn"
+                onClick={() => setIsCollapsed((prev) => !prev)}
+                title={isCollapsed ? l('ExpandSidebar', 'Menüyü Genişlet') : l('CollapseSidebar', 'Menüyü Daralt')}
+                aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              >
+                {isCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+              </button>
+            )}
           </div>
 
-          {/* Organizasyon Birimi / Şube Seçici */}
-          <div style={{ marginTop: '0.25rem' }}>
-            <OrganizationUnitSelector />
-          </div>
+          {/* Glowing Host Management Panel Badge (Single color glowing badge) */}
+          {isExpanded && isHost && (
+            <div className="sidebar-management-badge mt-2 px-0.5">
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-indigo-50/90 dark:bg-indigo-950/60 px-2.5 py-1.5 border border-indigo-300/80 dark:border-indigo-700/60 shadow-[0_0_12px_rgba(99,102,241,0.22)] backdrop-blur-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="relative flex h-2 w-2 shrink-0">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-600 dark:bg-indigo-400 shadow-[0_0_8px_rgba(99,102,241,0.9)]" />
+                  </span>
+                  <span className="text-[11px] font-extrabold tracking-wide uppercase text-indigo-700 dark:text-indigo-300 truncate">
+                    {l('HostManagementPanelBadge', 'Yönetim Paneli')}
+                  </span>
+                </div>
+                <span className="shrink-0 rounded-md bg-indigo-100 dark:bg-indigo-900/60 px-1.5 py-0.5 text-[9px] font-bold text-indigo-700 dark:text-indigo-300 uppercase border border-indigo-200 dark:border-indigo-800">
+                  Host
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Functional Sidebar Branch Selector Dropdown (Shown when expanded) */}
+          {isExpanded && !isHost && (
+            <div className="sidebar-branch-wrapper">
+              <OrganizationUnitSelector variant="sidebar" />
+            </div>
+          )}
         </div>
 
-        <nav style={{ flex: 1, overflowY: 'auto' }}>
-          <ul className="sidebar-menu">
-            {menuItems.map(item => {
-              const Icon = item.icon;
-              return (
-                <li key={item.id}>
-                  <button
-                    className={`sidebar-item ${activeTab === item.id ? 'active' : ''}`}
-                    onClick={() => {
-                      setActiveTab(item.id);
-                      setIsOpen(false);
-                    }}
-                    style={{
-                      width: '100%',
-                      minHeight: '48px',
-                      border: 'none',
-                      background: 'none',
-                      textAlign: 'left'
-                    }}
-                  >
-                    <Icon className="sidebar-item-icon" />
-                    <span>{item.name}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+        <div className="sidebar-divider" />
 
-        {/* User Info & Logout Footer */}
-        <div className="sidebar-footer" style={{ borderTop: '1px solid #e2e8f0', paddingTop: '1rem', flexDirection: 'column', alignItems: 'stretch' }}>
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.75rem',
-            marginBottom: '0.75rem',
-            padding: '0.625rem 0.75rem',
-            borderRadius: '10px',
-            background: '#f8fafc',
-            border: '1px solid #e2e8f0'
-          }}>
-            <div style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '50%',
-              background: '#dcfce7',
-              color: '#059669',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0
-            }}>
-              <UserIcon size={18} />
-            </div>
-            <div style={{ overflow: 'hidden', flex: 1 }}>
-              <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {username}
-              </div>
-              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                {tenantName ? `${l('Tenant', 'Kiracı', 'Shared')}: ${tenantName}` : l('HostTenant', 'Ana Kiracı (Host)', 'Shared')}
-              </div>
-            </div>
+        {/* ── 2. MIDDLE SECTION (Orta Kısım: Öncelikli Operasyonel Navigasyon) ── */}
+        <div className="sidebar-middle" style={{ flex: 1, overflowY: 'auto' }}>
+          {/* POS ve KDS operasyonel kısayolları (yalnızca kiracı kullanıcıları için) */}
+          {!isHost && (
+          <div className={`sidebar-quick-actions ${!isExpanded ? 'collapsed-actions' : ''}`}>
+            <Link
+              to="/pos"
+              className={`sidebar-quick-btn primary ${pathname === '/pos' ? 'active' : ''}`}
+              onClick={() => setIsOpen(false)}
+              title={l('QuickPosSale', 'Hızlı POS Satış')}
+              style={{
+                background: 'linear-gradient(135deg, #0284C7 0%, #0369A1 100%)',
+                color: '#FFFFFF',
+                boxShadow: '0 4px 12px rgba(2, 132, 199, 0.3)',
+                fontWeight: 700,
+              }}
+            >
+              <Monitor size={18} />
+              {isExpanded && <span>{l('QuickPosSale', 'Hızlı POS Satış')}</span>}
+            </Link>
+            <Link
+              to="/kds"
+              className={`sidebar-quick-btn secondary ${pathname === '/kds' ? 'active' : ''}`}
+              onClick={() => setIsOpen(false)}
+              title={l('KitchenDisplayKds', 'Mutfak Ekranı KDS')}
+              style={{
+                background: 'linear-gradient(135deg, #D97706 0%, #B45309 100%)',
+                color: '#FFFFFF',
+                boxShadow: '0 4px 12px rgba(217, 119, 6, 0.3)',
+                fontWeight: 700,
+                border: 'none',
+              }}
+            >
+              <UtensilsCrossed size={18} />
+              {isExpanded && <span>{l('KitchenDisplayKds', 'Mutfak Ekranı KDS')}</span>}
+            </Link>
           </div>
+          )}
 
+          {!isHost && <div className="sidebar-divider" style={{ margin: '0.65rem 0' }} />}
+
+          <nav>
+            <ul className="sidebar-menu">
+              {modules.map((mod: NavModuleItem) => {
+                const Icon = mod.icon;
+                const hasSub = !!mod.subItems && mod.subItems.length > 0;
+                const isParentActive = hasSub
+                  ? mod.subItems?.some((sub) => sub.path === pathname)
+                  : pathname === mod.path;
+                const isItemExpanded = !!expandedModules[mod.id];
+                const displayName = l(mod.nameKey, mod.defaultName);
+
+                // Daraltılmış modda doğrudan hedef veya ilk alt menü rotası kullanılır.
+                if (!isExpanded) {
+                  const ownPathVisible =
+                    mod.path !== undefined &&
+                    isVisibleToAudience(getRouteMeta(mod.path)?.audience, isHost);
+                  const targetPath =
+                    (ownPathVisible ? mod.path : undefined) ||
+                    (hasSub && mod.subItems && mod.subItems.length > 0
+                      ? mod.subItems[0].path
+                      : mod.path) ||
+                    '#';
+                  return (
+                    <li key={mod.id}>
+                      <Link
+                        to={targetPath}
+                        className={`sidebar-item sidebar-item-collapsed ${isParentActive ? 'active' : ''}`}
+                        onClick={() => setIsOpen(false)}
+                        title={displayName}
+                        aria-label={displayName}
+                      >
+                        <Icon className="sidebar-item-icon" />
+                      </Link>
+                    </li>
+                  );
+                }
+
+                const isModOfflineDisabled = isOfflineMode && !isHost && (
+                  hasSub
+                    ? mod.subItems?.every((sub) => sub.offlineCapability === 'disabled')
+                    : mod.offlineCapability === 'disabled'
+                );
+
+                // When expanded (pinned or hover-expanded), show full menu with sub-items
+                return (
+                  <li key={mod.id}>
+                    {hasSub ? (
+                      <div>
+                        <div
+                          className={`sidebar-item ${isParentActive ? 'active' : ''}`}
+                          style={{
+                            cursor: 'pointer',
+                            justifyContent: 'space-between',
+                            opacity: isModOfflineDisabled ? 0.6 : 1,
+                          }}
+                          onClick={() => toggleModule(mod.id)}
+                          title={isModOfflineDisabled ? `${displayName} (${l('OfflineRequiresInternet', 'Bu ekran internet bağlantısı gerektirir')})` : displayName}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', overflow: 'hidden', flex: 1, minWidth: 0 }}>
+                            <Icon className="sidebar-item-icon" style={{ flexShrink: 0 }} />
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayName}</span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
+                            {isModOfflineDisabled && (
+                              <span title={l('OfflineRequiresInternet', 'Bu ekran internet bağlantısı gerektirir')}>
+                                <WifiOff size={13} className="text-amber-500/80" />
+                              </span>
+                            )}
+                            {isItemExpanded ? (
+                              <ChevronDown size={14} color={isParentActive ? '#1D4ED8' : '#64748B'} />
+                            ) : (
+                              <ChevronRight size={14} color={isParentActive ? '#1D4ED8' : '#64748B'} />
+                            )}
+                          </div>
+                        </div>
+
+                        {isItemExpanded && (
+                          <ul className="sidebar-submenu">
+                            {mod.subItems?.map((sub) => {
+                              const isSubActive = pathname === sub.path;
+                              const isSubOfflineDisabled = isOfflineMode && !isHost && sub.offlineCapability === 'disabled';
+                              const subDisplayName = l(sub.nameKey, sub.defaultName);
+                              return (
+                                <li key={sub.id}>
+                                  <Link
+                                    to={isSubOfflineDisabled ? '#' : sub.path}
+                                    className={`sidebar-subitem ${isSubActive ? 'active' : ''}`}
+                                    onClick={(e) => {
+                                      if (isSubOfflineDisabled) {
+                                        e.preventDefault();
+                                        return;
+                                      }
+                                      setIsOpen(false);
+                                    }}
+                                    title={isSubOfflineDisabled ? `${subDisplayName} (${l('OfflineRequiresInternet', 'Bu ekran internet bağlantısı gerektirir')})` : subDisplayName}
+                                    style={{
+                                      opacity: isSubOfflineDisabled ? 0.5 : 1,
+                                      cursor: isSubOfflineDisabled ? 'not-allowed' : 'pointer',
+                                    }}
+                                  >
+                                    <Circle
+                                      size={5}
+                                      fill={isSubActive ? '#1D4ED8' : '#64748B'}
+                                      color={isSubActive ? '#1D4ED8' : '#64748B'}
+                                      style={{ flexShrink: 0 }}
+                                    />
+                                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 }}>
+                                      {subDisplayName}
+                                    </span>
+                                    {isSubOfflineDisabled && (
+                                      <WifiOff size={11} className="text-slate-500 shrink-0" />
+                                    )}
+                                  </Link>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </div>
+                    ) : (
+                      <Link
+                        to={isModOfflineDisabled ? '#' : mod.path!}
+                        className={`sidebar-item ${isParentActive ? 'active' : ''}`}
+                        onClick={(e) => {
+                          if (isModOfflineDisabled) {
+                            e.preventDefault();
+                            return;
+                          }
+                          setIsOpen(false);
+                        }}
+                        title={isModOfflineDisabled ? `${displayName} (${l('OfflineRequiresInternet', 'Bu ekran internet bağlantısı gerektirir')})` : displayName}
+                        style={{
+                          opacity: isModOfflineDisabled ? 0.5 : 1,
+                          cursor: isModOfflineDisabled ? 'not-allowed' : 'pointer',
+                        }}
+                      >
+                        <Icon className="sidebar-item-icon" style={{ flexShrink: 0 }} />
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 }}>{displayName}</span>
+                        {isModOfflineDisabled && (
+                          <WifiOff size={13} className="text-slate-500 shrink-0" />
+                        )}
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </div>
+
+        <div className="sidebar-divider" />
+
+        {/* ── 3. BOTTOM SECTION (Alt Kısım: Sistem & Kullanıcı) ──────────────── */}
+        <div className="sidebar-bottom">
+          {/* Oturum kilitleme butonu (yalnızca PIN kullanan kiracı kullanıcıları için) */}
+          {!isHost && (
           <button
-            onClick={handleLogout}
-            className="btn"
-            style={{
-              width: '100%',
-              minHeight: '48px',
-              justifyContent: 'center',
-              gap: '0.5rem',
-              color: '#dc2626',
-              borderColor: '#fecaca',
-              background: '#fef2f2',
-              fontSize: '0.85rem'
-            }}
+            type="button"
+            onClick={() => void handleLock()}
+            className={`w-full flex items-center justify-center gap-2 rounded-xl transition-all cursor-pointer font-semibold text-xs py-2 mb-2.5 ${isExpanded
+              ? 'px-3 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/20 shadow-xs'
+              : 'h-9 w-9 mx-auto bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/20 shadow-xs'
+              }`}
+            title={l('LockSession', 'Oturumu Kilitle')}
+            aria-label={l('LockSession', 'Oturumu Kilitle')}
           >
-            <LogOut size={18} />
-            <span>{l('Logout', 'Çıkış Yap', 'Shared')}</span>
+            <Lock size={15} />
+            {isExpanded && <span>{l('LockSession', 'Kilitle')}</span>}
           </button>
+          )}
+
+          {/* Active Employee User Profile Box */}
+          <div
+            className={`user-profile-box ${!isExpanded ? 'user-profile-box-collapsed' : ''}`}
+            title={!isExpanded ? `${username} (${roleName})` : undefined}
+          >
+            {/* Kullanıcı profil sayfasına bağlantı.
+                Kutuda profil bulut otoritesindedir (/api/account/my-profile kutuda yayınlanmaz),
+                bu yüzden kimlik bilgisi gösterilir ama tıklanabilir DEĞİLDİR — link bırakılsaydı
+                personeli "Kayıt Bulunamadı" veren bir sayfaya götürürdü. */}
+            <ProfileIdentity
+              isBox={isBox}
+              label={l('MyProfile', 'Profilim')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                minWidth: 0,
+                flex: isExpanded ? 1 : undefined,
+                textDecoration: 'none',
+              }}
+            >
+              <div className="user-avatar-container">
+                <div className="user-avatar-badge">
+                  {username.charAt(0).toUpperCase()}
+                </div>
+                <div className="user-status-dot" title={l('Online', 'Çevrimiçi')} />
+              </div>
+
+              {isExpanded && (
+                <div style={{ overflow: 'hidden', flex: 1 }}>
+                  <div style={{ fontWeight: 700, fontSize: '0.825rem', color: '#FFFFFF', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {username}
+                  </div>
+                  <div style={{ fontSize: '0.725rem', color: '#94A3B8' }}>
+                    {roleName}
+                  </div>
+                </div>
+              )}
+            </ProfileIdentity>
+
+            {isExpanded && (
+              <>
+                <button
+                  onClick={handleOpenLogoutModal}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: '#94A3B8',
+                    cursor: 'pointer',
+                    padding: '0.25rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: '6px',
+                    transition: 'color 0.2s ease',
+                  }}
+                  title={l('LogOut', 'Çıkış Yap')}
+                  onMouseEnter={(e) => (e.currentTarget.style.color = '#EF4444')}
+                  onMouseLeave={(e) => (e.currentTarget.style.color = '#94A3B8')}
+                >
+                  <LogOut size={16} />
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </aside>
+
+      <LogoutModal
+        isOpen={isLogoutModalOpen}
+        onClose={() => setIsLogoutModalOpen(false)}
+        onConfirmLogout={handleConfirmLogout}
+        user={user}
+        isLoggingOut={isLoggingOut}
+      />
     </>
   );
 };

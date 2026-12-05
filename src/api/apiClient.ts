@@ -1,17 +1,28 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { getAccessToken, login, userManager } from '../auth/authService';
+import { login } from '../auth/authService';
 import { getStoredCulture } from './abpConfigService';
+import i18n from '../lib/i18n/i18n';
+import queryClient from './queryClient';
+import { USER_PIN_STATUS_QUERY_KEY } from './pinStatusQueryKey';
+import { setSessionLocked } from '../state/sessionLockStore';
+import { APP_BASE_PATH } from '../config/basePath';
 
-export const BASE_API_URL = import.meta.env.VITE_API_BASE_URL ?? 'https://localhost:44361';
-
+// Çerez tabanlı (BFF) auth. baseURL göreli: React same-origin (`/app`)
+// servis edildiği için backend'e her zaman aynı origin'den istek atılır - ayrı bir API host'u
+// yok. withCredentials olmadan tarayıcı kimlik çerezini isteklere eklemez. xsrfCookieName/
+// xsrfHeaderName axios'un native CSRF desteği - ABP'nin antiforgery filtresi bunu bekliyor
 const apiClient = axios.create({
-  baseURL: `${BASE_API_URL}/api`,
+  baseURL: '/api',
+  withCredentials: true,
+  xsrfCookieName: 'XSRF-TOKEN',
+  xsrfHeaderName: 'RequestVerificationToken',
   headers: {
     'Content-Type': 'application/json',
-    'Accept': 'application/json',
+    Accept: 'application/json',
   },
-  // ABP, kültür bilgisini accept-language header'ından okur
-  // withCredentials: false (Bearer token kullandığımız için cookie gerekmez)
+  paramsSerializer: {
+    indexes: null,
+  },
 });
 
 // GUID geçerlilik kontrolü
@@ -21,27 +32,17 @@ function isValidGuid(val: string): boolean {
 }
 
 // ── Request Interceptor ─────────────────────────────────────────────────────
-// Her isteğe önce access token'ı, Kiracı (__tenant), Organizasyon Birimi (X-OrganizationUnitId) ve Accept-Language'i ekle
+// Organizasyon Birimi (X-OrganizationUnitId) ve Accept-Language'i ekle. Kimlik doğrulama ve
+// CSRF header'ı axios'un kendi withCredentials/xsrfCookieName ayarları üzerinden otomatik.
 apiClient.interceptors.request.use(
-  async (config: InternalAxiosRequestConfig) => {
-    const token = await getAccessToken();
-    if (token) {
-      config.headers['Authorization'] = `Bearer ${token}`;
-    }
-    const tenant = localStorage.getItem('__tenant');
-    if (tenant) {
-      config.headers['__tenant'] = tenant;
-    }
+  (config: InternalAxiosRequestConfig) => {
     const ouId = localStorage.getItem('__ou_id');
     if (ouId && isValidGuid(ouId)) {
-      // CurrentOrganizationUnitMiddleware tarafından okunan resmi header: X-OrganizationUnitId
       config.headers['X-OrganizationUnitId'] = ouId;
-      config.headers['OrganizationUnitId'] = ouId;
-      config.headers['__ou_id'] = ouId;
     }
-    const culture = getStoredCulture();
-    if (culture) {
-      config.headers['Accept-Language'] = culture;
+    const lang = i18n?.language || getStoredCulture();
+    if (lang) {
+      config.headers['Accept-Language'] = lang;
     }
     return config;
   },
@@ -49,32 +50,57 @@ apiClient.interceptors.request.use(
 );
 
 // ── Response Interceptor ────────────────────────────────────────────────────
-// 401 → otomatik yenile veya login'e yönlendir
+// 401 → login sayfasına yönlendir; 403 → Yetkisiz erişim
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
-
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
-
-      try {
-        // Sessiz token yenileme dene
-        const user = await userManager.signinSilent();
-        if (user?.access_token) {
-          originalRequest.headers['Authorization'] = `Bearer ${user.access_token}`;
-          return apiClient(originalRequest);
-        }
-      } catch {
-        // Sessiz yenileme başarısız → login sayfasına yönlendir
-        await login();
-      }
+    if (error.response?.status === 401) {
+      login();
+      return Promise.reject(error);
     }
 
-    // ABP hata formatı: { error: { message, details, validationErrors } }
+    // Oturum kilitliyken backend HER isteği 423 ile reddeder.
+    if (error.response?.status === 423 && (error.response.data as any)?.error === 'SESSION_LOCKED') {
+      setSessionLocked(true);
+      return Promise.reject(error);
+    }
+
+    // İlk kurulumu tamamlanmamış kiracılar kurulum sihirbazına yönlendirilir.
+    if (error.response?.status === 428 && (error.response.data as any)?.error === 'ONBOARDING_REQUIRED') {
+      if (!window.location.pathname.startsWith(`${APP_BASE_PATH}/onboarding`)) {
+        window.location.assign(`${APP_BASE_PATH}/onboarding`);
+      }
+      return Promise.reject(error);
+    }
+
+    if (error.response?.status === 428 && (error.response.data as any)?.error === 'PIN_REQUIRED') {
+      await queryClient.invalidateQueries({ queryKey: USER_PIN_STATUS_QUERY_KEY });
+      if (window.location.pathname !== `${APP_BASE_PATH}/set-pin`) {
+        window.location.assign(`${APP_BASE_PATH}/set-pin`);
+      }
+      return Promise.reject(error);
+    }
+
     const abpError = (error.response?.data as any)?.error;
-    if (abpError?.message) {
-      return Promise.reject(new Error(abpError.message));
+    if (abpError?.message || error.response?.status === 403 || error.response?.data) {
+      const code = abpError?.code;
+      const message =
+        abpError?.message ||
+        (typeof error.response?.data === 'string' ? error.response.data : undefined) ||
+        (error.response?.status === 403 ? 'Bu işlem için yetkiniz bulunmamaktadır.' : 'Bir hata oluştu.');
+      const customErr = new Error(message) as Error & {
+        code?: string;
+        details?: string;
+        validationErrors?: any[];
+        status?: number;
+        response?: AxiosError['response'];
+      };
+      customErr.code = code;
+      customErr.details = abpError?.details;
+      customErr.validationErrors = abpError?.validationErrors;
+      customErr.status = error.response?.status;
+      customErr.response = error.response;
+      return Promise.reject(customErr);
     }
 
     return Promise.reject(error);

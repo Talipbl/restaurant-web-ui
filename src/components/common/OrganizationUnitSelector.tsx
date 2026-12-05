@@ -1,23 +1,34 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Store, ChevronDown, Check, AlertTriangle } from 'lucide-react';
-import organizationUnitService, { type OrganizationUnitLookupDto, type OrganizationUnitContextDto } from '../../api/services/organizationUnitService';
+import React, { useState, useRef, useEffect } from 'react';
+import { Store, ChevronDown, Check, AlertCircle, XCircle } from 'lucide-react';
 import { useLocalization } from '../../context/AbpContext';
+import { useRestaurant } from '../../context/RestaurantContext';
+import { useAuthSnapshot } from '../../auth/authService';
+import { isHostUser } from '../../auth/hostAuthorization';
+import type { OrganizationUnitLookupDto } from '../../api/services/shared/organizationUnitService';
 
-export const OrganizationUnitSelector: React.FC = () => {
+interface OrganizationUnitSelectorProps {
+  variant?: 'navbar' | 'sidebar';
+}
+
+export const OrganizationUnitSelector: React.FC<OrganizationUnitSelectorProps> = ({
+  variant = 'navbar',
+}) => {
+  const { user } = useAuthSnapshot();
+  if (isHostUser(user)) {
+    return null;
+  }
+
   const { l } = useLocalization();
+  const {
+    currentOu,
+    accessibleOus,
+    isBranchSelected,
+    selectBranch,
+    clearBranch,
+  } = useRestaurant();
 
-  const [contextData, setContextData] = useState<OrganizationUnitContextDto | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-
-  const loadOuContext = async () => {
-    const data = await organizationUnitService.getContext();
-    setContextData(data);
-  };
-
-  useEffect(() => {
-    loadOuContext();
-  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -29,124 +40,234 @@ export const OrganizationUnitSelector: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleSelectOu = async (ou: OrganizationUnitLookupDto) => {
-    // 1. LocalStorage güncelle
-    localStorage.setItem('__ou_id', ou.id);
+  const handleSelect = async (ou: OrganizationUnitLookupDto) => {
     setIsOpen(false);
-
-    // 2. Backend'e kaydet (set-current-ou)
-    try {
-      await organizationUnitService.setCurrentOrganizationUnit(ou.id);
-    } catch (err) {
-      console.warn('OU Değiştirme uyarısı:', err);
-    }
-
-    // 3. Sayfayı yeniden yükle
-    window.location.reload();
+    await selectBranch(ou.id);
   };
 
-  if (!contextData) return null;
+  const handleClear = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsOpen(false);
+    await clearBranch();
+  };
 
-  const accessibleOus = contextData.accessibleOrganizationUnits || [];
-  const storedOuId = localStorage.getItem('__ou_id');
-  const activeOu = accessibleOus.find(o => o.id === contextData.currentOrganizationUnitId || o.id === storedOuId);
-  const currentOuName = activeOu?.displayName || contextData.currentOrganizationUnitDisplayName || l('NotSelected', 'Şube Seçilmedi', 'Shared');
-
-  if (accessibleOus.length === 0) {
-    return (
-      <span style={{ fontSize: '0.8rem', color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '0.35rem' }} title="Erişilebilir organizasyon birimi bulunamadı">
-        <AlertTriangle size={14} />
-        <span>Erişim Yok</span>
-      </span>
-    );
-  }
+  const isSidebar = variant === 'sidebar';
+  const displayName = isBranchSelected
+    ? currentOu?.displayName || l('SelectedBranch', 'Seçili Şube')
+    : l('SelectBranchWarning', '⚠️ Şube Seçin');
 
   return (
-    <div ref={dropdownRef} style={{ position: 'relative', display: 'inline-block' }}>
+    <div
+      ref={dropdownRef}
+      style={{
+        position: 'relative',
+        display: isSidebar ? 'block' : 'inline-block',
+        width: isSidebar ? '100%' : 'auto',
+      }}
+    >
       <button
         type="button"
+        className={!isBranchSelected ? 'btn btn-warning' : 'btn btn-outline'}
         onClick={() => setIsOpen(!isOpen)}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          padding: '0.4rem 0.75rem',
-          background: 'rgba(16, 185, 129, 0.08)',
-          border: '1px solid rgba(16, 185, 129, 0.25)',
-          borderRadius: '8px',
-          color: '#10b981',
-          fontSize: '0.85rem',
-          fontWeight: 600,
-          cursor: 'pointer',
-          transition: 'all 0.2s ease',
-        }}
-        onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(16, 185, 129, 0.15)')}
-        onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(16, 185, 129, 0.08)')}
+        title={displayName}
+        aria-label={displayName}
+        style={
+          isSidebar
+            ? {
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '0.55rem 0.75rem',
+                borderRadius: '10px',
+                fontSize: '0.825rem',
+                fontWeight: 600,
+                margin: '0.5rem 0',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+                boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
+              }
+            : {
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.4rem',
+                padding: '0.4rem 0.6rem',
+                borderRadius: '8px',
+                height: '36px',
+                minWidth: '36px',
+                fontSize: '0.825rem',
+                fontWeight: !isBranchSelected ? 800 : 600,
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+                boxShadow: !isBranchSelected ? '0 0 10px rgba(245, 158, 11, 0.3)' : 'none',
+              }
+        }
       >
-        <Store size={16} />
-        <span>{currentOuName}</span>
-        <ChevronDown size={14} style={{ opacity: 0.7, transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+          {!isBranchSelected ? (
+            <AlertCircle size={16} className="text-amber-600 animate-bounce" />
+          ) : (
+            <Store size={15} color="#D97706" />
+          )}
+          <span className={isSidebar ? '' : 'hidden md:inline'}>{displayName}</span>
+        </div>
+        <ChevronDown
+          size={14}
+          className={isSidebar ? '' : 'hidden md:inline-block'}
+          style={{
+            color: '#475569',
+            transform: isOpen ? 'rotate(180deg)' : 'none',
+            transition: 'transform 0.2s',
+          }}
+        />
       </button>
 
+      {/* Dropdown Menu */}
       {isOpen && (
         <div
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 6px)',
-            left: 0,
-            zIndex: 1000,
-            minWidth: '210px',
-            background: '#18181b',
-            border: '1px solid rgba(255, 255, 255, 0.12)',
-            borderRadius: '10px',
-            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)',
-            padding: '6px',
-            backdropFilter: 'blur(12px)',
-          }}
+          style={
+            isSidebar
+              ? {
+                  position: 'absolute',
+                  top: 'calc(100% + 4px)',
+                  left: 0,
+                  right: 0,
+                  zIndex: 1000,
+                  background: '#FFFFFF',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '10px',
+                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
+                  padding: '6px',
+                }
+              : {
+                  position: 'absolute',
+                  top: 'calc(100% + 6px)',
+                  right: 0,
+                  zIndex: 1000,
+                  minWidth: '240px',
+                  background: '#FFFFFF',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '10px',
+                  boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)',
+                  padding: '6px',
+                }
+          }
         >
-          <div style={{ padding: '0.4rem 0.6rem', fontSize: '0.75rem', fontWeight: 700, color: '#a1a1aa', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            {l('OrganizationUnitTitle', 'Organizasyon Birimleri / Şubeler', 'Shared')}
-          </div>
-
-          {accessibleOus.map((ou) => {
-            const isSelected = ou.id === contextData.currentOrganizationUnitId || ou.id === storedOuId;
-            return (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '0.4rem 0.6rem',
+              fontSize: '0.725rem',
+              fontWeight: 700,
+              color: '#64748B',
+              textTransform: 'uppercase',
+              letterSpacing: '0.05em',
+            }}
+          >
+            <span>{l('OrganizationUnitTitle', 'Aktif Şubeler', 'Shared')}</span>
+            {isBranchSelected && (
               <button
-                key={ou.id}
                 type="button"
-                onClick={() => handleSelectOu(ou)}
+                onClick={handleClear}
                 style={{
-                  width: '100%',
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#EF4444',
+                  cursor: 'pointer',
+                  fontSize: '0.7rem',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.5rem',
-                  padding: '0.5rem 0.75rem',
-                  background: isSelected ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-                  color: isSelected ? '#10b981' : '#d4d4d8',
-                  border: 'none',
-                  borderRadius: '6px',
-                  fontSize: '0.85rem',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  transition: 'background 0.15s ease',
-                  marginBottom: '2px'
+                  gap: '0.2rem',
                 }}
-                onMouseEnter={(e) => {
-                  if (!isSelected) e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)';
-                }}
-                onMouseLeave={(e) => {
-                  if (!isSelected) e.currentTarget.style.background = 'transparent';
-                }}
+                title={l('ClearBranchSelection', 'Şube Seçimini Temizle')}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Store size={14} style={{ opacity: isSelected ? 1 : 0.6 }} />
-                  <span>{ou.displayName}</span>
-                </div>
-                {isSelected && <Check size={14} color="#10b981" />}
+                <XCircle size={12} />
+                <span>Temizle</span>
               </button>
-            );
-          })}
+            )}
+          </div>
+
+          {accessibleOus.length === 0 ? (
+            <div style={{ padding: '0.75rem', fontSize: '0.8rem', color: '#94A3B8', textAlign: 'center' }}>
+              Erişilebilir şube bulunamadı.
+            </div>
+          ) : (
+            accessibleOus.map((ou) => {
+              const isSelected = isBranchSelected && ou.id === currentOu?.id;
+              return (
+                <button
+                  key={ou.id}
+                  type="button"
+                  onClick={() => handleSelect(ou)}
+                  style={
+                    isSidebar
+                      ? {
+                          width: '100%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '0.5rem',
+                          padding: '0.55rem 0.75rem',
+                          background: isSelected ? '#DBEAFE' : 'transparent',
+                          color: isSelected ? '#1D4ED8' : '#334155',
+                          border: 'none',
+                          borderRadius: '6px',
+                          fontSize: '0.825rem',
+                          fontWeight: isSelected ? 700 : 500,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          transition: 'background 0.15s ease',
+                          marginBottom: '2px',
+                        }
+                      : {
+                          width: '100%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '0.5rem',
+                          padding: '0.5rem 0.75rem',
+                          background: isSelected ? '#E0F2FE' : 'transparent',
+                          color: isSelected ? '#0369A1' : '#334155',
+                          border: 'none',
+                          borderRadius: '6px',
+                          fontSize: '0.85rem',
+                          fontWeight: isSelected ? 700 : 500,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          transition: 'background 0.15s ease',
+                          marginBottom: '2px',
+                        }
+                  }
+                  onMouseEnter={(e) => {
+                    if (!isSelected) {
+                      e.currentTarget.style.background = isSidebar
+                        ? '#F1F5F9'
+                        : '#F8FAFC';
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!isSelected) {
+                      e.currentTarget.style.background = 'transparent';
+                    }
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <Store
+                      size={14}
+                      style={{
+                        color: isSelected ? '#FFB800' : isSidebar ? '#94A3B8' : '#64748B',
+                      }}
+                    />
+                    <span>{ou.displayName}</span>
+                  </div>
+                  {isSelected && <Check size={14} color="#FFB800" />}
+                </button>
+              );
+            })
+          )}
         </div>
       )}
     </div>

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useLocalization } from '../../context/AbpContext';
 import { Globe, ChevronDown, Check } from 'lucide-react';
+import { useLocalization } from '../../context/AbpContext';
 
 const FLAG_EMOJIS: Record<string, string> = {
   tr: '🇹🇷',
@@ -8,8 +8,14 @@ const FLAG_EMOJIS: Record<string, string> = {
   ru: '🇷🇺',
 };
 
+const LANGUAGES = [
+  { cultureName: 'tr', displayName: 'Türkçe' },
+  { cultureName: 'en', displayName: 'English' },
+  { cultureName: 'ru', displayName: 'Русский' },
+];
+
 export const LanguageSelector: React.FC = () => {
-  const { currentLanguage, languages, changeLanguage } = useLocalization();
+  const { currentLanguage, changeLanguage } = useLocalization();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -23,92 +29,78 @@ export const LanguageSelector: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const currentLangInfo = languages.find((lang) => lang.cultureName === currentLanguage) || {
+  const handleSelectLanguage = async (lang: string) => {
+    await changeLanguage(lang);
+    setIsOpen(false);
+  };
+
+  const currentLangInfo = LANGUAGES.find((l) => l.cultureName === currentLanguage) || {
     cultureName: currentLanguage,
     displayName: currentLanguage.toUpperCase(),
   };
 
   return (
-    <div className="relative" ref={dropdownRef} style={{ position: 'relative' }}>
+    <div ref={dropdownRef} style={{ position: 'relative', display: 'inline-block' }}>
       <button
         type="button"
+        className="btn btn-outline"
         onClick={() => setIsOpen(!isOpen)}
+        title={currentLangInfo.displayName}
+        aria-label={currentLangInfo.displayName}
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: '0.5rem',
-          padding: '0.4rem 0.75rem',
-          background: 'rgba(255, 255, 255, 0.05)',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
+          justifyContent: 'center',
+          gap: '0.4rem',
+          padding: '0.4rem 0.6rem',
           borderRadius: '8px',
-          color: '#e4e4e7',
+          height: '36px',
+          minWidth: '36px',
           fontSize: '0.85rem',
-          fontWeight: 500,
+          fontWeight: 600,
           cursor: 'pointer',
           transition: 'all 0.2s ease',
         }}
-        onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)')}
-        onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)')}
       >
-        <span style={{ fontSize: '1.1rem' }}>{FLAG_EMOJIS[currentLanguage] || <Globe size={16} />}</span>
-        <span>{currentLangInfo.displayName}</span>
-        <ChevronDown size={14} style={{ opacity: 0.7, transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+        <span style={{ fontSize: '1.1rem', lineHeight: 1 }}>{FLAG_EMOJIS[currentLanguage] || <Globe size={16} />}</span>
+        <span className="hidden md:inline">{currentLangInfo.displayName}</span>
+        <ChevronDown
+          size={14}
+          className="hidden md:inline-block"
+          style={{ opacity: 0.7, transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}
+        />
       </button>
 
       {isOpen && (
         <div
+          className="card"
           style={{
             position: 'absolute',
             top: 'calc(100% + 6px)',
             right: 0,
             zIndex: 1000,
             minWidth: '150px',
-            background: '#18181b',
-            border: '1px solid rgba(255, 255, 255, 0.12)',
             borderRadius: '10px',
-            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)',
+            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.2)',
             padding: '4px',
-            backdropFilter: 'blur(12px)',
           }}
         >
-          {languages.map((lang) => {
+          {LANGUAGES.map((lang) => {
             const isSelected = lang.cultureName === currentLanguage;
             return (
               <button
                 key={lang.cultureName}
                 type="button"
-                onClick={() => {
-                  changeLanguage(lang.cultureName);
-                  setIsOpen(false);
-                }}
-                style={{
-                  width: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.5rem',
-                  padding: '0.5rem 0.75rem',
-                  background: isSelected ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-                  color: isSelected ? '#10b981' : '#d4d4d8',
-                  border: 'none',
-                  borderRadius: '6px',
-                  fontSize: '0.85rem',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  transition: 'background 0.15s ease',
-                }}
-                onMouseEnter={(e) => {
-                  if (!isSelected) e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)';
-                }}
-                onMouseLeave={(e) => {
-                  if (!isSelected) e.currentTarget.style.background = 'transparent';
-                }}
+                onClick={() => handleSelectLanguage(lang.cultureName)}
+                className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md text-xs transition-colors cursor-pointer text-left text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 ${
+                  isSelected ? 'font-bold bg-slate-50 dark:bg-slate-800/60' : 'font-medium'
+                }`}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <span style={{ fontSize: '1.1rem' }}>{FLAG_EMOJIS[lang.cultureName] || '🌐'}</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-base leading-none">{FLAG_EMOJIS[lang.cultureName] || '🌐'}</span>
                   <span>{lang.displayName}</span>
                 </div>
-                {isSelected && <Check size={14} color="#10b981" />}
+                {isSelected && <Check size={14} className="text-amber-500 shrink-0" />}
               </button>
             );
           })}
