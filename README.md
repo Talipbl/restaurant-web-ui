@@ -1,6 +1,6 @@
-# GustoERP - Restoran ve Kurumsal ERP Web Kullanıcı Arayüzü
+# Restoran ve Kurumsal ERP Web Kullanıcı Arayüzü
 
-GustoERP Web UI, modern restoran zincirleri ve gıda işletmeleri için tasarlanmış canlı POS (Hızlı Satış), Mutfak Şefi Ekranı (KDS), Masa Yönetimi, Hammadde & Reçete Takibi, Şubeler Arası Stok Transferi, Tedarikçi Fiyatlandırması ve ERP Admin yönetim platformudur.
+Web UI, modern restoran zincirleri ve gıda işletmeleri için tasarlanmış canlı POS (Hızlı Satış), Mutfak Şefi Ekranı (KDS), Masa Yönetimi, Hammadde & Reçete Takibi, Şubeler Arası Stok Transferi, Tedarikçi Fiyatlandırması ve ERP Admin yönetim platformudur.
 
 ## 🚀 Özellikler & Modüller
 
