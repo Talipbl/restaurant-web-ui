@@ -38,7 +38,7 @@ Bu dosya, **GustoERP Web UI** (`restaurant-web-ui`) projesinde görev alan tüm 
   - Türler: `feat`, `fix`, `refactor`, `docs`, `style`, `perf`, `test`, `build`, `ci`, `chore`.
   - İngilizce, emir kipinde ve küçük harfle; iş numarası sonda parantez içinde: `fix(pos): unify catalog single source of truth (FED-202)`.
   - Yaygın scope'lar: `pos`, `kds`, `home`, `touch`, `logistics`, `auth`, `admin`, `host`, `inventory`, `layout`, `i18n`.
-- Branch adı iş numarasıdır (`FED-208`) veya `fix/<kısa-açıklama>`; PR hedefi `main` (CI `main` ve `development` için çalışır).
+- Branch adı iş numarasıdır (`FED-208`) veya `fix/<kısa-açıklama>`; PR hedefi `main` (CI her PR'da ve `main` push'unda çalışır).
 - `.env*` dosyaları repoda izlenir; içlerine gizli bilgi (secret/token) yazılmaz.
 
 ### 5. UI ve Servis Katmanında Mock Veri Yasağı
