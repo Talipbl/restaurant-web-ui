@@ -17,6 +17,18 @@ Her yeni işlem sonrasında bu dosyaya aşağıdaki yapıda yeni bir girdi eklen
 
 ## 📚 Öğrenim Kayıtları
 
+### 2026-12-28 - CI işlerinin ayrılması ve Vitest'in e2e dosyasını koşması
+- **Öğrenilen / Karşılaşılan Durum:**
+  - `.github/workflows/ci.yml` tek işte typecheck, lint, test ve build koşuyordu; Oxlint kırmızı olunca Vitest ve build atlanıyordu.
+  - `vitest.config.ts` içinde `exclude` yoktu. Vitest varsayılan olarak `**/*.{test,spec}.*` topladığı için Playwright dosyası `e2e/touch-targets-overflow.spec.ts` birim test koşusuna giriyor ve `Playwright Test did not expect test.describe()` ile düşüyordu.
+  - Eski CI lint adımında durduğu için bu e2e sızıntısı GitHub'da görünmüyordu.
+- **Kritik Detay / Çözüm:**
+  - CI üç işe ayrıldı: typecheck + lint, Vitest, cloud + box build. Lint kırmızı olsa da test ve build sonucu ayrı görünür.
+  - `vitest.config.ts` içine `exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**']` eklendi. Playwright ayrı komutta kalır: `npm run test:e2e`.
+- **Gelecek İşlemler İçin Not:**
+  - Yeni bir `*.spec.ts` dosyası `e2e/` altına konursa Vitest exclude listesi kontrol edilmelidir.
+  - CI'nin yeşile dönmesi için mevcut Oxlint Hook hataları ve kırmızı birim testler ayrı işte düzeltilmelidir; workflow kuralı gevşetilmez.
+
 ### 2026-10-18 - Masa Yönetimi Ekranı Modernizasyonu ve Operasyonel Ergonomi
 - **Öğrenilen / Karşılaşılan Durum:**
   - `/app/tables` (Masa Düzeni & Salon) ekranında sert ve statik inline CSS stilleri (`style={{ backgroundColor: '#ffffff', ... }}`) ve sabit hex renkler kullanılmıştı; bu durum karanlık tema (`dark:`) geçişlerini engelliyor ve Tailwind v4 tasarım token'larını devre dışı bırakıyordu.
